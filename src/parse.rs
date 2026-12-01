@@ -1,8 +1,8 @@
 //! The parser of unit text (`kg*m/s^2`, `W/(m^2*K)`, `BTU_IT/(h*ft^2*delta_degF)`), and the
 //! conversion of a value between two unit texts.
 //!
-//! Status: planned. Row `UNIT-PARSER` writes this module and its test file `tests/parse.rs`,
-//! and sets `status: implemented` in `spec/parse.yaml`. Nothing else is in this file yet.
+//! Status: implemented. Row `UNIT-PARSER` wrote this module and its test file `tests/parse.rs`,
+//! and set `status: implemented` in `spec/parse.yaml`.
 //!
 //! Functions to write (keep the signatures exactly; the spec file holds the rules, the
 //! citations and the routes):
@@ -80,7 +80,7 @@ const fn symbol_byte(b: u8) -> bool {
     b.is_ascii_alphabetic() || b == b'_' || b == 0xC2
 }
 
-impl<'a> Parser<'a> {
+impl Parser<'_> {
     fn peek(&self) -> Option<u8> {
         self.text.as_bytes().get(self.pos).copied()
     }
@@ -149,7 +149,7 @@ impl<'a> Parser<'a> {
                 self.depth -= 1;
                 Ok(inner)
             }
-            Some(b) if symbol_byte(b) => self.symbol(),
+            Some(b) if symbol_byte(b) && self.symbol_end() > self.pos => self.symbol(),
             _ => Err(syntax(self.pos, "a unit, '1' or '(' is expected")),
         }
     }
@@ -215,7 +215,7 @@ impl<'a> Parser<'a> {
 ///
 /// Method: a recursive descent over the bytes, one function per rule of the grammar in the
 /// module doc, with at most 8 open parentheses. Each symbol is resolved with
-/// [`find_unit`](crate::lookup::find_unit); `*`, `/` and `^` are applied as they are read with
+/// [`find_unit`]; `*`, `/` and `^` are applied as they are read with
 /// the algebra. Rules: when the text, without its outer spaces, is exactly an affine unit
 /// (`degC`, `degF`) that unit is returned; an affine unit anywhere else is an error.
 ///
