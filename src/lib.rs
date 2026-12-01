@@ -1,0 +1,82 @@
+//! Units at the edge of the ricemath crates: exact unit definitions, a parser of unit text, the
+//! conversion of `f32` and `f64` values with a dimension check, and a table of the units that
+//! the specs of other ricemath crates state for their arguments.
+//!
+//! Release 0.1 holds the [`Dimension`] type (the exponents of the seven SI base units, `const`
+//! arithmetic), the [`Unit`] type (an exact rational factor, an integer power of pi for the
+//! degree of angle, an exact offset for the absolute temperature scales, and the factor as
+//! `f64`), the unit table [`UNITS`] (the SI base units, the 22 SI derived units with special
+//! names, the 24 SI prefixes [`PREFIXES`], and the non-SI units of the engineering crates:
+//! inch, foot, mile, pound, pound-force, psi, atm, bar, torr, mmHg, `BTU_IT`, `cal_IT`, kWh,
+//! horsepower, US gallon, litre, degree, minute, hour, day, Rankine, Fahrenheit and the
+//! temperature differences), the unit algebra, the lookup and the parser of unit text, the
+//! conversion of values (also of slices in place), and the spec-signature table [`ARGUMENTS`].
+//!
+//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
+//! Today the module [`algebra`] is written. Each other function module holds the description
+//! of the functions that a row writes; functions are called by their module path, for example
+//! `ricemath_units_glue::algebra::product`.
+//!
+//! It is not a typed quantity system (for that, use the crate `uom`): values are plain `f32`
+//! and `f64`, and a unit is a run-time value. Every factor is exact (`i128` rational numbers);
+//! a float result has a stated bound. It is `no_std` without the default feature `std`. It
+//! allocates nothing. The one float function that is not IEEE arithmetic (`ldexp`) goes
+//! through `libm`, so results are the same bits on every platform.
+//!
+//! ```
+//! use ricemath_units_glue::algebra::{conversion, factor_value, power, product};
+//! use ricemath_units_glue::{Dimension, UNITS};
+//! let unit = |s: &str| UNITS.iter().find(|d| d.symbol == s).map(|d| d.unit).unwrap();
+//! // psi = lbf / in^2 (exact), about 6894.757 Pa.
+//! let psi = product(&unit("lbf"), &power(&unit("in"), -2).unwrap()).unwrap();
+//! assert_eq!(psi, unit("psi"));
+//! assert_eq!(psi.dimension(), Dimension::PRESSURE);
+//! let pa: f64 = factor_value(&psi).unwrap();
+//! assert!((pa - 6894.757).abs() < 1e-3);
+//! // 1 atm is exactly 760 torr.
+//! let c = conversion(&unit("atm"), &unit("torr")).unwrap();
+//! assert_eq!((c.ratio().numer(), c.ratio().denom()), (760, 1));
+//! ```
+#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
+mod error;
+mod float;
+
+pub mod dimension;
+pub mod generated;
+pub mod rational;
+pub mod table;
+pub mod unit;
+
+pub mod algebra;
+pub mod batch;
+pub mod convert;
+pub mod format;
+pub mod lookup;
+pub mod parse;
+pub mod signature;
+
+pub use dimension::{BASE_COUNT, BASE_UNITS, Dimension};
+pub use error::Error;
+pub use float::{Float, MAX_PI_POWER};
+pub use generated::signatures::ARGUMENTS;
+pub use generated::units::{PREFIXES, UNITS};
+pub use rational::Rational;
+pub use table::{Argument, Kind, Prefix, Role, UnitDef};
+pub use unit::{Conversion, MAX_UNIT_PI, Unit};
+
+// Root-level re-exports of the functions. A function row adds nothing here: the report row of
+// release 0.1 adds the re-exports of the functions that the other rows wrote.
+pub use algebra::{conversion, factor_value, power, product, quotient, root};
+
+/// The crate version, from `Cargo.toml`.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn version_is_set() {
+        assert_ne!(super::VERSION, "");
+    }
+}

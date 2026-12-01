@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-units-glue"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Units at the edge of numeric Rust code: exact unit definitions as i128 rationals, const dimension arithmetic, a no-allocation parser of unit text, f32 and f64 conversion with a dimension check, and a table of the units stated by the specs of other ricemath crates. no_std and no allocation."

@@ -1,0 +1,63 @@
+[package]
+name = "ricemath-units-glue"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Units at the edge of numeric code: exact unit definitions (SI, prefixes, US customary, temperature scales) as i128 rationals, const dimension arithmetic, a no-allocation parser of unit text (kg*m/s^2, BTU_IT/(h*ft^2*delta_degF)), f32 and f64 conversion with a dimension check, and a table of the units stated by the specs of other ricemath crates. no_std, no allocation."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["units", "unit-conversion", "dimensions", "parser", "no-std"]
+categories = ["science", "parser-implementations", "no-std"]
+repository = "https://github.com/ricemath/ricemath-units-glue-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[lib]
+name = "ricemath_units_glue"
+
+[features]
+default = ["std"]
+std = []
+
+# The only dependency (owner decision 2026-11-28: all float math goes through libm, so results
+# are bit-identical on every platform). No dev-dependency.
+[dependencies]
+libm = "0.2"
+
+[lints]
+workspace = true
+
+[workspace]
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unused_qualifications = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+many_single_char_names = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cognitive_complexity = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+float_cmp_const = "deny"
+indexing_slicing = "deny"
+lossy_float_literal = "deny"
+multiple_unsafe_ops_per_block = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+std_instead_of_core = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
