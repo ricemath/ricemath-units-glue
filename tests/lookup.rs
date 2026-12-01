@@ -51,8 +51,15 @@ fn prefixed_units_equal_products() {
         ("us", "u", "s"),
         ("dam", "da", "m"),
     ] {
-        let exponent = PREFIXES.iter().find(|p| p.symbol == prefix).unwrap().exponent;
-        let scale = Rational::new(10, 1).unwrap().checked_powi(exponent).unwrap();
+        let exponent = PREFIXES
+            .iter()
+            .find(|p| p.symbol == prefix)
+            .unwrap()
+            .exponent;
+        let scale = Rational::new(10, 1)
+            .unwrap()
+            .checked_powi(exponent)
+            .unwrap();
         let prefix_unit = Unit::new(Dimension::DIMENSIONLESS, scale, 0).unwrap();
         let base_unit = UNITS.iter().find(|u| u.symbol == base).unwrap().unit;
         assert_eq!(
