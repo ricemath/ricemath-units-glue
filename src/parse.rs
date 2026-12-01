@@ -50,3 +50,235 @@
 //! `convert_text`: in this order: `value` not finite: `InvalidInput` "value"; `parse_unit(from)`
 //! (its errors, positions in `from`); `parse_unit(to)` (positions in `to`); then
 //! `crate::convert::convert(value, &from_unit, &to_unit)`.
+
+use crate::algebra::{power, product, quotient};
+use crate::convert::convert;
+use crate::error::{Error, invalid};
+use crate::float::Float;
+use crate::generated::units::UNITS;
+use crate::lookup::find_unit;
+use crate::unit::Unit;
+
+/// The most parentheses open at a time.
+const MAX_DEPTH: usize = 8;
+/// The largest absolute value of an exponent.
+const MAX_EXPONENT: u32 = 99;
+
+/// The state of the recursive descent: the text, the byte offset and the open parentheses.
+struct Parser<'a> {
+    text: &'a str,
+    pos: usize,
+    depth: usize,
+}
+
+const fn syntax(position: usize, reason: &'static str) -> Error {
+    Error::Syntax { position, reason }
+}
+
+/// `true` for the first byte of a symbol character (the lead byte of `µ` included).
+const fn symbol_byte(b: u8) -> bool {
+    b.is_ascii_alphabetic() || b == b'_' || b == 0xC2
+}
+
+impl<'a> Parser<'a> {
+    fn peek(&self) -> Option<u8> {
+        self.text.as_bytes().get(self.pos).copied()
+    }
+
+    fn skip_ws(&mut self) {
+        while self.peek() == Some(b' ') {
+            self.pos += 1;
+        }
+    }
+
+    /// The end of the symbol that starts at `self.pos`: ASCII letters, `_` and `µ` (C2 B5).
+    fn symbol_end(&self) -> usize {
+        let bytes = self.text.as_bytes();
+        let mut end = self.pos;
+        while let Some(&b) = bytes.get(end) {
+            if b == 0xC2 && bytes.get(end + 1) == Some(&0xB5) {
+                end += 2;
+            } else if b != 0xC2 && symbol_byte(b) {
+                end += 1;
+            } else {
+                break;
+            }
+        }
+        end
+    }
+
+    fn symbol(&mut self) -> Result<Unit, Error> {
+        let start = self.pos;
+        let end = self.symbol_end();
+        let name = self.text.get(start..end).unwrap_or("");
+        let found = find_unit(name).map_err(|e| match e {
+            Error::UnknownUnit { position } => Error::UnknownUnit {
+                position: position + start,
+            },
+            Error::PrefixNotAllowed { position } => Error::PrefixNotAllowed {
+                position: position + start,
+            },
+            other => other,
+        })?;
+        if found.is_affine() {
+            return Err(Error::AffineInCompound { position: start });
+        }
+        self.pos = end;
+        Ok(found)
+    }
+
+    fn atom(&mut self) -> Result<Unit, Error> {
+        self.skip_ws();
+        match self.peek() {
+            Some(b'1') => {
+                self.pos += 1;
+                Ok(Unit::ONE)
+            }
+            Some(b'(') => {
+                if self.depth >= MAX_DEPTH {
+                    return Err(syntax(self.pos, "more than 8 open parentheses"));
+                }
+                self.pos += 1;
+                self.depth += 1;
+                let inner = self.expr()?;
+                self.skip_ws();
+                if self.peek() != Some(b')') {
+                    return Err(syntax(self.pos, "missing ')'"));
+                }
+                self.pos += 1;
+                self.depth -= 1;
+                Ok(inner)
+            }
+            Some(b) if symbol_byte(b) => self.symbol(),
+            _ => Err(syntax(self.pos, "a unit, '1' or '(' is expected")),
+        }
+    }
+
+    fn int(&mut self) -> Result<i32, Error> {
+        let first = self.pos;
+        let negative = self.peek() == Some(b'-');
+        if negative || self.peek() == Some(b'+') {
+            self.pos += 1;
+        }
+        let mut value = 0_u32;
+        let mut digits = 0_usize;
+        while let Some(d) = self.peek().filter(u8::is_ascii_digit) {
+            value = value.saturating_mul(10).saturating_add(u32::from(d - b'0'));
+            value = value.min(MAX_EXPONENT + 1);
+            digits += 1;
+            self.pos += 1;
+        }
+        if digits == 0 {
+            return Err(syntax(self.pos, "an integer exponent is expected"));
+        }
+        if value > MAX_EXPONENT {
+            return Err(syntax(first, "the exponent is larger than 99"));
+        }
+        let k = i32::try_from(value).map_err(|_| syntax(first, "bad exponent"))?;
+        Ok(if negative { -k } else { k })
+    }
+
+    fn term(&mut self) -> Result<Unit, Error> {
+        let base = self.atom()?;
+        self.skip_ws();
+        if self.peek() != Some(b'^') {
+            return Ok(base);
+        }
+        self.pos += 1;
+        self.skip_ws();
+        let k = self.int()?;
+        power(&base, k)
+    }
+
+    fn expr(&mut self) -> Result<Unit, Error> {
+        let mut acc = self.term()?;
+        loop {
+            self.skip_ws();
+            match self.peek() {
+                Some(b'*') => {
+                    self.pos += 1;
+                    let right = self.term()?;
+                    acc = product(&acc, &right)?;
+                }
+                Some(b'/') => {
+                    self.pos += 1;
+                    let right = self.term()?;
+                    acc = quotient(&acc, &right)?;
+                }
+                _ => return Ok(acc),
+            }
+        }
+    }
+}
+
+/// The unit of a unit text such as `kg*m/s^2`, `W/(m^2*K)` or `lbf/in^2`.
+///
+/// Method: a recursive descent over the bytes, one function per rule of the grammar in the
+/// module doc, with at most 8 open parentheses. Each symbol is resolved with
+/// [`find_unit`](crate::lookup::find_unit); `*`, `/` and `^` are applied as they are read with
+/// the algebra. Rules: when the text, without its outer spaces, is exactly an affine unit
+/// (`degC`, `degF`) that unit is returned; an affine unit anywhere else is an error.
+///
+/// # Errors
+///
+/// [`Error::Syntax`] at the first byte that the grammar does not accept (also a 9th open
+/// parenthesis and an exponent above 99); [`Error::UnknownUnit`] and
+/// [`Error::PrefixNotAllowed`] at the byte offset of the symbol; [`Error::AffineInCompound`]
+/// at the symbol of an affine unit inside an expression; the errors of the algebra
+/// ([`Error::NoValue`]).
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::parse::parse_unit;
+/// use ricemath_units_glue::Dimension;
+/// let newton = parse_unit("kg*m/s^2").unwrap();
+/// assert_eq!(newton.dimension(), Dimension::FORCE);
+/// assert!(parse_unit("m2").is_err());
+/// ```
+pub fn parse_unit(text: &str) -> Result<Unit, Error> {
+    let trimmed = text.trim_matches(' ');
+    if let Some(row) = UNITS
+        .iter()
+        .find(|row| row.unit.is_affine() && row.symbol == trimmed)
+    {
+        return Ok(row.unit);
+    }
+    let mut parser = Parser {
+        text,
+        pos: 0,
+        depth: 0,
+    };
+    let unit = parser.expr()?;
+    parser.skip_ws();
+    if parser.pos < text.len() {
+        return Err(syntax(parser.pos, "unexpected byte after the expression"));
+    }
+    Ok(unit)
+}
+
+/// Converts `value` from the unit text `from` to the unit text `to`.
+///
+/// Method: checks `value`, parses `from` and then `to` with [`parse_unit`], then calls
+/// [`convert`].
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (`value`) when `value` is not finite; the errors of
+/// [`parse_unit`] (positions in `from`, then in `to`); the errors of [`convert`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::parse::convert_text;
+/// let km = convert_text(1000.0_f64, "m", "km").unwrap();
+/// assert!((km - 1.0).abs() < 1e-12);
+/// ```
+pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error> {
+    if !value.is_finite() {
+        return Err(invalid("value", "must be finite"));
+    }
+    let a = parse_unit(from)?;
+    let b = parse_unit(to)?;
+    convert(value, &a, &b)
+}
