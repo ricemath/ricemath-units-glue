@@ -84,7 +84,7 @@ fn argument_runs_cover_the_table() {
     let mut covered: Vec<&Argument> = Vec::new();
     for (krate, function, variant) in keys {
         let rows = arguments(krate, function, variant).unwrap();
-        assert!(!rows.is_empty());
+        assert_ne!(rows, []);
         assert!(
             rows.iter()
                 .all(|x| { (x.krate, x.function, x.variant) == (krate, function, variant) })
