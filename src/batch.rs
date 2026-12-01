@@ -1,7 +1,7 @@
 //! A conversion object for many values, and the conversion of a slice in place.
 //!
-//! Status: planned. Row `BATCH-CONVERT` writes this module and its test file `tests/batch.rs`,
-//! and sets `status: implemented` in `spec/batch.yaml`. Nothing else is in this file yet.
+//! Status: implemented. Row `BATCH-CONVERT` writes this module and its test file `tests/batch.rs`,
+//! and sets `status: implemented` in `spec/batch.yaml`.
 //!
 //! Items to write (keep the signatures exactly; the spec file holds the rules, the citations
 //! and the routes):
@@ -38,3 +38,121 @@
 //! ```
 //!
 //! Do not call `crate::convert` (another row writes it); write the four steps here.
+
+use crate::algebra::conversion;
+use crate::error::{Error, invalid, not_finite};
+use crate::float::Float;
+use crate::unit::Unit;
+
+/// A conversion with its ratio and zero point rounded once to `T`.
+///
+/// Construct with [`converter`]. Each application computes `(value - zero) * ratio`
+/// in that order, with the same bits as the scalar conversion method.
+///
+/// # Errors
+///
+/// Construction checks the units and coefficient range; [`Self::apply`] rejects
+/// nonfinite inputs and results.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Converter<T> {
+    ratio: T,
+    zero: T,
+}
+
+impl<T: Float> Converter<T> {
+    /// The rounded ratio, including the rounded power of pi when present.
+    ///
+    /// # Errors
+    ///
+    /// None: returns the coefficient checked at construction.
+    #[must_use]
+    pub fn ratio(&self) -> T {
+        self.ratio
+    }
+
+    /// The zero point rounded to `T`; applying this value gives exactly zero.
+    ///
+    /// # Errors
+    ///
+    /// None: returns the coefficient checked at construction.
+    #[must_use]
+    pub fn zero(&self) -> T {
+        self.zero
+    }
+
+    /// Convert a finite value with `(value - zero) * ratio`, in that order.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidInput`] (`value`) for NaN or infinity; [`Error::NoValue`]
+    /// if the result is not finite.
+    pub fn apply(&self, value: T) -> Result<T, Error> {
+        if !value.is_finite() {
+            return Err(invalid("value", "must be finite"));
+        }
+        let result = (value - self.zero) * self.ratio;
+        if !result.is_finite() {
+            return Err(not_finite());
+        }
+        Ok(result)
+    }
+}
+
+/// Prepare a conversion by rounding the exact ratio and zero point once to `T`.
+///
+/// When the ratio has a power of pi, multiply its rounded rational part by the
+/// rounded table value and require a finite normal product. Units must have the
+/// same dimension. Coefficients follow the scalar conversion method.
+///
+/// # Errors
+///
+/// [`Error::DimensionMismatch`] for incompatible units; [`Error::NoValue`] if
+/// exact conversion arithmetic overflows, a coefficient cannot be represented,
+/// or the power of pi is unavailable or gives a nonfinite or subnormal ratio.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Unit;
+/// let c = ricemath_units_glue::batch::converter::<f64>(&Unit::ONE, &Unit::ONE)?;
+/// assert_eq!(c.apply(2.0)?.to_bits(), 2.0_f64.to_bits());
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
+pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error> {
+    let c = conversion(from, to)?;
+    let mut ratio = c.ratio().to_float::<T>().ok_or_else(not_finite)?;
+    if c.pi() != 0 {
+        ratio = ratio * T::pi_power(c.pi()).ok_or_else(not_finite)?;
+        if !ratio.is_finite() || ratio < T::MIN_POSITIVE {
+            return Err(not_finite());
+        }
+    }
+    let zero = c.zero().to_float::<T>().ok_or_else(not_finite)?;
+    Ok(Converter { ratio, zero })
+}
+
+/// Convert a slice in place, leaving every input unchanged on any error.
+///
+/// First check every input is finite, then construct the converter and check
+/// every result without a write. Only then write `(value - zero) * ratio` for
+/// every element. This uses three iterator passes and no allocation. An empty
+/// slice still checks the conversion of the units.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (`values`) if any input is NaN or infinite, before
+/// checking units. Otherwise errors from [`converter`] or [`Error::NoValue`]
+/// if any result is not finite. No error changes any element.
+pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error> {
+    if values.iter().any(|value| !value.is_finite()) {
+        return Err(invalid("values", "must all be finite"));
+    }
+    let c = converter::<T>(from, to)?;
+    for &value in values.iter() {
+        c.apply(value)?;
+    }
+    for value in values.iter_mut() {
+        *value = (*value - c.zero) * c.ratio;
+    }
+    Ok(())
+}
