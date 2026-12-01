@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: batch
 module: batch
-status: planned
+status: implemented
 row: BATCH-CONVERT
 functions: [converter, convert_slice]
 signatures: |
