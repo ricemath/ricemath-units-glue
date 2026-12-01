@@ -1,0 +1,79 @@
+//! The row types of the generated tables: the unit table [`crate::UNITS`], the prefix table
+//! [`crate::PREFIXES`] and the spec-signature table [`crate::ARGUMENTS`].
+//!
+//! The tables themselves are in `src/generated/` (made by the generators; do not edit).
+
+use crate::unit::Unit;
+
+/// The group of a unit in the table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Kind {
+    /// An SI base unit, and the gram (the unit that takes the prefixes of mass).
+    SiBase,
+    /// One of the 22 SI derived units with a special name (the degree Celsius included).
+    SiDerived,
+    /// A unit accepted for use with the SI (litre, bar, minute, hour, day, degree of angle).
+    SiAccepted,
+    /// A US customary, imperial or other non-SI unit of the engineering crates.
+    Customary,
+    /// The Rankine and Fahrenheit scales and the temperature difference units.
+    Temperature,
+}
+
+/// One row of the unit table.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct UnitDef {
+    /// The symbol of the parser (ASCII letters and `_`; case-sensitive).
+    pub symbol: &'static str,
+    /// The name of the unit.
+    pub name: &'static str,
+    /// The group of the unit.
+    pub kind: Kind,
+    /// True when an SI prefix may stand before the symbol.
+    pub prefixable: bool,
+    /// The unit.
+    pub unit: Unit,
+}
+
+/// One row of the prefix table: the factor is `10^exponent`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Prefix {
+    /// The symbol (`k`, `da`, `u` and `µ` for micro).
+    pub symbol: &'static str,
+    /// The name.
+    pub name: &'static str,
+    /// The power of ten.
+    pub exponent: i32,
+}
+
+/// The role of an argument in a function signature.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Role {
+    /// An input of the function.
+    Input,
+    /// An output of the function.
+    Output,
+}
+
+/// One row of the spec-signature table: an argument of a function of another ricemath crate,
+/// with the unit that its spec states.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Argument {
+    /// The package name of the crate (`ricemath-psychro`).
+    pub krate: &'static str,
+    /// The function name as the spec states it.
+    pub function: &'static str,
+    /// The variant as the spec states it (`si`, `ip`).
+    pub variant: &'static str,
+    /// Input or output.
+    pub role: Role,
+    /// The argument name as the spec states it.
+    pub name: &'static str,
+    /// The unit text as the spec states it (`ft3/lb`).
+    pub stated: &'static str,
+    /// The unit text in the grammar of this crate (`ft^3/lb`).
+    pub expression: &'static str,
+    /// The unit.
+    pub unit: Unit,
+}
