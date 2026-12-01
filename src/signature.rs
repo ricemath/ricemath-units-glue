@@ -1,9 +1,8 @@
 //! The spec-signature table: the units that the specs of other ricemath crates state for the
 //! arguments of their functions, and the check of a caller unit against them.
 //!
-//! Status: planned. Row `SIGNATURE-CHECK` writes this module and its test file
-//! `tests/signature.rs`, and sets `status: implemented` in `spec/signature.yaml`. Nothing else
-//! is in this file yet.
+//! Status: implemented. Row `SIGNATURE-CHECK` provides this module and its test file
+//! `tests/signature.rs`, with `status: implemented` in `spec/signature.yaml`.
 //!
 //! Functions to write (keep the signatures exactly; the spec file holds the rules, the
 //! citations and the routes):
@@ -34,3 +33,79 @@
 //! `check_argument`: `crate::algebra::conversion(unit, &argument.unit)`: the exact map from
 //! the unit of the caller to the stated unit (`DimensionMismatch` when the dimensions differ).
 //! The caller converts the value with it (or with `convert` of the crate).
+
+use crate::error::{Error, invalid};
+use crate::{ARGUMENTS, Argument, Conversion, Unit};
+
+/// The contiguous run of stated arguments for a crate, function and variant.
+///
+/// Checks the crate and function in order, then finds the first and last matching rows
+/// with iterators and returns a static subslice of [`ARGUMENTS`] without allocation.
+/// Names match exactly, including case and whitespace.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] with `krate`, then `function`, then `variant` when no row
+/// matches that name within the preceding selection (reason "not in the signature table").
+pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
+    if !ARGUMENTS.iter().any(|row| row.krate == krate) {
+        return Err(invalid("krate", "not in the signature table"));
+    }
+    if !ARGUMENTS
+        .iter()
+        .any(|row| row.krate == krate && row.function == function)
+    {
+        return Err(invalid("function", "not in the signature table"));
+    }
+    let matches =
+        |row: &Argument| row.krate == krate && row.function == function && row.variant == variant;
+    let missing = || invalid("variant", "not in the signature table");
+    let start = ARGUMENTS.iter().position(matches).ok_or_else(missing)?;
+    let end = ARGUMENTS.iter().rposition(matches).ok_or_else(missing)?;
+    ARGUMENTS.get(start..=end).ok_or_else(missing)
+}
+
+/// The first argument with this exact name in the run returned by [`arguments`].
+///
+/// Searches the run with an iterator, preserving table order when a name occurs twice.
+///
+/// # Errors
+///
+/// The errors of [`arguments`], then [`Error::InvalidInput`] with `name` and reason
+/// "not in the signature table" when the run has no argument with that name.
+pub fn find_argument(
+    krate: &str,
+    function: &str,
+    variant: &str,
+    name: &str,
+) -> Result<&'static Argument, Error> {
+    arguments(krate, function, variant)?
+        .iter()
+        .find(|row| row.name == name)
+        .ok_or_else(|| invalid("name", "not in the signature table"))
+}
+
+/// The exact conversion map from the caller's `unit` to the argument's stated unit.
+///
+/// Calls [`crate::algebra::conversion`] with the caller unit first and the stated unit
+/// second. The map is `value_to = (value_from - zero) * ratio * pi^pi`.
+///
+/// # Errors
+///
+/// [`Error::DimensionMismatch`] when the dimensions differ; [`Error::NoValue`] when
+/// exact arithmetic exceeds `i128`, or differing powers of pi and an affine unit make
+/// the zero point non-rational, as in [`crate::algebra::conversion`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{ARGUMENTS, Rational};
+/// let argument = ARGUMENTS.first().unwrap();
+/// let map = ricemath_units_glue::signature::check_argument(argument, &argument.unit).unwrap();
+/// assert_eq!(map.ratio(), Rational::ONE);
+/// assert_eq!(map.pi(), 0);
+/// assert_eq!(map.zero(), Rational::ZERO);
+/// ```
+pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
+    crate::algebra::conversion(unit, &argument.unit)
+}

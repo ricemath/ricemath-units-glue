@@ -9,7 +9,6 @@ fn role(argument: &Argument) -> &'static str {
     match argument.role {
         Role::Input => "input",
         Role::Output => "output",
-        _ => panic!("unknown argument role"),
     }
 }
 
@@ -82,13 +81,14 @@ fn argument_runs_cover_the_table() {
         .iter()
         .map(|x| (x.krate, x.function, x.variant))
         .collect();
-    let mut covered = Vec::new();
+    let mut covered: Vec<&Argument> = Vec::new();
     for (krate, function, variant) in keys {
         let rows = arguments(krate, function, variant).unwrap();
         assert!(!rows.is_empty());
-        assert!(rows.iter().all(|x| {
-            (x.krate, x.function, x.variant) == (krate, function, variant)
-        }));
+        assert!(
+            rows.iter()
+                .all(|x| { (x.krate, x.function, x.variant) == (krate, function, variant) })
+        );
         covered.extend(rows.iter());
     }
     assert_eq!(covered.len(), ARGUMENTS.len());
