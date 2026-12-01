@@ -46,19 +46,23 @@ fn dimensions() -> [Dimension; 17] {
         Dimension::PRESSURE,
         Dimension::ENERGY,
         Dimension::POWER,
-        Dimension { exponents: [i32::MIN; 7] },
-        Dimension { exponents: [i32::MAX; 7] },
+        Dimension {
+            exponents: [i32::MIN; 7],
+        },
+        Dimension {
+            exponents: [i32::MAX; 7],
+        },
     ]
 }
 
 /// Given dimension constants and extreme exponents, when the buffer is a byte short,
-/// then formatting returns InvalidInput for buf with the specified reason.
+/// then formatting returns `InvalidInput` for `buf` with the specified reason.
 #[test]
 fn one_byte_short_fails() {
     for d in dimensions() {
         let mut ample = [0_u8; 128];
         let len = format_base(d, &mut ample).unwrap().len();
-        let mut short = vec![0_u8; len - 1];
+        let mut short = vec![b'?'; len - 1];
         assert_eq!(
             format_base(d, &mut short),
             Err(Error::InvalidInput {
@@ -66,6 +70,7 @@ fn one_byte_short_fails() {
                 reason: "is too short for the text",
             })
         );
+        assert!(short.iter().all(|&b| b == b'?'));
     }
 }
 
@@ -73,12 +78,16 @@ fn one_byte_short_fails() {
 /// exact buffers succeed, and excess buffer bytes are preserved.
 #[test]
 fn text_bytes_and_buffer_boundaries() {
-    for d in dimensions().into_iter().chain(UNITS.iter().map(|r| r.unit.dimension())) {
+    for d in dimensions()
+        .into_iter()
+        .chain(UNITS.iter().map(|r| r.unit.dimension()))
+    {
         let mut buf = [b'?'; 128];
         let text = format_base(d, &mut buf).unwrap().to_string();
-        assert!(!text.is_empty());
+        assert_ne!(text, "");
         assert!(text.bytes().all(|b| {
-            b.is_ascii_digit() || b"^-*".contains(&b)
+            b.is_ascii_digit()
+                || b"^-*".contains(&b)
                 || BASE_UNITS.iter().any(|s| s.as_bytes().contains(&b))
         }));
         assert!(buf[text.len()..].iter().all(|&b| b == b'?'));
