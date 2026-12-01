@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: parse
 module: parse
-status: planned
+status: implemented
 row: UNIT-PARSER
 functions: [parse_unit, convert_text]
 signatures: |
