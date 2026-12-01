@@ -17,8 +17,7 @@ fn slice_replay<T: Float>() -> common::Report {
     common::replay::<T, _>("convert_slice", |v, s| {
         let (a, b) = common::pair(s);
         let mut x = [v.unwrap()];
-        convert_slice(&mut x, &common::unit_of(a), &common::unit_of(b))
-            .map(|()| Out::Value(x[0]))
+        convert_slice(&mut x, &common::unit_of(a), &common::unit_of(b)).map(|()| Out::Value(x[0]))
     })
 }
 
@@ -110,7 +109,11 @@ fn errors_preserve_slices_both_types() {
 fn empty_slice_checks_conversion() {
     let mut values: [f64; 0] = [];
     assert_eq!(
-        convert_slice(&mut values, &common::unit_of("degF"), &common::unit_of("degC")),
+        convert_slice(
+            &mut values,
+            &common::unit_of("degF"),
+            &common::unit_of("degC")
+        ),
         Ok(())
     );
     assert!(matches!(
