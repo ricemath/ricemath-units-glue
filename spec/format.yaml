@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: format
 module: format
-status: planned
+status: implemented
 row: BASE-FORMAT
 functions: [format_base, symbol_of]
 signatures: |
