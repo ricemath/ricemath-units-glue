@@ -1,6 +1,6 @@
 //! The lookup of one unit symbol in the unit table, with the SI prefixes.
 //!
-//! Status: planned. Row `UNIT-LOOKUP` writes this module and its test file `tests/lookup.rs`,
+//! Status: implemented. Row `UNIT-LOOKUP` writes this module and its test file `tests/lookup.rs`,
 //! and sets `status: implemented` in `spec/lookup.yaml`. Nothing else is in this file yet.
 //!
 //! Functions to write (keep the signatures exactly; the spec file holds the rules, the
@@ -38,3 +38,67 @@
 //!
 //! `find_prefix`: the row of `crate::PREFIXES` with exactly this symbol; else
 //! `Error::UnknownUnit { position: 0 }`.
+
+use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
+
+/// Finds one case-sensitive unit symbol, matching the unit table before any prefix.
+///
+/// Tries `da` before single-character SI prefixes (including both `µ` and `u`).
+/// A prefixed symbol must name a table unit that permits prefixes. Its exact factor is
+/// multiplied by the checked rational power `10^exponent`, retaining its dimension and
+/// power of pi, with zero offset, through [`Unit::new`].
+///
+/// # Errors
+///
+/// [`Error::PrefixNotAllowed`] at position 0 when a prefix precedes a unit that refuses it;
+/// [`Error::UnknownUnit`] at position 0 when no match exists, including an empty symbol;
+/// [`Error::NoValue`] when the exact prefixed factor leaves `i128`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::lookup::find_unit;
+/// use ricemath_units_glue::{Dimension, Rational};
+/// let kilometre = find_unit("km").unwrap();
+/// assert_eq!(kilometre.dimension(), Dimension::LENGTH);
+/// assert_eq!(kilometre.factor(), Rational::new(1000, 1).unwrap());
+/// ```
+pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
+    if let Some(row) = UNITS.iter().find(|row| row.symbol == symbol) {
+        return Ok(row.unit);
+    }
+    let prefixes = PREFIXES
+        .iter()
+        .filter(|p| p.symbol == "da")
+        .chain(PREFIXES.iter().filter(|p| p.symbol.chars().count() == 1));
+    for prefix in prefixes {
+        let Some(rest) = symbol.strip_prefix(prefix.symbol).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let Some(row) = UNITS.iter().find(|row| row.symbol == rest) else {
+            continue;
+        };
+        if !row.prefixable {
+            return Err(Error::PrefixNotAllowed { position: 0 });
+        }
+        let scale = Rational::new(10, 1)?.checked_powi(prefix.exponent)?;
+        let factor = row.unit.factor().checked_mul(scale)?;
+        return Unit::new(row.unit.dimension(), factor, row.unit.pi());
+    }
+    Err(Error::UnknownUnit { position: 0 })
+}
+
+/// Finds the SI prefix table row with exactly this case-sensitive symbol.
+///
+/// Compares the whole symbol against [`PREFIXES`], including `da`, `µ` and `u`;
+/// an empty symbol or a symbol with additional text does not match.
+///
+/// # Errors
+///
+/// [`Error::UnknownUnit`] at position 0 when the symbol is absent from the prefix table.
+pub fn find_prefix(symbol: &str) -> Result<&'static Prefix, Error> {
+    PREFIXES
+        .iter()
+        .find(|prefix| prefix.symbol == symbol)
+        .ok_or(Error::UnknownUnit { position: 0 })
+}
