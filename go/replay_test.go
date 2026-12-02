@@ -25,9 +25,6 @@ type replayReport struct {
 	Worst                  float64
 }
 
-func (r replayReport) counts() [3]int { return [3]int{r.Rows, r.ErrorRows, r.XRows} }
-
-// fixtureMust rejects malformed fixture input, never a function result under test.
 func fixtureMust[V any](v V, e error) V {
 	if e != nil {
 		panic(e)
@@ -57,7 +54,6 @@ func rows(name, function string) [][]string {
 	return slices.DeleteFunc(slices.Clone(table.Rows), func(r []string) bool { return r[0] != function })
 }
 
-// Lookup fixtures supply table inputs until the generated Go tables exist.
 func fixtureLookup(function, symbol string) string {
 	r := exactRows().Rows
 	i := slices.IndexFunc(r, func(r []string) bool { return r[0] == function && r[1] == symbol && r[2] == "-" })
@@ -78,7 +74,6 @@ func prefixUnit(s string) Unit {
 	return fixtureMust(NewUnit(Dimension{}, fixtureMust(fixtureRational("10").CheckedPowi(fixtureInt(strings.Split(fixtureLookup("find_prefix", s), "|")[2]))), 0))
 }
 
-// unitOf decodes 1, table symbols, and space-separated [prefix|]symbol[^int].
 func unitOf(s string) Unit {
 	out := fixtureMust(NewUnit(Dimension{}, fixtureRational("1"), 0))
 	if s == "1" {
