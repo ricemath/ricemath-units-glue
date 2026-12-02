@@ -64,6 +64,7 @@ fn write_bytes(buf: &mut [u8], position: &mut usize, bytes: &[u8]) -> Result<(),
 }
 
 /// Writes the SI base symbols in exponent order, joined by `*`, into the start of `buf`.
+/// # Usage
 /// Zero exponents are omitted; exponent 1 has no suffix; other exponents use `^` and
 /// signed decimal digits. A dimensionless dimension gives `1`. Checks the required
 /// capacity before writing, and returns the written part without allocation.
@@ -82,6 +83,8 @@ fn write_bytes(buf: &mut [u8], position: &mut usize, bytes: &[u8]) -> Result<(),
 /// assert_eq!(text, "kg*m^-1*s^-2");
 /// # Ok::<(), ricemath_units_glue::Error>(())
 /// ```
+/// # See also
+/// [`symbol_of`].
 pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
     let mut digits = [0_u8; 11];
     let mut needed = 0;
@@ -122,12 +125,18 @@ pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
 }
 
 /// Returns the symbol of the first table row whose entire unit equals `u`.
+/// # Usage
 /// Equality includes dimension, factor, power of pi, offset and stored value.
 /// Table order resolves aliases: `L`, `BTU_IT` and `lb` precede their aliases.
 ///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] (`u`) when no unit of the table is equal.
+/// # Examples
+///
+///     use ricemath_units_glue::*; assert_eq!(symbol_of(&find_unit("m").unwrap()).unwrap(), "m");
+/// # See also
+/// [`format_base`].
 pub fn symbol_of(u: &Unit) -> Result<&'static str, Error> {
     crate::UNITS
         .iter()

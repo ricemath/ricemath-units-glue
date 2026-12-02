@@ -61,31 +61,52 @@ pub struct Converter<T> {
 
 impl<T: Float> Converter<T> {
     /// The rounded ratio, including the rounded power of pi when present.
+    /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
     /// None: returns the coefficient checked at construction.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().ratio(), 1.0);
+    /// # See also
+    /// [`converter`].
     #[must_use]
     pub fn ratio(&self) -> T {
         self.ratio
     }
 
     /// The zero point rounded to `T`; applying this value gives exactly zero.
+    /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
     /// None: returns the coefficient checked at construction.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().zero(), 0.0);
+    /// # See also
+    /// [`converter`].
     #[must_use]
     pub fn zero(&self) -> T {
         self.zero
     }
 
     /// Convert a finite value with `(value - zero) * ratio`, in that order.
+    /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`value`) for NaN or infinity; [`Error::NoValue`]
     /// if the result is not finite.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().apply(2.0).unwrap(), 2.0);
+    /// # See also
+    /// [`converter`].
     pub fn apply(&self, value: T) -> Result<T, Error> {
         if !value.is_finite() {
             return Err(invalid("value", "must be finite"));
@@ -99,6 +120,7 @@ impl<T: Float> Converter<T> {
 }
 
 /// Prepare a conversion by rounding the exact ratio and zero point once to `T`.
+/// # Usage
 ///
 /// When the ratio has a power of pi, multiply its rounded rational part by the
 /// rounded table value and require a finite normal product. Units must have the
@@ -118,6 +140,8 @@ impl<T: Float> Converter<T> {
 /// assert_eq!(c.apply(2.0)?.to_bits(), 2.0_f64.to_bits());
 /// # Ok::<(), ricemath_units_glue::Error>(())
 /// ```
+/// # See also
+/// [`convert_slice`].
 pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error> {
     let c = conversion(from, to)?;
     let mut ratio = c.ratio().to_float::<T>().ok_or_else(not_finite)?;
@@ -132,6 +156,7 @@ pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error
 }
 
 /// Convert a slice in place, leaving every input unchanged on any error.
+/// # Usage
 ///
 /// First check every input is finite, then construct the converter and check
 /// every result without a write. Only then write `(value - zero) * ratio` for
@@ -143,6 +168,14 @@ pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error
 /// [`Error::InvalidInput`] (`values`) if any input is NaN or infinite, before
 /// checking units. Otherwise errors from [`converter`] or [`Error::NoValue`]
 /// if any result is not finite. No error changes any element.
+/// # Examples
+/// ```
+/// # use ricemath_units_glue::*;
+/// let mut v = [2.0_f64]; convert_slice(&mut v, &Unit::ONE, &Unit::ONE)?; assert_eq!(v, [2.0]);
+/// # Ok::<(), Error>(())
+/// ```
+/// # See also
+/// [`converter`].
 pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error> {
     if values.iter().any(|value| !value.is_finite()) {
         return Err(invalid("values", "must all be finite"));

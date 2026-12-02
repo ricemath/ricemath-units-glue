@@ -212,6 +212,7 @@ impl Parser<'_> {
 }
 
 /// The unit of a unit text such as `kg*m/s^2`, `W/(m^2*K)` or `lbf/in^2`.
+/// # Usage
 ///
 /// Method: a recursive descent over the bytes, one function per rule of the grammar in the
 /// module doc, with at most 8 open parentheses. Each symbol is resolved with
@@ -236,6 +237,8 @@ impl Parser<'_> {
 /// assert_eq!(newton.dimension(), Dimension::FORCE);
 /// assert!(parse_unit("m2").is_err());
 /// ```
+/// # See also
+/// [`convert_text`].
 pub fn parse_unit(text: &str) -> Result<Unit, Error> {
     let trimmed = text.trim_matches(' ');
     if let Some(row) = UNITS
@@ -258,6 +261,7 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 }
 
 /// Converts `value` from the unit text `from` to the unit text `to`.
+/// # Usage
 ///
 /// Method: checks `value`, parses `from` and then `to` with [`parse_unit`], then calls
 /// [`convert`].
@@ -274,6 +278,8 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 /// let km = convert_text(1000.0_f64, "m", "km").unwrap();
 /// assert!((km - 1.0).abs() < 1e-12);
 /// ```
+/// # See also
+/// [`parse_unit`].
 pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error> {
     if !value.is_finite() {
         return Err(invalid("value", "must be finite"));

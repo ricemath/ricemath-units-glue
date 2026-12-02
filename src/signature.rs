@@ -38,6 +38,7 @@ use crate::error::{Error, invalid};
 use crate::{ARGUMENTS, Argument, Conversion, Unit};
 
 /// The contiguous run of stated arguments for a crate, function and variant.
+/// # Usage
 ///
 /// Checks the crate and function in order, then finds the first and last matching rows
 /// with iterators and returns a static subslice of [`ARGUMENTS`] without allocation.
@@ -47,6 +48,11 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 ///
 /// [`Error::InvalidInput`] with `krate`, then `function`, then `variant` when no row
 /// matches that name within the preceding selection (reason "not in the signature table").
+/// # Examples
+///
+///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant).unwrap().is_empty());
+/// # See also
+/// [`find_argument`].
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
     if !ARGUMENTS.iter().any(|row| row.krate == krate) {
         return Err(invalid("krate", "not in the signature table"));
@@ -66,6 +72,7 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 }
 
 /// The first argument with this exact name in the run returned by [`arguments`].
+/// # Usage
 ///
 /// Searches the run with an iterator, preserving table order when a name occurs twice.
 ///
@@ -73,6 +80,11 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 ///
 /// The errors of [`arguments`], then [`Error::InvalidInput`] with `name` and reason
 /// "not in the signature table" when the run has no argument with that name.
+/// # Examples
+///
+///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name).unwrap().name, row.name);
+/// # See also
+/// [`arguments`].
 pub fn find_argument(
     krate: &str,
     function: &str,
@@ -86,6 +98,7 @@ pub fn find_argument(
 }
 
 /// The exact conversion map from the caller's `unit` to the argument's stated unit.
+/// # Usage
 ///
 /// Calls [`crate::algebra::conversion`] with the caller unit first and the stated unit
 /// second. The map is `value_to = (value_from - zero) * ratio * pi^pi`.
@@ -106,6 +119,8 @@ pub fn find_argument(
 /// assert_eq!(map.pi(), 0);
 /// assert_eq!(map.zero(), Rational::ZERO);
 /// ```
+/// # See also
+/// [`find_argument`].
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
     crate::algebra::conversion(unit, &argument.unit)
 }
