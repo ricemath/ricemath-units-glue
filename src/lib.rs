@@ -12,10 +12,8 @@
 //! temperature differences), the unit algebra, the lookup and the parser of unit text, the
 //! conversion of values (also of slices in place), and the spec-signature table [`ARGUMENTS`].
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the module [`algebra`] is written. Each other function module holds the description
-//! of the functions that a row writes; functions are called by their module path, for example
-//! `ricemath_units_glue::algebra::product`.
+//! The public functions are available at the crate root and through their modules, for
+//! example `ricemath_units_glue::product` and `ricemath_units_glue::algebra::product`.
 //!
 //! It is not a typed quantity system (for that, use the crate `uom`): values are plain `f32`
 //! and `f64`, and a unit is a run-time value. Every factor is exact (`i128` rational numbers);
@@ -73,9 +71,14 @@ pub use rational::Rational;
 pub use table::{Argument, Kind, Prefix, Role, UnitDef};
 pub use unit::{Conversion, MAX_UNIT_PI, Unit};
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of the public functions and the reusable converter.
 pub use algebra::{conversion, factor_value, power, product, quotient, root};
+pub use batch::{Converter, convert_slice, converter};
+pub use convert::{convert, convert_exact};
+pub use format::{format_base, symbol_of};
+pub use lookup::{find_prefix, find_unit};
+pub use parse::{convert_text, parse_unit};
+pub use signature::{arguments, check_argument, find_argument};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
