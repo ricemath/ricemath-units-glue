@@ -39,7 +39,6 @@ func NewRational(num, den *big.Int) (Rational, error) {
 }
 
 func rationalSigned(n *big.Int) bool {
-	// The only 128-bit magnitude in signed i128 is -2^127.
 	return n.BitLen() <= 127 || (n.Sign() < 0 && n.BitLen() == 128 && n.TrailingZeroBits() == 127)
 }
 
@@ -146,11 +145,10 @@ func (r Rational) CheckedPowi(k int32) (Rational, error) {
 			return Rational{}, err
 		}
 	}
-	magnitude := int64(k)
-	if magnitude < 0 {
-		magnitude = -magnitude
+	n := int64(k)
+	if n < 0 {
+		n = -n
 	}
-	n := uint64(magnitude)
 	out, _ := RationalFromInt(big.NewInt(1))
 	for n > 0 {
 		if n&1 != 0 {
