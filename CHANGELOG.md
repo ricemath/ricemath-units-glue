@@ -1,15 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (not yet published)
 
-- Repository seeded (gate, rules, licences, lint standard v1).
-- Shared API: the sealed `Float` trait (f32, f64, libm `ldexp`, tables of `pi^k`), `Error` (one
-  `#[non_exhaustive]` enum with byte positions), `Rational` (`i128`, exact, checked, rounding to a float
-  with one rounding), `Dimension` (7 SI base exponents, `const fn` arithmetic), `Unit`, `Conversion` and
-  the row types of the tables.
-- Generated tables: `UNITS` (58 rows), `PREFIXES` (25 rows), the powers of pi, and `ARGUMENTS` (314 rows
-  from the specs of ricemath-psychro).
-- `algebra`: `product`, `quotient`, `power`, `root`, `factor_value`, `conversion`; replay of every
-  fixture row and property tests.
-- Stub modules and specs for the other 13 functions; fixtures for all 19 functions from a `Fraction`
-  oracle with an independent second route and `scipy.constants`; fixture and spec checks in the gate.
+- Exact unit algebra: `product`, `quotient`, `power`, `root`, `factor_value`, `conversion`.
+- Symbol and prefix lookup: `find_unit`, `find_prefix`.
+- Scalar and exact rational conversion: `convert`, `convert_exact`.
+- Reusable and all-or-nothing slice conversion: `converter`, `convert_slice`.
+- SI base formatting and table symbols: `format_base`, `symbol_of`.
+- Generated argument-unit checks: `arguments`, `find_argument`, `check_argument`.
+- Unit-text parsing and conversion: `parse_unit`, `convert_text`.
+- Shared exact `Rational`, checked `Dimension`, sealed `Float`, unit and error types;
+  `no_std` support, no allocation, and `libm` as the only dependency.
+- Generated tables: 58 units, 25 prefixes, powers of pi and 314 psychro argument rows.
+- [Validation report](docs/validation-report.json): 3,662 fixture replays over exact, f64 and f32
+  routes, including expected errors and independent route X comparisons; route P Rust property tests.
+- Release function and accuracy tables, examples and an owner checklist. Publishing remains disabled.
