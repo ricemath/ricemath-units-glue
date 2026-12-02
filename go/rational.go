@@ -39,7 +39,8 @@ func NewRational(num, den *big.Int) (Rational, error) {
 }
 
 func rationalSigned(n *big.Int) bool {
-	return n.BitLen() <= 127 || (n.Sign() < 0 && new(big.Int).Abs(n).Cmp(new(big.Int).Lsh(big.NewInt(1), 127)) == 0)
+	// The only 128-bit magnitude in signed i128 is -2^127.
+	return n.BitLen() <= 127 || (n.Sign() < 0 && n.BitLen() == 128 && n.TrailingZeroBits() == 127)
 }
 
 func rationalParts(num, den *big.Int) (Rational, error) {
