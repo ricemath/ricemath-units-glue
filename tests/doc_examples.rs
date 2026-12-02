@@ -248,7 +248,8 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let tests = include_str!("doc_examples.rs")
         .split_whitespace()
-        .collect::<String>();
+        .collect::<String>()
+        .replace(",)", ")");
     let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
     let pages =
         std::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
@@ -257,7 +258,10 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
         for block in page.split("```rust").skip(1) {
             let (_, rest) = block.split_once('\n').unwrap();
             let (body, _) = rest.split_once("```").unwrap();
-            let body = body.split_whitespace().collect::<String>();
+            let body = body
+                .split_whitespace()
+                .collect::<String>()
+                .replace(",)", ")");
             assert!(
                 tests.contains(&body),
                 "{}: untested Rust block",
@@ -275,7 +279,7 @@ fn format_si_base_units_block_1() -> Result<(), ricemath_units_glue::Error> {
     assert_eq!(text, "kg*m^-1*s^-2");
     assert_eq!(parse_unit(text)?, find_unit("Pa")?);
     assert_eq!(symbol_of(&find_unit("Btu")?)?, "BTU_IT");
-    assert_eq!(format_base(Dimension::NONE, &mut buffer)?, "1");
+    assert_eq!(format_base(Dimension::DIMENSIONLESS, &mut buffer)?, "1");
     assert!(matches!(
         format_base(Dimension::PRESSURE, &mut []),
         Err(Error::InvalidInput { name: "buf", .. })
