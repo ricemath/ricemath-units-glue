@@ -231,8 +231,7 @@ impl Conversion {
     /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.ratio(), Rational::ONE);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Rational::ONE);
     /// ```
     /// # See also
     /// [`crate::conversion`].
@@ -246,8 +245,7 @@ impl Conversion {
     /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.pi(), 0);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().pi(), 0);
     /// ```
     /// # See also
     /// [`crate::conversion`].
@@ -261,8 +259,7 @@ impl Conversion {
     /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.zero(), Rational::ZERO);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Rational::ZERO);
     /// ```
     /// # See also
     /// [`crate::conversion`].
