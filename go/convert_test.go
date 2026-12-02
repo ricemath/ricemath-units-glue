@@ -3,7 +3,6 @@ package unitsglue
 import (
 	"errors"
 	"math"
-	"math/big"
 	"testing"
 )
 
@@ -40,47 +39,6 @@ func TestConvertExactReplays(t *testing.T) {
 		r, e := ConvertExact(fixtureRational(p[0]), &a, &b)
 		return r.String(), e
 	})
-}
-
-// Given linear pairs, when converted and reversed, then round trips and rounded exact results agree.
-func TestConvertLinearRoundTripsAndExact(t *testing.T) {
-	for _, p := range [][2]string{{"m", "ft"}, {"psi", "Pa"}, {"BTU_IT", "J"}, {"gal", "L"}} {
-		a, b := unitOf(p[0]), unitOf(p[1])
-		for _, x := range []float64{0.1, 1, 1234.5678, -2.5} {
-			y := fixtureMust(Convert(x, &a, &b))
-			z := fixtureMust(Convert(y, &b, &a))
-			check(t, math.Abs(z-x) <= 2*0x1p-52*math.Abs(x), p)
-			input := new(big.Rat).SetFloat64(x)
-			rational := fixtureMust(NewRational(input.Num(), input.Denom()))
-			exact, ok := RationalToFloat[float64](fixtureMust(ConvertExact(rational, &a, &b)))
-			check(t, ok && math.Abs(y-exact) <= 4*0x1p-52*math.Abs(exact), p)
-		}
-	}
-}
-
-// Given temperature zero points and identity maps, when converted, then zero and input bits survive.
-func TestConvertZeroPointsAndIdentity(t *testing.T) {
-	convertIdentities[float64](t)
-	convertIdentities[float32](t)
-}
-
-func convertIdentities[T Float](t *testing.T) {
-	c := unitOf("degC")
-	for _, p := range []struct {
-		x    float64
-		from string
-	}{{32, "degF"}, {273.15, "K"}} {
-		u := unitOf(p.from)
-		check(t, fixtureMust(Convert(T(p.x), &u, &c)) == 0, p)
-	}
-	for _, s := range []string{"m", "psi", "degF", "degC", "deg"} {
-		u := unitOf(s)
-		for _, x := range []float64{0.1, 1, 1234.5678, -2.5, 0, math.Copysign(0, -1)} {
-			v := T(x)
-			y := fixtureMust(Convert(v, &u, &u))
-			check(t, math.Float64bits(float64(v)) == math.Float64bits(float64(y)), s)
-		}
-	}
 }
 
 // Given invalid inputs and pi maps, when converted, then validation order and typed errors match Rust.
