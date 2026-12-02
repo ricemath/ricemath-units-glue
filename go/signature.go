@@ -5,10 +5,8 @@ import (
 	"strings"
 )
 
-// Arguments returns the contiguous table run for the exact crate, function and
-// variant. These metadata select stated units with SI = (v+offset)*factor*pi^pi.
-// InvalidInputError names krate, then function, then variant when absent within
-// the preceding selection; names are case and whitespace sensitive.
+// Arguments selects stated SI=(v+offset)*factor*pi^pi metadata by exact names.
+// InvalidInputError names the first absent key: krate, function, then variant.
 func Arguments(krate string, function string, variant string) ([]Argument, error) {
 	run := signatureArguments
 	for i, key := range []string{krate, function, variant} {
@@ -29,26 +27,22 @@ func signatureMissing(name string) error {
 	return &InvalidInputError{Name: name, Reason: "not in the signature table"}
 }
 
-// FindArgument returns the first exact name in Arguments' run, preserving table
-// order for repeated names. The returned unit maps to SI = (v+offset)*factor*pi^pi.
-// It returns Arguments' errors first, then InvalidInputError naming name.
+// FindArgument returns the first named row with SI=(v+offset)*factor*pi^pi units.
+// It returns Arguments' errors, then InvalidInputError naming name.
 func FindArgument(krate string, function string, variant string, name string) (*Argument, error) {
 	run, err := Arguments(krate, function, variant)
 	if err != nil {
 		return nil, err
 	}
-	for i := range run {
-		if run[i].Name == name {
-			return &run[i], nil
-		}
+	if i := slices.IndexFunc(run, func(r Argument) bool { return r.Name == name }); i >= 0 {
+		return &run[i], nil
 	}
 	return nil, signatureMissing("name")
 }
 
-// CheckArgument maps the caller unit to the argument's stated unit as
-// valueTo = (valueFrom-zero)*ratio*pi^pi. DimensionMismatchError rejects differing
-// SI dimensions; NoValueError reports exact i128 overflow or a nonrational zero,
-// in the order and with the arithmetic of NewConversion.
+// CheckArgument maps caller to stated units as (value-zero)*ratio*pi^pi.
+// NewConversion reports DimensionMismatchError or NoValueError for exact overflow
+// or a nonrational zero point.
 func CheckArgument(argument *Argument, unit *Unit) (Conversion, error) {
 	return NewConversion(unit, &argument.Unit)
 }
@@ -66,9 +60,7 @@ func makeSignatureArguments() []Argument {
 			for _, entry := range entries[1:] {
 				fields := strings.Split(entry, ",")
 				for j, field := range fields {
-					if values := strings.Split(field, ";"); len(values) > 1 {
-						fields[j] = values[i]
-					}
+					fields[j] = strings.Split(field+";"+field, ";")[i]
 				}
 				role := RoleInput
 				if fields[0] == "output" {

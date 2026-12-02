@@ -59,7 +59,7 @@ func (p *unitParser) atom() (Unit, error) {
 		}
 		p.pos++
 		p.depth++
-		inner, err := p.expr()
+		inner, err := p.expr(false)
 		if err != nil {
 			return Unit{}, err
 		}
@@ -97,27 +97,20 @@ func (p *unitParser) integer() (int32, error) {
 	return int32(value), nil
 }
 
-func (p *unitParser) term() (Unit, error) {
-	base, err := p.atom()
-	if err != nil {
-		return Unit{}, err
-	}
+// expr reads one powered atom when termOnly, otherwise a left-associative expression.
+func (p *unitParser) expr(termOnly bool) (Unit, error) {
+	acc, err := p.atom()
 	p.skipSpace()
-	if p.peek() != '^' {
-		return base, nil
+	if err == nil && p.peek() == '^' {
+		p.pos++
+		p.skipSpace()
+		var k int32
+		k, err = p.integer()
+		if err == nil {
+			acc, err = Power(&acc, k)
+		}
 	}
-	p.pos++
-	p.skipSpace()
-	k, err := p.integer()
-	if err != nil {
-		return Unit{}, err
-	}
-	return Power(&base, k)
-}
-
-func (p *unitParser) expr() (Unit, error) {
-	acc, err := p.term()
-	for err == nil {
+	for err == nil && !termOnly {
 		p.skipSpace()
 		op := p.peek()
 		if op != '*' && op != '/' {
@@ -125,7 +118,7 @@ func (p *unitParser) expr() (Unit, error) {
 		}
 		p.pos++
 		var right Unit
-		right, err = p.term()
+		right, err = p.expr(true)
 		if err != nil {
 			break
 		}
@@ -142,22 +135,16 @@ func (p *unitParser) expr() (Unit, error) {
 // SyntaxError reports grammar/depth/exponent limits at byte offsets; lookup and
 // affine errors report symbol offsets. NoValueError reports algebra overflow.
 func ParseUnit(text string) (Unit, error) {
-	trimmed := strings.Trim(text, " ")
-	for _, row := range lookupUnits {
-		if row.Unit.IsAffine() && row.Symbol == trimmed {
-			return row.Unit, nil
-		}
+	if row := lookupUnitRow(strings.Trim(text, " ")); row != nil && row.Unit.IsAffine() {
+		return row.Unit, nil
 	}
 	p := unitParser{text: text}
-	u, err := p.expr()
-	if err != nil {
-		return Unit{}, err
-	}
+	u, err := p.expr(false)
 	p.skipSpace()
-	if p.pos < len(text) {
+	if err == nil && p.pos < len(text) {
 		return Unit{}, p.syntax("unexpected byte after the expression")
 	}
-	return u, nil
+	return u, err
 }
 
 // ConvertText computes (value-zero)*ratio*pi^pi in the target unit. Errors are
