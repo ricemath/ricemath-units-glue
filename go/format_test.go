@@ -25,7 +25,7 @@ func TestSymbolOfReplays(t *testing.T) {
 
 // Given base, derived and extreme dimensions, when buffers vary, then text fits exactly or stays untouched.
 func TestFormatBaseBufferBoundaries(t *testing.T) {
-	dims := []Dimension{{}}
+	dims := make([]Dimension, 1, 1+len(lookupUnits)+2)
 	for _, row := range lookupUnits {
 		dims = append(dims, row.Unit.Dimension())
 	}
