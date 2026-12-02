@@ -1,9 +1,6 @@
 # PLAN: ricemath-units-glue
 
-Status: seeded. The seed holds the shared API (float trait, error type, exact `i128` rationals, the
-dimension type, the unit type, the row types of the tables), the generated tables (units, prefixes,
-powers of pi, spec signatures), the module `algebra`, the oracle fixtures of every planned function, the
-specs, the stubs and the gate. The SkyBuild factory writes the other modules row by row (section "Rows").
+Status: all rows of release 0.1 are done. The owner decides and then publishes.
 Nothing is published; the crate has `publish = false`.
 
 Plan row: MEAS-2 (`ricemathplan/domains/meas-uncertainty-units.md`): "Generated `uom` wrappers from
@@ -138,7 +135,31 @@ Unit text: `d0,...,d6;num/den;pi;onum/oden`. Error codes: `NoValue`, `InvalidInp
 
 ## Accuracy table
 
-ACCURACY: the release row fills this table from `docs/validation-report.json`.
+Largest route O errors from [the validation report](docs/validation-report.json), in units of
+`eps * scale + tiny`; exact functions require text equality. These are measured fixture maxima,
+not relative errors or bounds for every possible input.
+
+| Function | f64 | f32 |
+|---|---|---|
+| `product` | exact | exact |
+| `quotient` | exact | exact |
+| `power` | exact | exact |
+| `root` | exact | exact |
+| `factor_value` | 8.015e-1 | 8.303e-1 |
+| `conversion` | exact | exact |
+| `find_unit` | exact | exact |
+| `find_prefix` | exact | exact |
+| `convert` | 9.630e-1 | 1.299e0 |
+| `convert_exact` | exact | exact |
+| `converter` | 9.630e-1 | 1.299e0 |
+| `convert_slice` | 9.630e-1 | 1.299e0 |
+| `format_base` | exact | exact |
+| `symbol_of` | exact | exact |
+| `parse_unit` | exact | exact |
+| `convert_text` | 8.015e-1 | 8.701e-1 |
+| `arguments` | exact | exact |
+| `find_argument` | exact | exact |
+| `check_argument` | exact | exact |
 
 ## Fixture rule for the rows
 
