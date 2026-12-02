@@ -24,6 +24,13 @@
 //! through `libm`, so results are the same bits on every platform.
 //!
 //! ```
+//! use ricemath_units_glue::{product, quotient, power, root, factor_value, conversion,
+//!     find_unit, find_prefix, convert, convert_exact, converter, convert_slice, Converter,
+//!     format_base, symbol_of, arguments, find_argument, check_argument, parse_unit,
+//!     convert_text};
+//! ```
+//!
+//! ```
 //! use ricemath_units_glue::algebra::{conversion, factor_value, power, product};
 //! use ricemath_units_glue::{Dimension, UNITS};
 //! let unit = |s: &str| UNITS.iter().find(|d| d.symbol == s).map(|d| d.unit).unwrap();
