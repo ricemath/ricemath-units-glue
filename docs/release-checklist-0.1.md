@@ -1,6 +1,150 @@
 # Release 0.1 owner checklist
 
-Release 0.1 is ready for the owner's decision. Nothing is published.
+Release 0.1 is ready for the owner's decision. Nothing is on crates.io yet.
+This row keeps `publish = false`; the commands below are owner steps, not commands run by this row.
+
+## First publish (owner only)
+
+1. Confirm the crate name and scope against plan row MEAS-2. Release 0.1 provides runtime unit glue;
+   the `uom` feature and Python pint adapter remain later work (PLAN.md D-U1).
+2. Review the open points and package contents below; decide whether to ship fixtures and tools.
+3. Remove `publish = false` from `Cargo.toml` when the owner approves the first publish.
+4. Run `tools/gate.sh`; require its last line to be `GATE GREEN`.
+5. Run `cargo package --offline --locked --list` and review the final file list.
+6. Run `cargo publish --dry-run` and review the result.
+7. Run `cargo publish`.
+8. Tag the approved release `v0.1.0`.
+
+## Package contents observed with publishing disabled
+
+Command run for this checklist: `cargo package --offline --locked --list --allow-dirty`.
+It succeeded. The output includes `tests/fixtures/` and `tools/`; no package exclusions were added.
+The owner decides whether to retain them. Cargo's generated metadata entries are included below.
+
+- `.cargo/config.toml`
+- `.cargo_vcs_info.json`
+- `.gitignore`
+- `AGENTS.md`
+- `CHANGELOG.md`
+- `CITATION.cff`
+- `CLAUDE.md`
+- `Cargo.lock`
+- `Cargo.toml`
+- `Cargo.toml.orig`
+- `LICENSE-APACHE`
+- `LICENSE-MIT`
+- `NOTICE`
+- `PLAN.md`
+- `PROVENANCE.md`
+- `README.md`
+- `deny.toml`
+- `docs/guide/build-unit-products-powers-and-roots.md`
+- `docs/guide/convert-si-and-us-customary-units.md`
+- `docs/guide/convert-temperature-scales-and-differences.md`
+- `docs/guide/parse-unit-text-and-si-prefixes.md`
+- `docs/metadata.toml`
+- `docs/release-checklist-0.1.md`
+- `docs/validation-report.json`
+- `docs/worker-notes/demand-36c56047087f48acb52dc6bfd448d95e.md`
+- `examples/validation_report.rs`
+- `rust-toolchain.toml`
+- `spec/algebra.yaml`
+- `spec/batch.yaml`
+- `spec/convert.yaml`
+- `spec/format.yaml`
+- `spec/lookup.yaml`
+- `spec/parse.yaml`
+- `spec/signature.yaml`
+- `src/algebra.rs`
+- `src/batch.rs`
+- `src/convert.rs`
+- `src/dimension.rs`
+- `src/error.rs`
+- `src/float.rs`
+- `src/format.rs`
+- `src/generated/mod.rs`
+- `src/generated/signatures.rs`
+- `src/generated/units.rs`
+- `src/lib.rs`
+- `src/lookup.rs`
+- `src/parse.rs`
+- `src/rational.rs`
+- `src/signature.rs`
+- `src/table.rs`
+- `src/unit.rs`
+- `tests/algebra.rs`
+- `tests/batch.rs`
+- `tests/common/mod.rs`
+- `tests/convert.rs`
+- `tests/doc_examples.rs`
+- `tests/fixtures/MANIFEST`
+- `tests/fixtures/exact.tsv`
+- `tests/fixtures/values.tsv`
+- `tests/fixtures/values_f32.tsv`
+- `tests/fixtures.rs`
+- `tests/format.rs`
+- `tests/lookup.rs`
+- `tests/parse.rs`
+- `tests/signature.rs`
+- `tools/check_fixtures.py`
+- `tools/check_specs.py`
+- `tools/gate.sh`
+- `tools/glue/gen_signatures.py`
+- `tools/glue/signatures.tsv`
+- `tools/lint/baseline.txt`
+- `tools/lint/check_lints.py`
+- `tools/lint/clang-tidy.yaml`
+- `tools/lint/clippy.toml`
+- `tools/lint/ruff-baseline.toml`
+- `tools/lint/ruff.toml`
+- `tools/lint/tsconfig.lint.json`
+- `tools/oracle/README.md`
+- `tools/oracle/formulas.py`
+- `tools/oracle/gen_fixtures.py`
+- `tools/oracle/rustgen.py`
+
+Fixture sizes in this checkout (uncompressed bytes):
+
+| File | Bytes |
+|---|---:|
+| `tests/fixtures/MANIFEST` | 1009 |
+| `tests/fixtures/exact.tsv` | 42867 |
+| `tests/fixtures/values.tsv` | 102092 |
+| `tests/fixtures/values_f32.tsv` | 116520 |
+
+Total: 262488 bytes. Archive compression and package overhead are not measured.
+
+## Open points for the owner's decision
+
+From PLAN.md, "Not measured or not done in the seed":
+
+- SI, NIST and grammar citations remain `read: none`, with locator `missing`; no book, brochure
+  or paper has been read. The signature generator records direct reading of source specs.
+- The seed's missing-code/tolerance point is resolved by the implemented modules and the
+  committed validation report; it is historical, not an outstanding implementation gap.
+- MSRV 1.85 has no toolchain build; clippy's compatibility lint is not that build.
+- There is no CI workflow or platform matrix. Speed has not been measured.
+- The Python lint baseline retains 34 generator/checker pairs; reducing them is later work.
+
+PLAN.md decisions D-U1 to D-U9 remain owner decisions; this release changes none:
+
+- D-U1: `uom` wrappers need an approved dependency fetch; pint needs the oracle environment.
+  Both integrations are deferred, so the full MEAS-2 plan row is not delivered by 0.1.
+- D-U2: the `ricemath-meas` facade re-export direction remains as planned; this release does
+  not implement work in that other crate.
+- D-U3: confirm the IT Btu/calorie, pound mass, US liquid gallon and mechanical hp conventions.
+- D-U4: confirm conventional `mmHg` versus `torr`; route X is unavailable for `mmHg`.
+- D-U5: confirm rational factors times bounded integer powers of pi for angles.
+- D-U6: confirm affine absolute temperatures alone and difference units in compounds.
+- D-U7: confirm i128 factors/offsets, i32 dimension exponents, text exponent magnitude 99
+  and at most 8 open parentheses.
+- D-U8: the signature gap remains: fluid-friction's 38 specs and ht-hx's 9 specs state no units;
+  they contribute zero rows. Upstream per-argument `unit` fields and regeneration are later work.
+- D-U9: the five parallel function rows and dependent parser row are completed; the row-count
+  decision is historical and needs no additional implementation for 0.1.
+
+More units, decimal text factors, rational dimension exponents, language bindings and calculator
+pages remain outside 0.1, as listed under PLAN.md "Later, not in 0.1".
 
 ## Release document checks
 
