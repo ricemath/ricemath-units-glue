@@ -2,6 +2,7 @@ package unitsglue
 
 import (
 	"bytes"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -25,7 +26,8 @@ func TestSymbolOfReplays(t *testing.T) {
 
 // Given base, derived and extreme dimensions, when buffers vary, then text fits exactly or stays untouched.
 func TestFormatBaseBufferBoundaries(t *testing.T) {
-	dims := make([]Dimension, 1, 1+len(lookupUnits)+2)
+	dims := make([]Dimension, 1, 3+len(lookupUnits)+2)
+	dims = append(dims, NewDimension(0, 2, 0, 0, 0, 0, 0), NewDimension(0, 1, -1, 0, 0, 0, 0))
 	for _, row := range lookupUnits {
 		dims = append(dims, row.Unit.Dimension())
 	}
@@ -40,7 +42,8 @@ func TestFormatBaseBufferBoundaries(t *testing.T) {
 		check(t, fixtureMust(FormatBase(d, make([]byte, len(text)))) == text, d)
 		short := bytes.Repeat([]byte{'?'}, len(text)-1)
 		_, err := FormatBase(d, short)
-		check(t, code(err) == "InvalidInput:buf" && bytes.Equal(short, bytes.Repeat([]byte{'?'}, len(short))), err)
+		var input *InvalidInputError
+		check(t, errors.As(err, &input) && input.Name == "buf" && input.Reason == "is too short for the text" && bytes.Equal(short, bytes.Repeat([]byte{'?'}, len(short))), err)
 		for _, b := range []byte(text) {
 			check(t, strings.ContainsRune("0123456789^-*kgmsAKolcd", rune(b)), text)
 		}
