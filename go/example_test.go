@@ -3,6 +3,8 @@ package unitsglue_test
 import (
 	"errors"
 	"fmt"
+
+	unitsglue "github.com/ricemath/ricemath-units-glue-rust/go"
 )
 
 func ExampleProduct() {
@@ -21,6 +23,7 @@ func ExampleProduct() {
 	}
 	fmt.Printf("SI pressure factor: %.10g\n", pressure.Value())
 	// docs:end
+
 	// Output:
 	// SI pressure factor: 6894.757293
 }
@@ -70,6 +73,7 @@ func Example_errors() {
 		fmt.Printf("Reason: %s\n", detail.Reason)
 	}
 	// docs:end
+
 	// Output:
 	// NoValue: true
 	// Reason: the result is not a finite normal value of the type

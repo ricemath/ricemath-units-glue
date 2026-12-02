@@ -35,7 +35,7 @@ replace github.com/ricemath/ricemath-units-glue-rust/go => ../ricemath-units-glu
 Import it with:
 
 ```go
-import "github.com/ricemath/ricemath-units-glue-rust/go"
+import unitsglue "github.com/ricemath/ricemath-units-glue-rust/go"
 ```
 
 ## API
