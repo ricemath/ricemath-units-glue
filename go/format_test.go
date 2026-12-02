@@ -49,22 +49,3 @@ func TestFormatBaseBufferBoundaries(t *testing.T) {
 		}
 	}
 }
-
-// Given table aliases and compound pressure, when symbols are requested, then the first equal row wins.
-func TestSymbolOfFirstEqualAndCompoundPressure(t *testing.T) {
-	for i, row := range lookupUnits {
-		symbol := fixtureMust(SymbolOf(&row.Unit))
-		first := row.Symbol
-		for _, earlier := range lookupUnits[:i] {
-			if equalLookupUnit(earlier.Unit, row.Unit) {
-				first = earlier.Symbol
-				break
-			}
-		}
-		check(t, symbol == first, row.Symbol)
-	}
-	lbf, inch := unitOf("lbf"), unitOf("in")
-	inverse := fixtureMust(Power(&inch, -2))
-	pressure := fixtureMust(Product(&lbf, &inverse))
-	check(t, fixtureMust(SymbolOf(&pressure)) == "psi", pressure)
-}

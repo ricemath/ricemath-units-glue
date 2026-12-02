@@ -3,6 +3,7 @@ package unitsglue
 import (
 	"math"
 	"math/big"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -38,19 +39,14 @@ func FindUnit(symbol string) (Unit, error) {
 }
 
 func lookupUnitRow(symbol string) *UnitDef {
-	for i := range lookupUnits {
-		if lookupUnits[i].Symbol == symbol {
-			return &lookupUnits[i]
-		}
+	if i := slices.IndexFunc(lookupUnits[:], func(row UnitDef) bool { return row.Symbol == symbol }); i >= 0 {
+		return &lookupUnits[i]
 	}
 	return nil
 }
 
 func prefixedLookupUnit(row *UnitDef, exponent int32) (Unit, error) {
-	ten, err := RationalFromInt(big.NewInt(10))
-	if err != nil {
-		return Unit{}, err
-	}
+	ten, _ := RationalFromInt(big.NewInt(10))
 	scale, err := ten.CheckedPowi(exponent)
 	if err != nil {
 		return Unit{}, err
@@ -65,22 +61,19 @@ func prefixedLookupUnit(row *UnitDef, exponent int32) (Unit, error) {
 // FindPrefix returns the exact SI prefix row, representing a unitless 10^Exponent.
 // UnknownUnitError at byte 0 rejects absent symbols, including empty or extra text.
 func FindPrefix(symbol string) (*Prefix, error) {
-	for i := range lookupPrefixes {
-		if lookupPrefixes[i].Symbol == symbol {
-			return &lookupPrefixes[i], nil
-		}
+	if i := slices.IndexFunc(lookupPrefixes[:], func(p Prefix) bool { return p.Symbol == symbol }); i >= 0 {
+		return &lookupPrefixes[i], nil
 	}
 	return nil, &UnknownUnitError{Position: 0}
 }
 
 // lookupRational constructs trusted generated i128 table constants.
 func lookupRational(num, den string) Rational {
-	n, nOK := new(big.Int).SetString(num, 10)
-	d, dOK := new(big.Int).SetString(den, 10)
-	if !nOK || !dOK {
+	value, ok := new(big.Rat).SetString(num + "/" + den)
+	if !ok {
 		panic("invalid generated rational")
 	}
-	r, err := NewRational(n, d)
+	r, err := NewRational(value.Num(), value.Denom())
 	if err != nil {
 		panic(err)
 	}
