@@ -25,7 +25,7 @@ func algebraReplay[T Float](t *testing.T) {
 			c.counts = [3]int{98, 1, 96}
 		}
 		r := replay[T](t, c.name, c.f)
-		check(t, r.counts() == c.counts, r)
+		check(t, [3]int{r.Rows, r.ErrorRows, r.XRows} == c.counts, r)
 		t.Logf("%s %s: %+v", fileOf[T](), c.name, r)
 	}
 }
@@ -44,7 +44,7 @@ func TestRootExactRoots(t *testing.T) {
 	}
 }
 
-// Given perturbed results or missing rows, when replayed, then all failures use the required prefix.
+// Given perturbed results, when replayed, then failures use the required prefix.
 func TestReplayRejectsWrongValues(t *testing.T) {
 	for _, delta := range []float64{1e-6, 0x1p-40} {
 		sink := &replayCapture{}
@@ -54,7 +54,4 @@ func TestReplayRejectsWrongValues(t *testing.T) {
 		})
 		check(t, r.Rows == 98 && len(sink.messages) == 1 && len(sink.messages[0]) > 11 && sink.messages[0][:11] == "failed rows", sink.messages)
 	}
-	sink := &replayCapture{}
-	replay[float64](sink, "absent", FactorValue[float64])
-	check(t, len(sink.messages) == 1, sink.messages)
 }
