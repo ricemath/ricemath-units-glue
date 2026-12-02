@@ -14,54 +14,64 @@ func linear(u *Unit, name string) error {
 
 // algebraUnit selects the first error from independent, immutable calculations.
 func algebraUnit(d Dimension, f Rational, pi int32, checks ...error) (Unit, error) {
- for _, e := range checks {
-  if e != nil { return Unit{}, e }
- }
- return NewUnit(d, f, pi)
+	for _, e := range checks {
+		if e != nil {
+			return Unit{}, e
+		}
+	}
+	return NewUnit(d, f, pi)
 }
 
 // Product returns a*b in SI, adding dimensions and pi powers. InvalidInputError
 // names affine a then b; NoValueError rejects exponent, rational or pi overflow.
 func Product(a *Unit, b *Unit) (Unit, error) {
- ae, be := linear(a, "a"), linear(b, "b")
- d, de := a.Dimension().Mul(b.Dimension())
- f, fe := a.Factor().CheckedMul(b.Factor())
- pi, pe := checkedExponent(int64(a.Pi()) + int64(b.Pi()))
- return algebraUnit(d, f, pi, ae, be, de, fe, pe)
+	ae, be := linear(a, "a"), linear(b, "b")
+	d, de := a.Dimension().Mul(b.Dimension())
+	f, fe := a.Factor().CheckedMul(b.Factor())
+	pi, pe := checkedExponent(int64(a.Pi()) + int64(b.Pi()))
+	return algebraUnit(d, f, pi, ae, be, de, fe, pe)
 }
 
 // Quotient returns a/b in SI, subtracting dimensions and pi powers. InvalidInputError
 // names affine a then b; NoValueError rejects exponent, rational or pi overflow.
 func Quotient(a *Unit, b *Unit) (Unit, error) {
- ae, be := linear(a, "a"), linear(b, "b")
- d, de := a.Dimension().Div(b.Dimension())
- f, fe := a.Factor().CheckedDiv(b.Factor())
- pi, pe := checkedExponent(int64(a.Pi()) - int64(b.Pi()))
- return algebraUnit(d, f, pi, ae, be, de, fe, pe)
+	ae, be := linear(a, "a"), linear(b, "b")
+	d, de := a.Dimension().Div(b.Dimension())
+	f, fe := a.Factor().CheckedDiv(b.Factor())
+	pi, pe := checkedExponent(int64(a.Pi()) - int64(b.Pi()))
+	return algebraUnit(d, f, pi, ae, be, de, fe, pe)
 }
 
 // Power returns the SI unit u^k for dimensionless integer k. InvalidInputError
 // rejects affine u even at k=0; NoValueError rejects exponent, rational or pi overflow.
 func Power(u *Unit, k int32) (Unit, error) {
- ue := linear(u, "u")
- d, de := u.Dimension().Powi(k)
- f, fe := u.Factor().CheckedPowi(k)
- pi, pe := checkedExponent(int64(u.Pi()) * int64(k))
- return algebraUnit(d, f, pi, ue, de, fe, pe)
+	ue := linear(u, "u")
+	d, de := u.Dimension().Powi(k)
+	f, fe := u.Factor().CheckedPowi(k)
+	pi, pe := checkedExponent(int64(u.Pi()) * int64(k))
+	return algebraUnit(d, f, pi, ue, de, fe, pe)
 }
 
 // exactRoot uses bounded binary search on nonnegative x and positive n.
 func exactRoot(x *big.Int, n int32) (*big.Int, bool) {
- if x.BitLen() <= 1 { return new(big.Int).Set(x), true }
- if int64(n) > int64(x.BitLen()) { return nil, false }
- lo := new(big.Int)
- hi := new(big.Int).Lsh(big.NewInt(1), uint(x.BitLen()/int(n)+1))
- for lo.Cmp(hi) < 0 {
-  mid := new(big.Int).Rsh(new(big.Int).Add(lo, hi), 1)
-  p := new(big.Int).Exp(mid, big.NewInt(int64(n)), nil)
-  if p.Cmp(x) < 0 { lo.Add(mid, big.NewInt(1)) } else { hi.Set(mid) }
- }
- return lo, new(big.Int).Exp(lo, big.NewInt(int64(n)), nil).Cmp(x) == 0
+	if x.BitLen() <= 1 {
+		return new(big.Int).Set(x), true
+	}
+	if int64(n) > int64(x.BitLen()) {
+		return nil, false
+	}
+	lo := new(big.Int)
+	hi := new(big.Int).Lsh(big.NewInt(1), uint(x.BitLen()/int(n)+1))
+	for lo.Cmp(hi) < 0 {
+		mid := new(big.Int).Rsh(new(big.Int).Add(lo, hi), 1)
+		p := new(big.Int).Exp(mid, big.NewInt(int64(n)), nil)
+		if p.Cmp(x) < 0 {
+			lo.Add(mid, big.NewInt(1))
+		} else {
+			hi.Set(mid)
+		}
+	}
+	return lo, new(big.Int).Exp(lo, big.NewInt(int64(n)), nil).Cmp(x) == 0
 }
 
 // Root returns the exact unit u^(1/n) for dimensionless integer n>=1.
@@ -84,8 +94,10 @@ func Root(u *Unit, n int32) (Unit, error) {
 	}
 	f := u.Factor()
 	num, numOK := exactRoot(new(big.Int).Abs(f.Numer()), n)
- den, denOK := exactRoot(f.Denom(), n)
- if !numOK || !denOK { return Unit{}, notExact }
+	den, denOK := exactRoot(f.Denom(), n)
+	if !numOK || !denOK {
+		return Unit{}, notExact
+	}
 	r, e := NewRational(num, den)
 	if e != nil {
 		return Unit{}, e
