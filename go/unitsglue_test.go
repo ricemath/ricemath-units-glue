@@ -15,19 +15,11 @@ import (
 
 func TestModule(t *testing.T) {
 	cargo, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(cargo), "version = \""+Version+"\"") {
-		t.Fatal("version differs from Cargo.toml")
-	}
+	check(t, !(err != nil), err)
+	check(t, !(!strings.Contains(string(cargo), "version = \""+Version+"\"")), "version differs from Cargo.toml")
 	mod, err := os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(mod) != "module github.com/ricemath/ricemath-units-glue-rust/go\n\ngo 1.24\n" {
-		t.Fatalf("unexpected module: %s", mod)
-	}
+	check(t, !(err != nil), err)
+	check(t, !(string(mod) != "module github.com/ricemath/ricemath-units-glue-rust/go\n\ngo 1.24\n"), fmt.Sprintf("unexpected module: %s", mod))
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("go.sum: %v", err)
 	}
@@ -48,22 +40,14 @@ func TestErrors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.text, func(t *testing.T) {
-			if tc.err.Error() != tc.text {
-				t.Fatalf("got %q", tc.err)
-			}
+			check(t, !(tc.err.Error() != tc.text), fmt.Sprintf("got %q", tc.err))
 			wrapped := fmt.Errorf("context: %w", tc.err)
 			for _, other := range cases {
-				if errors.Is(wrapped, other.sentinel) != (tc.sentinel == other.sentinel) {
-					t.Fatalf("sentinel match: %v", other.sentinel)
-				}
+				check(t, !(errors.Is(wrapped, other.sentinel) != (tc.sentinel == other.sentinel)), fmt.Sprintf("sentinel match: %v", other.sentinel))
 			}
-			if errors.Is(wrapped, errors.New("unrelated")) {
-				t.Fatal("matched unrelated error")
-			}
+			check(t, !errors.Is(wrapped, errors.New("unrelated")), "matched unrelated error")
 			target := reflect.New(reflect.TypeOf(tc.err))
-			if !errors.As(wrapped, target.Interface()) || !reflect.DeepEqual(target.Elem().Interface(), tc.err) {
-				t.Fatal("errors.As lost type or fields")
-			}
+			check(t, !(!errors.As(wrapped, target.Interface()) || !reflect.DeepEqual(target.Elem().Interface(), tc.err)), "errors.As lost type or fields")
 		})
 	}
 }
@@ -80,20 +64,12 @@ func TestFixtures(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			table, err := fixture.Read("../tests/fixtures/" + tc.name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(table.Rows) != tc.rows || strings.Join(table.Columns, ",") != tc.columns {
-				t.Fatalf("rows=%d columns=%v", len(table.Rows), table.Columns)
-			}
+			check(t, !(err != nil), err)
+			check(t, !(len(table.Rows) != tc.rows || strings.Join(table.Columns, ",") != tc.columns), fmt.Sprintf("rows=%d columns=%v", len(table.Rows), table.Columns))
 			for i, col := range table.Columns {
-				if table.Col(col) != i {
-					t.Fatalf("column %s", col)
-				}
+				check(t, !(table.Col(col) != i), fmt.Sprintf("column %s", col))
 			}
-			if table.Col("absent") != -1 {
-				t.Fatal("absent column found")
-			}
+			check(t, !(table.Col("absent") != -1), "absent column found")
 		})
 	}
 }
@@ -113,12 +89,8 @@ func TestReaderEdges(t *testing.T) {
 			t.Fatal(err)
 		}
 		table, err := fixture.Read(path)
-		if (err == nil) != tc.valid {
-			t.Fatalf("input %q: %v", tc.text, err)
-		}
-		if tc.valid && !reflect.DeepEqual(table.Rows, [][]string{{"x", ""}}) {
-			t.Fatalf("rows: %v", table.Rows)
-		}
+		check(t, !((err == nil) != tc.valid), fmt.Sprintf("input %q: %v", tc.text, err))
+		check(t, !(tc.valid && !reflect.DeepEqual(table.Rows, [][]string{{"x", ""}})), fmt.Sprintf("rows: %v", table.Rows))
 	}
 	if _, err := fixture.Read(path + ".missing"); err == nil {
 		t.Fatal("missing file accepted")
@@ -141,17 +113,11 @@ func TestFloatFields(t *testing.T) {
 		{"", 0, false, true},
 	} {
 		value, ok, err := fixture.Float(tc.field)
-		if (err != nil) != tc.bad || ok != tc.ok {
-			t.Fatalf("%q: ok=%v err=%v", tc.field, ok, err)
-		}
-		if tc.ok && !(math.IsNaN(value) && math.IsNaN(tc.want)) && math.Float64bits(value) != math.Float64bits(tc.want) {
-			t.Fatalf("%q: %v", tc.field, value)
-		}
+		check(t, !((err != nil) != tc.bad || ok != tc.ok), fmt.Sprintf("%q: ok=%v err=%v", tc.field, ok, err))
+		check(t, !(tc.ok && !(math.IsNaN(value) && math.IsNaN(tc.want)) && math.Float64bits(value) != math.Float64bits(tc.want)), fmt.Sprintf("%q: %v", tc.field, value))
 	}
 	values, err := fixture.Floats("1;-2;3", ";")
-	if err != nil || !reflect.DeepEqual(values, []float64{1, -2, 3}) {
-		t.Fatalf("list: %v %v", values, err)
-	}
+	check(t, !(err != nil || !reflect.DeepEqual(values, []float64{1, -2, 3})), fmt.Sprintf("list: %v %v", values, err))
 	if values, err = fixture.Floats("-", ","); err != nil || len(values) != 0 {
 		t.Fatalf("absent list: %v %v", values, err)
 	}
@@ -159,5 +125,12 @@ func TestFloatFields(t *testing.T) {
 		if _, err := fixture.Floats(field, ","); err == nil {
 			t.Fatalf("accepted %q", field)
 		}
+	}
+}
+
+func check(t *testing.T, ok bool, message any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(message)
 	}
 }
