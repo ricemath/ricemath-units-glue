@@ -13,7 +13,7 @@ let text = format_base(Dimension::PRESSURE, &mut buffer)?;
 assert_eq!(text, "kg*m^-1*s^-2");
 assert_eq!(parse_unit(text)?, find_unit("Pa")?);
 assert_eq!(symbol_of(&find_unit("Btu")?)?, "BTU_IT");
-assert_eq!(format_base(Dimension::NONE, &mut buffer)?, "1");
+assert_eq!(format_base(Dimension::DIMENSIONLESS, &mut buffer)?, "1");
 assert!(matches!(
     format_base(Dimension::PRESSURE, &mut []),
     Err(Error::InvalidInput { name: "buf", .. })

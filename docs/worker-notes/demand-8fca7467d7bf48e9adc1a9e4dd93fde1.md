@@ -4,3 +4,4 @@ I will mirror every new Rust example in tests/doc_examples.rs and check reposito
 I will run the focused documentation tests and the declared project gate before finishing.
 Read the six README groups and four existing guides; only formatting and signature checking remain. Existing example coverage skips edition-tagged README blocks, so I will cover those too.
 The new tests failed as expected on missing pages/index and uncovered README examples. Added both remaining guides, all six index entries, question synonyms, and mirrored examples; next run checks compilation and formatting.
+Compilation caught an incorrect dimensionless constant in the new example; corrected the guide and test to Dimension::DIMENSIONLESS. The tests also exercise empty buffers, missing symbols/arguments and mismatched dimensions.
