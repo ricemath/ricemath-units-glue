@@ -25,7 +25,7 @@ writeln!(
     io::stdout().lock(),
     "{distance} km; {readings:?} km; {exact} torr"
 )?;
-Ok::<(), Box<dyn std::error::Error>>(())
+Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
 ## Inputs
