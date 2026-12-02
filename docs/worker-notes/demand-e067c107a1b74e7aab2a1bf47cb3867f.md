@@ -9,3 +9,4 @@ Focused race tests passed; added exact-bit replay of all oracle pi entries and r
 Focused tests pass, including 34 exact oracle pi entries. Fixed file-comment lint; full gate now running with a writable temporary lint cache.
 Gate passed Rust checks, Go build/vet and formatting; staticcheck failed writing its read-only default cache. Rerun with STATICCHECK_CACHE in /tmp.
 Strict Go lint reports 0 issues; full race suite and benchmarks pass. Gate is finishing cross builds for five targets.
+COMPLETE: tools/gate.sh exited 0 with final line GATE GREEN, including race tests, strict lint, and all five cross builds. Only the three assigned Go files and this required worker note differ from the dependency head; no git writes performed.
