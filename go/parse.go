@@ -2,6 +2,7 @@ package unitsglue
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 )
 
@@ -18,30 +19,14 @@ func (p *unitParser) peek() byte {
 }
 
 func (p *unitParser) skipSpace() {
-	for p.peek() == ' ' {
-		p.pos++
-	}
+	p.pos = len(p.text) - len(strings.TrimLeft(p.text[p.pos:], " "))
 }
 
 func (p *unitParser) syntax(reason string) error {
 	return &SyntaxError{Position: p.pos, Reason: reason}
 }
 
-func (p *unitParser) symbolEnd() int {
-	end := p.pos
-	for end < len(p.text) {
-		b := p.text[end]
-		switch {
-		case b == 0xc2 && end+1 < len(p.text) && p.text[end+1] == 0xb5:
-			end += 2
-		case b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b == '_':
-			end++
-		default:
-			return end
-		}
-	}
-	return end
-}
+var unitSymbol = regexp.MustCompile(`^[a-zA-Z_µ]+`)
 
 func (p *unitParser) symbol(end int) (Unit, error) {
 	start := p.pos
@@ -86,8 +71,8 @@ func (p *unitParser) atom() (Unit, error) {
 		p.depth--
 		return inner, nil
 	default:
-		if end := p.symbolEnd(); end > p.pos {
-			return p.symbol(end)
+		if name := unitSymbol.FindString(p.text[p.pos:]); name != "" {
+			return p.symbol(p.pos + len(name))
 		}
 		return Unit{}, p.syntax("a unit, '1' or '(' is expected")
 	}
@@ -162,12 +147,9 @@ func (p *unitParser) expr() (Unit, error) {
 	}
 }
 
-// ParseUnit evaluates unit text left to right using *, / and integer powers;
-// the result maps to SI as (v+offset)*factor*pi^pi. Only outer ASCII spaces
-// are trimmed for an absolute temperature symbol. SyntaxError reports invalid
-// grammar, depth > 8 or |exponent| > 99 at byte offsets. UnknownUnitError,
-// PrefixNotAllowedError and AffineInCompoundError name the symbol's byte offset;
-// NoValueError reports algebra overflow. Affine units must be the whole text.
+// ParseUnit evaluates *, / and integer powers: SI = (v+offset)*factor*pi^pi.
+// SyntaxError reports grammar/depth/exponent limits at byte offsets; lookup and
+// affine errors report symbol offsets. NoValueError reports algebra overflow.
 func ParseUnit(text string) (Unit, error) {
 	trimmed := strings.Trim(text, " ")
 	for _, row := range lookupUnits {
@@ -187,9 +169,8 @@ func ParseUnit(text string) (Unit, error) {
 	return u, nil
 }
 
-// ConvertText converts from one unit text to another as (value-zero)*ratio*pi^pi,
-// with the rounding of Convert. InvalidInputError names a nonfinite value first;
-// ParseUnit errors in from, then to, precede Convert's dimension and range errors.
+// ConvertText computes (value-zero)*ratio*pi^pi in the target unit. Errors are
+// InvalidInputError for nonfinite value, then from/to parse errors, then Convert errors.
 func ConvertText[T Float](value T, from string, to string) (T, error) {
 	if !isFinite(value) {
 		return 0, &InvalidInputError{Name: "value", Reason: "must be finite"}
