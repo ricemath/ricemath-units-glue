@@ -1,14 +1,9 @@
 package unitsglue
 
-import (
-	"testing"
-)
+import "testing"
 
 // Given all algebra fixtures, when replayed in both precisions, then exact values and error names match.
-func TestAlgebraReplay(t *testing.T) {
-	algebraReplay[float64](t)
-	algebraReplay[float32](t)
-}
+func TestAlgebraReplay(t *testing.T) { algebraReplay[float64](t); algebraReplay[float32](t) }
 
 func algebraReplay[T Float](t *testing.T) {
 	for _, c := range []struct {

@@ -126,16 +126,11 @@ func unitOf(s string) Unit {
 }
 
 func unitText(u Unit) string {
-	d := make([]string, 0, 7)
-	for _, v := range u.Dimension().Exponents {
-		d = append(d, strconv.FormatInt(int64(v), 10))
-	}
-	return fmt.Sprintf("%s;%s;%d;%s", strings.Join(d, ","), u.Factor(), u.Pi(), u.Offset())
+	return strings.NewReplacer("[", "", "]", "", " ", ",").Replace(fmt.Sprintf("%v;%s;%d;%s", u.Dimension().Exponents, u.Factor(), u.Pi(), u.Offset()))
 }
 
 func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
 
-// code preserves the error kinds and input names of the six algebra functions.
 func code(e error) string {
 	switch v := e.(type) {
 	case nil:
@@ -151,7 +146,6 @@ func code(e error) string {
 	}
 }
 
-// replayCall adapts the four algebra argument shapes.
 func replayCall[T Float](f any, s string) (any, error) {
 	switch f := f.(type) {
 	case func(*Unit) (T, error):
@@ -191,12 +185,12 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 			text, want = r[2], r[3]
 		}
 		got, e := replayCall[T](f, text)
-		fail := func(detail string) {
-			failures = append(failures, fmt.Sprintf("%s %s(%s): %s", file, name, text, detail))
+		fail := func(ok bool, detail string) {
+			if !ok {
+				failures = append(failures, fmt.Sprintf("%s %s(%s): %s", file, name, text, detail))
+			}
 		}
-		if code(e) != want {
-			fail("expected " + want + " got " + code(e))
-		}
+		fail(code(e) == want, "expected "+want+" got "+code(e))
 		if want != "-" {
 			report.ErrorRows++
 		}
@@ -218,10 +212,10 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 	return report
 }
 
-func floatCheck[T Float](r []string, got any, report *replayReport, fail func(string)) {
+func floatCheck[T Float](r []string, got any, report *replayReport, fail func(bool, string)) {
 	v, ok := got.(T)
 	if !ok {
-		fail("wrong kind of result")
+		fail(false, "wrong kind of result")
 		return
 	}
 	tiny := float64(0x1p-1022)
@@ -232,19 +226,15 @@ func floatCheck[T Float](r []string, got any, report *replayReport, fail func(st
 	unit := float64(epsilon[T]())*fixtureNum(r[5]) + tiny
 	bound := fixtureNum(r[6]) * unit
 	report.Worst = math.Max(report.Worst, math.Abs(y-o)/unit)
-	if !(math.Abs(y-o) <= bound) {
-		fail(fmt.Sprintf("route O: got %g oracle %g bound %g", y, o, bound))
-	}
+	fail(math.Abs(y-o) <= bound, fmt.Sprintf("route O: got %g oracle %g bound %g", y, o, bound))
 	if r[7] != "-" {
 		report.XRows++
 		x := fixtureNum(r[7])
-		if !(math.Abs(y-x) <= bound+math.Abs(x-o)) {
-			fail(fmt.Sprintf("route X: got %g scipy %g", y, x))
-		}
+		fail(math.Abs(y-x) <= bound+math.Abs(x-o), fmt.Sprintf("route X: got %g scipy %g", y, x))
 	}
 }
 
-func exactCheck(r []string, got any, report *replayReport, fail func(string)) {
+func exactCheck(r []string, got any, report *replayReport, fail func(bool, string)) {
 	s := fmt.Sprint(got)
 	switch v := got.(type) {
 	case Unit:
@@ -252,9 +242,7 @@ func exactCheck(r []string, got any, report *replayReport, fail func(string)) {
 	case Conversion:
 		s = conversionText(v)
 	}
-	if s != r[3] {
-		fail(fmt.Sprintf("route O: got %q oracle %q", s, r[3]))
-	}
+	fail(s == r[3], fmt.Sprintf("route O: got %q oracle %q", s, r[3]))
 	if r[4] != "-" {
 		report.XRows++
 		f := math.NaN()
@@ -267,8 +255,6 @@ func exactCheck(r []string, got any, report *replayReport, fail func(string)) {
 			f = fixtureNum(n) / fixtureNum(d) * math.Pow(math.Pi, float64(fixtureInt(p[2])))
 		}
 		x := fixtureNum(r[4])
-		if !(math.Abs(f-x) <= 8*0x1p-52*math.Abs(x)) {
-			fail(fmt.Sprintf("route X: factor %g scipy %g", f, x))
-		}
+		fail(math.Abs(f-x) <= 8*0x1p-52*math.Abs(x), fmt.Sprintf("route X: factor %g scipy %g", f, x))
 	}
 }
