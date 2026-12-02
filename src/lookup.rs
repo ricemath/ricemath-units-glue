@@ -42,6 +42,7 @@
 use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
 
 /// Finds one case-sensitive unit symbol, matching the unit table before any prefix.
+/// # Usage
 ///
 /// Tries `da` before single-character SI prefixes (including both `µ` and `u`).
 /// A prefixed symbol must name a table unit that permits prefixes. Its exact factor is
@@ -63,6 +64,8 @@ use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
 /// assert_eq!(kilometre.dimension(), Dimension::LENGTH);
 /// assert_eq!(kilometre.factor(), Rational::new(1000, 1).unwrap());
 /// ```
+/// # See also
+/// [`crate::parse_unit`].
 pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
     if let Some(row) = UNITS.iter().find(|row| row.symbol == symbol) {
         return Ok(row.unit);
@@ -89,6 +92,7 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
 }
 
 /// Finds the SI prefix table row with exactly this case-sensitive symbol.
+/// # Usage
 ///
 /// Compares the whole symbol against [`PREFIXES`], including `da`, `µ` and `u`;
 /// an empty symbol or a symbol with additional text does not match.
@@ -96,6 +100,14 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
 /// # Errors
 ///
 /// [`Error::UnknownUnit`] at position 0 when the symbol is absent from the prefix table.
+/// # Examples
+/// ```
+/// # use ricemath_units_glue::*;
+/// assert_eq!(find_prefix("k")?.exponent, 3);
+/// # Ok::<(), Error>(())
+/// ```
+/// # See also
+/// [`find_unit`].
 pub fn find_prefix(symbol: &str) -> Result<&'static Prefix, Error> {
     PREFIXES
         .iter()

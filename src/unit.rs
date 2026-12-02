@@ -96,38 +96,86 @@ impl Unit {
     }
 
     /// The dimension.
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn dimension(&self) -> Dimension {
         self.dimension
     }
 
     /// The exact rational part of the factor (greater than 0).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Unit::ONE.factor(), Rational::ONE);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn factor(&self) -> Rational {
         self.factor
     }
 
     /// The power of pi in the factor (0 for every unit but the degree of angle and its
+    /// # Usage
     /// powers).
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Unit::ONE.pi(), 0);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
     }
 
     /// The exact offset (0 for a linear unit).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Unit::ONE.offset(), Rational::ZERO);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn offset(&self) -> Rational {
         self.offset
     }
 
     /// The factor as `f64`: the rational part rounded to nearest, times `pi^pi` rounded to
+    /// # Usage
     /// nearest, rounded (the method of [`crate::algebra::factor_value`]).
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Unit::ONE.value(), 1.0);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn value(&self) -> f64 {
         self.value
     }
 
     /// True for an absolute temperature scale with an offset (`degC`, `degF`).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert!(!Unit::ONE.is_affine());
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn is_affine(&self) -> bool {
         !self.offset.is_zero()
@@ -179,18 +227,45 @@ impl Conversion {
     }
 
     /// The exact rational part of the ratio of the factors (greater than 0).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.ratio(), Rational::ONE);
+    /// # Ok::<(), Error>(())
+    /// ```
+    /// # See also
+    /// [`crate::conversion`].
     #[must_use]
     pub const fn ratio(&self) -> Rational {
         self.ratio
     }
 
     /// The power of pi of the ratio of the factors.
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.pi(), 0);
+    /// # Ok::<(), Error>(())
+    /// ```
+    /// # See also
+    /// [`crate::conversion`].
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
     }
 
     /// The value in the first unit that is 0 in the second unit (0 between linear units).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.zero(), Rational::ZERO);
+    /// # Ok::<(), Error>(())
+    /// ```
+    /// # See also
+    /// [`crate::conversion`].
     #[must_use]
     pub const fn zero(&self) -> Rational {
         self.zero

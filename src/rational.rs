@@ -126,24 +126,56 @@ impl Rational {
     }
 
     /// The numerator (its sign is the sign of the value).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Rational::ONE.numer(), 1);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn numer(self) -> i128 {
         self.num
     }
 
     /// The denominator (greater than 0).
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert_eq!(Rational::ONE.denom(), 1);
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn denom(self) -> i128 {
         self.den
     }
 
     /// True for 0.
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert!(Rational::ZERO.is_zero());
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn is_zero(self) -> bool {
         self.num == 0
     }
 
     /// True for a value greater than 0.
+    /// # Usage
+    /// # Examples
+    /// ```
+    /// # use ricemath_units_glue::*;
+    /// assert!(Rational::ONE.is_positive());
+    /// ```
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn is_positive(self) -> bool {
         self.num > 0

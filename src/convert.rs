@@ -41,6 +41,7 @@ use crate::error::{invalid, not_finite};
 use crate::{Error, Float, Rational, Unit};
 
 /// Convert a finite value between units of the same dimension.
+/// # Usage
 ///
 /// Round the exact ratio and zero point to `T`, including the rounded power of pi
 /// in the ratio when needed. Compute `(value - zero) * ratio` with separate IEEE
@@ -63,6 +64,8 @@ use crate::{Error, Float, Rational, Unit};
 /// let zero = convert(32.0_f64, &unit("degF"), &unit("degC")).unwrap();
 /// assert_eq!(zero.to_bits(), 0.0_f64.to_bits());
 /// ```
+/// # See also
+/// [`convert_exact`].
 pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
     if !value.is_finite() {
         return Err(invalid("value", "must be finite"));
@@ -84,6 +87,7 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 }
 
 /// Convert a rational value exactly between units of the same dimension.
+/// # Usage
 ///
 /// Compute `(value - zero) * ratio` with checked rational arithmetic. The exact
 /// map must have no power of pi, even when the input would give a zero result.
@@ -93,6 +97,14 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 /// [`Error::DimensionMismatch`] for different dimensions, checked first;
 /// [`Error::NoValue`] if the exact map overflows, its power of pi is nonzero,
 /// or a subtraction or multiplication step leaves the `i128` range.
+/// # Examples
+/// ```
+/// # use ricemath_units_glue::*;
+/// assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE)?, Rational::ONE);
+/// # Ok::<(), Error>(())
+/// ```
+/// # See also
+/// [`convert`].
 pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error> {
     let c = conversion(from, to)?;
     if c.pi() != 0 {
