@@ -15,12 +15,14 @@ func rationalInteger(s string) *big.Int { n, _ := new(big.Int).SetString(s, 10);
 func rationalTest(t *testing.T, n, d string) Rational {
 	t.Helper()
 	r, err := NewRational(rationalInteger(n), rationalInteger(d))
-	if err != nil {
-		t.Fatal(err)
-	}
+	rationalCheck(t, !(err != nil), err)
 	return r
 }
 
+func rationalCheck(t *testing.T, ok bool, context any) {
+	t.Helper()
+	rationalCheck(t, !(!ok), context)
+}
 func rationalWant(t *testing.T, r Rational, err error, want string) {
 	t.Helper()
 	if err != nil || r.String() != want {
@@ -31,24 +33,16 @@ func rationalWant(t *testing.T, r Rational, err error, want string) {
 // Given integer parts, when constructed, then reduction and symmetric i128 bounds match Rust.
 func TestRationalReducedForm(t *testing.T) {
 	r := rationalTest(t, "6", "-4")
-	if r.Numer().String() != "-3" || r.Denom().String() != "2" {
-		t.Fatal(r)
-	}
-	if !rationalTest(t, "0", "-5").IsZero() || rationalTest(t, "1", "1").IsZero() || !rationalTest(t, "1", "3").IsPositive() || r.IsPositive() {
-		t.Fatal("predicates")
-	}
+	rationalCheck(t, !(r.Numer().String() != "-3" || r.Denom().String() != "2"), r)
+	rationalCheck(t, !(!rationalTest(t, "0", "-5").IsZero() || rationalTest(t, "1", "1").IsZero() || !rationalTest(t, "1", "3").IsPositive() || r.IsPositive()), "predicates")
 	got, err := RationalFromInt(big.NewInt(-7))
 	rationalWant(t, got, err, "-7/1")
 	min := new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 127))
 	_, err = NewRational(min, big.NewInt(0))
 	var input *InvalidInputError
-	if !errors.As(err, &input) || input.Name != "den" || input.Reason != "must not be 0" {
-		t.Fatal(err)
-	}
+	rationalCheck(t, !(!errors.As(err, &input) || input.Name != "den" || input.Reason != "must not be 0"), err)
 	_, err = RationalFromInt(min)
-	if !errors.Is(err, ErrNoValue) {
-		t.Fatal(err)
-	}
+	rationalCheck(t, !(!errors.Is(err, ErrNoValue)), err)
 	got, err = NewRational(min, min)
 	rationalWant(t, got, err, "1/1")
 	max := new(big.Int).Sub(new(big.Int).Neg(min), big.NewInt(1))
@@ -78,30 +72,20 @@ func TestRationalArithmetic(t *testing.T) {
 	r, e = a.CheckedMul(Rational{})
 	rationalWant(t, r, e, "0/1")
 	_, e = a.CheckedDiv(Rational{})
-	if !errors.Is(e, ErrInvalidInput) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrInvalidInput)), e)
 	_, e = (Rational{}).Recip()
-	if !errors.Is(e, ErrInvalidInput) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrInvalidInput)), e)
 	max := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 127), big.NewInt(1)).String()
 	large := rationalTest(t, max, "1")
 	_, e = large.CheckedMul(rationalTest(t, "2", "1"))
-	if !errors.Is(e, ErrNoValue) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrNoValue)), e)
 	r, e = large.CheckedMul(rationalTest(t, "1", max))
 	rationalWant(t, r, e, "1/1")
 	_, e = large.CheckedSub(rationalTest(t, "-1", "1"))
-	if !errors.Is(e, ErrNoValue) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrNoValue)), e)
 	// Cancellation of the final difference must not hide an intermediate overflow.
 	_, e = large.CheckedSub(rationalTest(t, max, "2"))
-	if !errors.Is(e, ErrNoValue) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrNoValue)), e)
 }
 
 func TestRationalPowers(t *testing.T) {
@@ -123,13 +107,9 @@ func TestRationalPowers(t *testing.T) {
 		rationalWant(t, r, e, c.want)
 	}
 	_, e := rationalTest(t, "2", "1").CheckedPowi(127)
-	if !errors.Is(e, ErrNoValue) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrNoValue)), e)
 	_, e = (Rational{}).CheckedPowi(-1)
-	if !errors.Is(e, ErrInvalidInput) {
-		t.Fatal(e)
-	}
+	rationalCheck(t, !(!errors.Is(e, ErrInvalidInput)), e)
 }
 
 func TestRationalRoundingToFloat(t *testing.T) {
@@ -166,9 +146,7 @@ func TestRationalRoundingToFloat(t *testing.T) {
 			t.Fatalf("%+v: %v %v", c, got, ok)
 		}
 	}
-	if _, ok := RationalToFloat[float64](rationalTest(t, "1", "170141183460469231731687303715884105727")); !ok {
-		t.Fatal("normal f64")
-	}
+	rationalCheck(t, !(_, ok := RationalToFloat[float64](rationalTest(t, "1", "170141183460469231731687303715884105727")); !ok), "normal f64")
 }
 
 func TestRationalDisplay(t *testing.T) {
@@ -220,9 +198,7 @@ func TestRationalNormalBoundary(t *testing.T) {
 // canonical text and single rounding agree with independent standard-library arithmetic.
 func TestRationalFixtureReplay(t *testing.T) {
 	table, err := fixture.Read("../tests/fixtures/exact.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	rationalCheck(t, !(err != nil), err)
 	pattern := regexp.MustCompile(`-?[0-9]+/[0-9]+`)
 	count := 0
 	for _, row := range table.Rows {
@@ -245,8 +221,6 @@ func TestRationalFixtureReplay(t *testing.T) {
 			count++
 		}
 	}
-	if count == 0 {
-		t.Fatal("no rational fixture parts")
-	}
+	rationalCheck(t, !(count == 0), "no rational fixture parts")
 	t.Logf("exact.tsv rational replay: %d parts, canonical text and f64/f32 rounding", count)
 }
