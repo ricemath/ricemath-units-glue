@@ -1,5 +1,5 @@
 [
-  {"name":"product","type":"exact","rows":24,"error_rows":6,"x_rows":18,"worst":0.000e0},
+  {"name":"product","type":"exact","rows":25,"error_rows":6,"x_rows":18,"worst":0.000e0},
   {"name":"quotient","type":"exact","rows":24,"error_rows":2,"x_rows":22,"worst":0.000e0},
   {"name":"power","type":"exact","rows":21,"error_rows":8,"x_rows":13,"worst":0.000e0},
   {"name":"root","type":"exact","rows":18,"error_rows":6,"x_rows":12,"worst":0.000e0},
