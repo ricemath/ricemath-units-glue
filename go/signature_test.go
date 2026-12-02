@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// Given signature fixtures, when queried, then exact maps, metadata and named errors match.
 func TestArgumentsFindArgumentCheckArgumentReplays(t *testing.T) {
 	for _, c := range []struct {
 		name   string
@@ -40,7 +39,6 @@ func TestArgumentsFindArgumentCheckArgumentReplays(t *testing.T) {
 	}
 }
 
-// Given Rust exports, when compared to Go function values, then every scalar has a port.
 // Generated tables and batch/SIMD forms are excluded: Go callers loop over scalar functions.
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	ports := map[string]any{

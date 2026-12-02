@@ -17,7 +17,6 @@ func parseCode(err error) string {
 	}
 }
 
-// Given exact parser fixtures, when parsed, then units and typed byte positions match.
 func TestParseUnitReplays(t *testing.T) {
 	exactReplay(t, "parse_unit", [3]int{112, 41, 70}, func(s string) (string, error) {
 		u, err := ParseUnit(s)
@@ -28,7 +27,6 @@ func TestParseUnitReplays(t *testing.T) {
 	})
 }
 
-// Given float fixtures, when text conversions run in both types, then O/X bounds and errors match.
 func TestConvertTextReplays(t *testing.T) {
 	convertTextReplays[float64](t)
 	convertTextReplays[float32](t)
