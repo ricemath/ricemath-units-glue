@@ -17,14 +17,26 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if err := checkGoExamples(text, source); err != nil {
 		t.Fatal(err)
 	}
-	t.Run("changed output names its line", func(t *testing.T) {
-		marker := "<!-- expected output of go/example_test.go -->\n\n```text\n"
-		before, after, ok := strings.Cut(text, marker)
-		check(t, ok, "missing output marker")
-		changed := before + marker + "changed\n" + strings.SplitN(after, "\n", 2)[1]
-		err := checkGoExamples(changed, source)
-		check(t, err != nil && strings.Contains(err.Error(), "output line 1"), err)
-	})
+	// Mutations exercise drift detection without changing the checked-in document.
+	for _, tc := range []struct {
+		name, old, replacement, diagnostic string
+	}{
+		{"product output", "SI pressure factor: 6894.757293", "changed", "output line 1"},
+		{"error output", "NoValue: true", "NoValue: false", "output line 2"},
+		{"missing output line", "NoValue: true\n", "", "output line 2"},
+		{"extra output line", "NoValue: true\n", "NoValue: true\nextra\n", "output line 3"},
+		{"product code", `FindUnit("lbf")`, `FindUnit("N")`, "Product: marked code differs"},
+		{"error code", "Convert(1.7e308,", "Convert(1.0,", "_errors: marked code differs"},
+		{"missing marker", "<!-- expected output of go/example_test.go -->", "", "missing expected output block"},
+		{"unclosed output", "Reason: the result is not a finite normal value of the type\n```", "Reason: the result is not a finite normal value of the type\n", "unclosed expected output block"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := strings.Replace(text, tc.old, tc.replacement, 1)
+			check(t, changed != text, "mutation did not change the document")
+			err := checkGoExamples(changed, source)
+			check(t, err != nil && strings.Contains(err.Error(), tc.diagnostic), err)
+		})
+	}
 }
 
 func checkGoExamples(text string, source []byte) error {
