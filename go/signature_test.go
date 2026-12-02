@@ -2,6 +2,8 @@ package unitsglue
 
 import (
  "fmt"
+ "math"
+ "strconv"
  "os"
  "reflect"
  "regexp"
@@ -89,4 +91,36 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
  check(t,len(exports)==17 && len(exports)==len(ports),exports)
  for name:=range exports { v,ok:=ports[name]; check(t,ok && reflect.TypeOf(v).Kind()==reflect.Func,name) }
  for name:=range ports {check(t,exports[name],name)}
+}
+
+// Given generated Rust signatures, when compared in table order, then all 314
+// Go entries preserve metadata, exact units and the cached floating-point value.
+func TestArgumentsMatchRustTable(t *testing.T) {
+ data,err:=os.ReadFile("../src/generated/signatures.rs"); if err!=nil {t.Fatal(err)}
+ quoted:=regexp.MustCompile(`"([^"]*)"`)
+ dimension:=regexp.MustCompile(`Dimension::new\(([^)]+)\)`)
+ rational:=regexp.MustCompile(`Rational::raw\(([^,]+), ([^)]+)\)`)
+ bits:=regexp.MustCompile(`f64::from_bits\(0x([0-9a-f_]+)\)`)
+ index:=0
+ for _,line:=range strings.Split(string(data),"\n") {
+  if !strings.Contains(line,"Argument { krate:"){continue}
+  if index>=len(signatureArguments) {t.Fatal("missing Go signature")}
+  row:=signatureArguments[index]; index++
+  q:=quoted.FindAllStringSubmatch(line,-1)
+  actual:=[]string{row.Krate,row.Function,row.Variant,row.Name,row.Stated,row.Expression}
+  for i,v:=range actual {check(t,v==q[i][1],row.Name)}
+  wantRole:=RoleInput
+  if strings.Contains(line,"Role::Output"){wantRole=RoleOutput}
+  check(t,row.Role==wantRole,row.Name)
+  var d Dimension
+  for i,v:=range strings.Split(dimension.FindStringSubmatch(line)[1],",") {d.Exponents[i]=fixtureInt(strings.TrimSpace(v))}
+  r:=rational.FindAllStringSubmatch(line,-1)
+  clean:=func(s string)string{return strings.ReplaceAll(s,"_","")}
+  f:=fixtureRational(clean(r[0][1])+"/"+clean(r[0][2]))
+  o:=fixtureRational(clean(r[1][1])+"/"+clean(r[1][2]))
+  value,err:=strconv.ParseUint(clean(bits.FindStringSubmatch(line)[1]),16,64); check(t,err==nil,err)
+  u:=unitFromParts(d,f,0,o,math.Float64frombits(value))
+  check(t,equalLookupUnit(row.Unit,u),row.Name)
+ }
+ check(t,index==314,index)
 }
