@@ -1,8 +1,8 @@
 package unitsglue
 
 import (
-	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -31,16 +31,16 @@ var unitSymbol = regexp.MustCompile(`^[a-zA-Z_µ]+`)
 func (p *unitParser) symbol(end int) (Unit, error) {
 	start := p.pos
 	found, err := FindUnit(p.text[start:end])
-	var unknown *UnknownUnitError
-	var prefix *PrefixNotAllowedError
-	switch {
-	case errors.As(err, &unknown):
-		return Unit{}, &UnknownUnitError{Position: unknown.Position + start}
-	case errors.As(err, &prefix):
-		return Unit{}, &PrefixNotAllowedError{Position: prefix.Position + start}
-	case err != nil:
+	switch e := err.(type) {
+	case *UnknownUnitError:
+		return Unit{}, &UnknownUnitError{Position: e.Position + start}
+	case *PrefixNotAllowedError:
+		return Unit{}, &PrefixNotAllowedError{Position: e.Position + start}
+	}
+	if err != nil {
 		return Unit{}, err
-	case found.IsAffine():
+	}
+	if found.IsAffine() {
 		return Unit{}, &AffineInCompoundError{Position: start}
 	}
 	p.pos = end
@@ -78,28 +78,23 @@ func (p *unitParser) atom() (Unit, error) {
 	}
 }
 
+var unitExponent = regexp.MustCompile(`^[+-]?[0-9]+`)
+
 func (p *unitParser) integer() (int32, error) {
 	first := p.pos
-	negative := p.peek() == '-'
-	if negative || p.peek() == '+' {
-		p.pos++
-	}
-	digits := p.pos
-	value := int32(0)
-	for p.peek() >= '0' && p.peek() <= '9' {
-		value = min(100, value*10+int32(p.peek()-'0'))
-		p.pos++
-	}
-	if p.pos == digits {
+	token := unitExponent.FindString(p.text[first:])
+	if token == "" {
+		if p.peek() == '+' || p.peek() == '-' {
+			p.pos++
+		}
 		return 0, p.syntax("an integer exponent is expected")
 	}
-	if value > 99 {
+	p.pos += len(token)
+	value, err := strconv.ParseInt(token, 10, 32)
+	if err != nil || value < -99 || value > 99 {
 		return 0, &SyntaxError{Position: first, Reason: "the exponent is larger than 99"}
 	}
-	if negative {
-		value = -value
-	}
-	return value, nil
+	return int32(value), nil
 }
 
 func (p *unitParser) term() (Unit, error) {
@@ -122,29 +117,25 @@ func (p *unitParser) term() (Unit, error) {
 
 func (p *unitParser) expr() (Unit, error) {
 	acc, err := p.term()
-	if err != nil {
-		return Unit{}, err
-	}
-	for {
+	for err == nil {
 		p.skipSpace()
 		op := p.peek()
 		if op != '*' && op != '/' {
-			return acc, nil
+			break
 		}
 		p.pos++
-		right, err := p.term()
+		var right Unit
+		right, err = p.term()
 		if err != nil {
-			return Unit{}, err
+			break
 		}
-		if op == '*' {
-			acc, err = Product(&acc, &right)
-		} else {
-			acc, err = Quotient(&acc, &right)
+		combine := Product
+		if op == '/' {
+			combine = Quotient
 		}
-		if err != nil {
-			return Unit{}, err
-		}
+		acc, err = combine(&acc, &right)
 	}
+	return acc, err
 }
 
 // ParseUnit evaluates *, / and integer powers: SI = (v+offset)*factor*pi^pi.
