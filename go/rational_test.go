@@ -20,6 +20,7 @@ func rationalTest(t *testing.T, n, d string) Rational {
 	}
 	return r
 }
+
 func rationalWant(t *testing.T, r Rational, err error, want string) {
 	t.Helper()
 	if err != nil || r.String() != want {
@@ -109,8 +110,12 @@ func TestRationalPowers(t *testing.T) {
 		k    int32
 		want string
 	}{
-		{"2", "3", 3, "8/27"}, {"2", "3", -2, "9/4"}, {"-2", "1", 3, "-8/1"},
-		{"5", "7", 0, "1/1"}, {"0", "1", 0, "1/1"}, {"1", "1", math.MinInt32, "1/1"},
+		{"2", "3", 3, "8/27"},
+		{"2", "3", -2, "9/4"},
+		{"-2", "1", 3, "-8/1"},
+		{"5", "7", 0, "1/1"},
+		{"0", "1", 0, "1/1"},
+		{"1", "1", math.MinInt32, "1/1"},
 		{"2", "1", 126, new(big.Int).Lsh(big.NewInt(1), 126).String() + "/1"},
 		{"10", "1", 38, new(big.Int).Exp(big.NewInt(10), big.NewInt(38), nil).String() + "/1"},
 	} {
@@ -132,8 +137,11 @@ func TestRationalRoundingToFloat(t *testing.T) {
 		n, d string
 		want float64
 	}{
-		{"1", "10", 0.1}, {"-127", "5000", -0.0254}, {"0", "1", 0},
-		{"9007199254740993", "1", 9007199254740992}, {"9007199254740995", "1", 9007199254740996},
+		{"1", "10", 0.1},
+		{"-127", "5000", -0.0254},
+		{"0", "1", 0},
+		{"9007199254740993", "1", 9007199254740992},
+		{"9007199254740995", "1", 9007199254740996},
 		{"170141183460469231731687303715884105727", "1", 1.7014118346046923e38},
 	} {
 		got, ok := RationalToFloat[float64](rationalTest(t, c.n, c.d))
@@ -146,8 +154,10 @@ func TestRationalRoundingToFloat(t *testing.T) {
 		want float32
 		ok   bool
 	}{
-		{"1", "10", 0.1, true}, {"0", "1", 0, true},
-		{"16777217", "1", 16777216, true}, {"16777219", "1", 16777220, true},
+		{"1", "10", 0.1, true},
+		{"0", "1", 0, true},
+		{"16777217", "1", 16777216, true},
+		{"16777219", "1", 16777220, true},
 		{"170141183460469231731687303715884105727", "1", 1.7014118e38, true},
 		{"1", "170141183460469231731687303715884105727", 0, false},
 	} {
@@ -164,6 +174,46 @@ func TestRationalRoundingToFloat(t *testing.T) {
 func TestRationalDisplay(t *testing.T) {
 	rationalWant(t, rationalTest(t, "-3", "6"), nil, "-1/2")
 	rationalWant(t, rationalTest(t, "8", "2"), nil, "4/1")
+}
+
+// Given boundary parts, when constructed, then input bounds precede reduction.
+func TestRationalInputBoundaries(t *testing.T) {
+	limit := new(big.Int).Lsh(big.NewInt(1), 127)
+	min := new(big.Int).Neg(limit)
+	for _, c := range []struct {
+		n, d *big.Int
+		want string
+	}{
+		{min, big.NewInt(2), "-85070591730234615865843651857942052864/1"},
+		{big.NewInt(0), min, "0/1"},
+		{limit, limit, ""}, // Outside i128 even though the quotient would be one.
+		{big.NewInt(1), min, ""},
+		{new(big.Int).Sub(min, big.NewInt(1)), big.NewInt(1), ""},
+	} {
+		r, err := NewRational(c.n, c.d)
+		if c.want == "" {
+			if !errors.Is(err, ErrNoValue) {
+				t.Fatalf("%v/%v: %v", c.n, c.d, err)
+			}
+		} else {
+			rationalWant(t, r, err, c.want)
+		}
+	}
+}
+
+// Given the normal boundary, when rounded, then a subnormal input is refused
+// even if nearest-even rounding would produce the smallest normal float32.
+func TestRationalNormalBoundary(t *testing.T) {
+	den := new(big.Int).Lsh(big.NewInt(1), 126)
+	r, err := NewRational(big.NewInt(1), den)
+	if got, ok := RationalToFloat[float32](r); err != nil || !ok || got != 0x1p-126 {
+		t.Fatalf("normal boundary: %v %v %v", got, ok, err)
+	}
+	den.Add(den, big.NewInt(1))
+	r, err = NewRational(big.NewInt(1), den)
+	if _, ok := RationalToFloat[float32](r); err != nil || ok {
+		t.Fatalf("below normal boundary: %v %v", ok, err)
+	}
 }
 
 // Given generated exact results, when their rational parts are replayed, then
