@@ -13,11 +13,14 @@ func Arguments(krate string, function string, variant string) ([]Argument, error
 	run := signatureArguments
 	for i, key := range []string{krate, function, variant} {
 		matches := func(r Argument) bool { return []string{r.Krate, r.Function, r.Variant}[i] == key }
-		first, last := slices.IndexFunc(run, matches), slices.LastIndexFunc(run, matches)
+		first := slices.IndexFunc(run, matches)
 		if first < 0 {
 			return nil, signatureMissing([]string{"krate", "function", "variant"}[i])
 		}
-		run = run[first : last+1]
+		run = run[first:]
+		if end := slices.IndexFunc(run, func(r Argument) bool { return !matches(r) }); end >= 0 {
+			run = run[:end]
+		}
 	}
 	return run, nil
 }
