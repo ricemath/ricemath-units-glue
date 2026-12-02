@@ -124,8 +124,9 @@ impl Unit {
     }
 
     /// The power of pi in the factor (0 for every unit but the degree of angle and its
-    /// # Usage
     /// powers).
+    /// # Usage
+    /// Inspect the integer exponent when evaluating the exact scale.
     /// # Examples
     /// ```
     /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.pi(), 0);
@@ -152,8 +153,9 @@ impl Unit {
     }
 
     /// The factor as `f64`: the rational part rounded to nearest, times `pi^pi` rounded to
-    /// # Usage
     /// nearest, rounded (the method of [`crate::algebra::factor_value`]).
+    /// # Usage
+    /// Read the cached scale for calculations in `f64`.
     /// # Examples
     /// ```
     /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.value(), 1.0);
