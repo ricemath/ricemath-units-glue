@@ -1,0 +1,19 @@
+description = "Rust unit conversion for SI and US customary engineering units, Celsius and Fahrenheit scales, and temperature differences. Parse unit expressions, check dimensions and function argument units, and convert scalars or slices using exact rational definitions. Supports f32, f64 and no_std without allocation."
+topics = ["rust", "units", "unit-conversion", "dimensional-analysis", "si-units", "si-prefixes", "us-customary-units", "temperature-conversion", "celsius", "fahrenheit", "temperature-difference", "unit-parser", "rational-arithmetic", "no-std", "embedded", "engineering", "scientific-computing"]
+search_phrases = [
+  "rust unit conversion",
+  "SI to US customary units rust",
+  "Celsius Fahrenheit conversion rust",
+  "temperature difference unit conversion",
+  "parse compound unit expressions rust",
+  "SI prefix lookup rust",
+  "exact rational unit conversion",
+  "dimension checking rust",
+  "convert slice units in place",
+  "no_std unit conversion without allocation",
+  "format SI base units",
+  "unit products powers exact roots",
+  "check function argument units",
+  "convert psi to pascals rust",
+  "BTU per hour to watts rust",
+]
