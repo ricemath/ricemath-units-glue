@@ -168,9 +168,9 @@ and both float errors match the recorded route O measurements:
 ```rust,edition2024
 let report = include_str!("validation-report.json");
 let readme = include_str!("../README.md");
-let plan = include_str!("../PLAN.md");
+let plan = include_str!("../PLAN.md").split_once("## Accuracy table").unwrap().1;
 let field = |row: &str, key: &str| -> String {
-    let tail = row.split_once(&format!("\"{key}\":" )).unwrap().1;
+    let tail = row.split_once(&format!("\"{key}\":")).unwrap().1;
     tail.split([',', '}']).next().unwrap().trim_matches('"').to_owned()
 };
 let mut names = std::collections::BTreeSet::new();
