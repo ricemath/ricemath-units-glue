@@ -92,15 +92,18 @@ fn metadata_fields_meet_package_and_search_limits() {
 
 #[test]
 fn guide_pages_have_sections_and_tested_rust_bodies() {
-    // Given the first four README guide tasks, when read, then each has the required sections and tested code.
+    // Given all README guide tasks, when read, then each has the required sections and tested code.
     let readme = include_str!("../README.md");
     let tests = include_str!("doc_examples.rs")
         .lines()
         .map(str::trim)
         .collect::<Vec<_>>()
         .join("\n");
-    for link in readme.split("](docs/guide/").skip(1).take(4) {
+    for link in readme.split("](docs/guide/").skip(1) {
         let (name, _) = link.split_once(')').unwrap();
+        if name == "index.md" {
+            continue;
+        }
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("docs/guide")
             .join(name);
@@ -206,4 +209,51 @@ fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn core::error::
         kilo.exponent
     )?;
     Ok::<(), Box<dyn core::error::Error>>(())
+}
+
+#[test]
+fn readme_and_guide_links_resolve_and_index_covers_tasks() {
+    // Given README tasks and all guide pages, when following links, then targets stay in the repository and the index covers each task.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
+    for task in readme.split("](docs/guide/").skip(1) {
+        let (name, _) = task.split_once(')').unwrap();
+        if name != "index.md" {
+            assert!(index.contains(&format!("]({name})")), "unindexed {name}");
+        }
+    }
+    let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
+    let pages = std::iter::once(root.join("README.md"))
+        .chain(guides.map(|entry| entry.unwrap().path()));
+    for path in pages {
+        let page = std::fs::read_to_string(&path).unwrap();
+        for link in page.split("](").skip(1) {
+            let (target, _) = link.split_once(')').unwrap();
+            let file = target.split('#').next().unwrap();
+            let resolved = path.parent().unwrap().join(file).canonicalize();
+            assert!(resolved.is_ok(), "{}: broken {target}", path.display());
+            assert!(resolved.unwrap().starts_with(root), "outside repository: {target}");
+        }
+    }
+}
+
+#[test]
+fn all_documentation_rust_blocks_have_tested_bodies() {
+    // Given every Rust fence, including edition tags, when inspected, then its body occurs in the runnable tests.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tests = include_str!("doc_examples.rs").split_whitespace().collect::<String>();
+    let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
+    let pages = std::iter::once(root.join("README.md"))
+        .chain(guides.map(|entry| entry.unwrap().path()));
+    for path in pages {
+        let page = std::fs::read_to_string(&path).unwrap();
+        for block in page.split("```rust").skip(1) {
+            let (_, rest) = block.split_once('\n').unwrap();
+            let (body, _) = rest.split_once("```").unwrap();
+            let body = body.split_whitespace().collect::<String>();
+            assert!(tests.contains(&body), "{}: untested Rust block", path.display());
+        }
+    }
 }
