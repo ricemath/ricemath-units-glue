@@ -1,6 +1,6 @@
 //! The conversion of a value from one unit to another.
 //!
-//! Status: planned. Row `SCALAR-CONVERT` writes this module and its test file
+//! Status: implemented. Row `SCALAR-CONVERT` writes this module and its test file
 //! `tests/convert.rs`, and sets `status: implemented` in `spec/convert.yaml`. Nothing else is
 //! in this file yet.
 //!
@@ -35,3 +35,70 @@
 //! `convert_exact`: `(value - zero) * ratio` in `Rational` (exact). Errors in this order:
 //! `DimensionMismatch` and `NoValue` of `conversion`; `NoValue` when `c.pi() != 0` (the result
 //! is not rational) or a step leaves `i128`.
+
+use crate::algebra::conversion;
+use crate::error::{invalid, not_finite};
+use crate::{Error, Float, Rational, Unit};
+
+/// Convert a finite value between units of the same dimension.
+///
+/// Round the exact ratio and zero point to `T`, including the rounded power of pi
+/// in the ratio when needed. Compute `(value - zero) * ratio` with separate IEEE
+/// subtraction and multiplication, giving exact zero at the rounded zero point.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (`value`) for NaN or infinity, checked first;
+/// [`Error::DimensionMismatch`] for different dimensions; [`Error::NoValue`] if
+/// the exact map overflows, the ratio or zero cannot be rounded to a normal value
+/// (except zero), the power of pi is unavailable, the combined ratio is not
+/// finite and normal, or the result is not finite. Subnormal results are accepted.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::convert::convert;
+/// use ricemath_units_glue::UNITS;
+/// let unit = |s: &str| UNITS.iter().find(|d| d.symbol == s).map(|d| d.unit).unwrap();
+/// let zero = convert(32.0_f64, &unit("degF"), &unit("degC")).unwrap();
+/// assert_eq!(zero.to_bits(), 0.0_f64.to_bits());
+/// ```
+pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
+    if !value.is_finite() {
+        return Err(invalid("value", "must be finite"));
+    }
+    let c = conversion(from, to)?;
+    let mut r = c.ratio().to_float::<T>().ok_or_else(not_finite)?;
+    if c.pi() != 0 {
+        r = r * T::pi_power(c.pi()).ok_or_else(not_finite)?;
+        if !r.is_finite() || r < T::MIN_POSITIVE {
+            return Err(not_finite());
+        }
+    }
+    let z = c.zero().to_float::<T>().ok_or_else(not_finite)?;
+    let y = (value - z) * r;
+    if !y.is_finite() {
+        return Err(not_finite());
+    }
+    Ok(y)
+}
+
+/// Convert a rational value exactly between units of the same dimension.
+///
+/// Compute `(value - zero) * ratio` with checked rational arithmetic. The exact
+/// map must have no power of pi, even when the input would give a zero result.
+///
+/// # Errors
+///
+/// [`Error::DimensionMismatch`] for different dimensions, checked first;
+/// [`Error::NoValue`] if the exact map overflows, its power of pi is nonzero,
+/// or a subtraction or multiplication step leaves the `i128` range.
+pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error> {
+    let c = conversion(from, to)?;
+    if c.pi() != 0 {
+        return Err(Error::NoValue {
+            reason: "the conversion contains a nonzero power of pi",
+        });
+    }
+    value.checked_sub(c.zero())?.checked_mul(c.ratio())
+}

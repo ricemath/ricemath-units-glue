@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: convert
 module: convert
-status: planned
+status: implemented
 row: SCALAR-CONVERT
 functions: [convert, convert_exact]
 signatures: |

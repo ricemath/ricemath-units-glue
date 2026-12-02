@@ -1,7 +1,6 @@
 //! The SI base form of a dimension as text, and the table symbol of a unit.
 //!
-//! Status: planned. Row `BASE-FORMAT` writes this module and its test file `tests/format.rs`,
-//! and sets `status: implemented` in `spec/format.yaml`. Nothing else is in this file yet.
+//! Status: implemented. Row `BASE-FORMAT`; tests: `tests/format.rs`; spec: `spec/format.yaml`.
 //!
 //! Functions to write (keep the signatures exactly; the spec file holds the rules, the
 //! citations and the routes):
@@ -29,3 +28,110 @@
 //! equal to `u` (`==`: dimension, factor, power of pi, offset and value); else
 //! `Error::InvalidInput { name: "u", reason: "no unit of the table is equal" }`. The first row
 //! wins, so `L` (not `l`), `BTU_IT` (not `Btu`) and `lb` (not `lbm`) are returned.
+
+use crate::dimension::{BASE_UNITS, Dimension};
+use crate::error::{Error, invalid, too_large};
+use crate::unit::Unit;
+
+/// Writes a signed decimal exponent backwards into a local array, including `i32::MIN`.
+fn exponent_text(exponent: i32, digits: &mut [u8; 11]) -> Result<&[u8], Error> {
+    let mut magnitude = exponent.unsigned_abs();
+    let mut start = digits.len();
+    loop {
+        start -= 1;
+        let digit = u8::try_from(magnitude % 10).map_err(|_| too_large())?;
+        *digits.get_mut(start).ok_or_else(too_large)? = b'0' + digit;
+        magnitude /= 10;
+        if magnitude == 0 {
+            break;
+        }
+    }
+    if exponent < 0 {
+        start -= 1;
+        *digits.get_mut(start).ok_or_else(too_large)? = b'-';
+    }
+    digits.get(start..).ok_or_else(too_large)
+}
+
+/// Appends bytes at the running position in the caller's checked buffer.
+fn write_bytes(buf: &mut [u8], position: &mut usize, bytes: &[u8]) -> Result<(), Error> {
+    let end = *position + bytes.len();
+    buf.get_mut(*position..end)
+        .ok_or_else(|| invalid("buf", "is too short for the text"))?
+        .copy_from_slice(bytes);
+    *position = end;
+    Ok(())
+}
+
+/// Writes the SI base symbols in exponent order, joined by `*`, into the start of `buf`.
+/// Zero exponents are omitted; exponent 1 has no suffix; other exponents use `^` and
+/// signed decimal digits. A dimensionless dimension gives `1`. Checks the required
+/// capacity before writing, and returns the written part without allocation.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (`buf`) when the text does not fit in the buffer.
+/// [`Error::NoValue`] if the written bytes cannot be read as UTF-8.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Dimension;
+/// let mut buf = [0_u8; 32];
+/// let text = ricemath_units_glue::format::format_base(Dimension::PRESSURE, &mut buf)?;
+/// assert_eq!(text, "kg*m^-1*s^-2");
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
+pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
+    let mut digits = [0_u8; 11];
+    let mut needed = 0;
+    for (symbol, exponent) in BASE_UNITS.iter().zip(d.exponents) {
+        if exponent != 0 {
+            needed += usize::from(needed != 0) + symbol.len();
+            if exponent != 1 {
+                needed += 1 + exponent_text(exponent, &mut digits)?.len();
+            }
+        }
+    }
+    needed = needed.max(1);
+    if buf.len() < needed {
+        return Err(invalid("buf", "is too short for the text"));
+    }
+
+    let mut position = 0;
+    for (symbol, exponent) in BASE_UNITS.iter().zip(d.exponents) {
+        if exponent == 0 {
+            continue;
+        }
+        if position != 0 {
+            write_bytes(buf, &mut position, b"*")?;
+        }
+        write_bytes(buf, &mut position, symbol.as_bytes())?;
+        if exponent != 1 {
+            write_bytes(buf, &mut position, b"^")?;
+            write_bytes(buf, &mut position, exponent_text(exponent, &mut digits)?)?;
+        }
+    }
+    if position == 0 {
+        write_bytes(buf, &mut position, b"1")?;
+    }
+    let written = buf.get(..position).ok_or_else(too_large)?;
+    core::str::from_utf8(written).map_err(|_| Error::NoValue {
+        reason: "the base form is not UTF-8",
+    })
+}
+
+/// Returns the symbol of the first table row whose entire unit equals `u`.
+/// Equality includes dimension, factor, power of pi, offset and stored value.
+/// Table order resolves aliases: `L`, `BTU_IT` and `lb` precede their aliases.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (`u`) when no unit of the table is equal.
+pub fn symbol_of(u: &Unit) -> Result<&'static str, Error> {
+    crate::UNITS
+        .iter()
+        .find(|row| row.unit == *u)
+        .map(|row| row.symbol)
+        .ok_or_else(|| invalid("u", "no unit of the table is equal"))
+}
