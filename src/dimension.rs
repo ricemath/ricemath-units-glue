@@ -56,9 +56,8 @@ impl Dimension {
     /// # Usage
     /// Use the fixed SI exponent order to describe or inspect a dimension.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
     /// # See also
     /// [`Self::is_dimensionless`].
     #[must_use]
@@ -72,9 +71,8 @@ impl Dimension {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert!(Dimension::DIMENSIONLESS.is_dimensionless());
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert!(Dimension::DIMENSIONLESS.is_dimensionless());
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -114,9 +112,8 @@ impl Dimension {
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH).unwrap(), Dimension::AREA);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH).unwrap(), Dimension::AREA);
     /// # See also
     /// [`Self::div`].
     pub const fn mul(self, other: Self) -> Result<Self, Error> {
@@ -131,9 +128,8 @@ impl Dimension {
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME).unwrap(), Dimension::SPEED);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME).unwrap(), Dimension::SPEED);
     /// # See also
     /// [`Self::mul`].
     pub const fn div(self, other: Self) -> Result<Self, Error> {
@@ -148,9 +144,8 @@ impl Dimension {
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2).unwrap(), Dimension::AREA);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2).unwrap(), Dimension::AREA);
     /// # See also
     /// [`Self::pow_ratio`].
     pub const fn powi(self, p: i32) -> Result<Self, Error> {
@@ -169,9 +164,8 @@ impl Dimension {
     /// exponent times `p` is not a multiple of `q`; [`Error::NoValue`] when an exponent times
     /// `p`, or the quotient, leaves `i32`.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2).unwrap(), Dimension::LENGTH);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2).unwrap(), Dimension::LENGTH);
     /// # See also
     /// [`Self::powi`].
     pub const fn pow_ratio(self, p: i32, q: i32) -> Result<Self, Error> {
