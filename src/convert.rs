@@ -98,9 +98,8 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 /// [`Error::NoValue`] if the exact map overflows, its power of pi is nonzero,
 /// or a subtraction or multiplication step leaves the `i128` range.
 /// # Examples
-/// ```
-/// use ricemath_units_glue::*; assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE).unwrap(), Rational::ONE);
-/// ```
+///
+///     use ricemath_units_glue::*; assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE).unwrap(), Rational::ONE);
 /// # See also
 /// [`convert`].
 pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error> {

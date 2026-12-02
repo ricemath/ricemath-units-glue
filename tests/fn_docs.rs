@@ -35,7 +35,7 @@ fn qualified_multiline_functions_and_attributes_are_checked() {
     let simple = format!("{docs}#[must_use]\npub const fn fine() -> bool {{ true }}");
     assert!(check(&simple).status.success());
     let result = format!(
-        "{docs}pub async fn fallible<T: Trait<Result<(), E>>>(\n)\n-> core::result::Result<(), E> {{}}"
+        "{docs}pub async fn fallible<T: Trait<Result<(), E>>>(\ninput: [u8; 4])\n-> core::result::Result<(), E> {{}}"
     );
     let output = check(&result);
     assert!(!output.status.success());

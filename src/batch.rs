@@ -68,9 +68,8 @@ impl<T: Float> Converter<T> {
     ///
     /// None: returns the coefficient checked at construction.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().ratio(), 1.0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().ratio(), 1.0);
     /// # See also
     /// [`converter`].
     #[must_use]
@@ -86,9 +85,8 @@ impl<T: Float> Converter<T> {
     ///
     /// None: returns the coefficient checked at construction.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().zero(), 0.0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().zero(), 0.0);
     /// # See also
     /// [`converter`].
     #[must_use]
@@ -105,9 +103,8 @@ impl<T: Float> Converter<T> {
     /// [`Error::InvalidInput`] (`value`) for NaN or infinity; [`Error::NoValue`]
     /// if the result is not finite.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().apply(2.0).unwrap(), 2.0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().apply(2.0).unwrap(), 2.0);
     /// # See also
     /// [`converter`].
     pub fn apply(&self, value: T) -> Result<T, Error> {

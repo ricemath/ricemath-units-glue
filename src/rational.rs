@@ -129,9 +129,8 @@ impl Rational {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Rational::ONE.numer(), 1);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Rational::ONE.numer(), 1);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -143,9 +142,8 @@ impl Rational {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Rational::ONE.denom(), 1);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Rational::ONE.denom(), 1);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -157,9 +155,8 @@ impl Rational {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert!(Rational::ZERO.is_zero());
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert!(Rational::ZERO.is_zero());
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -171,9 +168,8 @@ impl Rational {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert!(Rational::ONE.is_positive());
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert!(Rational::ONE.is_positive());
     /// # See also
     /// [`Self::new`].
     #[must_use]

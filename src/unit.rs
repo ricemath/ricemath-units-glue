@@ -99,9 +99,8 @@ impl Unit {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -113,9 +112,8 @@ impl Unit {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Rational::ONE);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Rational::ONE);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -128,9 +126,8 @@ impl Unit {
     /// # Usage
     /// Inspect the integer exponent when evaluating the exact scale.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.pi(), 0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.pi(), 0);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -142,9 +139,8 @@ impl Unit {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Rational::ZERO);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Rational::ZERO);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -157,9 +153,8 @@ impl Unit {
     /// # Usage
     /// Read the cached scale for calculations in `f64`.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.value(), 1.0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.value(), 1.0);
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -171,9 +166,8 @@ impl Unit {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert!(!Unit::ONE.is_affine());
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert!(!Unit::ONE.is_affine());
     /// # See also
     /// [`Self::new`].
     #[must_use]
@@ -230,9 +224,8 @@ impl Conversion {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Rational::ONE);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Rational::ONE);
     /// # See also
     /// [`crate::conversion`].
     #[must_use]
@@ -244,9 +237,8 @@ impl Conversion {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().pi(), 0);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().pi(), 0);
     /// # See also
     /// [`crate::conversion`].
     #[must_use]
@@ -258,9 +250,8 @@ impl Conversion {
     /// # Usage
     /// Read this value without changing the receiver.
     /// # Examples
-    /// ```
-    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Rational::ZERO);
-    /// ```
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Rational::ZERO);
     /// # See also
     /// [`crate::conversion`].
     #[must_use]

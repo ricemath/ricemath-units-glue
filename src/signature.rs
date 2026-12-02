@@ -49,9 +49,8 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 /// [`Error::InvalidInput`] with `krate`, then `function`, then `variant` when no row
 /// matches that name within the preceding selection (reason "not in the signature table").
 /// # Examples
-/// ```
-/// use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant).unwrap().is_empty());
-/// ```
+///
+///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant).unwrap().is_empty());
 /// # See also
 /// [`find_argument`].
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
@@ -82,9 +81,8 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 /// The errors of [`arguments`], then [`Error::InvalidInput`] with `name` and reason
 /// "not in the signature table" when the run has no argument with that name.
 /// # Examples
-/// ```
-/// use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name).unwrap().name, row.name);
-/// ```
+///
+///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name).unwrap().name, row.name);
 /// # See also
 /// [`arguments`].
 pub fn find_argument(

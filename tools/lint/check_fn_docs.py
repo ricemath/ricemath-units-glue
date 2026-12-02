@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKENS = re.compile(
     r'(?P<doc>///(?!/)[^\n]*)|//[^\n]*|/\*.*?\*/|'
     r'r(?P<hashes>\#*)".*?"(?P=hashes)|"(?:\\.|[^"\\])*"|'
-    r"'(?:\\.|[^'\\\n])'",
+    r"'(?:\\.|[^'\\\n])'|#\[(?:[^\[\]]|\[[^\[\]]*\])*\]",
     re.DOTALL,
 )
 FUNCTION = re.compile(r"\bpub\s+(?:(?:const|async|unsafe|extern)\s+)*fn\s+(\w+)\b")
@@ -52,7 +52,7 @@ def check_source(path: pathlib.Path, source: str) -> list[str]:
             cursor -= 1
         headings = sections("\n".join(reversed(preceding)))
         # The return type begins after the closing argument parenthesis, not in generics.
-        signature = code[function.end():].split("{", 1)[0].split(";", 1)[0]
+        signature = code[function.end():].split("{", 1)[0]
         returned = signature.rsplit("->", 1)[-1] if "->" in signature else ""
         required = ["Usage", "Examples", "See also"]
         if re.match(r"\s*(?:\w+::)*Result\s*<", returned):
