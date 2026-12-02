@@ -92,15 +92,18 @@ fn metadata_fields_meet_package_and_search_limits() {
 
 #[test]
 fn guide_pages_have_sections_and_tested_rust_bodies() {
-    // Given the first four README guide tasks, when read, then each has the required sections and tested code.
+    // Given all README guide tasks, when read, then each has the required sections and tested code.
     let readme = include_str!("../README.md");
     let tests = include_str!("doc_examples.rs")
         .lines()
         .map(str::trim)
         .collect::<Vec<_>>()
         .join("\n");
-    for link in readme.split("](docs/guide/").skip(1).take(4) {
+    for link in readme.split("](docs/guide/").skip(1) {
         let (name, _) = link.split_once(')').unwrap();
+        if name == "index.md" {
+            continue;
+        }
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("docs/guide")
             .join(name);
@@ -206,4 +209,126 @@ fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn core::error::
         kilo.exponent
     )?;
     Ok::<(), Box<dyn core::error::Error>>(())
+}
+
+#[test]
+fn readme_and_guide_links_resolve_and_index_covers_tasks() {
+    // Given README tasks and all guide pages, when following links, then targets stay in the repository and the index covers each task.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
+    for task in readme.split("](docs/guide/").skip(1) {
+        let (name, _) = task.split_once(')').unwrap();
+        if name != "index.md" {
+            assert!(index.contains(&format!("]({name})")), "unindexed {name}");
+        }
+    }
+    let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
+    let pages =
+        core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
+    for path in pages {
+        let page = std::fs::read_to_string(&path).unwrap();
+        for link in page.split("](").skip(1) {
+            let (target, _) = link.split_once(')').unwrap();
+            let file = target.split('#').next().unwrap();
+            let resolved = path.parent().unwrap().join(file).canonicalize();
+            assert!(resolved.is_ok(), "{}: broken {target}", path.display());
+            assert!(
+                resolved.unwrap().starts_with(root),
+                "outside repository: {target}"
+            );
+        }
+    }
+}
+
+#[test]
+fn all_documentation_rust_blocks_have_tested_bodies() {
+    // Given every Rust fence, including edition tags, when inspected, then its body occurs in the runnable tests.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tests = include_str!("doc_examples.rs")
+        .split_whitespace()
+        .collect::<String>()
+        .replace(",)", ")");
+    let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
+    let pages =
+        core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
+    for path in pages {
+        let page = std::fs::read_to_string(&path).unwrap();
+        for block in page.split("```rust").skip(1) {
+            let (_, rest) = block.split_once('\n').unwrap();
+            let (body, _) = rest.split_once("```").unwrap();
+            let body = body
+                .split_whitespace()
+                .collect::<String>()
+                .replace(",)", ")");
+            assert!(
+                tests.contains(&body),
+                "{}: untested Rust block",
+                path.display()
+            );
+        }
+    }
+}
+
+#[test]
+fn format_si_base_units_block_1() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::{Dimension, Error, find_unit, format_base, parse_unit, symbol_of};
+    let mut buffer = [0_u8; 32];
+    let text = format_base(Dimension::PRESSURE, &mut buffer)?;
+    assert_eq!(text, "kg*m^-1*s^-2");
+    assert_eq!(parse_unit(text)?, find_unit("Pa")?);
+    assert_eq!(symbol_of(&find_unit("Btu")?)?, "BTU_IT");
+    assert_eq!(format_base(Dimension::DIMENSIONLESS, &mut buffer)?, "1");
+    assert!(matches!(
+        format_base(Dimension::PRESSURE, &mut []),
+        Err(Error::InvalidInput { name: "buf", .. })
+    ));
+    assert!(symbol_of(&find_unit("km")?).is_err());
+    Ok::<(), Error>(())
+}
+
+#[test]
+fn check_function_argument_units_block_1() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::{
+        Error, arguments, check_argument, convert, find_argument, find_unit,
+    };
+    let signature = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
+    let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+    assert!(signature.iter().any(|row| row == argument));
+    let caller = find_unit("degF")?;
+    let map = check_argument(argument, &caller)?;
+    assert_eq!(map.pi(), 0);
+    let celsius = convert(32.0_f64, &caller, &argument.unit)?;
+    assert_eq!(celsius.to_bits(), 0.0_f64.to_bits());
+    assert!(matches!(
+        check_argument(argument, &find_unit("m")?),
+        Err(Error::DimensionMismatch { .. })
+    ));
+    assert!(find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "missing").is_err());
+    Ok::<(), Error>(())
+}
+
+#[test]
+fn readme_compound_and_argument_block_1() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::{Error, parse_unit};
+    let source = parse_unit("BTU_IT/(h*ft^2*delta_degF)")?;
+    let target = parse_unit("W/(m^2*K)")?;
+    assert_eq!(source.dimension(), target.dimension());
+    let value =
+        ricemath_units_glue::convert_text(1.0_f64, "BTU_IT/(h*ft^2*delta_degF)", "W/(m^2*K)")?;
+    assert!((5.67..5.69).contains(&value));
+    Ok::<(), Error>(())
+}
+
+#[test]
+fn readme_compound_and_argument_block_2() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::{Error, check_argument, convert, find_argument, find_unit};
+    let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+    let caller_unit = find_unit("degF")?;
+    let map = check_argument(argument, &caller_unit)?;
+    assert_eq!(map.pi(), 0);
+    let value = convert(32.0_f64, &caller_unit, &argument.unit)?;
+    assert_eq!(value.to_bits(), 0.0_f64.to_bits());
+    Ok::<(), Error>(())
 }
