@@ -3,8 +3,6 @@ package unitsglue_test
 import (
 	"errors"
 	"fmt"
-
-	"github.com/ricemath/ricemath-units-glue-rust/go"
 )
 
 func ExampleProduct() {

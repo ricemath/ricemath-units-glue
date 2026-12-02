@@ -2,6 +2,8 @@
 
 Rust unit conversion for engineers and scientists: parse SI and US customary units, convert temperature scales, and check dimensions using exact rational definitions from the SI and NIST SP 811 as commonly known.
 
+A pure Go port of every function is in `go/` (package `unitsglue`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## What you can compute
 
 - [Convert values between SI and US customary units](docs/guide/convert-si-and-us-customary-units.md): scalar, exact rational and slice conversion.
