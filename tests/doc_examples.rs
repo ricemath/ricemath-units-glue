@@ -1,4 +1,4 @@
-//! Runnable README examples and checks for the documented public function index.
+//! Runnable README and guide examples, with checks for documentation coverage.
 
 #[test]
 fn readme_quick_start_block_1() -> Result<(), ricemath_units_glue::Error> {
@@ -125,7 +125,7 @@ fn guide_pages_have_sections_and_tested_rust_bodies() {
 }
 
 #[test]
-fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn std::error::Error>> {
+fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_units_glue::{Error, find_unit, power, product, quotient, root, symbol_of};
     use std::io::{self, Write};
     let inch = find_unit("in")?;
@@ -143,11 +143,11 @@ fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn std::err
         "pressure unit: {}",
         symbol_of(&pressure)?
     )?;
-    Ok::<(), Box<dyn std::error::Error>>(())
+    Ok::<(), Box<dyn core::error::Error>>(())
 }
 
 #[test]
-fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn std::error::Error>> {
+fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_units_glue::{
         Rational, convert, convert_exact, convert_slice, converter, find_unit,
     };
@@ -166,11 +166,11 @@ fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn std::error:
         io::stdout().lock(),
         "{distance} km; {readings:?} km; {exact} torr"
     )?;
-    Ok::<(), Box<dyn std::error::Error>>(())
+    Ok::<(), Box<dyn core::error::Error>>(())
 }
 
 #[test]
-fn convert_temperature_scales_and_differences_block_1() -> Result<(), Box<dyn std::error::Error>> {
+fn convert_temperature_scales_and_differences_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_units_glue::{Error, convert_text, parse_unit};
     use std::io::{self, Write};
     let celsius = convert_text(32.0_f64, "degF", "degC")?;
@@ -187,11 +187,11 @@ fn convert_temperature_scales_and_differences_block_1() -> Result<(), Box<dyn st
         io::stdout().lock(),
         "{celsius} degC; difference {difference} K"
     )?;
-    Ok::<(), Box<dyn std::error::Error>>(())
+    Ok::<(), Box<dyn core::error::Error>>(())
 }
 
 #[test]
-fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn std::error::Error>> {
+fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_units_glue::{convert_text, find_prefix, find_unit, parse_unit};
     use std::io::{self, Write};
     let force = parse_unit("kg*m/s^2")?;
@@ -205,5 +205,5 @@ fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn std::error::E
         "{distance} km; kilo exponent {}",
         kilo.exponent
     )?;
-    Ok::<(), Box<dyn std::error::Error>>(())
+    Ok::<(), Box<dyn core::error::Error>>(())
 }

@@ -23,7 +23,7 @@ writeln!(
     io::stdout().lock(),
     "{celsius} degC; difference {difference} K"
 )?;
-Ok::<(), Box<dyn std::error::Error>>(())
+Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
 ## Inputs

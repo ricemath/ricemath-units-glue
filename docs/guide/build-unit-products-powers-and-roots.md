@@ -24,7 +24,7 @@ writeln!(
     "pressure unit: {}",
     symbol_of(&pressure)?
 )?;
-Ok::<(), Box<dyn std::error::Error>>(())
+Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
 ## Inputs

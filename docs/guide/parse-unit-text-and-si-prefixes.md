@@ -20,7 +20,7 @@ writeln!(
     "{distance} km; kilo exponent {}",
     kilo.exponent
 )?;
-Ok::<(), Box<dyn std::error::Error>>(())
+Ok::<(), Box<dyn core::error::Error>>(())
 ```
 
 ## Inputs
