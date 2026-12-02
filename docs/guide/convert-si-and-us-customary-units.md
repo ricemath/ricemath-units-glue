@@ -7,7 +7,9 @@ Convert SI and US customary values with `convert`, keep rational results with `c
 These are test inputs. Run the body in a Rust function returning `Result`, as in [the example tests](../../tests/doc_examples.rs).
 
 ```rust
-use ricemath_units_glue::{Rational, convert, convert_exact, convert_slice, converter, find_unit};
+use ricemath_units_glue::{
+    Rational, convert, convert_exact, convert_slice, converter, find_unit,
+};
 use std::io::{self, Write};
 let metres = find_unit("m")?;
 let kilometres = find_unit("km")?;
@@ -19,7 +21,10 @@ convert_slice(&mut readings, &metres, &kilometres)?;
 assert_eq!(readings, [0.0, 1.0]);
 let exact = convert_exact(Rational::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
 assert_eq!(exact, Rational::from_int(760)?);
-writeln!(io::stdout().lock(), "{distance} km; {readings:?} km; {exact} torr")?;
+writeln!(
+    io::stdout().lock(),
+    "{distance} km; {readings:?} km; {exact} torr"
+)?;
 Ok::<(), Box<dyn std::error::Error>>(())
 ```
 

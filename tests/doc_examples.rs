@@ -106,13 +106,104 @@ fn guide_pages_have_sections_and_tested_rust_bodies() {
             .join(name);
         let page = std::fs::read_to_string(path).unwrap();
         assert!(page.lines().count() <= 70, "{name}: too long");
-        for section in ["## Inputs", "## Errors", "## Accuracy", "## Pitfalls", "## Related"] {
+        for section in [
+            "## Inputs",
+            "## Errors",
+            "## Accuracy",
+            "## Pitfalls",
+            "## Related",
+        ] {
             assert!(page.contains(section), "{name}: missing {section}");
         }
         assert!(page.contains("```rust\n"), "{name}: missing example");
         for block in page.split("```rust\n").skip(1) {
             let (body, _) = block.split_once("```").unwrap();
+            let body = body.lines().map(str::trim).collect::<Vec<_>>().join("\n");
             assert!(tests.contains(body.trim()), "{name}: untested example");
         }
     }
+}
+
+#[test]
+fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn std::error::Error>> {
+    use ricemath_units_glue::{Error, find_unit, power, product, quotient, root, symbol_of};
+    use std::io::{self, Write};
+    let inch = find_unit("in")?;
+    let area = power(&inch, 2)?;
+    assert_eq!(root(&area, 2)?, inch);
+    let pressure = quotient(&find_unit("lbf")?, &area)?;
+    assert_eq!(pressure, find_unit("psi")?);
+    assert_eq!(product(&pressure, &area)?, find_unit("lbf")?);
+    assert!(matches!(
+        root(&find_unit("gal")?, 3),
+        Err(Error::InvalidInput { .. })
+    ));
+    writeln!(
+        io::stdout().lock(),
+        "pressure unit: {}",
+        symbol_of(&pressure)?
+    )?;
+    Ok::<(), Box<dyn std::error::Error>>(())
+}
+
+#[test]
+fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn std::error::Error>> {
+    use ricemath_units_glue::{
+        Rational, convert, convert_exact, convert_slice, converter, find_unit,
+    };
+    use std::io::{self, Write};
+    let metres = find_unit("m")?;
+    let kilometres = find_unit("km")?;
+    let distance = convert(1000.0_f64, &metres, &kilometres)?;
+    let reusable = converter::<f64>(&metres, &kilometres)?;
+    assert_eq!(distance.to_bits(), reusable.apply(1000.0)?.to_bits());
+    let mut readings = [0.0_f64, 1000.0]; // m
+    convert_slice(&mut readings, &metres, &kilometres)?;
+    assert_eq!(readings, [0.0, 1.0]);
+    let exact = convert_exact(Rational::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
+    assert_eq!(exact, Rational::from_int(760)?);
+    writeln!(
+        io::stdout().lock(),
+        "{distance} km; {readings:?} km; {exact} torr"
+    )?;
+    Ok::<(), Box<dyn std::error::Error>>(())
+}
+
+#[test]
+fn convert_temperature_scales_and_differences_block_1() -> Result<(), Box<dyn std::error::Error>> {
+    use ricemath_units_glue::{Error, convert_text, parse_unit};
+    use std::io::{self, Write};
+    let celsius = convert_text(32.0_f64, "degF", "degC")?;
+    assert_eq!(celsius.to_bits(), 0.0_f64.to_bits());
+    let difference = convert_text(1.0_f64, "delta_degC", "K")?;
+    assert_eq!(difference.to_bits(), 1.0_f64.to_bits());
+    assert!(matches!(
+        parse_unit("degC/m"),
+        Err(Error::AffineInCompound { .. })
+    ));
+    let gradient = parse_unit("delta_degC/m")?;
+    assert_eq!(gradient, parse_unit("K/m")?);
+    writeln!(
+        io::stdout().lock(),
+        "{celsius} degC; difference {difference} K"
+    )?;
+    Ok::<(), Box<dyn std::error::Error>>(())
+}
+
+#[test]
+fn parse_unit_text_and_si_prefixes_block_1() -> Result<(), Box<dyn std::error::Error>> {
+    use ricemath_units_glue::{convert_text, find_prefix, find_unit, parse_unit};
+    use std::io::{self, Write};
+    let force = parse_unit("kg*m/s^2")?;
+    assert_eq!(force, find_unit("N")?);
+    assert_eq!(find_unit("µm")?, find_unit("um")?);
+    let kilo = find_prefix("k")?;
+    let distance = convert_text(1000.0_f64, "m", "km")?;
+    assert_eq!(distance.to_bits(), 1.0_f64.to_bits());
+    writeln!(
+        io::stdout().lock(),
+        "{distance} km; kilo exponent {}",
+        kilo.exponent
+    )?;
+    Ok::<(), Box<dyn std::error::Error>>(())
 }
