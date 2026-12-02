@@ -34,30 +34,17 @@ func fixtureMust[V any](v V, e error) V {
 	}
 	return v
 }
-func fixtureNum(s string) float64 { return fixtureMust(strconv.ParseFloat(s, 64)) }
-func fixtureInt(s string) int32   { return int32(fixtureMust(strconv.ParseInt(s, 10, 32))) }
-func args(s string) []string      { return strings.Split(s, ",") }
-func pair(s string) (string, string) {
-	a, b, ok := strings.Cut(s, ",")
-	if !ok {
-		panic("not a pair: " + s)
-	}
-	return a, b
-}
-
+func fixtureNum(s string) float64    { return fixtureMust(strconv.ParseFloat(s, 64)) }
+func fixtureInt(s string) int32      { return int32(fixtureMust(strconv.ParseInt(s, 10, 32))) }
+func args(s string) []string         { return strings.Split(s, ",") }
+func pair(s string) (string, string) { p := strings.SplitN(s, ",", 2); return p[0], p[1] }
 func fixtureRational(s string) Rational {
-	n, d, ok := strings.Cut(s, "/")
-	if !ok {
-		d = "1"
-	}
-	return fixtureMust(NewRational(rationalInteger(n), rationalInteger(d)))
+	p := strings.Split(s+"/1", "/")
+	return fixtureMust(NewRational(rationalInteger(p[0]), rationalInteger(p[1])))
 }
 
 func fileOf[T Float]() string {
-	if is32[T]() {
-		return "values_f32.tsv"
-	}
-	return "values.tsv"
+	return map[bool]string{false: "values.tsv", true: "values_f32.tsv"}[is32[T]()]
 }
 
 var exactRows = sync.OnceValue(func() *fixture.Table { return fixtureMust(fixture.Read("../tests/fixtures/exact.tsv")) })
@@ -72,12 +59,9 @@ func rows(name, function string) [][]string {
 
 // Lookup fixtures supply table inputs until the generated Go tables exist.
 func fixtureLookup(function, symbol string) string {
-	for _, r := range rows("exact.tsv", function) {
-		if r[1] == symbol && r[2] == "-" {
-			return r[3]
-		}
-	}
-	panic("not a table symbol: " + symbol)
+	r := exactRows().Rows
+	i := slices.IndexFunc(r, func(r []string) bool { return r[0] == function && r[1] == symbol && r[2] == "-" })
+	return r[i][3]
 }
 
 func tableUnit(s string) Unit {
@@ -146,23 +130,27 @@ func code(e error) string {
 	}
 }
 
-func replayCall[T Float](f any, s string) (any, error) {
+func replayCall[T Float](f any, s string) (string, float64, error) {
 	switch f := f.(type) {
 	case func(*Unit) (T, error):
 		u := unitOf(s)
-		return f(&u)
+		v, e := f(&u)
+		return "", float64(v), e
 	case func(*Unit, int32) (Unit, error):
 		a, b := pair(s)
 		u := unitOf(a)
-		return f(&u, fixtureInt(b))
+		v, e := f(&u, fixtureInt(b))
+		return unitText(v), 0, e
 	case func(*Unit, *Unit) (Unit, error):
 		a, b := pair(s)
 		u, v := unitOf(a), unitOf(b)
-		return f(&u, &v)
+		out, e := f(&u, &v)
+		return unitText(out), 0, e
 	case func(*Unit, *Unit) (Conversion, error):
 		a, b := pair(s)
 		u, v := unitOf(a), unitOf(b)
-		return f(&u, &v)
+		out, e := f(&u, &v)
+		return conversionText(out), 0, e
 	default:
 		panic("unsupported replay argument shape")
 	}
@@ -184,7 +172,7 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 		if file != "exact.tsv" {
 			text, want = r[2], r[3]
 		}
-		got, e := replayCall[T](f, text)
+		got, value, e := replayCall[T](f, text)
 		fail := func(ok bool, detail string) {
 			if !ok {
 				failures = append(failures, fmt.Sprintf("%s %s(%s): %s", file, name, text, detail))
@@ -200,7 +188,7 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 		if file == "exact.tsv" {
 			exactCheck(r, got, &report, fail)
 		} else {
-			floatCheck[T](r, got, &report, fail)
+			floatCheck[T](r, value, &report, fail)
 		}
 	}
 	if report.Rows == 0 {
@@ -212,17 +200,12 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 	return report
 }
 
-func floatCheck[T Float](r []string, got any, report *replayReport, fail func(bool, string)) {
-	v, ok := got.(T)
-	if !ok {
-		fail(false, "wrong kind of result")
-		return
-	}
+func floatCheck[T Float](r []string, y float64, report *replayReport, fail func(bool, string)) {
 	tiny := float64(0x1p-1022)
 	if is32[T]() {
 		tiny = 0x1p-126
 	}
-	y, o := float64(v), fixtureNum(r[4])
+	o := fixtureNum(r[4])
 	unit := float64(epsilon[T]())*fixtureNum(r[5]) + tiny
 	bound := fixtureNum(r[6]) * unit
 	report.Worst = math.Max(report.Worst, math.Abs(y-o)/unit)
@@ -234,14 +217,7 @@ func floatCheck[T Float](r []string, got any, report *replayReport, fail func(bo
 	}
 }
 
-func exactCheck(r []string, got any, report *replayReport, fail func(bool, string)) {
-	s := fmt.Sprint(got)
-	switch v := got.(type) {
-	case Unit:
-		s = unitText(v)
-	case Conversion:
-		s = conversionText(v)
-	}
+func exactCheck(r []string, s string, report *replayReport, fail func(bool, string)) {
 	fail(s == r[3], fmt.Sprintf("route O: got %q oracle %q", s, r[3]))
 	if r[4] != "-" {
 		report.XRows++

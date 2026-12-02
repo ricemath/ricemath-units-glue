@@ -1,6 +1,9 @@
 package unitsglue
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Given all algebra fixtures, when replayed in both precisions, then exact values and error names match.
 func TestAlgebraReplay(t *testing.T) { algebraReplay[float64](t); algebraReplay[float32](t) }
@@ -29,17 +32,13 @@ func algebraReplay[T Float](t *testing.T) {
 
 // Given unsigned integer powers, when exact roots are requested, then only exact powers succeed.
 func TestRootExactRoots(t *testing.T) {
-	for _, c := range [][3]string{
-		{"0", "2", "0"},
-		{"1", "5", "1"},
-		{"1000000", "3", "100"},
-		{"999999", "3", ""},
-		{"100000000000000000000000000000000000000", "2", "10000000000000000000"},
-		{"100000000000000000000000000000000000000", "19", "100"},
-		{"340282366920938463463374607431768211455", "1", "340282366920938463463374607431768211455"},
-		{"340282366920938463463374607431768211455", "2", ""},
-		{"1", "2147483647", "1"},
-	} {
+	cases := "0,2,0 1,5,1 1000000,3,100 999999,3, " +
+		"100000000000000000000000000000000000000,2,10000000000000000000 " +
+		"100000000000000000000000000000000000000,19,100 " +
+		"340282366920938463463374607431768211455,1,340282366920938463463374607431768211455 " +
+		"340282366920938463463374607431768211455,2, 1,2147483647,1"
+	for _, row := range strings.Fields(cases) {
+		c := args(row)
 		got, ok := exactRoot(rationalInteger(c[0]), fixtureInt(c[1]))
 		check(t, ok == (c[2] != "") && (!ok || got.String() == c[2]), c)
 	}
