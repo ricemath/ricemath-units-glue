@@ -1,6 +1,7 @@
 package unitsglue
 
 import (
+	"errors"
 	"regexp"
 	"strconv"
 	"strings"
@@ -29,11 +30,13 @@ var unitSymbol = regexp.MustCompile(`^[a-zA-Z_µ]+`)
 func (p *unitParser) symbol(end int) (Unit, error) {
 	start := p.pos
 	found, err := FindUnit(p.text[start:end])
-	switch e := err.(type) {
-	case *UnknownUnitError:
-		return Unit{}, &UnknownUnitError{Position: e.Position + start}
-	case *PrefixNotAllowedError:
-		return Unit{}, &PrefixNotAllowedError{Position: e.Position + start}
+	var unknown *UnknownUnitError
+	var prefix *PrefixNotAllowedError
+	switch {
+	case errors.As(err, &unknown):
+		return Unit{}, &UnknownUnitError{Position: unknown.Position + start}
+	case errors.As(err, &prefix):
+		return Unit{}, &PrefixNotAllowedError{Position: prefix.Position + start}
 	}
 	if err != nil {
 		return Unit{}, err
@@ -94,7 +97,6 @@ func (p *unitParser) integer() (int32, error) {
 	return int32(value), nil
 }
 
-// expr reads one powered atom when termOnly, otherwise a left-associative expression.
 func (p *unitParser) expr(termOnly bool) (Unit, error) {
 	acc, err := p.atom()
 	if err == nil && p.peek() == '^' {
@@ -126,8 +128,7 @@ func (p *unitParser) expr(termOnly bool) (Unit, error) {
 }
 
 // ParseUnit evaluates *, / and integer powers: SI = (v+offset)*factor*pi^pi.
-// SyntaxError reports grammar/depth/exponent limits at byte offsets; lookup and
-// affine errors report symbol offsets. NoValueError reports algebra overflow.
+// Syntax/lookup/affine errors report byte offsets; NoValueError reports overflow.
 func ParseUnit(text string) (Unit, error) {
 	if row := lookupUnitRow(strings.Trim(text, " ")); row != nil && row.Unit.IsAffine() {
 		return row.Unit, nil
