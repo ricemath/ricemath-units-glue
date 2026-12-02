@@ -89,3 +89,30 @@ fn metadata_fields_meet_package_and_search_limits() {
         }
     }
 }
+
+#[test]
+fn guide_pages_have_sections_and_tested_rust_bodies() {
+    // Given the first four README guide tasks, when read, then each has the required sections and tested code.
+    let readme = include_str!("../README.md");
+    let tests = include_str!("doc_examples.rs")
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join("\n");
+    for link in readme.split("](docs/guide/").skip(1).take(4) {
+        let (name, _) = link.split_once(')').unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("docs/guide")
+            .join(name);
+        let page = std::fs::read_to_string(path).unwrap();
+        assert!(page.lines().count() <= 70, "{name}: too long");
+        for section in ["## Inputs", "## Errors", "## Accuracy", "## Pitfalls", "## Related"] {
+            assert!(page.contains(section), "{name}: missing {section}");
+        }
+        assert!(page.contains("```rust\n"), "{name}: missing example");
+        for block in page.split("```rust\n").skip(1) {
+            let (body, _) = block.split_once("```").unwrap();
+            assert!(tests.contains(body.trim()), "{name}: untested example");
+        }
+    }
+}
