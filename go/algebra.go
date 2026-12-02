@@ -22,14 +22,12 @@ func algebraUnit(d Dimension, f Rational, pi int32, checks ...error) (Unit, erro
 	return NewUnit(d, f, pi)
 }
 
-// Product returns a*b in SI, adding dimensions and pi powers. InvalidInputError
-// names affine a then b; NoValueError rejects exponent, rational or pi overflow.
+// Product returns SI a*b. InvalidInputError names affine a then b; NoValueError rejects exponent, rational or pi overflow.
 func Product(a *Unit, b *Unit) (Unit, error) {
 	return algebraBinary(a, b, Dimension.Mul, Rational.CheckedMul, 1)
 }
 
-// Quotient returns a/b in SI. InvalidInputError names affine a then b;
-// NoValueError rejects exponent, rational or pi overflow.
+// Quotient returns SI a/b. InvalidInputError names affine a then b; NoValueError rejects exponent, rational or pi overflow.
 func Quotient(a *Unit, b *Unit) (Unit, error) {
 	return algebraBinary(a, b, Dimension.Div, Rational.CheckedDiv, -1)
 }
@@ -42,8 +40,7 @@ func algebraBinary(a, b *Unit, dimension func(Dimension, Dimension) (Dimension, 
 	return algebraUnit(d, f, pi, ae, be, de, fe, pe)
 }
 
-// Power returns the SI unit u^k for dimensionless integer k. InvalidInputError
-// rejects affine u even at k=0; NoValueError rejects exponent, rational or pi overflow.
+// Power returns SI u^k for dimensionless integer k. InvalidInputError rejects affine u even at k=0; NoValueError rejects exponent, rational or pi overflow.
 func Power(u *Unit, k int32) (Unit, error) {
 	ue := linear(u, "u")
 	d, de := u.Dimension().Powi(k)

@@ -1,6 +1,7 @@
 package unitsglue
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -31,8 +32,14 @@ func fixtureMust[V any](v V, e error) V {
 	}
 	return v
 }
-func fixtureNum(s string) float64    { return fixtureMust(strconv.ParseFloat(s, 64)) }
-func fixtureInt(s string) int32      { return int32(fixtureMust(strconv.ParseInt(s, 10, 32))) }
+func fixtureNum(s string) float64 { return fixtureMust(strconv.ParseFloat(s, 64)) }
+func fixtureInt(s string) int32 {
+	v, e := strconv.ParseInt(s, 10, 32)
+	if e != nil {
+		panic(e)
+	}
+	return int32(v)
+}
 func args(s string) []string         { return strings.Split(s, ",") }
 func pair(s string) (string, string) { p := strings.SplitN(s, ",", 2); return p[0], p[1] }
 func fixtureRational(s string) Rational {
@@ -110,18 +117,19 @@ func unitText(u Unit) string {
 func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
 
 func code(e error) string {
-	switch v := e.(type) {
-	case nil:
+	if e == nil {
 		return "-"
-	case *InvalidInputError:
-		return "InvalidInput:" + v.Name
-	case *DimensionMismatchError:
-		return "DimensionMismatch"
-	case *NoValueError:
-		return "NoValue"
-	default:
-		return e.Error()
 	}
+	var input *InvalidInputError
+	if errors.As(e, &input) {
+		return "InvalidInput:" + input.Name
+	}
+	for _, kind := range []error{ErrDimensionMismatch, ErrNoValue} {
+		if errors.Is(e, kind) {
+			return kind.Error()
+		}
+	}
+	return e.Error()
 }
 
 func replayCall[T Float](f any, s string) (string, float64, error) {
@@ -209,13 +217,9 @@ func exactCheck(r []string, s string, report *replayReport, fail func(bool, stri
 	if r[4] != "-" {
 		report.XRows++
 		f := math.NaN()
-		p := strings.Split(s, ";")
-		if len(p) == 4 {
-			n, d, divided := strings.Cut(p[1], "/")
-			if !divided {
-				d = "1"
-			}
-			f = fixtureNum(n) / fixtureNum(d) * math.Pow(math.Pi, float64(fixtureInt(p[2])))
+		p := strings.FieldsFunc(s, func(c rune) bool { return c == ';' || c == '/' })
+		if len(p) == 6 {
+			f = fixtureNum(p[1]) / fixtureNum(p[2]) * math.Pow(math.Pi, float64(fixtureInt(p[3])))
 		}
 		x := fixtureNum(r[4])
 		fail(math.Abs(f-x) <= 8*0x1p-52*math.Abs(x), fmt.Sprintf("route X: factor %g scipy %g", f, x))
