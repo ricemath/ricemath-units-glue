@@ -150,6 +150,8 @@ pages remain outside 0.1, as listed under PLAN.md "Later, not in 0.1".
 
 These Rust checks prove the release criteria without changing the protected test files.
 Run `rustdoc --test --edition=2024 docs/release-checklist-0.1.md` from the checkout.
+Set `RELEASE_BASE` to the authorized base revision to include committed changes in the path check;
+without it, the check compares with HEAD.
 
 Given the release metadata, when read, then versions agree and publishing stays disabled:
 
@@ -203,13 +205,29 @@ for required in ["MEAS-2", "D-U1", "D-U8", "read: none", "1.85",
     "cargo publish", "v0.1.0", "tests/fixtures/", "tools/", "bytes"] {
     assert!(content.contains(required), "missing {required}");
 }
+let output = std::process::Command::new("cargo")
+    .args(["package", "--offline", "--locked", "--list", "--allow-dirty"])
+    .output().unwrap();
+assert!(output.status.success());
+let listed = content.split_once("## Package contents observed").unwrap().1
+    .split_once("Fixture sizes").unwrap().0;
+let recorded = listed.lines().filter_map(|line| line.strip_prefix("- `"))
+    .map(|line| line.trim_end_matches('`')).collect::<Vec<_>>();
+assert_eq!(recorded, String::from_utf8(output.stdout).unwrap().lines().collect::<Vec<_>>());
+for row in content.lines().filter(|line| line.starts_with("| `tests/fixtures/")) {
+    let cells = row.split('|').map(str::trim).collect::<Vec<_>>();
+    let file = cells.get(1).unwrap().trim_matches('`');
+    let bytes = cells.get(2).unwrap().parse::<u64>().unwrap();
+    assert_eq!(std::fs::metadata(file).unwrap().len(), bytes);
+}
 ```
 
 Given the base, when protected paths are compared, then none has changed:
 
 ```rust,edition2024
+let base = option_env!("RELEASE_BASE").unwrap_or("HEAD");
 let status = std::process::Command::new("git")
-    .args(["diff", "--exit-code", "HEAD", "--", "src/", "tests/", "tools/", "spec/", "examples/"])
+    .args(["diff", "--exit-code", base, "--", "src/", "tests/", "tools/", "spec/", "examples/"])
     .status().unwrap();
 assert!(status.success());
 ```
