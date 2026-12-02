@@ -552,6 +552,8 @@ def convert_row(ctx: Ctx, function: str, v_in: float, a: str, b: str, text: bool
     """One float row of convert, converter, convert_slice or convert_text."""
     t = ctx.t
     v = to_type(v_in, t) if math.isfinite(v_in) else v_in
+    if function == "converter" and not math.isfinite(v) and converter_fails(t, a, b):
+        return
     name = "values" if function == "convert_slice" else "value"
     units = f"{a},{b}"
     head = f"{function}\t{ftext(v)}\t{units}"
@@ -652,8 +654,6 @@ def float_file(t: str) -> Ctx:
     for function in ("convert", "converter", "convert_slice"):
         for a, b in LINEAR:
             for v in LIN_VALUES[t]:
-                if function == "converter" and not math.isfinite(v) and converter_fails(t, a, b):
-                    continue
                 convert_row(ctx, function, v, a, b)
         for a, b in TEMPS:
             for v in TEMP_VALUES:
