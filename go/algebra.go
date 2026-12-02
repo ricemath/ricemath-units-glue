@@ -25,20 +25,20 @@ func algebraUnit(d Dimension, f Rational, pi int32, checks ...error) (Unit, erro
 // Product returns a*b in SI, adding dimensions and pi powers. InvalidInputError
 // names affine a then b; NoValueError rejects exponent, rational or pi overflow.
 func Product(a *Unit, b *Unit) (Unit, error) {
-	ae, be := linear(a, "a"), linear(b, "b")
-	d, de := a.Dimension().Mul(b.Dimension())
-	f, fe := a.Factor().CheckedMul(b.Factor())
-	pi, pe := checkedExponent(int64(a.Pi()) + int64(b.Pi()))
-	return algebraUnit(d, f, pi, ae, be, de, fe, pe)
+	return algebraBinary(a, b, Dimension.Mul, Rational.CheckedMul, 1)
 }
 
-// Quotient returns a/b in SI, subtracting dimensions and pi powers. InvalidInputError
-// names affine a then b; NoValueError rejects exponent, rational or pi overflow.
+// Quotient returns a/b in SI. InvalidInputError names affine a then b;
+// NoValueError rejects exponent, rational or pi overflow.
 func Quotient(a *Unit, b *Unit) (Unit, error) {
+	return algebraBinary(a, b, Dimension.Div, Rational.CheckedDiv, -1)
+}
+
+func algebraBinary(a, b *Unit, dimension func(Dimension, Dimension) (Dimension, error), factor func(Rational, Rational) (Rational, error), sign int64) (Unit, error) {
 	ae, be := linear(a, "a"), linear(b, "b")
-	d, de := a.Dimension().Div(b.Dimension())
-	f, fe := a.Factor().CheckedDiv(b.Factor())
-	pi, pe := checkedExponent(int64(a.Pi()) - int64(b.Pi()))
+	d, de := dimension(a.Dimension(), b.Dimension())
+	f, fe := factor(a.Factor(), b.Factor())
+	pi, pe := checkedExponent(int64(a.Pi()) + sign*int64(b.Pi()))
 	return algebraUnit(d, f, pi, ae, be, de, fe, pe)
 }
 
@@ -74,9 +74,8 @@ func exactRoot(x *big.Int, n int32) (*big.Int, bool) {
 	return lo, new(big.Int).Exp(lo, big.NewInt(int64(n)), nil).Cmp(x) == 0
 }
 
-// Root returns the exact unit u^(1/n) for dimensionless integer n>=1.
-// InvalidInputError names affine u first, then n if less than one, then u when
-// SI exponents, pi power, numerator or denominator have no exact root.
+// Root returns the exact SI unit u^(1/n). InvalidInputError names affine u,
+// then n<1, then u for inexact dimensions, pi power or rational roots.
 func Root(u *Unit, n int32) (Unit, error) {
 	if e := linear(u, "u"); e != nil {
 		return Unit{}, e
@@ -92,21 +91,16 @@ func Root(u *Unit, n int32) (Unit, error) {
 		return Unit{}, &InvalidInputError{Name: "u", Reason: "the root of the unit is not exact"}
 	}
 	r, e := NewRational(num, den)
-	if e != nil {
-		return Unit{}, e
-	}
-	return NewUnit(d, r, u.Pi()/n)
+	return algebraUnit(d, r, u.Pi()/n, e)
 }
 
-// FactorValue returns u's scale to coherent SI in T: round the rational once,
-// then multiply by rounded pi^pi and round again when pi!=0. Offsets are unused.
-// NoValueError rejects |pi|>4 or a nonfinite or nonnormal intermediate or result.
+// FactorValue returns the coherent SI scale: rounded rational times rounded pi^pi.
+// NoValueError rejects |pi|>4 or nonnormal/nonfinite intermediates or results.
 func FactorValue[T Float](u *Unit) (T, error) { return factorValue[T](u.Factor(), u.Pi()) }
 
-// NewConversion maps source values to target units by (v-zero)*ratio*pi^pi,
-// where ratio=from.factor/to.factor and zero=to.offset/ratio-from.offset.
-// DimensionMismatchError rejects differing SI dimensions first. NoValueError
-// rejects rational overflow or an affine map with different pi powers.
+// NewConversion maps source to target units: (v-zero)*ratio*pi^pi, ratio=from.factor/to.factor,
+// zero=to.offset/ratio-from.offset. DimensionMismatchError rejects unlike SI dimensions;
+// NoValueError rejects rational overflow or affine maps with differing pi powers.
 func NewConversion(from *Unit, to *Unit) (Conversion, error) {
 	if from.Dimension() != to.Dimension() {
 		return Conversion{}, &DimensionMismatchError{From: fmt.Sprint(from.Dimension().Exponents), To: fmt.Sprint(to.Dimension().Exponents)}

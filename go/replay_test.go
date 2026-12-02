@@ -75,8 +75,7 @@ func tableUnit(s string) Unit {
 }
 
 func prefixUnit(s string) Unit {
-	f := fixtureMust(fixtureRational("10").CheckedPowi(fixtureInt(strings.Split(fixtureLookup("find_prefix", s), "|")[2])))
-	return fixtureMust(NewUnit(Dimension{}, f, 0))
+	return fixtureMust(NewUnit(Dimension{}, fixtureMust(fixtureRational("10").CheckedPowi(fixtureInt(strings.Split(fixtureLookup("find_prefix", s), "|")[2]))), 0))
 }
 
 // unitOf decodes 1, table symbols, and space-separated [prefix|]symbol[^int].
@@ -191,20 +190,14 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 			floatCheck[T](r, value, &report, fail)
 		}
 	}
-	if report.Rows == 0 {
-		failures = append(failures, file+": no rows of "+name)
-	}
-	if len(failures) > 0 {
-		t.Errorf("failed rows: %d\n%s", len(failures), strings.Join(failures, "\n"))
+	if len(failures) > 0 || report.Rows == 0 {
+		t.Errorf("failed rows: %s %s rows=%d failures=%d\n%s", file, name, report.Rows, len(failures), strings.Join(failures, "\n"))
 	}
 	return report
 }
 
 func floatCheck[T Float](r []string, y float64, report *replayReport, fail func(bool, string)) {
-	tiny := float64(0x1p-1022)
-	if is32[T]() {
-		tiny = 0x1p-126
-	}
+	tiny := map[bool]float64{false: 0x1p-1022, true: 0x1p-126}[is32[T]()]
 	o := fixtureNum(r[4])
 	unit := float64(epsilon[T]())*fixtureNum(r[5]) + tiny
 	bound := fixtureNum(r[6]) * unit
