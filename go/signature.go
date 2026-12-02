@@ -6,44 +6,64 @@ import "strings"
 // variant. These metadata select stated units with SI = (v+offset)*factor*pi^pi.
 // InvalidInputError names krate, then function, then variant when absent within
 // the preceding selection; names are case and whitespace sensitive.
-func Arguments(krate string, function string, variant string) ([]Argument,error) {
- haveCrate,haveFunction:=false,false
- start,end:= -1,-1
- for i,row:=range signatureArguments {
-  if row.Krate!=krate {continue}
-  haveCrate=true
-  if row.Function!=function {continue}
-  haveFunction=true
-  if row.Variant!=variant {continue}
-  if start<0 {start=i}
-  end=i+1
- }
- name:="variant"
- if !haveCrate {name="krate"} else if !haveFunction {name="function"}
- if start<0 {return nil,signatureMissing(name)}
- return signatureArguments[start:end],nil
+func Arguments(krate string, function string, variant string) ([]Argument, error) {
+	haveCrate, haveFunction := false, false
+	start, end := -1, -1
+	for i, row := range signatureArguments {
+		if row.Krate != krate {
+			continue
+		}
+		haveCrate = true
+		if row.Function != function {
+			continue
+		}
+		haveFunction = true
+		if row.Variant != variant {
+			continue
+		}
+		if start < 0 {
+			start = i
+		}
+		end = i + 1
+	}
+	name := "variant"
+	if !haveCrate {
+		name = "krate"
+	} else if !haveFunction {
+		name = "function"
+	}
+	if start < 0 {
+		return nil, signatureMissing(name)
+	}
+	return signatureArguments[start:end], nil
 }
 
 func signatureMissing(name string) error {
- return &InvalidInputError{Name:name,Reason:"not in the signature table"}
+	return &InvalidInputError{Name: name, Reason: "not in the signature table"}
 }
 
 // FindArgument returns the first exact name in Arguments' run, preserving table
 // order for repeated names. The returned unit maps to SI = (v+offset)*factor*pi^pi.
 // It returns Arguments' errors first, then InvalidInputError naming name.
-func FindArgument(krate string, function string, variant string, name string) (*Argument,error) {
- run,err:=Arguments(krate,function,variant)
- if err!=nil {return nil,err}
- for i:=range run {if run[i].Name==name {return &run[i],nil}}
- return nil,signatureMissing("name")
+func FindArgument(krate string, function string, variant string, name string) (*Argument, error) {
+	run, err := Arguments(krate, function, variant)
+	if err != nil {
+		return nil, err
+	}
+	for i := range run {
+		if run[i].Name == name {
+			return &run[i], nil
+		}
+	}
+	return nil, signatureMissing("name")
 }
 
 // CheckArgument maps the caller unit to the argument's stated unit as
 // valueTo = (valueFrom-zero)*ratio*pi^pi. DimensionMismatchError rejects differing
 // SI dimensions; NoValueError reports exact i128 overflow or a nonrational zero,
 // in the order and with the arithmetic of NewConversion.
-func CheckArgument(argument *Argument, unit *Unit) (Conversion,error) {
- return NewConversion(unit,&argument.Unit)
+func CheckArgument(argument *Argument, unit *Unit) (Conversion, error) {
+	return NewConversion(unit, &argument.Unit)
 }
 
 // The compact metadata below comes from src/generated/signatures.rs. One line
@@ -52,21 +72,27 @@ func CheckArgument(argument *Argument, unit *Unit) (Conversion,error) {
 var signatureArguments = makeSignatureArguments()
 
 func makeSignatureArguments() []Argument {
- result:=make([]Argument,0,314)
- for _,line:=range strings.Split(signatureData,"\n") {
-  if line=="" {continue}
-  entries:=strings.Split(line,"|")
-  key:=strings.Split(entries[0],",")
-  for _,entry:=range entries[1:] {
-   fields:=strings.Split(entry,",")
-   role:=RoleInput
-   if fields[0]=="output" {role=RoleOutput}
-   unit,err:=ParseUnit(fields[3])
-   if err!=nil {panic(err)}
-   result=append(result,Argument{Krate:key[0],Function:key[1],Variant:key[2],Role:role,Name:fields[1],Stated:fields[2],Expression:fields[3],Unit:unit})
-  }
- }
- return result
+	result := make([]Argument, 0, 314)
+	for _, line := range strings.Split(signatureData, "\n") {
+		if line == "" {
+			continue
+		}
+		entries := strings.Split(line, "|")
+		key := strings.Split(entries[0], ",")
+		for _, entry := range entries[1:] {
+			fields := strings.Split(entry, ",")
+			role := RoleInput
+			if fields[0] == "output" {
+				role = RoleOutput
+			}
+			unit, err := ParseUnit(fields[3])
+			if err != nil {
+				panic(err)
+			}
+			result = append(result, Argument{Krate: key[0], Function: key[1], Variant: key[2], Role: role, Name: fields[1], Stated: fields[2], Expression: fields[3], Unit: unit})
+		}
+	}
+	return result
 }
 
 const signatureData = `
