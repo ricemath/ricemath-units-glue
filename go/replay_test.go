@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -11,8 +12,10 @@ import (
 	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
 )
 
-type replayTester interface{ Errorf(string, ...any) }
-type replayCapture struct{ messages []string }
+type (
+	replayTester  interface{ Errorf(string, ...any) }
+	replayCapture struct{ messages []string }
+)
 
 func (c *replayCapture) Errorf(f string, a ...any) {
 	c.messages = append(c.messages, fmt.Sprintf(f, a...))
@@ -42,6 +45,7 @@ func pair(s string) (string, string) {
 	}
 	return a, b
 }
+
 func fixtureRational(s string) Rational {
 	n, d, ok := strings.Cut(s, "/")
 	if !ok {
@@ -49,6 +53,7 @@ func fixtureRational(s string) Rational {
 	}
 	return fixtureMust(NewRational(rationalInteger(n), rationalInteger(d)))
 }
+
 func fileOf[T Float]() string {
 	if is32[T]() {
 		return "values_f32.tsv"
@@ -63,39 +68,32 @@ func rows(name, function string) [][]string {
 	if name != "exact.tsv" {
 		table = fixtureMust(fixture.Read("../tests/fixtures/" + name))
 	}
-	out := make([][]string, 0)
-	for _, r := range table.Rows {
-		if r[0] == function {
-			out = append(out, r)
-		}
-	}
-	return out
+	return slices.DeleteFunc(slices.Clone(table.Rows), func(r []string) bool { return r[0] != function })
 }
 
 // Lookup fixtures supply table inputs until the generated Go tables exist.
-func tableUnit(s string) Unit {
-	for _, r := range rows("exact.tsv", "find_unit") {
-		if r[1] != s || r[2] != "-" {
-			continue
+func fixtureLookup(function, symbol string) string {
+	for _, r := range rows("exact.tsv", function) {
+		if r[1] == symbol && r[2] == "-" {
+			return r[3]
 		}
-		p := strings.Split(r[3], ";")
-		var d Dimension
-		for i, v := range args(p[0]) {
-			d.Exponents[i] = fixtureInt(v)
-		}
-		f, pi := fixtureRational(p[1]), fixtureInt(p[2])
-		return unitFromParts(d, f, pi, fixtureRational(p[3]), fixtureMust(factorValue[float64](f, pi)))
 	}
-	panic("not a table symbol: " + s)
+	panic("not a table symbol: " + symbol)
 }
-func prefixUnit(s string) Unit {
-	for _, r := range rows("exact.tsv", "find_prefix") {
-		if r[1] == s && r[2] == "-" {
-			f := fixtureMust(fixtureRational("10").CheckedPowi(fixtureInt(strings.Split(r[3], "|")[2])))
-			return fixtureMust(NewUnit(Dimension{}, f, 0))
-		}
+
+func tableUnit(s string) Unit {
+	p := strings.Split(fixtureLookup("find_unit", s), ";")
+	var d Dimension
+	for i, v := range args(p[0]) {
+		d.Exponents[i] = fixtureInt(v)
 	}
-	panic("not a prefix: " + s)
+	f, pi := fixtureRational(p[1]), fixtureInt(p[2])
+	return unitFromParts(d, f, pi, fixtureRational(p[3]), fixtureMust(factorValue[float64](f, pi)))
+}
+
+func prefixUnit(s string) Unit {
+	f := fixtureMust(fixtureRational("10").CheckedPowi(fixtureInt(strings.Split(fixtureLookup("find_prefix", s), "|")[2])))
+	return fixtureMust(NewUnit(Dimension{}, f, 0))
 }
 
 // unitOf decodes 1, table symbols, and space-separated [prefix|]symbol[^int].
@@ -127,6 +125,7 @@ func unitOf(s string) Unit {
 	}
 	return out
 }
+
 func unitText(u Unit) string {
 	d := make([]string, 0, 7)
 	for _, v := range u.Dimension().Exponents {
@@ -134,33 +133,33 @@ func unitText(u Unit) string {
 	}
 	return fmt.Sprintf("%s;%s;%d;%s", strings.Join(d, ","), u.Factor(), u.Pi(), u.Offset())
 }
+
 func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
+
 func code(e error) string {
-	for e != nil {
-		switch v := e.(type) {
-		case *InvalidInputError:
-			return "InvalidInput:" + v.Name
-		case *SyntaxError:
-			return fmt.Sprintf("Syntax@%d", v.Position)
-		case *UnknownUnitError:
-			return fmt.Sprintf("UnknownUnit@%d", v.Position)
-		case *PrefixNotAllowedError:
-			return fmt.Sprintf("PrefixNotAllowed@%d", v.Position)
-		case *AffineInCompoundError:
-			return fmt.Sprintf("AffineInCompound@%d", v.Position)
-		}
-		if errors.Is(e, ErrDimensionMismatch) {
-			return "DimensionMismatch"
-		}
-		if errors.Is(e, ErrNoValue) {
-			return "NoValue"
-		}
-		if errors.Unwrap(e) == nil {
-			return e.Error()
-		}
-		e = errors.Unwrap(e)
+	var input *InvalidInputError
+	if errors.As(e, &input) {
+		return "InvalidInput:" + input.Name
 	}
-	return "-"
+	if e == nil {
+		return "-"
+	}
+	switch v := e.(type) {
+	case *SyntaxError:
+		return fmt.Sprintf("Syntax@%d", v.Position)
+	case *UnknownUnitError:
+		return fmt.Sprintf("UnknownUnit@%d", v.Position)
+	case *PrefixNotAllowedError:
+		return fmt.Sprintf("PrefixNotAllowed@%d", v.Position)
+	case *AffineInCompoundError:
+		return fmt.Sprintf("AffineInCompound@%d", v.Position)
+	}
+	for _, kind := range []error{ErrDimensionMismatch, ErrNoValue} {
+		if errors.Is(e, kind) {
+			return kind.Error()
+		}
+	}
+	return e.Error()
 }
 
 // replayCall adapts the four algebra argument shapes; later rows can use the raw closure.
@@ -197,10 +196,9 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 		file = "exact.tsv"
 		all = rows(file, name)
 	}
-	report := replayReport{}
+	report := replayReport{Rows: len(all)}
 	failures := make([]string, 0)
 	for _, r := range all {
-		report.Rows++
 		text, want := r[1], r[2]
 		var value *T
 		if file != "exact.tsv" {
@@ -214,15 +212,13 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 		fail := func(detail string) {
 			failures = append(failures, fmt.Sprintf("%s %s(%v,%s): %s", file, name, value, text, detail))
 		}
+		if code(e) != want {
+			fail("expected " + want + " got " + code(e))
+		}
 		if want != "-" {
 			report.ErrorRows++
-			if code(e) != want {
-				fail("expected " + want + " got " + code(e))
-			}
-			continue
 		}
-		if e != nil {
-			fail(code(e))
+		if e != nil || want != "-" {
 			continue
 		}
 		if file == "exact.tsv" {
@@ -239,6 +235,7 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 	}
 	return report
 }
+
 func floatCheck[T Float](r []string, got any, report *replayReport, fail func(string)) {
 	v, ok := got.(T)
 	if !ok {
@@ -264,17 +261,14 @@ func floatCheck[T Float](r []string, got any, report *replayReport, fail func(st
 		}
 	}
 }
+
 func exactCheck(r []string, got any, report *replayReport, fail func(string)) {
-	s, ok := got.(string)
+	s := fmt.Sprint(got)
 	switch v := got.(type) {
 	case Unit:
-		s, ok = unitText(v), true
+		s = unitText(v)
 	case Conversion:
-		s, ok = conversionText(v), true
-	}
-	if !ok {
-		fail("wrong kind of result")
-		return
+		s = conversionText(v)
 	}
 	if s != r[3] {
 		fail(fmt.Sprintf("route O: got %q oracle %q", s, r[3]))
