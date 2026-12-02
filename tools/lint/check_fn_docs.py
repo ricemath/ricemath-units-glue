@@ -23,7 +23,7 @@ def sections(docs: str) -> set[str]:
         text = line.strip()
         if text.startswith(("```", "~~~")):
             marker = text[:3]
-            fence = "" if fence == marker else marker if not fence else fence
+            fence = "" if fence == marker else fence if fence else marker
         elif not fence and text.startswith("# "):
             headings.add(text[2:].strip())
     return headings
