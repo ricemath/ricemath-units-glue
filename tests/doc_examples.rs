@@ -30,3 +30,62 @@ fn readme_indexes_every_root_function() {
         }
     }
 }
+
+#[test]
+fn readme_rust_blocks_have_tested_bodies() {
+    // Given README Rust blocks, when compared with this test file, then their bodies match.
+    let readme = include_str!("../README.md");
+    let tests = include_str!("doc_examples.rs")
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join("\n");
+    for block in readme.split("```rust\n").skip(1) {
+        let (body, _) = block.split_once("```").unwrap();
+        assert!(tests.contains(body.trim()), "untested README example");
+    }
+}
+
+#[test]
+fn metadata_fields_meet_package_and_search_limits() {
+    // Given package and repository metadata, when inspected, then search fields meet their limits.
+    let package = include_str!("../Cargo.toml");
+    let metadata = include_str!("../docs/metadata.toml");
+    let description = |text: &str| {
+        text.lines()
+            .find(|line| line.starts_with("description = "))
+            .unwrap()
+            .split('"')
+            .nth(1)
+            .unwrap()
+            .chars()
+            .count()
+    };
+    assert!(description(package) <= 200);
+    assert!(description(metadata) <= 350);
+    for (text, key, minimum, maximum) in [
+        (package, "keywords", 1, 5),
+        (package, "categories", 1, 5),
+        (metadata, "topics", 1, 20),
+        (metadata, "search_phrases", 10, 20),
+    ] {
+        let (_, rest) = text.split_once(&format!("{key} = [")).unwrap();
+        let (array, _) = rest.split_once(']').unwrap();
+        let values = array.split('"').skip(1).step_by(2).collect::<Vec<_>>();
+        assert!((minimum..=maximum).contains(&values.len()), "{key}");
+        if key != "search_phrases" {
+            assert!(values.iter().all(|value| {
+                value
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            }));
+        }
+        if key == "categories" {
+            assert!(
+                values
+                    .iter()
+                    .all(|value| matches!(*value, "science" | "parser-implementations" | "no-std"))
+            );
+        }
+    }
+}
