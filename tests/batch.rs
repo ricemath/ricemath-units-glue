@@ -23,12 +23,12 @@ fn slice_replay<T: Float>() -> common::Report {
 
 #[test]
 fn converter_replays_f64() {
-    assert_eq!(converter_replay::<f64>().counts(), (450, 109, 327));
+    assert_eq!(converter_replay::<f64>().counts(), (448, 107, 327));
 }
 
 #[test]
 fn converter_replays_f32() {
-    assert_eq!(converter_replay::<f32>().counts(), (450, 118, 325));
+    assert_eq!(converter_replay::<f32>().counts(), (446, 114, 325));
 }
 
 #[test]
@@ -142,4 +142,25 @@ fn coefficients_and_apply_validation() {
         Err(Error::DimensionMismatch { .. })
     ));
     assert_eq!(values.map(f64::to_bits), before);
+}
+
+/// Given invalid coefficients, construction fails before apply can check a nonfinite value.
+#[test]
+fn construction_errors_precede_apply_validation() {
+    let (from, to) = (common::unit_of("Q|m"), common::unit_of("q|m"));
+    for value in [f64::NAN, f64::INFINITY] {
+        assert!(matches!(
+            converter::<f64>(&from, &to).and_then(|c| c.apply(value)),
+            Err(Error::NoValue { .. })
+        ));
+    }
+    for (a, b) in [("Q|m", "q|m"), ("n|m^4 c|m", "m^5")] {
+        for value in [f32::NAN, f32::NEG_INFINITY] {
+            assert!(matches!(
+                converter::<f32>(&common::unit_of(a), &common::unit_of(b))
+                    .and_then(|c| c.apply(value)),
+                Err(Error::NoValue { .. })
+            ));
+        }
+    }
 }
