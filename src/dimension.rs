@@ -53,6 +53,13 @@ impl Dimension {
     pub const POWER: Self = Self::new(1, 2, -3, 0, 0, 0, 0);
 
     /// The dimension `kg^m m^l s^t A^i K^theta mol^n cd^j`.
+    /// # Usage
+    /// Use the fixed SI exponent order to describe or inspect a dimension.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
+    /// # See also
+    /// [`Self::is_dimensionless`].
     #[must_use]
     pub const fn new(m: i32, l: i32, t: i32, i: i32, theta: i32, n: i32, j: i32) -> Self {
         Self {
@@ -61,6 +68,13 @@ impl Dimension {
     }
 
     /// True when every exponent is 0.
+    /// # Usage
+    /// Read this value without changing the receiver.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert!(Dimension::DIMENSIONLESS.is_dimensionless());
+    /// # See also
+    /// [`Self::new`].
     #[must_use]
     pub const fn is_dimensionless(self) -> bool {
         let [a, b, c, d, e, f, g] = self.exponents;
@@ -91,28 +105,49 @@ impl Dimension {
     }
 
     /// The dimension of the product of two quantities (the exponents add).
+    /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH).unwrap(), Dimension::AREA);
+    /// # See also
+    /// [`Self::div`].
     pub const fn mul(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Add)
     }
 
     /// The dimension of the quotient `self / other` (the exponents subtract).
+    /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME).unwrap(), Dimension::SPEED);
+    /// # See also
+    /// [`Self::mul`].
     pub const fn div(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Sub)
     }
 
     /// The dimension of the power `self^p` (the exponents times `p`).
+    /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2).unwrap(), Dimension::AREA);
+    /// # See also
+    /// [`Self::pow_ratio`].
     pub const fn powi(self, p: i32) -> Result<Self, Error> {
         self.pow_ratio(p, 1)
     }
@@ -120,12 +155,19 @@ impl Dimension {
     /// The dimension of the rational power `self^(p/q)`: each exponent times `p`, divided by
     /// `q`. The result must be integral (`(m^2)^(1/2)` is `m`; `m^(1/2)` has no dimension of
     /// this type).
+    /// # Usage
+    /// Use rational powers when every resulting exponent is integral.
     ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`q`) when `q` is 0; [`Error::InvalidInput`] (`self`) when an
     /// exponent times `p` is not a multiple of `q`; [`Error::NoValue`] when an exponent times
     /// `p`, or the quotient, leaves `i32`.
+    /// # Examples
+    ///
+    ///     use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2).unwrap(), Dimension::LENGTH);
+    /// # See also
+    /// [`Self::powi`].
     pub const fn pow_ratio(self, p: i32, q: i32) -> Result<Self, Error> {
         if q == 0 {
             return Err(invalid("q", "must not be 0"));
