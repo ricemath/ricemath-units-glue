@@ -63,19 +63,57 @@ impl Rational {
 
     /// The integer `n`.
     ///
+    /// # Usage
+    ///
+    /// Use to make an exact integer factor or offset; use [`Self::new`] for fractions.
+    /// `n` has no inherent unit and accepts `-i128::MAX..=i128::MAX`.
+    /// `i128::MIN` is excluded by the symmetric magnitude limit.
+    ///
     /// # Errors
     ///
     /// [`Error::NoValue`] for `i128::MIN`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let count = Rational::from_int(32).unwrap();
+    /// assert_eq!(count, Rational::new(32, 1).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::new`] accepts a denominator; [`Self::to_float`] rounds the exact value.
     pub fn from_int(n: i128) -> Result<Self, Error> {
         Self::new(n, 1)
     }
 
     /// The reduced value of `num / den`.
     ///
+    /// # Usage
+    ///
+    /// Use to create an exact factor or offset from integer parts; use [`Self::from_int`]
+    /// for an integer. The parts have no inherent units and may have either sign,
+    /// but `den` must be nonzero. After reduction, both magnitudes must be at most
+    /// `i128::MAX`; `i128::MIN` is accepted only when reduction removes that excess.
+    /// The stored denominator is positive: do not assume the input sign is retained there.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`den`) when `den` is 0; [`Error::NoValue`] when a reduced part
     /// has the magnitude `2^127` (only with `i128::MIN`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let inch_scale = Rational::new(254, 10_000).unwrap();
+    /// assert_eq!((inch_scale.numer(), inch_scale.denom()), (127, 5000));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::from_int`] constructs an integer; [`Self::numer`] and [`Self::denom`] inspect reduced parts.
     pub fn new(num: i128, den: i128) -> Result<Self, Error> {
         if den == 0 {
             return Err(invalid("den", "must not be 0"));
@@ -113,9 +151,30 @@ impl Rational {
 
     /// `self * other`, reduced crosswise before the products.
     ///
+    /// # Usage
+    ///
+    /// Use to combine exact factors; use [`Self::checked_div`] for a ratio.
+    /// Both operands may be any [`Rational`], including zero or negative values;
+    /// they carry no unit metadata. Reduced numerator and denominator magnitudes
+    /// must stay at most `i128::MAX`. Cancellation happens before multiplication,
+    /// so do not multiply the raw parts yourself.
+    ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when the reduced product does not fit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let scale = Rational::new(127, 5000).unwrap();
+    /// let length = scale.checked_mul(Rational::from_int(2).unwrap()).unwrap();
+    /// assert_eq!(length, Rational::new(127, 2500).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::checked_div`] divides; [`Self::checked_powi`] repeats a factor.
     pub fn checked_mul(self, other: Self) -> Result<Self, Error> {
         let (a, b) = (self.num.unsigned_abs(), self.den.unsigned_abs());
         let (c, d) = (other.num.unsigned_abs(), other.den.unsigned_abs());
@@ -130,9 +189,28 @@ impl Rational {
 
     /// `1 / self`.
     ///
+    /// # Usage
+    ///
+    /// Use to invert a nonzero exact scale; use [`Self::checked_div`] to divide two values.
+    /// Any positive or negative [`Rational`] is accepted except zero. The value
+    /// has no unit metadata; a negative reciprocal retains its sign. Check for zero
+    /// before using a value as a divisor.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`divisor`) when `self` is 0.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let scale = Rational::new(5, 9).unwrap();
+    /// assert_eq!(scale.recip().unwrap(), Rational::new(9, 5).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::checked_div`] divides two values; [`Self::checked_powi`] supports negative powers.
     pub fn recip(self) -> Result<Self, Error> {
         if self.num == 0 {
             return Err(invalid("divisor", "must not be 0"));
@@ -146,19 +224,61 @@ impl Rational {
 
     /// `self / other`.
     ///
+    /// # Usage
+    ///
+    /// Use to compute an exact ratio; use [`Self::recip`] to invert one value.
+    /// Both operands are unitless rational numbers; `other` must be nonzero.
+    /// Reduced numerator and denominator magnitudes must stay at most `i128::MAX`.
+    /// A zero numerator is valid, but a zero divisor is always refused.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`divisor`) when `other` is 0; [`Error::NoValue`] when the
     /// reduced quotient does not fit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let ratio = Rational::new(1, 2).unwrap()
+    ///     .checked_div(Rational::new(2, 3).unwrap()).unwrap();
+    /// assert_eq!(ratio, Rational::new(3, 4).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::recip`] inverts one value; [`Self::checked_mul`] multiplies factors.
     pub fn checked_div(self, other: Self) -> Result<Self, Error> {
         self.checked_mul(other.recip()?)
     }
 
     /// `self - other`, over the least common denominator.
     ///
+    /// # Usage
+    ///
+    /// Use to subtract exact offsets; use [`Self::checked_div`] for ratios.
+    /// Both operands may be any [`Rational`]. They carry no units: the caller must
+    /// ensure offsets use the same scale. Intermediate signed products, their
+    /// difference, and the common denominator must fit `i128`; reduced parts must
+    /// have magnitudes at most `i128::MAX`. Even a small final difference can overflow
+    /// an intermediate step.
+    ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when a step or the reduced difference does not fit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let offset = Rational::new(45967, 100).unwrap()
+    ///     .checked_sub(Rational::new(27315, 100).unwrap()).unwrap();
+    /// assert_eq!(offset, Rational::new(4663, 25).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::checked_div`] forms ratios; [`Self::new`] constructs an exact offset.
     pub fn checked_sub(self, other: Self) -> Result<Self, Error> {
         let g = i128::try_from(gcd(self.den.unsigned_abs(), other.den.unsigned_abs()))
             .map_err(|_| too_large())?;
@@ -173,10 +293,30 @@ impl Rational {
     /// `self^k` for any `i32` exponent (`self^0` is 1; a negative `k` is the power of the
     /// reciprocal). Square and multiply; a reduced value stays reduced under a power.
     ///
+    /// # Usage
+    ///
+    /// Use for integer powers of exact factors; use [`Self::checked_mul`] for distinct factors.
+    /// `k` is any dimensionless `i32`; the base carries no unit metadata. Zero to
+    /// zero returns one, but zero to a negative power is refused. Negative powers
+    /// invert the base first. Reduced numerator and denominator magnitudes must
+    /// remain at most `i128::MAX`.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`divisor`) for 0 to a negative power; [`Error::NoValue`] when
     /// the power does not fit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let area_scale = Rational::new(2, 3).unwrap().checked_powi(2).unwrap();
+    /// assert_eq!(area_scale, Rational::new(4, 9).unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::checked_mul`] multiplies distinct factors; [`Self::recip`] gives the power `-1`.
     pub fn checked_powi(self, k: i32) -> Result<Self, Error> {
         let mut base = if k < 0 { self.recip()? } else { self };
         let mut n = k.unsigned_abs();
@@ -196,6 +336,31 @@ impl Rational {
     /// The value rounded to the nearest value of `T` (ties to even), by exact integer
     /// division: one rounding. `None` when `|self|` is below the smallest normal value of `T`
     /// or the rounded value is not finite; 0 gives 0.
+    ///
+    /// # Usage
+    ///
+    /// Use when an exact factor or offset must enter floating point arithmetic;
+    /// use [`Self::numer`] and [`Self::denom`] to keep exact integer parts instead.
+    /// Any [`Rational`] is accepted; it carries no unit metadata. Select `f64` for
+    /// small nonzero values that fall below the normal `f32` range. Subnormal
+    /// results are refused rather than returned; zero is always preserved.
+    ///
+    /// # Errors
+    ///
+    /// Returns `None` when the nonzero magnitude is below the smallest normal value
+    /// of `T`, or when rounding would produce a nonfinite value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Rational;
+    /// let inch_scale = Rational::new(127, 5000).unwrap();
+    /// assert_eq!(inch_scale.to_float::<f64>(), Some(0.0254));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::new`] constructs exact values; [`crate::factor_value`] also applies a unit's pi power.
     #[must_use]
     pub fn to_float<T: Float>(self) -> Option<T> {
         if self.num == 0 {
