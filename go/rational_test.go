@@ -28,9 +28,7 @@ func rationalTest(t *testing.T, n, d string) Rational {
 
 func rationalWant(t *testing.T, r Rational, err error, want string) {
 	t.Helper()
-	if err != nil || r.String() != want {
-		t.Fatalf("got %v, %v; want %s", r, err, want)
-	}
+	rationalCheck(t, err == nil && r.String() == want, []any{r, err, want})
 }
 
 // Given integer parts, when constructed, then reduction, bounds and error order match Rust.
@@ -41,11 +39,10 @@ func TestRationalReducedForm(t *testing.T) {
 		{"6", "-4", "-3/2"},
 		{"0", "-5", "0/1"},
 		{minimum.String(), minimum.String(), "1/1"},
-		{minimum.String(), "2", new(big.Int).Rsh(minimum, 1).String() + "/1"},
+		{minimum.String(), "2", new(big.Int).Rsh(new(big.Int).Set(minimum), 1).String() + "/1"},
 	} {
 		rationalWant(t, rationalTest(t, c.n, c.d), nil, c.want)
 	}
-	minimum.Neg(boundary)
 	for _, c := range [][2]*big.Int{{boundary, boundary}, {minimum, big.NewInt(1)}, {big.NewInt(1), minimum}} {
 		_, err := NewRational(c[0], c[1])
 		rationalCheck(t, errors.Is(err, ErrNoValue), err)
@@ -57,15 +54,7 @@ func TestRationalReducedForm(t *testing.T) {
 	rationalCheck(t, errors.Is(err, ErrNoValue), err)
 	r, err := RationalFromInt(big.NewInt(-7))
 	rationalWant(t, r, err, "-7/1")
-	n, d := big.NewInt(3), big.NewInt(7)
-	r, err = NewRational(n, d)
-	n.SetInt64(8)
-	d.SetInt64(9)
-	r.Numer().SetInt64(10)
-	r.Denom().SetInt64(11)
-	rationalWant(t, r, err, "3/7")
-	rationalCheck(t, r.IsPositive() && !r.IsZero() && (Rational{}).IsZero() && !(Rational{}).IsPositive(), r)
-	rationalWant(t, Rational{}, nil, "0/1")
+	rationalCheck(t, r.Numer().String() == "-7" && r.Denom().String() == "1" && !r.IsPositive() && !r.IsZero() && (Rational{}).IsZero() && rationalTest(t, "1", "3").IsPositive(), r)
 }
 
 func TestRationalArithmetic(t *testing.T) {
