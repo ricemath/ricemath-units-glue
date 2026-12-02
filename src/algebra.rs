@@ -36,6 +36,13 @@ fn make(dimension: Dimension, factor: Rational, pi: i32) -> Result<Unit, Error> 
 
 /// The product unit `a * b`: the exponents add, the factors multiply, the powers of pi add.
 ///
+/// # Usage
+///
+/// Use to combine two linear units, such as force and length. Use [`quotient`] for division.
+/// Both inputs are units, not measured values; use `delta_degC` or `delta_degF` for
+/// temperature differences. Resulting exponents must fit `i32`, the reduced factor
+/// must fit `i128`, and the power of pi must remain in `-4..=4`.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] (`a`, then `b`) for an affine unit; [`Error::NoValue`] when an
@@ -44,14 +51,16 @@ fn make(dimension: Dimension, factor: Rational, pi: i32) -> Result<Unit, Error> 
 /// # Examples
 ///
 /// ```
-/// use ricemath_units_glue::algebra::{power, product};
-/// use ricemath_units_glue::{Dimension, UNITS};
-/// let unit = |s: &str| UNITS.iter().find(|d| d.symbol == s).map(|d| d.unit);
-/// let (lbf, inch) = (unit("lbf").unwrap(), unit("in").unwrap());
-/// let psi = product(&lbf, &power(&inch, -2).unwrap()).unwrap();
-/// assert_eq!(psi.dimension(), Dimension::PRESSURE);
-/// assert_eq!(Some(psi), unit("psi"));
+/// use ricemath_units_glue::{product, find_unit, Dimension};
+/// let force = find_unit("N").unwrap();
+/// let length = find_unit("m").unwrap();
+/// let energy = product(&force, &length).unwrap();
+/// assert_eq!(energy.dimension(), Dimension::ENERGY);
 /// ```
+///
+/// # See also
+///
+/// [`quotient`] divides units; [`power`] repeats a unit factor.
 pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
@@ -63,9 +72,29 @@ pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 
 /// The quotient unit `a / b`.
 ///
+/// # Usage
+///
+/// Use to form a rate or ratio of linear units; use [`product`] to multiply them.
+/// Inputs describe units, not measured values. Absolute `degC` and `degF` are
+/// refused; use their `delta_` units for differences. Resulting exponents must fit
+/// `i32`, the reduced factor must fit `i128`, and the power of pi must be in `-4..=4`.
+///
 /// # Errors
 ///
-/// As [`product`].
+/// [`Error::InvalidInput`] (`a`, then `b`) for an affine unit; [`Error::NoValue`] when an
+/// exponent leaves `i32`, the reduced factor leaves `i128`, or `|pi| > 4`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{quotient, find_unit};
+/// let speed = quotient(&find_unit("m").unwrap(), &find_unit("s").unwrap()).unwrap();
+/// assert_eq!(speed, ricemath_units_glue::parse_unit("m/s").unwrap());
+/// ```
+///
+/// # See also
+///
+/// [`product`] multiplies units; [`power`] can form a reciprocal unit.
 pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
@@ -77,9 +106,30 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 
 /// The power unit `u^k` for any `i32` exponent (`u^0` is [`Unit::ONE`]).
 ///
+/// # Usage
+///
+/// Use to raise a linear unit to an integer power; use [`root`] for an exact root.
+/// `k` accepts every `i32`, including negative powers for reciprocals and zero for
+/// [`Unit::ONE`]. The resulting exponents must fit `i32`, the reduced factor must
+/// fit `i128`, and the power of pi must be in `-4..=4`. Even `k = 0` refuses
+/// affine units: use temperature difference units instead of `degC` or `degF`.
+///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] (`u`) for an affine unit; [`Error::NoValue`] as [`product`].
+/// [`Error::InvalidInput`] (`u`) for an affine unit; [`Error::NoValue`] when a resulting
+/// exponent leaves `i32`, the reduced factor leaves `i128`, or `|pi| > 4`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{power, find_unit};
+/// let area = power(&find_unit("ft").unwrap(), 2).unwrap();
+/// assert_eq!(area, ricemath_units_glue::parse_unit("ft^2").unwrap());
+/// ```
+///
+/// # See also
+///
+/// [`root`] takes exact roots; [`product`] combines distinct units.
 pub fn power(u: &Unit, k: i32) -> Result<Unit, Error> {
     linear(u, "u")?;
     let d = u.dimension().powi(k)?;
@@ -107,11 +157,32 @@ fn exact_root(x: u128, n: u32) -> Option<u128> {
 
 /// The root unit `u^(1/n)` (`n >= 1`): `(m^2)^(1/2)` is `m`, `(ft^2)^(1/2)` is `ft`.
 ///
+/// # Usage
+///
+/// Use to recover a linear unit from an exact integer power; use [`power`] for
+/// integer exponents. `n` is a dimensionless integer in `1..=i32::MAX`. Dimension
+/// exponents and the power of pi must divide by `n`, and both parts of the factor
+/// must have exact integer roots. A fractional dimension or an approximate factor
+/// is refused (for example, the cube root of `gal`); affine units are also refused.
+///
 /// # Errors
 ///
 /// [`Error::InvalidInput`] (`u`) for an affine unit; (`n`) when `n < 1`; (`u`) when an
 /// exponent or the power of pi is not a multiple of `n`, or the numerator or the denominator
 /// of the factor is not an exact `n`-th power.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{root, power, find_unit};
+/// let foot = find_unit("ft").unwrap();
+/// let area = power(&foot, 2).unwrap();
+/// assert_eq!(root(&area, 2).unwrap(), foot);
+/// ```
+///
+/// # See also
+///
+/// [`power`] forms integer powers; [`quotient`] divides distinct units.
 pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
     linear(u, "u")?;
     let k = u32::try_from(n)
@@ -134,10 +205,31 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
 /// The factor of `u` as a value of `T`: the rational part rounded to nearest (one rounding,
 /// [`Rational::to_float`]); when `pi` is not 0, times `pi^pi` rounded to nearest, rounded.
 ///
+/// # Usage
+///
+/// Use to evaluate the scale from `u` to coherent SI as `f32` or `f64`; use
+/// [`crate::convert`] to convert a measured value, including temperature offsets.
+/// The factor must be normal and finite in the chosen type and `|pi| <= 4`.
+/// Prefer `f64` when a scale is below the smallest normal `f32` (about `1.18e-38`).
+/// This returns only the scale: it does not apply an affine unit's offset.
+///
 /// # Errors
 ///
-/// [`Error::NoValue`] when the factor is not a normal value of `T` (for `f32`: below
-/// `1.18e-38`) or `|pi| > 4`.
+/// [`Error::NoValue`] when an intermediate or final factor is not a finite normal
+/// value of `T` (for `f32`: below about `1.18e-38`) or `|pi| > 4`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{factor_value, find_unit};
+/// let inch = find_unit("in").unwrap();
+/// let scale: f64 = factor_value(&inch).unwrap();
+/// assert_eq!(scale, 0.0254);
+/// ```
+///
+/// # See also
+///
+/// [`conversion`] returns an exact map between units; [`Unit::value`] returns the stored `f64` scale.
 pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
     unit::factor_value(u.factor(), u.pi())
 }
@@ -145,6 +237,15 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// The exact map from `from` to `to`: `v_to = (v_from - zero) * ratio * pi^pi` with
 /// `ratio = f_from / f_to`, `pi = pi_from - pi_to` and
 /// `zero = offset_to * f_to / f_from - offset_from` (the value in `from` that is 0 in `to`).
+///
+/// # Usage
+///
+/// Use to inspect an exact conversion between units of the same dimension; use
+/// [`crate::convert`] to apply it to a measured value. Both linear and affine
+/// units are accepted. The ratio and zero point must fit [`Rational`]; the pi
+/// power difference is in `-8..=8`. Do not treat `ratio` alone as the map for
+/// absolute temperatures: subtract `zero` first. An affine map with differing
+/// pi powers has no rational zero point and is refused.
 ///
 /// # Errors
 ///
@@ -155,13 +256,16 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_units_glue::algebra::conversion;
-/// use ricemath_units_glue::{Rational, UNITS};
-/// let unit = |s: &str| UNITS.iter().find(|d| d.symbol == s).map(|d| d.unit).unwrap();
-/// let c = conversion(&unit("degF"), &unit("degC")).unwrap();
-/// assert_eq!(c.ratio(), Rational::new(5, 9).unwrap()); // (F - 32) * 5/9
-/// assert_eq!(c.zero(), Rational::new(32, 1).unwrap());
+/// use ricemath_units_glue::{conversion, find_unit, Rational};
+/// let map = conversion(&find_unit("degF").unwrap(), &find_unit("degC").unwrap()).unwrap();
+/// assert_eq!(map.ratio(), Rational::new(5, 9).unwrap());
+/// assert_eq!(map.zero(), Rational::from_int(32).unwrap());
 /// ```
+///
+/// # See also
+///
+/// [`crate::convert`] applies a map to a float; [`crate::convert_exact`] converts a rational value;
+/// [`factor_value`] evaluates only one unit's scale.
 pub fn conversion(from: &Unit, to: &Unit) -> Result<Conversion, Error> {
     if from.dimension() != to.dimension() {
         return Err(Error::DimensionMismatch {
