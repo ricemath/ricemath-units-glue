@@ -138,3 +138,30 @@ func TestReplayRejectsWrongValues(t *testing.T) {
 	replayFactor[float64](sink, "absent", FactorValue[float64])
 	check(t, len(sink.messages) == 1, sink.messages)
 }
+
+// Given invalid operands, when algebra runs, then checks preserve signature order and error names.
+func TestRootProductPowerNewConversionChecks(t *testing.T) {
+	c, m, deg := unitOf(t, "degC"), unitOf(t, "m"), unitOf(t, "deg")
+	for _, f := range []func(*Unit, *Unit) (Unit, error){Product, Quotient} {
+		_, e := f(&c, &c)
+		check(t, code(e) == "InvalidInput:a", e)
+		_, e = f(&m, &c)
+		check(t, code(e) == "InvalidInput:b", e)
+	}
+	_, e := Power(&c, 0)
+	check(t, code(e) == "InvalidInput:u", e)
+	_, e = Root(&c, 0)
+	check(t, code(e) == "InvalidInput:u", e)
+	_, e = Root(&m, 0)
+	check(t, code(e) == "InvalidInput:n", e)
+	_, e = Root(&deg, 2)
+	check(t, code(e) == "InvalidInput:u", e)
+	_, e = Power(&m, math.MinInt32)
+	check(t, e == nil, e)
+	_, e = NewConversion(&c, &m)
+	check(t, code(e) == "DimensionMismatch", e)
+	// An affine temperature with a pi scale cannot have a rational zero point.
+	p := unitFromParts(c.Dimension(), c.Factor(), 1, c.Offset(), c.Value()*math.Pi)
+	_, e = NewConversion(&p, &c)
+	check(t, code(e) == "NoValue" && e.Error() == "no value: the zero point of the conversion is not rational", e)
+}

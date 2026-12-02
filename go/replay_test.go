@@ -1,6 +1,7 @@
 package unitsglue
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -251,22 +252,27 @@ func unitText(u Unit) string {
 func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
 
 func code(e error) string {
-	switch v := e.(type) {
-	case nil:
+	var input *InvalidInputError
+	var syntax *SyntaxError
+	var unknown *UnknownUnitError
+	var prefix *PrefixNotAllowedError
+	var affine *AffineInCompoundError
+	switch {
+	case e == nil:
 		return "-"
-	case *InvalidInputError:
-		return "InvalidInput:" + v.Name
-	case *SyntaxError:
-		return fmt.Sprintf("Syntax@%d", v.Position)
-	case *UnknownUnitError:
-		return fmt.Sprintf("UnknownUnit@%d", v.Position)
-	case *PrefixNotAllowedError:
-		return fmt.Sprintf("PrefixNotAllowed@%d", v.Position)
-	case *AffineInCompoundError:
-		return fmt.Sprintf("AffineInCompound@%d", v.Position)
-	case *DimensionMismatchError:
+	case errors.As(e, &input):
+		return "InvalidInput:" + input.Name
+	case errors.As(e, &syntax):
+		return fmt.Sprintf("Syntax@%d", syntax.Position)
+	case errors.As(e, &unknown):
+		return fmt.Sprintf("UnknownUnit@%d", unknown.Position)
+	case errors.As(e, &prefix):
+		return fmt.Sprintf("PrefixNotAllowed@%d", prefix.Position)
+	case errors.As(e, &affine):
+		return fmt.Sprintf("AffineInCompound@%d", affine.Position)
+	case errors.Is(e, ErrDimensionMismatch):
 		return "DimensionMismatch"
-	case *NoValueError:
+	case errors.Is(e, ErrNoValue):
 		return "NoValue"
 	default:
 		return fmt.Sprint(e)
@@ -319,6 +325,19 @@ func exactChecks(r replayRow, s string, report *replayReport) []string {
 	return failures
 }
 
+func resultChecks[T Float](r replayRow, got replayOut[T], e error, report *replayReport) []string {
+	switch {
+	case e != nil:
+		return []string{code(e)}
+	case got.exact && r.expected != "":
+		return exactChecks(r, got.text, report)
+	case !got.exact && r.expected == "":
+		return floatChecks[T](r, float64(got.value), report)
+	default:
+		return []string{"wrong kind of result"}
+	}
+}
+
 // replay uses float rows first, then exact rows. It reports all failures once,
 // including absent functions. Optional input values retain the fixture's dash.
 func replay[T Float](t replayTester, function string, f func(*T, string) (replayOut[T], error)) replayReport {
@@ -357,17 +376,7 @@ func replay[T Float](t replayTester, function string, f func(*T, string) (replay
 			}
 			continue
 		}
-		var checks []string
-		switch {
-		case e != nil:
-			checks = []string{code(e)}
-		case got.exact && r.expected != "":
-			checks = exactChecks(r, got.text, &report)
-		case !got.exact && r.expected == "":
-			checks = floatChecks[T](r, float64(got.value), &report)
-		default:
-			checks = []string{"wrong kind of result"}
-		}
+		checks := resultChecks(r, got, e, &report)
 		for _, failure := range checks {
 			failures = append(failures, at+": "+failure)
 		}
