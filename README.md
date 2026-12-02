@@ -73,8 +73,6 @@ assert_eq!(value.to_bits(), 0.0_f64.to_bits());
 Ok::<(), Error>(())
 ```
 
-Run these examples with `rustdoc --test --edition=2024 README.md -L dependency=target/debug/deps
---extern ricemath_units_glue=target/debug/libricemath_units_glue.rlib` after an offline build.
 The function summaries and domains below shorten `summary` and `range_note` in [spec/](spec/).
 Route O errors are the report's `worst`, in units of `eps * scale + tiny`; `exact` means text equality.
 
