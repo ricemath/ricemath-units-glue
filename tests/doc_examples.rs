@@ -226,7 +226,7 @@ fn readme_and_guide_links_resolve_and_index_covers_tasks() {
     }
     let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
     let pages =
-        std::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
+        core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
     for path in pages {
         let page = std::fs::read_to_string(&path).unwrap();
         for link in page.split("](").skip(1) {
@@ -252,7 +252,7 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
         .replace(",)", ")");
     let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
     let pages =
-        std::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
+        core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
     for path in pages {
         let page = std::fs::read_to_string(&path).unwrap();
         for block in page.split("```rust").skip(1) {
