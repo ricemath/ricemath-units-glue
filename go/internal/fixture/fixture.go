@@ -2,8 +2,6 @@
 package fixture
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
 	"os"
 	"slices"
@@ -24,10 +22,10 @@ func Read(path string) (*Table, error) {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
 	table := &Table{}
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	scanner.Buffer(make([]byte, 4096), 1024*1024)
-	for line := 1; scanner.Scan(); line++ {
-		text := scanner.Text()
+	line := 0
+	for text := range strings.Lines(string(data)) {
+		line++
+		text = strings.TrimSuffix(strings.TrimSuffix(text, "\n"), "\r")
 		if strings.HasPrefix(text, "#") {
 			continue
 		}
@@ -40,9 +38,6 @@ func Read(path string) (*Table, error) {
 			return nil, fmt.Errorf("fixture line %d: got %d fields, want %d", line, len(fields), len(table.Columns))
 		}
 		table.Rows = append(table.Rows, fields)
-	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("scan fixture: %w", err)
 	}
 	if table.Columns == nil {
 		return nil, fmt.Errorf("fixture has no header")

@@ -43,7 +43,7 @@ func TestErrors(t *testing.T) {
 			check(t, !(tc.err.Error() != tc.text), fmt.Sprintf("got %q", tc.err))
 			wrapped := fmt.Errorf("context: %w", tc.err)
 			for _, other := range cases {
-				check(t, !(errors.Is(wrapped, other.sentinel) != (tc.sentinel == other.sentinel)), fmt.Sprintf("sentinel match: %v", other.sentinel))
+				check(t, !(errors.Is(wrapped, other.sentinel) != errors.Is(tc.sentinel, other.sentinel)), fmt.Sprintf("sentinel match: %v", other.sentinel))
 			}
 			check(t, !errors.Is(wrapped, errors.New("unrelated")), "matched unrelated error")
 			target := reflect.New(reflect.TypeOf(tc.err))
