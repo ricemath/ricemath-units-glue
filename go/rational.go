@@ -146,10 +146,11 @@ func (r Rational) CheckedPowi(k int32) (Rational, error) {
 			return Rational{}, err
 		}
 	}
-	n := uint64(k)
-	if k < 0 {
-		n = uint64(-int64(k))
+	magnitude := int64(k)
+	if magnitude < 0 {
+		magnitude = -magnitude
 	}
+	n := uint64(magnitude)
 	out, _ := RationalFromInt(big.NewInt(1))
 	for n > 0 {
 		if n&1 != 0 {
@@ -187,10 +188,13 @@ func RationalToFloat[T Float](r Rational) (T, bool) {
 	exp := int32(0)
 	sticky := false
 	if q.BitLen() > n {
-		shift := uint(q.BitLen() - n)
-		lost := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), shift), big.NewInt(1))
+		shift := q.BitLen() - n
+		if shift < 0 || shift > 127 {
+			return 0, false
+		}
+		lost := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), uint(shift)), big.NewInt(1))
 		lost.And(lost, q)
-		q.Rsh(q, shift)
+		q.Rsh(q, uint(shift))
 		exp = int32(shift)
 		sticky = lost.Sign() != 0 || rem.Sign() != 0
 	} else {
