@@ -1,0 +1,159 @@
+package unitsglue
+
+import (
+	"errors"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+type unitParser struct {
+	text       string
+	pos, depth int
+}
+
+// peek skips grammar whitespace before looking at the next token byte.
+func (p *unitParser) peek() byte {
+	p.pos = len(p.text) - len(strings.TrimLeft(p.text[p.pos:], " "))
+	if p.pos >= len(p.text) {
+		return 0
+	}
+	return p.text[p.pos]
+}
+
+func (p *unitParser) syntax(reason string) error {
+	return &SyntaxError{Position: p.pos, Reason: reason}
+}
+
+var unitSymbol = regexp.MustCompile(`^[a-zA-Z_µ]+`)
+
+func (p *unitParser) symbol(end int) (Unit, error) {
+	start := p.pos
+	found, err := FindUnit(p.text[start:end])
+	var unknown *UnknownUnitError
+	var prefix *PrefixNotAllowedError
+	switch {
+	case errors.As(err, &unknown):
+		return Unit{}, &UnknownUnitError{Position: unknown.Position + start}
+	case errors.As(err, &prefix):
+		return Unit{}, &PrefixNotAllowedError{Position: prefix.Position + start}
+	}
+	if err != nil {
+		return Unit{}, err
+	}
+	if found.IsAffine() {
+		return Unit{}, &AffineInCompoundError{Position: start}
+	}
+	p.pos = end
+	return found, nil
+}
+
+func (p *unitParser) atom() (Unit, error) {
+	switch p.peek() {
+	case '1':
+		p.pos++
+		return NewUnit(Dimension{}, lookupRational("1", "1"), 0)
+	case '(':
+		if p.depth >= 8 {
+			return Unit{}, p.syntax("more than 8 open parentheses")
+		}
+		p.pos++
+		p.depth++
+		inner, err := p.expr(false)
+		if err != nil {
+			return Unit{}, err
+		}
+		if p.peek() != ')' {
+			return Unit{}, p.syntax("missing ')'")
+		}
+		p.pos++
+		p.depth--
+		return inner, nil
+	default:
+		if name := unitSymbol.FindString(p.text[p.pos:]); name != "" {
+			return p.symbol(p.pos + len(name))
+		}
+		return Unit{}, p.syntax("a unit, '1' or '(' is expected")
+	}
+}
+
+var unitExponent = regexp.MustCompile(`^[+-]?[0-9]+`)
+
+func (p *unitParser) integer() (int32, error) {
+	p.peek()
+	first := p.pos
+	token := unitExponent.FindString(p.text[first:])
+	if token == "" {
+		if p.peek() == '+' || p.peek() == '-' {
+			p.pos++
+		}
+		return 0, p.syntax("an integer exponent is expected")
+	}
+	p.pos += len(token)
+	value, err := strconv.ParseInt(token, 10, 32)
+	if err != nil || value < -99 || value > 99 {
+		return 0, &SyntaxError{Position: first, Reason: "the exponent is larger than 99"}
+	}
+	return int32(value), nil
+}
+
+func (p *unitParser) expr(termOnly bool) (Unit, error) {
+	acc, err := p.atom()
+	if err == nil && p.peek() == '^' {
+		p.pos++
+		var k int32
+		k, err = p.integer()
+		if err == nil {
+			acc, err = Power(&acc, k)
+		}
+	}
+	for err == nil && !termOnly {
+		op := p.peek()
+		if op != '*' && op != '/' {
+			break
+		}
+		p.pos++
+		var right Unit
+		right, err = p.expr(true)
+		if err != nil {
+			break
+		}
+		combine := Product
+		if op == '/' {
+			combine = Quotient
+		}
+		acc, err = combine(&acc, &right)
+	}
+	return acc, err
+}
+
+// ParseUnit evaluates *, / and integer powers: SI = (v+offset)*factor*pi^pi.
+// Syntax/lookup/affine errors report byte offsets; NoValueError reports overflow.
+func ParseUnit(text string) (Unit, error) {
+	if row := lookupUnitRow(strings.Trim(text, " ")); row != nil && row.Unit.IsAffine() {
+		return row.Unit, nil
+	}
+	p := unitParser{text: text}
+	u, err := p.expr(false)
+	if err == nil && p.pos < len(text) {
+		return Unit{}, p.syntax("unexpected byte after the expression")
+	}
+	return u, err
+}
+
+// ConvertText computes (value-zero)*ratio*pi^pi in the target unit. Errors are
+// InvalidInputError for nonfinite value, then from/to parse errors, then Convert errors.
+func ConvertText[T Float](value T, from string, to string) (T, error) {
+	if !isFinite(value) {
+		return 0, &InvalidInputError{Name: "value", Reason: "must be finite"}
+	}
+	a, err := ParseUnit(from)
+	if err != nil {
+		return 0, err
+	}
+	b, err := ParseUnit(to)
+	if err != nil {
+		return 0, err
+	}
+	return Convert(value, &a, &b)
+}
