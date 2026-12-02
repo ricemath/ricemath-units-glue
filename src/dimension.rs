@@ -115,8 +115,7 @@ impl Dimension {
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH)?, Dimension::AREA);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH).unwrap(), Dimension::AREA);
     /// ```
     /// # See also
     /// [`Self::div`].
@@ -133,8 +132,7 @@ impl Dimension {
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME)?, Dimension::SPEED);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME).unwrap(), Dimension::SPEED);
     /// ```
     /// # See also
     /// [`Self::mul`].
@@ -151,8 +149,7 @@ impl Dimension {
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2)?, Dimension::AREA);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2).unwrap(), Dimension::AREA);
     /// ```
     /// # See also
     /// [`Self::pow_ratio`].
@@ -161,9 +158,10 @@ impl Dimension {
     }
 
     /// The dimension of the rational power `self^(p/q)`: each exponent times `p`, divided by
-    /// # Usage
     /// `q`. The result must be integral (`(m^2)^(1/2)` is `m`; `m^(1/2)` has no dimension of
     /// this type).
+    /// # Usage
+    /// Use rational powers when every resulting exponent is integral.
     ///
     /// # Errors
     ///
@@ -172,8 +170,7 @@ impl Dimension {
     /// `p`, or the quotient, leaves `i32`.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2)?, Dimension::LENGTH);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2).unwrap(), Dimension::LENGTH);
     /// ```
     /// # See also
     /// [`Self::powi`].

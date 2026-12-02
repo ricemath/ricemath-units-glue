@@ -102,8 +102,7 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
 /// [`Error::UnknownUnit`] at position 0 when the symbol is absent from the prefix table.
 /// # Examples
 /// ```
-/// use ricemath_units_glue::*; assert_eq!(find_prefix("k")?.exponent, 3);
-/// # Ok::<(), Error>(())
+/// use ricemath_units_glue::*; assert_eq!(find_prefix("k").unwrap().exponent, 3);
 /// ```
 /// # See also
 /// [`find_unit`].

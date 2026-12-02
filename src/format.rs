@@ -134,8 +134,7 @@ pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
 /// [`Error::InvalidInput`] (`u`) when no unit of the table is equal.
 /// # Examples
 /// ```
-/// use ricemath_units_glue::*; assert_eq!(symbol_of(&find_unit("m")?)?, "m");
-/// # Ok::<(), Error>(())
+/// use ricemath_units_glue::*; assert_eq!(symbol_of(&find_unit("m").unwrap()).unwrap(), "m");
 /// ```
 /// # See also
 /// [`format_base`].

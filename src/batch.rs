@@ -69,8 +69,7 @@ impl<T: Float> Converter<T> {
     /// None: returns the coefficient checked at construction.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.ratio(), 1.0);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().ratio(), 1.0);
     /// ```
     /// # See also
     /// [`converter`].
@@ -88,8 +87,7 @@ impl<T: Float> Converter<T> {
     /// None: returns the coefficient checked at construction.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.zero(), 0.0);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().zero(), 0.0);
     /// ```
     /// # See also
     /// [`converter`].
@@ -108,8 +106,7 @@ impl<T: Float> Converter<T> {
     /// if the result is not finite.
     /// # Examples
     /// ```
-    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.apply(2.0)?, 2.0);
-    /// # Ok::<(), Error>(())
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().apply(2.0).unwrap(), 2.0);
     /// ```
     /// # See also
     /// [`converter`].
