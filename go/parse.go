@@ -11,15 +11,13 @@ type unitParser struct {
 	pos, depth int
 }
 
+// peek skips grammar whitespace before looking at the next token byte.
 func (p *unitParser) peek() byte {
+	p.pos = len(p.text) - len(strings.TrimLeft(p.text[p.pos:], " "))
 	if p.pos >= len(p.text) {
 		return 0
 	}
 	return p.text[p.pos]
-}
-
-func (p *unitParser) skipSpace() {
-	p.pos = len(p.text) - len(strings.TrimLeft(p.text[p.pos:], " "))
 }
 
 func (p *unitParser) syntax(reason string) error {
@@ -48,7 +46,6 @@ func (p *unitParser) symbol(end int) (Unit, error) {
 }
 
 func (p *unitParser) atom() (Unit, error) {
-	p.skipSpace()
 	switch p.peek() {
 	case '1':
 		p.pos++
@@ -63,7 +60,6 @@ func (p *unitParser) atom() (Unit, error) {
 		if err != nil {
 			return Unit{}, err
 		}
-		p.skipSpace()
 		if p.peek() != ')' {
 			return Unit{}, p.syntax("missing ')'")
 		}
@@ -81,6 +77,7 @@ func (p *unitParser) atom() (Unit, error) {
 var unitExponent = regexp.MustCompile(`^[+-]?[0-9]+`)
 
 func (p *unitParser) integer() (int32, error) {
+	p.peek()
 	first := p.pos
 	token := unitExponent.FindString(p.text[first:])
 	if token == "" {
@@ -100,10 +97,8 @@ func (p *unitParser) integer() (int32, error) {
 // expr reads one powered atom when termOnly, otherwise a left-associative expression.
 func (p *unitParser) expr(termOnly bool) (Unit, error) {
 	acc, err := p.atom()
-	p.skipSpace()
 	if err == nil && p.peek() == '^' {
 		p.pos++
-		p.skipSpace()
 		var k int32
 		k, err = p.integer()
 		if err == nil {
@@ -111,7 +106,6 @@ func (p *unitParser) expr(termOnly bool) (Unit, error) {
 		}
 	}
 	for err == nil && !termOnly {
-		p.skipSpace()
 		op := p.peek()
 		if op != '*' && op != '/' {
 			break
@@ -140,7 +134,6 @@ func ParseUnit(text string) (Unit, error) {
 	}
 	p := unitParser{text: text}
 	u, err := p.expr(false)
-	p.skipSpace()
 	if err == nil && p.pos < len(text) {
 		return Unit{}, p.syntax("unexpected byte after the expression")
 	}
