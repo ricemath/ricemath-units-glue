@@ -7,7 +7,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Tokenize comments and literals before looking for declarations in executable text.
 TOKENS = re.compile(
-    r'(?P<doc>///(?!/)[^\n]*)|//[^\n]*|/\*.*?\*/|'
+    r"(?P<doc>///(?!/)[^\n]*)|//[^\n]*|/\*.*?\*/|"
     r'r(?P<hashes>\#*)".*?"(?P=hashes)|"(?:\\.|[^"\\])*"|'
     r"'(?:\\.|[^'\\\n])'|#\[(?:[^\[\]]|\[[^\[\]]*\])*\]",
     re.DOTALL,
@@ -29,6 +29,25 @@ def sections(docs: str) -> set[str]:
     return headings
 
 
+def returns_result(signature: str) -> bool:
+    """Find the return arrow outside generic parameters and function arguments."""
+    depth = 0
+    for token in re.finditer(r"->|[<>(){}\[\];]", signature):
+        value = token.group()
+        if depth == 0 and value in {"{", ";", "->"}:
+            return value == "->" and bool(
+                re.match(
+                    r"\s*(?:\w+::)*Result\s*<",
+                    signature[token.end() :],
+                )
+            )
+        if value in {"<", "(", "[", "{"}:
+            depth += 1
+        elif value in {">", ")", "]", "}"}:
+            depth -= 1
+    return False
+
+
 def check_source(path: pathlib.Path, source: str) -> list[str]:
     """Return file:line diagnostics for declarations missing required sections."""
     docs = {}
@@ -36,7 +55,7 @@ def check_source(path: pathlib.Path, source: str) -> list[str]:
     for token in TOKENS.finditer(source):
         if token.lastgroup == "doc":
             docs[source.count("\n", 0, token.start())] = token.group()[3:]
-        masked[token.start():token.end()] = ["\n" if c == "\n" else " " for c in token.group()]
+        masked[token.start() : token.end()] = ["\n" if c == "\n" else " " for c in token.group()]
     code = "".join(masked)
     lines = code.splitlines()
     faults = []
@@ -51,11 +70,8 @@ def check_source(path: pathlib.Path, source: str) -> list[str]:
                 break
             cursor -= 1
         headings = sections("\n".join(reversed(preceding)))
-        # The return type begins after the closing argument parenthesis, not in generics.
-        signature = code[function.end():].split("{", 1)[0]
-        returned = signature.rsplit("->", 1)[-1] if "->" in signature else ""
         required = ["Usage", "Examples", "See also"]
-        if re.match(r"\s*(?:\w+::)*Result\s*<", returned):
+        if returns_result(code[function.end() :]):
             required.append("Errors")
         missing = [heading for heading in required if heading not in headings]
         if missing:
