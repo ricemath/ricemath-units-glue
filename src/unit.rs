@@ -97,10 +97,10 @@ impl Unit {
 
     /// The dimension.
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
+    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -111,10 +111,10 @@ impl Unit {
 
     /// The exact rational part of the factor (greater than 0).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Unit::ONE.factor(), Rational::ONE);
+    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Rational::ONE);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -128,8 +128,7 @@ impl Unit {
     /// powers).
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Unit::ONE.pi(), 0);
+    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.pi(), 0);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -140,10 +139,10 @@ impl Unit {
 
     /// The exact offset (0 for a linear unit).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Unit::ONE.offset(), Rational::ZERO);
+    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Rational::ZERO);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -157,8 +156,7 @@ impl Unit {
     /// nearest, rounded (the method of [`crate::algebra::factor_value`]).
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Unit::ONE.value(), 1.0);
+    /// use ricemath_units_glue::*; assert_eq!(Unit::ONE.value(), 1.0);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -169,10 +167,10 @@ impl Unit {
 
     /// True for an absolute temperature scale with an offset (`degC`, `degF`).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert!(!Unit::ONE.is_affine());
+    /// use ricemath_units_glue::*; assert!(!Unit::ONE.is_affine());
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -228,10 +226,10 @@ impl Conversion {
 
     /// The exact rational part of the ratio of the factors (greater than 0).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.ratio(), Rational::ONE);
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.ratio(), Rational::ONE);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -243,10 +241,10 @@ impl Conversion {
 
     /// The power of pi of the ratio of the factors.
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.pi(), 0);
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.pi(), 0);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -258,10 +256,10 @@ impl Conversion {
 
     /// The value in the first unit that is 0 in the second unit (0 between linear units).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.zero(), Rational::ZERO);
+    /// use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE)?.zero(), Rational::ZERO);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
