@@ -15,8 +15,15 @@ assert_eq!(root(&area, 2)?, inch);
 let pressure = quotient(&find_unit("lbf")?, &area)?;
 assert_eq!(pressure, find_unit("psi")?);
 assert_eq!(product(&pressure, &area)?, find_unit("lbf")?);
-assert!(matches!(root(&find_unit("gal")?, 3), Err(Error::InvalidInput { .. })));
-writeln!(io::stdout().lock(), "pressure unit: {}", symbol_of(&pressure)?)?;
+assert!(matches!(
+    root(&find_unit("gal")?, 3),
+    Err(Error::InvalidInput { .. })
+));
+writeln!(
+    io::stdout().lock(),
+    "pressure unit: {}",
+    symbol_of(&pressure)?
+)?;
 Ok::<(), Box<dyn std::error::Error>>(())
 ```
 

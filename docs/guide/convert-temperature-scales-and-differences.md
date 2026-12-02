@@ -13,10 +13,16 @@ let celsius = convert_text(32.0_f64, "degF", "degC")?;
 assert_eq!(celsius.to_bits(), 0.0_f64.to_bits());
 let difference = convert_text(1.0_f64, "delta_degC", "K")?;
 assert_eq!(difference.to_bits(), 1.0_f64.to_bits());
-assert!(matches!(parse_unit("degC/m"), Err(Error::AffineInCompound { .. })));
+assert!(matches!(
+    parse_unit("degC/m"),
+    Err(Error::AffineInCompound { .. })
+));
 let gradient = parse_unit("delta_degC/m")?;
 assert_eq!(gradient, parse_unit("K/m")?);
-writeln!(io::stdout().lock(), "{celsius} degC; difference {difference} K")?;
+writeln!(
+    io::stdout().lock(),
+    "{celsius} degC; difference {difference} K"
+)?;
 Ok::<(), Box<dyn std::error::Error>>(())
 ```
 

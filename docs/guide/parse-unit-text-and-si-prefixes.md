@@ -15,7 +15,11 @@ assert_eq!(find_unit("µm")?, find_unit("um")?);
 let kilo = find_prefix("k")?;
 let distance = convert_text(1000.0_f64, "m", "km")?;
 assert_eq!(distance.to_bits(), 1.0_f64.to_bits());
-writeln!(io::stdout().lock(), "{distance} km; kilo exponent {}", kilo.exponent)?;
+writeln!(
+    io::stdout().lock(),
+    "{distance} km; kilo exponent {}",
+    kilo.exponent
+)?;
 Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
