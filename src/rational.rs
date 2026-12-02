@@ -127,10 +127,10 @@ impl Rational {
 
     /// The numerator (its sign is the sign of the value).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Rational::ONE.numer(), 1);
+    /// use ricemath_units_glue::*; assert_eq!(Rational::ONE.numer(), 1);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -141,10 +141,10 @@ impl Rational {
 
     /// The denominator (greater than 0).
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Rational::ONE.denom(), 1);
+    /// use ricemath_units_glue::*; assert_eq!(Rational::ONE.denom(), 1);
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -155,10 +155,10 @@ impl Rational {
 
     /// True for 0.
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert!(Rational::ZERO.is_zero());
+    /// use ricemath_units_glue::*; assert!(Rational::ZERO.is_zero());
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -169,10 +169,10 @@ impl Rational {
 
     /// True for a value greater than 0.
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert!(Rational::ONE.is_positive());
+    /// use ricemath_units_glue::*; assert!(Rational::ONE.is_positive());
     /// ```
     /// # See also
     /// [`Self::new`].

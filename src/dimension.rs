@@ -54,10 +54,10 @@ impl Dimension {
 
     /// The dimension `kg^m m^l s^t A^i K^theta mol^n cd^j`.
     /// # Usage
+    /// Use the fixed SI exponent order to describe or inspect a dimension.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
+    /// use ricemath_units_glue::*; let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
     /// ```
     /// # See also
     /// [`Self::is_dimensionless`].
@@ -70,10 +70,10 @@ impl Dimension {
 
     /// True when every exponent is 0.
     /// # Usage
+    /// Read this value without changing the receiver.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert!(Dimension::DIMENSIONLESS.is_dimensionless());
+    /// use ricemath_units_glue::*; assert!(Dimension::DIMENSIONLESS.is_dimensionless());
     /// ```
     /// # See also
     /// [`Self::new`].
@@ -108,14 +108,14 @@ impl Dimension {
 
     /// The dimension of the product of two quantities (the exponents add).
     /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH)?, Dimension::AREA);
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH)?, Dimension::AREA);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -126,14 +126,14 @@ impl Dimension {
 
     /// The dimension of the quotient `self / other` (the exponents subtract).
     /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Dimension::LENGTH.div(Dimension::TIME)?, Dimension::SPEED);
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME)?, Dimension::SPEED);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -144,14 +144,14 @@ impl Dimension {
 
     /// The dimension of the power `self^p` (the exponents times `p`).
     /// # Usage
+    /// Combine dimensions with checked integer exponents.
     ///
     /// # Errors
     ///
     /// [`Error::NoValue`] when an exponent leaves `i32`.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Dimension::LENGTH.powi(2)?, Dimension::AREA);
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2)?, Dimension::AREA);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -172,8 +172,7 @@ impl Dimension {
     /// `p`, or the quotient, leaves `i32`.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(Dimension::AREA.pow_ratio(1, 2)?, Dimension::LENGTH);
+    /// use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2)?, Dimension::LENGTH);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also

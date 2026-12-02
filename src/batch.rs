@@ -62,14 +62,14 @@ pub struct Converter<T> {
 impl<T: Float> Converter<T> {
     /// The rounded ratio, including the rounded power of pi when present.
     /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
     /// None: returns the coefficient checked at construction.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.ratio(), 1.0);
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.ratio(), 1.0);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -81,14 +81,14 @@ impl<T: Float> Converter<T> {
 
     /// The zero point rounded to `T`; applying this value gives exactly zero.
     /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
     /// None: returns the coefficient checked at construction.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.zero(), 0.0);
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.zero(), 0.0);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also
@@ -100,6 +100,7 @@ impl<T: Float> Converter<T> {
 
     /// Convert a finite value with `(value - zero) * ratio`, in that order.
     /// # Usage
+    /// Reuse a prepared conversion for repeated values or coefficient inspection.
     ///
     /// # Errors
     ///
@@ -107,8 +108,7 @@ impl<T: Float> Converter<T> {
     /// if the result is not finite.
     /// # Examples
     /// ```
-    /// # use ricemath_units_glue::*;
-    /// assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.apply(2.0)?, 2.0);
+    /// use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE)?.apply(2.0)?, 2.0);
     /// # Ok::<(), Error>(())
     /// ```
     /// # See also

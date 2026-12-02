@@ -50,8 +50,7 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 /// matches that name within the preceding selection (reason "not in the signature table").
 /// # Examples
 /// ```
-/// # use ricemath_units_glue::*;
-/// let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant)?.is_empty());
+/// use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant)?.is_empty());
 /// # Ok::<(), Error>(())
 /// ```
 /// # See also
@@ -85,8 +84,7 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 /// "not in the signature table" when the run has no argument with that name.
 /// # Examples
 /// ```
-/// # use ricemath_units_glue::*;
-/// let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name)?.name, row.name);
+/// use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name)?.name, row.name);
 /// # Ok::<(), Error>(())
 /// ```
 /// # See also

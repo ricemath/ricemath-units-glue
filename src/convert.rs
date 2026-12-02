@@ -99,8 +99,7 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 /// or a subtraction or multiplication step leaves the `i128` range.
 /// # Examples
 /// ```
-/// # use ricemath_units_glue::*;
-/// assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE)?, Rational::ONE);
+/// use ricemath_units_glue::*; assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE)?, Rational::ONE);
 /// # Ok::<(), Error>(())
 /// ```
 /// # See also
