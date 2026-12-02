@@ -7,3 +7,5 @@ Wrote Dimension and helper tests first; focused base run pending. No direct dime
 Base test failed on missing NewDimension as expected. Implemented checked Dimension operations and IEEE helpers; copied pi bits mechanically from oracle output.
 Focused race tests passed; added exact-bit replay of all oracle pi entries and range checks. Next run strict lint and full gate.
 Focused tests pass, including 34 exact oracle pi entries. Fixed file-comment lint; full gate now running with a writable temporary lint cache.
+Gate passed Rust checks, Go build/vet and formatting; staticcheck failed writing its read-only default cache. Rerun with STATICCHECK_CACHE in /tmp.
+Strict Go lint reports 0 issues; full race suite and benchmarks pass. Gate is finishing cross builds for five targets.
