@@ -55,10 +55,32 @@ impl Unit {
 
     /// The linear unit `factor * pi^pi` times the coherent SI unit of `dimension`.
     ///
+    /// # Usage
+    ///
+    /// Use to define a custom linear unit; use [`crate::find_unit`] for a table unit
+    /// or [`crate::parse_unit`] for a compound expression. `dimension` holds seven
+    /// `i32` SI exponents; `factor` is a positive exact scale relative to coherent SI,
+    /// and `pi` must be in `-4..=4`. The offset is always zero: this constructor
+    /// cannot define an absolute `degC` or `degF` scale. Use [`crate::factor_value`]
+    /// to check whether the scale also fits the normal `f32` range.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (`factor`) when the factor is not greater than 0;
     /// [`Error::NoValue`] when `|pi| > 4` ([`MAX_UNIT_PI`]).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::{Unit, Dimension, Rational, find_unit};
+    /// let inch = Unit::new(Dimension::LENGTH, Rational::new(127, 5000).unwrap(), 0).unwrap();
+    /// assert_eq!(inch, find_unit("in").unwrap());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`crate::find_unit`] looks up named units; [`crate::product`] combines linear units;
+    /// [`crate::factor_value`] evaluates a scale in either float type.
     pub fn new(dimension: Dimension, factor: Rational, pi: i32) -> Result<Self, Error> {
         if !factor.is_positive() {
             return Err(invalid("factor", "must be greater than 0"));
