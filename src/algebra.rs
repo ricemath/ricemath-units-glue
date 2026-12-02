@@ -208,7 +208,7 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
 /// # Usage
 ///
 /// Use to evaluate the scale from `u` to coherent SI as `f32` or `f64`; use
-/// [`crate::convert`] to convert a measured value, including temperature offsets.
+/// [`crate::convert()`] to convert a measured value, including temperature offsets.
 /// The factor must be normal and finite in the chosen type and `|pi| <= 4`.
 /// Prefer `f64` when a scale is below the smallest normal `f32` (about `1.18e-38`).
 /// This returns only the scale: it does not apply an affine unit's offset.
@@ -241,7 +241,7 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// # Usage
 ///
 /// Use to inspect an exact conversion between units of the same dimension; use
-/// [`crate::convert`] to apply it to a measured value. Both linear and affine
+/// [`crate::convert()`] to apply it to a measured value. Both linear and affine
 /// units are accepted. The ratio and zero point must fit [`Rational`]; the pi
 /// power difference is in `-8..=8`. Do not treat `ratio` alone as the map for
 /// absolute temperatures: subtract `zero` first. An affine map with differing
@@ -264,7 +264,7 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 ///
 /// # See also
 ///
-/// [`crate::convert`] applies a map to a float; [`crate::convert_exact`] converts a rational value;
+/// [`crate::convert()`] applies a map to a float; [`crate::convert_exact`] converts a rational value;
 /// [`factor_value`] evaluates only one unit's scale.
 pub fn conversion(from: &Unit, to: &Unit) -> Result<Conversion, Error> {
     if from.dimension() != to.dimension() {
