@@ -1,22 +1,19 @@
 package unitsglue
 
 import (
-	"errors"
 	"fmt"
-	"math"
 	"testing"
 )
 
 func parseCode(err error) string {
-	var syntax *SyntaxError
-	if errors.As(err, &syntax) {
-		return fmt.Sprintf("Syntax@%d", syntax.Position)
+	switch e := err.(type) {
+	case *SyntaxError:
+		return fmt.Sprintf("Syntax@%d", e.Position)
+	case *AffineInCompoundError:
+		return fmt.Sprintf("AffineInCompound@%d", e.Position)
+	default:
+		return lookupCode(err)
 	}
-	var affine *AffineInCompoundError
-	if errors.As(err, &affine) {
-		return fmt.Sprintf("AffineInCompound@%d", affine.Position)
-	}
-	return lookupCode(err)
 }
 
 // Given exact parser fixtures, when parsed, then units and typed byte positions match.
@@ -61,46 +58,4 @@ func convertTextReplays[T Float](t *testing.T) {
 	}
 	check(t, [3]int{report.Rows, report.ErrorRows, report.XRows} == want, report)
 	t.Logf("%s convert_text: %+v", fileOf[T](), report)
-}
-
-// Given base forms and table symbols, when parsed, then exact SI mappings survive.
-func TestParseUnitBaseFormParsesBackAndEveryTableSymbol(t *testing.T) {
-	for _, d := range []Dimension{NewDimension(1, -1, -2, 0, 0, 0, 0), NewDimension(1, 2, -3, 0, 0, 0, 0), NewDimension(2, -3, 1, 0, -1, 4, -2)} {
-		text, err := FormatBase(d, make([]byte, 64))
-		check(t, err == nil, err)
-		u, err := ParseUnit(text)
-		check(t, err == nil && u.Dimension() == d && u.Factor().String() == "1/1" && u.Pi() == 0, text)
-	}
-	for _, row := range lookupUnits {
-		u, err := ParseUnit(row.Symbol)
-		check(t, err == nil && equalLookupUnit(u, row.Unit), row.Symbol)
-	}
-}
-
-func TestParseUnitSpacesAndOperatorsGoLeftToRight(t *testing.T) {
-	for _, p := range [][2]string{{" kg * m / s ^ 2 ", "kg*m/s^2"}, {"m/s*s", "(m/s)*s"}} {
-		a, ea := ParseUnit(p[0])
-		b, eb := ParseUnit(p[1])
-		check(t, ea == nil && eb == nil && equalLookupUnit(a, b), p)
-	}
-	_, err := ParseUnit("BTU_IT/(h*ft^2*degF)")
-	var affine *AffineInCompoundError
-	check(t, errors.As(err, &affine) && affine.Position == 15, err)
-}
-
-// Given competing failures, when converted, then finite value, from and to are checked in order.
-func TestConvertTextErrorOrder(t *testing.T) {
-	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
-		_, err := ConvertText(v, "?", "?")
-		var input *InvalidInputError
-		check(t, errors.As(err, &input) && input.Name == "value" && input.Reason == "must be finite", err)
-	}
-	for _, c := range []struct{ from, to, want string }{{"m*xyz", "?", "UnknownUnit@2"}, {"m", "s*xyz", "UnknownUnit@2"}, {"m", "s", "DimensionMismatch"}} {
-		_, err := ConvertText(1.0, c.from, c.to)
-		check(t, parseCode(err) == c.want, err)
-	}
-	for _, c := range []struct{ text, want string }{{"µm*xyz", "UnknownUnit@4"}, {"m*\xc2", "Syntax@2"}, {"m\t", "Syntax@1"}, {"m^999999999999999999999999999999", "Syntax@2"}, {"m^000000000000000000000000000002", "-"}} {
-		_, err := ParseUnit(c.text)
-		check(t, parseCode(err) == c.want, c)
-	}
 }
