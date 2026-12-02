@@ -8,9 +8,13 @@ func TestKindString(t *testing.T) {
 		kind Kind
 		want string
 	}{
-		{KindSiBase, "SiBase"}, {KindSiDerived, "SiDerived"},
-		{KindSiAccepted, "SiAccepted"}, {KindCustomary, "Customary"},
-		{KindTemperature, "Temperature"}, {Kind(-1), "Kind(-1)"}, {Kind(5), "Kind(5)"},
+		{KindSiBase, "SiBase"},
+		{KindSiDerived, "SiDerived"},
+		{KindSiAccepted, "SiAccepted"},
+		{KindCustomary, "Customary"},
+		{KindTemperature, "Temperature"},
+		{Kind(-1), "Kind(-1)"},
+		{Kind(5), "Kind(5)"},
 	} {
 		check(t, c.kind.String() == c.want, c.kind)
 	}
@@ -21,8 +25,10 @@ func TestRoleString(t *testing.T) {
 		role Role
 		want string
 	}{
-		{RoleInput, "input"}, {RoleOutput, "output"},
-		{Role(-1), "Role(-1)"}, {Role(2), "Role(2)"},
+		{RoleInput, "input"},
+		{RoleOutput, "output"},
+		{Role(-1), "Role(-1)"},
+		{Role(2), "Role(2)"},
 	} {
 		check(t, c.role.String() == c.want, c.role)
 	}
