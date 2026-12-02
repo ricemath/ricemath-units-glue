@@ -7,11 +7,13 @@ import (
 )
 
 func parseCode(err error) string {
-	switch e := err.(type) {
-	case *SyntaxError:
-		return fmt.Sprintf("Syntax@%d", e.Position)
-	case *AffineInCompoundError:
-		return fmt.Sprintf("AffineInCompound@%d", e.Position)
+	var syntax *SyntaxError
+	var affine *AffineInCompoundError
+	switch {
+	case errors.As(err, &syntax):
+		return fmt.Sprintf("Syntax@%d", syntax.Position)
+	case errors.As(err, &affine):
+		return fmt.Sprintf("AffineInCompound@%d", affine.Position)
 	default:
 		return lookupCode(err)
 	}
