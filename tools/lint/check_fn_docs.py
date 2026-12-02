@@ -35,12 +35,8 @@ def returns_result(signature: str) -> bool:
     for token in re.finditer(r"->|[<>(){}\[\];]", signature):
         value = token.group()
         if depth == 0 and value in {"{", ";", "->"}:
-            return value == "->" and bool(
-                re.match(
-                    r"\s*(?:\w+::)*Result\s*<",
-                    signature[token.end() :],
-                )
-            )
+            returned = re.match(r"\s*(?:\w+::)*Result\s*<", signature[token.end() :])
+            return value == "->" and bool(returned)
         if value in {"<", "(", "[", "{"}:
             depth += 1
         elif value in {">", ")", "]", "}"}:

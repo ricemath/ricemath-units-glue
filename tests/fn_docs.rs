@@ -40,18 +40,10 @@ fn qualified_multiline_functions_and_attributes_are_checked() {
     let output = check(&result);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("Errors"));
-    assert!(
-        !check(&format!("{docs}pub fn f() -> Result<fn() -> (), E> {{}}"))
-            .status
-            .success()
-    );
-    assert!(
-        check(&format!(
-            "{docs}pub fn f<T: Fn() -> Result<(), E>>() -> bool {{ true }}"
-        ))
-        .status
-        .success()
-    );
+    let nested = format!("{docs}pub fn f() -> Result<fn() -> (), E> {{}}");
+    assert!(!check(&nested).status.success());
+    let argument = format!("{docs}pub fn f<T: Fn() -> Result<(), E>>() -> bool {{ true }}");
+    assert!(check(&argument).status.success());
     let complete = result.replace("/// # Usage", "/// # Errors\n/// On failure.\n/// # Usage");
     assert!(check(&complete).status.success());
 }
