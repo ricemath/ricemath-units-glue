@@ -50,7 +50,7 @@ func convertTextReplays[T Float](t *testing.T) {
 
 // Given base forms and table symbols, when parsed, then exact SI mappings survive.
 func TestParseUnitBaseFormParsesBackAndEveryTableSymbol(t *testing.T) {
- for _, d := range []Dimension{DimensionPressure, DimensionPower, NewDimension(2,-3,1,0,-1,4,-2)} {
+ for _, d := range []Dimension{NewDimension(1,-1,-2,0,0,0,0), NewDimension(1,2,-3,0,0,0,0), NewDimension(2,-3,1,0,-1,4,-2)} {
   text, err := FormatBase(d,make([]byte,64)); check(t,err == nil,err)
   u, err := ParseUnit(text)
   check(t,err == nil && u.Dimension() == d && u.Factor().String() == "1/1" && u.Pi() == 0, text)
