@@ -1,7 +1,6 @@
 package unitsglue
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -136,34 +135,24 @@ func unitText(u Unit) string {
 
 func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
 
+// code preserves the error kinds and input names of the six algebra functions.
 func code(e error) string {
-	var input *InvalidInputError
-	if errors.As(e, &input) {
-		return "InvalidInput:" + input.Name
-	}
-	if e == nil {
-		return "-"
-	}
 	switch v := e.(type) {
-	case *SyntaxError:
-		return fmt.Sprintf("Syntax@%d", v.Position)
-	case *UnknownUnitError:
-		return fmt.Sprintf("UnknownUnit@%d", v.Position)
-	case *PrefixNotAllowedError:
-		return fmt.Sprintf("PrefixNotAllowed@%d", v.Position)
-	case *AffineInCompoundError:
-		return fmt.Sprintf("AffineInCompound@%d", v.Position)
+	case nil:
+		return "-"
+	case *InvalidInputError:
+		return "InvalidInput:" + v.Name
+	case *DimensionMismatchError:
+		return "DimensionMismatch"
+	case *NoValueError:
+		return "NoValue"
+	default:
+		return e.Error()
 	}
-	for _, kind := range []error{ErrDimensionMismatch, ErrNoValue} {
-		if errors.Is(e, kind) {
-			return kind.Error()
-		}
-	}
-	return e.Error()
 }
 
-// replayCall adapts the four algebra argument shapes; later rows can use the raw closure.
-func replayCall[T Float](f any, value *T, s string) (any, error) {
+// replayCall adapts the four algebra argument shapes.
+func replayCall[T Float](f any, s string) (any, error) {
 	switch f := f.(type) {
 	case func(*Unit) (T, error):
 		u := unitOf(s)
@@ -180,8 +169,6 @@ func replayCall[T Float](f any, value *T, s string) (any, error) {
 		a, b := pair(s)
 		u, v := unitOf(a), unitOf(b)
 		return f(&u, &v)
-	case func(*T, string) (any, error):
-		return f(value, s)
 	default:
 		panic("unsupported replay argument shape")
 	}
@@ -200,17 +187,12 @@ func replay[T Float](t replayTester, name string, f any) replayReport {
 	failures := make([]string, 0)
 	for _, r := range all {
 		text, want := r[1], r[2]
-		var value *T
 		if file != "exact.tsv" {
 			text, want = r[2], r[3]
-			if r[1] != "-" {
-				v := T(fixtureNum(r[1]))
-				value = &v
-			}
 		}
-		got, e := replayCall(f, value, text)
+		got, e := replayCall[T](f, text)
 		fail := func(detail string) {
-			failures = append(failures, fmt.Sprintf("%s %s(%v,%s): %s", file, name, value, text, detail))
+			failures = append(failures, fmt.Sprintf("%s %s(%s): %s", file, name, text, detail))
 		}
 		if code(e) != want {
 			fail("expected " + want + " got " + code(e))
