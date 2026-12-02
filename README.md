@@ -11,7 +11,7 @@ Rust unit conversion for engineers and scientists: parse SI and US customary uni
 - [Format dimensions as SI base units](docs/guide/format-si-base-units.md): caller-owned buffers and table symbols.
 - [Check function argument units](docs/guide/check-function-argument-units.md): units stated by other ricemath crates' specs.
 
-These guide paths are reserved for the following documentation rows; the pages are not yet present.
+See the [guide index](docs/guide/index.md) for a question-to-function map.
 Values are plain numbers with runtime units. See the function index below for the current API.
 
 ## Install and convert a value
