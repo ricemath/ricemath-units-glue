@@ -844,8 +844,6 @@ converter	1234.5678	Q|m,q|m	NoValue	-	-	-	-
 converter	1e-300	Q|m,q|m	NoValue	-	-	-	-
 converter	1e+300	Q|m,q|m	NoValue	-	-	-	-
 converter	1.7e+308	Q|m,q|m	NoValue	-	-	-	-
-converter	NaN	Q|m,q|m	InvalidInput:value	-	-	-	-
-converter	inf	Q|m,q|m	InvalidInput:value	-	-	-	-
 converter	0.0	q|m,m	-	0.0	0.0	4.0	0.0
 converter	1.0	q|m,m	-	1e-30	1e-30	4.0	1e-30
 converter	-2.5	q|m,m	-	-2.5e-30	2.5e-30	4.0	-2.5000000000000002e-30

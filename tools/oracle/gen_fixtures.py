@@ -552,6 +552,8 @@ def convert_row(ctx: Ctx, function: str, v_in: float, a: str, b: str, text: bool
     """One float row of convert, converter, convert_slice or convert_text."""
     t = ctx.t
     v = to_type(v_in, t) if math.isfinite(v_in) else v_in
+    if function == "converter" and not math.isfinite(v) and converter_fails(t, a, b):
+        return
     name = "values" if function == "convert_slice" else "value"
     units = f"{a},{b}"
     head = f"{function}\t{ftext(v)}\t{units}"
@@ -627,6 +629,23 @@ TEXTS = [(1.0, "psi", "Pa"), (2.5, "kg*m/s^2", "lbf"), (100.0, "degC", "degF"),
          (1.0, "ft^3/lb", "m^3/kg"), (0.25, "deg^2", "sr")]
 
 
+def converter_fails(t: str, a: str, b: str) -> bool:
+    """Whether constructing the converter fails before apply can check a value."""
+    try:
+        r, pi, z = fo.conversion(spec_unit(a), spec_unit(b))
+    except fo.OracleError:
+        return True
+    rr = fo.round_normal(r, t)
+    if rr is None or fo.round_normal(z, t) is None:
+        return True
+    if pi != 0:
+        ty = TYPES[t][0]
+        with np.errstate(all="ignore"):
+            ratio = ty(ty(float(rr)) * ty(float(rg.pi_power(pi, t))))
+        return not np.isfinite(ratio) or abs(float(ratio)) < TYPES[t][2]
+    return False
+
+
 def float_file(t: str) -> Ctx:
     """All rows of one float file."""
     ctx = Ctx(t)
@@ -635,8 +654,6 @@ def float_file(t: str) -> Ctx:
     for function in ("convert", "converter", "convert_slice"):
         for a, b in LINEAR:
             for v in LIN_VALUES[t]:
-                if function == "converter" and not math.isfinite(v) and (a, b) == ("m", "s"):
-                    continue
                 convert_row(ctx, function, v, a, b)
         for a, b in TEMPS:
             for v in TEMP_VALUES:
