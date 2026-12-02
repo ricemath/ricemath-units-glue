@@ -150,8 +150,7 @@ func replayCall[T Float](f any, s string) (string, float64, error) {
 	}
 }
 
-// replay preserves Rust bounds: k*(eps*scale+smallest NORMAL), route X adds
-// |x-o|; exact route X uses 8*eps64*|x|. NaN fails each <= comparison.
+// Bounds: k*(eps*scale+smallest NORMAL); X adds |x-o|, exact X uses 8*eps64*|x|.
 func replay[T Float](t replayTester, name string, f any) replayReport {
 	file := fileOf[T]()
 	all := rows(file, name)

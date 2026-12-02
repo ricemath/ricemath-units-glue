@@ -52,7 +52,6 @@ func Power(u *Unit, k int32) (Unit, error) {
 	return algebraUnit(d, f, pi, ue, de, fe, pe)
 }
 
-// exactRoot uses bounded binary search on nonnegative x and positive n.
 func exactRoot(x *big.Int, n int32) (*big.Int, bool) {
 	if x.BitLen() > 1 && int64(n) > int64(x.BitLen()) {
 		return nil, false
