@@ -20,7 +20,7 @@ func algebraReplay[T Float](t *testing.T) {
 	}{
 		{"product", Product, [3]int{24, 6, 18}}, {"quotient", Quotient, [3]int{24, 2, 22}},
 	} {
-		r := replayUnits[T](t, c.name, c.f)
+		r := replay[T](t, c.name, c.f)
 		check(t, r.counts() == c.counts, r)
 		t.Logf("%s %s: %+v", fileOf[T](), c.name, r)
 	}
@@ -31,14 +31,14 @@ func algebraReplay[T Float](t *testing.T) {
 	}{
 		{"power", Power, [3]int{21, 8, 13}}, {"root", Root, [3]int{18, 6, 12}},
 	} {
-		r := replayInt[T](t, c.name, c.f)
+		r := replay[T](t, c.name, c.f)
 		check(t, r.counts() == c.counts, r)
 		t.Logf("%s %s: %+v", fileOf[T](), c.name, r)
 	}
-	r := replayConversion[T](t, "conversion", NewConversion)
+	r := replay[T](t, "conversion", NewConversion)
 	check(t, r.counts() == [3]int{23, 3, 0}, r)
 	t.Logf("%s conversion: %+v", fileOf[T](), r)
-	r = replayFactor[T](t, "factor_value", FactorValue[T])
+	r = replay[T](t, "factor_value", FactorValue[T])
 	want := [3]int{98, 0, 97}
 	if is32[T]() {
 		want = [3]int{98, 1, 96}
@@ -50,9 +50,9 @@ func algebraReplay[T Float](t *testing.T) {
 // Given linear units, when combined, then dimensions add, products commute, and roots undo powers.
 func TestProductQuotientPowerRootProperties(t *testing.T) {
 	for _, a := range []string{"lbf", "in", "BTU_IT", "h", "k|m", "deg", "gal", "psi", "u|s", "mol"} {
-		ua := unitOf(t, a)
+		ua := unitOf(a)
 		for _, b := range []string{"lbf", "in", "BTU_IT", "h", "k|m", "deg", "gal", "psi", "u|s", "mol"} {
-			ub := unitOf(t, b)
+			ub := unitOf(b)
 			p, e := Product(&ua, &ub)
 			check(t, e == nil, e)
 			d, e := ua.Dimension().Mul(ub.Dimension())
@@ -73,15 +73,16 @@ func TestProductQuotientPowerRootProperties(t *testing.T) {
 			}
 		}
 		p, e := Power(&ua, 0)
-		check(t, e == nil && unitText(p) == unitText(unitOf(t, "1")), e)
+		check(t, e == nil && unitText(p) == unitText(unitOf("1")), e)
 	}
-	check(t, unitOf(t, "N m").Dimension() == NewDimension(1, 2, -2, 0, 0, 0, 0), "energy")
+	check(t, unitOf("N m").Dimension() == NewDimension(1, 2, -2, 0, 0, 0, 0), "energy")
 }
 
 // Given reversible maps, when composed, then ratios multiply to one and zero points agree.
 func TestNewConversionProperties(t *testing.T) {
 	for _, s := range []string{"degF,degC", "K,degF", "psi,atm", "deg,rad"} {
-		a, b := unitPair(t, s)
+		sa, sb := pair(s)
+		a, b := unitOf(sa), unitOf(sb)
 		ab, e := NewConversion(&a, &b)
 		check(t, e == nil, e)
 		ba, e := NewConversion(&b, &a)
@@ -128,20 +129,20 @@ func TestRootExactRoots(t *testing.T) {
 func TestReplayRejectsWrongValues(t *testing.T) {
 	for _, delta := range []float64{1e-6, 0x1p-40} {
 		sink := &replayCapture{}
-		r := replayFactor[float64](sink, "factor_value", func(u *Unit) (float64, error) {
+		r := replay[float64](sink, "factor_value", func(u *Unit) (float64, error) {
 			v, e := FactorValue[float64](u)
 			return v * (1 + delta), e
 		})
 		check(t, r.Rows == 98 && len(sink.messages) == 1 && len(sink.messages[0]) > 11 && sink.messages[0][:11] == "failed rows", sink.messages)
 	}
 	sink := &replayCapture{}
-	replayFactor[float64](sink, "absent", FactorValue[float64])
+	replay[float64](sink, "absent", FactorValue[float64])
 	check(t, len(sink.messages) == 1, sink.messages)
 }
 
 // Given invalid operands, when algebra runs, then checks preserve signature order and error names.
 func TestRootProductPowerNewConversionChecks(t *testing.T) {
-	c, m, deg := unitOf(t, "degC"), unitOf(t, "m"), unitOf(t, "deg")
+	c, m, deg := unitOf("degC"), unitOf("m"), unitOf("deg")
 	for _, f := range []func(*Unit, *Unit) (Unit, error){Product, Quotient} {
 		_, e := f(&c, &c)
 		check(t, code(e) == "InvalidInput:a", e)
