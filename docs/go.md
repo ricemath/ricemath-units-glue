@@ -155,8 +155,9 @@ nice -n 10 tools/gate.sh
 The Go tests replay `tests/fixtures/exact.tsv`, `tests/fixtures/values.tsv`,
 and `tests/fixtures/values_f32.tsv` for the ported functions, including expected
 errors and route X comparisons where present. `TestDocsGoHoldsTheExample`
-checks the marked example code and output below; `TestDocsGoNamesEveryFunction`
-checks the 17 scalar function names.
+checks the marked example code and output below. Its regression cases check
+code drift, changed or missing output lines, extra lines, and malformed output
+blocks. `TestDocsGoNamesEveryFunction` checks the 17 scalar function names.
 
 The gate runs these Go checks (formatters must print nothing):
 
