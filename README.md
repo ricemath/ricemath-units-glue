@@ -16,7 +16,8 @@ Values are plain numbers with runtime units. See the function index below for th
 
 ## Install and convert a value
 
-The checkout is unpublished (`publish = false`), with package version `0.0.0`.
+Release 0.1 is ready for the owner’s decision; nothing is on crates.io yet.
+The checkout is unpublished (`publish = false`), with package version `0.1.0`.
 For a local checkout beside your application, add this dependency to your application's `Cargo.toml`:
 
 ```toml
@@ -40,6 +41,41 @@ assert_eq!(metres.dimension(), Dimension::LENGTH);
 Ok::<(), Error>(())
 ```
 
+
+## Compound conversion and argument checks
+
+These numbers are test numbers. Parse the heat-transfer unit and convert 1 of it
+into `W/(m^2*K)` (about 5.678):
+
+```rust,edition2024
+use ricemath_units_glue::{Error, parse_unit};
+let source = parse_unit("BTU_IT/(h*ft^2*delta_degF)")?;
+let target = parse_unit("W/(m^2*K)")?;
+assert_eq!(source.dimension(), target.dimension());
+let value = ricemath_units_glue::convert_text(
+    1.0_f64, "BTU_IT/(h*ft^2*delta_degF)", "W/(m^2*K)",
+)?;
+assert!((5.67..5.69).contains(&value));
+Ok::<(), Error>(())
+```
+
+Find the psychro SI dry-bulb argument, check a Fahrenheit caller unit, then convert
+the test number 32 to the stated Celsius unit. This checks units; it does not run psychro.
+
+```rust,edition2024
+use ricemath_units_glue::{Error, check_argument, convert, find_argument, find_unit};
+let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+let caller_unit = find_unit("degF")?;
+let map = check_argument(argument, &caller_unit)?;
+assert_eq!(map.pi(), 0);
+let value = convert(32.0_f64, &caller_unit, &argument.unit)?;
+assert_eq!(value.to_bits(), 0.0_f64.to_bits());
+Ok::<(), Error>(())
+```
+
+The function summaries and domains below shorten `summary` and `range_note` in [spec/](spec/).
+Route O errors are the report's `worst`, in units of `eps * scale + tiny`; `exact` means text equality.
+
 ## Find a function by task
 
 Every free function re-exported by [src/lib.rs](src/lib.rs) appears here.
@@ -48,27 +84,27 @@ and an integer power of pi. The SI mapping is `si = (value + offset) * factor * 
 For a conversion map, `target = (source - zero) * ratio * pi^pi`:
 `zero` is in source units and the multiplier is in target units per source unit.
 
-| Function | Returns (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| `product` | Product `Unit` (a × b) | Units `a`, `b` | Linear units only; checked exact factors. |
-| `quotient` | Quotient `Unit` (a / b) | Units `a`, `b` | Linear units only. |
-| `power` | Power `Unit` (u^k) | Unit `u`, dimensionless integer `k` | Negative and zero powers accepted. |
-| `root` | Root `Unit` (u^(1/n)) | Unit `u`, dimensionless integer `n` | Requires n ≥ 1 and an exact root of dimension, factor and pi power. |
-| `factor_value` | `f32` or `f64` factor (coherent SI units per unit of `u`) | Unit `u` | Rounded factor, including pi; excludes the offset. |
-| `conversion` | Exact `Conversion` map (target/source multiplier, source-unit zero) | Units `from`, `to` | Requires matching dimensions. |
-| `find_unit` | `Unit` named by the symbol | Case-sensitive symbol, e.g. `Pa`, `km` | Exact table match before SI prefixes. |
-| `find_prefix` | Static `Prefix` (dimensionless decimal exponent) | Prefix symbol, e.g. `k`, `µ`, `u` | Matches the whole symbol. |
-| `convert` | `f32` or `f64` value in `to` units | Value in `from` units; units `from`, `to` | Computes `(value - zero) * ratio`. |
-| `convert_exact` | `Rational` value in `to` units | Rational value in `from` units; units `from`, `to` | Refuses a conversion with a nonzero power of pi. |
-| `converter` | `Converter<T>` (target/source ratio, source-unit zero) | Units `from`, `to`; float type `T` | Round coefficients once; reuse with `apply`. |
-| `convert_slice` | `()`; slice values become `to` units | Mutable values in `from` units; units `from`, `to` | An error leaves every value unchanged. |
-| `format_base` | Borrowed SI base-unit text, e.g. `kg*m^-1*s^-2` (Pa) | `Dimension`, mutable byte buffer | Formats dimensions, without a scale or offset. |
-| `symbol_of` | Static unit symbol | Unit `u` | First exactly equal table row; aliases resolve in table order. |
-| `parse_unit` | `Unit` for the expression | Unit text, e.g. `W/(m^2*K)` | Checked recursive descent; explicit operators required. |
-| `convert_text` | `f32` or `f64` value in target text units | Value in source text units; `from`, `to` strings | Parses both units, then converts. |
-| `arguments` | Static slice of `Argument` rows, each with its stated units | Crate, function and variant names (unitless text) | Includes input and output roles in spec order. |
-| `find_argument` | Static `Argument` row with its stated unit | Crate, function, variant and argument names (unitless text) | Exact name match; first match wins. |
-| `check_argument` | Exact `Conversion` map to the argument's stated units | `Argument`, caller's `Unit` | Checks dimensions and computes the map; does not convert a value. |
+| Function | Gives | Domain (short form) | Method | Route O f64 | Route O f32 |
+|---|---|---|---|---|---|
+| `product` | Product of units | Linear units; i128 factors, i32 exponents, pi power ≤ 4 | Checked rational multiplication | exact | exact |
+| `quotient` | Quotient of units | Linear units; same exact limits as product | Checked rational division | exact | exact |
+| `power` | Integer power of a unit | Linear unit; integer power; exact limits | Checked integer exponentiation | exact | exact |
+| `root` | Exact root of a unit | Linear unit; n ≥ 1; exact dimension, factor and pi root | Exact integer roots | exact | exact |
+| `factor_value` | Unit factor as f32 or f64 | Factor representable and normal in the type | Round rational, multiply rounded pi power | 8.015e-1 | 8.303e-1 |
+| `conversion` | Exact map between units | Matching dimensions; exact ratio fits i128 | Exact ratio and source zero point | exact | exact |
+| `find_unit` | Unit of a symbol or prefixed symbol | 58 table symbols; prefixes on permitted units | Exact symbol, then da, then one character | exact | exact |
+| `find_prefix` | Prefix of a symbol | 25 prefix symbols; whole symbol match | Scan prefix table | exact | exact |
+| `convert` | Value in another unit of the same dimension | Finite values; normal coefficients; finite result | (value − zero) × ratio | 9.630e-1 | 1.299e0 |
+| `convert_exact` | Exact rational value in another unit | Matching dimensions; no pi; i128 arithmetic | Rational (value − zero) × ratio | exact | exact |
+| `converter` | Conversion object with rounded ratio and zero | Conversion domain; valid normal coefficients | Round coefficients once | 9.630e-1 | 1.299e0 |
+| `convert_slice` | Slice converted in place, all or nothing | Finite values and results; no writes on error | Check inputs and results, then write | 9.630e-1 | 1.299e0 |
+| `format_base` | SI base form into a caller buffer | Every i32 exponent; sufficient buffer | Ordered base symbols joined by * | exact | exact |
+| `symbol_of` | Symbol of the first equal table unit | Unit equal to a table row; aliases use first row | First equal row in UNITS | exact | exact |
+| `parse_unit` | Unit of unit text with typed byte errors | Explicit operators; exponent ≤ 99; nesting ≤ 8; affine alone | Recursive descent, evaluate left to right | exact | exact |
+| `convert_text` | Value converted between two unit texts | Parser and scalar conversion domains | Parse both units, then convert | 8.015e-1 | 8.701e-1 |
+| `arguments` | Stated argument units of another crate function | 314 psychro rows, si/ip; exact names | Contiguous run of ARGUMENTS | exact | exact |
+| `find_argument` | One argument and its stated unit | Known crate, function, variant and argument | First name match in the run | exact | exact |
+| `check_argument` | Exact map from caller unit to stated unit | Matching argument dimension; exact map fits | algebra::conversion to stated unit | exact | exact |
 
 Root types include `Dimension`, `Rational`, `Unit`, `Conversion`, `Converter`, `Argument`,
 `UnitDef`, `Prefix`, `Kind`, `Role`, `Float` and `Error`.
