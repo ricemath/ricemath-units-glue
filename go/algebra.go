@@ -84,19 +84,12 @@ func Root(u *Unit, n int32) (Unit, error) {
 	if n < 1 {
 		return Unit{}, &InvalidInputError{Name: "n", Reason: "must be 1 or greater"}
 	}
-	notExact := &InvalidInputError{Name: "u", Reason: "the root of the unit is not exact"}
 	d, e := u.Dimension().PowRatio(1, n)
-	if e != nil {
-		return Unit{}, notExact
-	}
-	if u.Pi()%n != 0 {
-		return Unit{}, notExact
-	}
 	f := u.Factor()
 	num, numOK := exactRoot(new(big.Int).Abs(f.Numer()), n)
 	den, denOK := exactRoot(f.Denom(), n)
-	if !numOK || !denOK {
-		return Unit{}, notExact
+	if e != nil || u.Pi()%n != 0 || !numOK || !denOK {
+		return Unit{}, &InvalidInputError{Name: "u", Reason: "the root of the unit is not exact"}
 	}
 	r, e := NewRational(num, den)
 	if e != nil {
@@ -118,28 +111,19 @@ func NewConversion(from *Unit, to *Unit) (Conversion, error) {
 	if from.Dimension() != to.Dimension() {
 		return Conversion{}, &DimensionMismatchError{From: fmt.Sprint(from.Dimension().Exponents), To: fmt.Sprint(to.Dimension().Exponents)}
 	}
-	ratio, e := from.Factor().CheckedDiv(to.Factor())
-	if e != nil {
-		return Conversion{}, e
-	}
-	pi, e := checkedExponent(int64(from.Pi()) - int64(to.Pi()))
-	if e != nil {
-		return Conversion{}, e
-	}
+	ratio, re := from.Factor().CheckedDiv(to.Factor())
+	pi, pe := checkedExponent(int64(from.Pi()) - int64(to.Pi()))
+	var affine error
 	if pi != 0 && (from.IsAffine() || to.IsAffine()) {
-		return Conversion{}, &NoValueError{Reason: "the zero point of the conversion is not rational"}
+		affine = &NoValueError{Reason: "the zero point of the conversion is not rational"}
 	}
-	zero, e := to.Offset().CheckedMul(to.Factor())
-	if e != nil {
-		return Conversion{}, e
-	}
-	zero, e = zero.CheckedDiv(from.Factor())
-	if e != nil {
-		return Conversion{}, e
-	}
-	zero, e = zero.CheckedSub(from.Offset())
-	if e != nil {
-		return Conversion{}, e
+	zero, me := to.Offset().CheckedMul(to.Factor())
+	zero, de := zero.CheckedDiv(from.Factor())
+	zero, se := zero.CheckedSub(from.Offset())
+	for _, e := range []error{re, pe, affine, me, de, se} {
+		if e != nil {
+			return Conversion{}, e
+		}
 	}
 	return newConversion(ratio, pi, zero), nil
 }
