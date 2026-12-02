@@ -4,6 +4,7 @@
 // It therefore agrees with libm ldexpf; no transcendental approximation is used.
 // Pi powers retain the oracle-generated bits rather than using math.Pow, whose
 // algorithm differs from libm and would compute float32 results in float64.
+
 package unitsglue
 
 import "math"

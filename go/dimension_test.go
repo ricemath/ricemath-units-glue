@@ -3,6 +3,10 @@ package unitsglue
 import (
 	"errors"
 	"math"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
@@ -134,6 +138,48 @@ func TestDimensionFloatHelpers(t *testing.T) {
 	v := 0.1
 	if fromF64[float32](v) != float32(v) || fromF64[float64](v) != v {
 		t.Fatal("conversion")
+	}
+	if toF64(float32(0.5)) != 0.5 {
+		t.Fatal("exact widening")
+	}
+}
+
+func TestDimensionPiTableReplay(t *testing.T) {
+	source, err := os.ReadFile("../src/generated/units.rs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bits := range []int{32, 64} {
+		section := strings.SplitN(string(source), "pub const PI_POWERS_F"+strconv.Itoa(bits)+":", 2)[1]
+		section = strings.SplitN(section, "];", 2)[0]
+		rows := regexp.MustCompile(`from_bits\((0x[0-9a-f_]+)\)`).FindAllStringSubmatch(section, -1)
+		if len(rows) != 17 {
+			t.Fatalf("pi table f%d: %d rows", bits, len(rows))
+		}
+		for i, row := range rows {
+			want, parseErr := strconv.ParseUint(strings.ReplaceAll(row[1][2:], "_", ""), 16, bits)
+			if parseErr != nil {
+				t.Fatal(parseErr)
+			}
+			k := int32(i) - 8
+			got64, ok64 := piPower[float64](k)
+			got32, ok32 := piPower[float32](k)
+			got := math.Float64bits(got64)
+			if bits == 32 {
+				got = uint64(math.Float32bits(got32))
+			}
+			if !ok64 || !ok32 || got != want {
+				t.Fatalf("pi^%d f%d: bits %x, want %x", k, bits, got, want)
+			}
+		}
+		t.Logf("oracle pi table f%d replay: %d rows, exact bits", bits, len(rows))
+	}
+	for _, k := range []int32{math.MinInt32, -9, 9, math.MaxInt32} {
+		_, ok32 := piPower[float32](k)
+		_, ok64 := piPower[float64](k)
+		if ok32 || ok64 {
+			t.Fatalf("out-of-range pi power %d", k)
+		}
 	}
 }
 
