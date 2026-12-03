@@ -199,4 +199,18 @@ if have cc; then
   diff -u target/capi/example-expected.txt target/capi/example-shared.txt
 fi
 
+step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
+if have node; then
+  if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+    cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-units-glue-wasm
+    mkdir -p target/wasm
+    cp target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm target/wasm/units-glue.wasm
+    node wasm/tests/check-types.mjs
+    cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
+    node wasm/tests/replay.mjs
+  else
+    echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
+  fi
+fi
+
 printf '\nGATE GREEN\n'
