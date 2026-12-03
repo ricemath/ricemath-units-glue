@@ -1,0 +1,19 @@
+[package]
+name = "ricemath-units-glue-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "WebAssembly module over ricemath-units-glue: a plain C ABI with numbered calls on f64 lists. Not published."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_units_glue_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ricemath-units-glue = { path = ".." }
+ricemath-units-glue-capi = { path = "../capi" }
+
+[lints]
+workspace = true
