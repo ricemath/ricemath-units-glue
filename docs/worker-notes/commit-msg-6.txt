@@ -1,6 +1,0 @@
-UNITSGLUE-PERL-6-CONVERT-FORMAT-LOOKUP: Perl port of convert, format, lookup
-
-Replays 1235 fixture rows (331 exact, 904 float) of convert, convert_exact,
-format_base, symbol_of, find_unit and find_prefix.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
