@@ -485,10 +485,10 @@ def check_argument_rows(rows: list[list[str]]) -> list[str]:
         if r[7] in done or r[7] not in caller:
             continue
         done.add(r[7])
-        for c in caller[r[7]]:
-            out.append(exact_row("check_argument", ",".join([*key, c]),
-                                 lambda r=r, c=c: CONVERSION_TEXT.format(
-                                     *fo.conversion(spec_unit(c), fo.parse_unit(r[7])))))
+        out.extend(exact_row("check_argument", ",".join([*key, c]),
+                             lambda r=r, c=c: CONVERSION_TEXT.format(
+                                 *fo.conversion(spec_unit(c), fo.parse_unit(r[7]))))
+                   for c in caller[r[7]])
     return out
 
 
