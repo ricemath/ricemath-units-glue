@@ -10,10 +10,10 @@ use Fixture                   qw(read_rows float_checks exact_checks);
 use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit Conversion UnitDef Prefix
     Argument Kind Role);
 
-my $U = Unit();
-my $R = Rational();
-my $D = Dimension();
-my $E = Error();
+my $U   = Unit();
+my $R   = Rational();
+my $D   = Dimension();
+my $E   = Error();
 my $one = $R->ONE;
 
 sub fails {
