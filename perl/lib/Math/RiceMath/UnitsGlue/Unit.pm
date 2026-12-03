@@ -99,7 +99,7 @@ sub offset    { my ($self) = @_; return $self->{offset}; }
 sub value     { my ($self) = @_; return $self->{value}; }
 sub is_affine { my ($self) = @_; return !$self->{offset}->is_zero; }
 
-package Math::RiceMath::UnitsGlue::Conversion;
+package Math::RiceMath::UnitsGlue::Conversion;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
