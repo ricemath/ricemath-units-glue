@@ -272,7 +272,7 @@ fn main() -> ExitCode {
     run.file(F64, "f64");
     run.file(F32, "f32");
     if !run.failures.is_empty() {
-        for f in run.failures.iter().take(20) {
+        for f in run.failures.iter().take(2000) {
             eprintln!("{f}");
         }
         eprintln!("{} failed rows", run.failures.len());
