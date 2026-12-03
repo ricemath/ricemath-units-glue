@@ -68,7 +68,7 @@ int32_t rm_unitsglue_quotient(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b
 /* The quotient `a / b` of two linear units. */
 int32_t rm_unitsglue_quotient_f32(const RmUnitsglueUnit_f32 *a, const RmUnitsglueUnit_f32 *b, RmUnitsglueUnit_f32 *out, RmUnitsglueErrorDetail *detail);
 /* The power `u ^ k` of a linear unit. */
-int32_t rm_unitsglue_power(const RmUnitsglueUnit *x, int32_t k, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_power(const RmUnitsglueUnit *u, int32_t k, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);
 /* The power `u ^ k` of a linear unit. */
 int32_t rm_unitsglue_power_f32(const RmUnitsglueUnit_f32 *u, int32_t k, RmUnitsglueUnit_f32 *out, RmUnitsglueErrorDetail *detail);
 /* The root of order `n` of a linear unit. */
