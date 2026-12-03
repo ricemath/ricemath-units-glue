@@ -155,4 +155,26 @@ else
   echo "SKIPPED: Perl module Test2::V0 is not installed"
 fi
 
+step "C library: header is generated"
+python3 -I tools/gen_capi.py --check
+
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-units-glue-capi
+mkdir -p target/capi
+
+step "C library: header names equal the exported symbols"
+if have nm; then
+  grep -v '^/\*' capi/include/ricemath_unitsglue.h | grep -oE 'rm_unitsglue_[a-z0-9_]+\(' | tr -d '(' | sort > target/capi/declared.txt
+  nm -D --defined-only target/release/libricemath_units_glue_capi.so | awk '$3 ~ /^rm_unitsglue_/ { print $3 }' | sort > target/capi/exported.txt
+  diff -u target/capi/declared.txt target/capi/exported.txt
+fi
+
+step "C library: header is valid C99 and C++11"
+if have cc; then
+  echo '#include "capi/include/ricemath_unitsglue.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c -
+fi
+if have c++; then
+  echo '#include "capi/include/ricemath_unitsglue.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c++ -
+fi
+
 printf '\nGATE GREEN\n'
