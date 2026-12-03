@@ -131,7 +131,7 @@ const ZERO: RmUnitsglueErrorDetail = RmUnitsglueErrorDetail {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Fault {
     code: i32,
-    field: &'static str,
+    field: [c_char; 32],
     reason: &'static str,
     index: Option<usize>,
 }
@@ -166,7 +166,7 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
     };
     Fault {
         code: error_code(e, params),
-        field,
+        field: copy_text(field),
         reason,
         index,
     }
@@ -181,17 +181,17 @@ impl Fault {
             code: self.code,
             set: if index.is_some() { RM_UNITSGLUE_DETAIL_INDEX } else { 0 },
             index: index.unwrap_or(0),
-            field: copy_text(self.field),
+            field: self.field,
             reason: copy_text(self.reason),
             ..ZERO
         }
     }
 }
 
-fn special(kind: i32, field: &'static str, reason: &'static str, position: usize) -> Fault {
+fn special(kind: i32, field: &str, reason: &'static str, position: usize) -> Fault {
     Fault {
         code: if kind == RM_UNITSGLUE_NULL_POINTER { code_at(kind, position) } else { kind },
-        field,
+        field: copy_text(field),
         reason,
         index: None,
     }
@@ -447,13 +447,13 @@ mod tests {
             value: 0.0,
         }
     }
-    fn text(a: &[c_char]) -> std::string::String {
-        let bytes: std::vec::Vec<u8> = a
+    fn text(a: &[c_char]) -> String {
+        let bytes: Vec<u8> = a
             .iter()
             .take_while(|c| **c != 0)
             .map(|c| c.to_ne_bytes()[0])
             .collect();
-        std::string::String::from_utf8(bytes).unwrap()
+        String::from_utf8(bytes).unwrap()
     }
 
     macro_rules! suite {
