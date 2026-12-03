@@ -63,12 +63,11 @@ Math::RiceMath::UnitsGlue::Format - the SI base form of a dimension and the tabl
 =head1 DESCRIPTION
 
 A port of the Rust module C<format>. C<format_base(d, buf)> joins the SI base
-symbols C<kg m s A K mol cd> with exponent other than 0 by C<*>, with C<^> and
-the signed exponent unless it is 1; the dimensionless dimension gives C<1>.
-C<buf> is a reference to a byte string whose length is the capacity: the text
-is written to its start and returned. It throws C<InvalidInput> (C<buf>) when
-the text does not fit. C<symbol_of(u)> gives the symbol of the first table row
-whose unit is equal to C<u> (dimension, factor, power of pi, offset and value)
-or throws C<InvalidInput> (C<u>).
+symbols with exponent other than 0 by C<*> (C<^> and the exponent unless it is
+1); the dimensionless dimension gives C<1>. C<buf> is a reference to a byte
+string whose length is the capacity; the text is written to it and returned.
+It throws C<InvalidInput> (C<buf>) when the text does not fit. C<symbol_of(u)>
+gives the symbol of the first table row equal to C<u> or throws C<InvalidInput>
+(C<u>).
 
 =cut

@@ -63,11 +63,10 @@ Math::RiceMath::UnitsGlue::Convert - convert a value between units of one dimens
 =head1 DESCRIPTION
 
 A port of the Rust module C<convert>, in the same operation order.
-C<convert(value, from, to, type)> computes C<(value - zero) * ratio> with two
-separate roundings in the type (C<f64>, the default, or C<f32>). It throws
-C<InvalidInput> (C<value>) for NaN or infinity, checked first, then
-C<DimensionMismatch> or C<NoValue>. C<convert_exact(value, from, to)> takes
-and returns a C<Rational> and throws C<NoValue> when the map has a nonzero
-power of pi or a step leaves its integer type.
+C<convert(value, from, to, type)> computes C<(value - zero) * ratio> in the
+type (C<f64>, the default, or C<f32>). It throws C<InvalidInput> (C<value>)
+for NaN or infinity, then C<DimensionMismatch> or C<NoValue>.
+C<convert_exact(value, from, to)> takes and returns a C<Rational> and throws
+C<NoValue> for a nonzero power of pi or an integer overflow.
 
 =cut

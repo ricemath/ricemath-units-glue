@@ -31,35 +31,12 @@ sub symbol_of     { return $FMT->can('symbol_of')->(@_); }
 sub find_unit     { return $LKP->can('find_unit')->(@_); }
 sub find_prefix   { return $LKP->can('find_prefix')->(@_); }
 
-sub product {
-    my ( $x, $y ) = @_;
-    return $ALG->can('product')->( $x, $y );
-}
-
-sub quotient {
-    my ( $x, $y ) = @_;
-    return $ALG->can('quotient')->( $x, $y );
-}
-
-sub power {
-    my ( $u, $k ) = @_;
-    return $ALG->can('power')->( $u, $k );
-}
-
-sub root {
-    my ( $u, $n ) = @_;
-    return $ALG->can('root')->( $u, $n );
-}
-
-sub factor_value {
-    my ( $u, $type ) = @_;
-    return $ALG->can('factor_value')->( $u, $type );
-}
-
-sub conversion {
-    my ( $from, $to ) = @_;
-    return $ALG->can('conversion')->( $from, $to );
-}
+sub product      { return $ALG->can('product')->(@_); }
+sub quotient     { return $ALG->can('quotient')->(@_); }
+sub power        { return $ALG->can('power')->(@_); }
+sub root         { return $ALG->can('root')->(@_); }
+sub factor_value { return $ALG->can('factor_value')->(@_); }
+sub conversion   { return $ALG->can('conversion')->(@_); }
 
 sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
