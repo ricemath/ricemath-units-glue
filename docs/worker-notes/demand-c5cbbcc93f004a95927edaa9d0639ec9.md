@@ -1,0 +1,4 @@
+Refactor gen_fixtures.py to clear its lint baseline without changing arithmetic or generated fixtures.
+Inspect the generator, callers, lint configuration, and project gate before edits.
+Update only the generator checksum in MANIFEST; do not run fixture generation.
+Validate with focused lint and fixture checks, then the full project gate.
