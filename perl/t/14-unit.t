@@ -2,6 +2,7 @@ package main;
 
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
@@ -51,9 +52,9 @@ fails( sub { $scaled_value->( $one, 9, 'f32' ) }, 'NoValue' );
 fails( sub { $scaled_value->( $unit_one, 9, 'f64' ) }, 'NoValue' );
 
 # Given the generated pi powers, when computed, then every bit equals the Rust table.
-open my $fh, '<', "$Bin/../../src/generated/units.rs" or die "units.rs: $!";
+open my $fh, '<', "$Bin/../../src/generated/units.rs" or croak "units.rs: $!";
 my $text = do { local $/ = undef; <$fh> };
-close $fh or die "close: $!";
+close $fh or croak "close: $!";
 for my $case ( [ f64 => 'PI_POWERS_F64' ], [ f32 => 'PI_POWERS_F32' ] ) {
     my ( $type, $name ) = @{$case};
     my ($body) = $text =~ m/$name:[^=]*=\s*\[(.*?)\];/xms;
@@ -74,10 +75,10 @@ is( $pi_power->( 9, 'f64' ), undef, 'pi^9 is out of range' );
 # Given the table row classes, when built, then the fields read back.
 my $kind = Kind()->new('SiBase');
 is( $kind->name, 'SiBase', 'kind' );
-ok( !eval { Kind()->new('Nope'); 1 }, 'unknown kind' );
+ok( dies { Kind()->new('Nope') }, 'unknown kind' );
 is( Role()->Input->name,  'Input',  'role input' );
 is( Role()->Output->name, 'Output', 'role output' );
-ok( !eval { Role()->new('X'); 1 }, 'unknown role' );
+ok( dies { Role()->new('X') }, 'unknown role' );
 my %def_fields = ( symbol => 'in', name => 'inch', kind => $kind, prefixable => 0, unit => $inch );
 my $def        = UnitDef()->new(%def_fields);
 is( [ $def->symbol, $def->name, $def->prefixable ], [ 'in', 'inch', 0 ], 'UnitDef' );
