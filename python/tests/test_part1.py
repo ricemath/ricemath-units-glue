@@ -14,11 +14,20 @@ from pathlib import Path
 import pytest
 import ricemath_units_glue as glue
 
-_NAMES = "product quotient power root factor_value conversion convert convert_exact".split()
+_NAMES = [
+    "product",
+    "quotient",
+    "power",
+    "root",
+    "factor_value",
+    "conversion",
+    "convert",
+    "convert_exact",
+]
 _ROWS = [
     line.split("\t")
     for line in Path(os.environ["RICEMATH_UNITS_GLUE_RESULTS"]).read_text().splitlines()
-    if line.startswith("R\t") and int(line.split("\t")[2]) < 8
+    if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
 
 
@@ -58,8 +67,11 @@ def test_rust_bits(row: list[str]) -> None:
     """Given one Rust run, when each twin runs, then its bits or error details agree."""
     _, precision, number, _, inputs, outputs, status, field = row
     index, code = int(number), int(status)
+
     # Hex f64 bit patterns come from one Rust core run; f32 is packed with struct.pack('<f', v).
-    unpack = lambda text: [struct.unpack("<d", bytes.fromhex(h)[::-1])[0] for h in text.split(",")]
+    def unpack(text: str) -> list[float]:
+        return [struct.unpack("<d", bytes.fromhex(h)[::-1])[0] for h in text.split(",")]
+
     data = unpack(inputs)
     args = [_read(data, c) for c in ("uu", "uu", "un", "un", "u", "uu", "vuu", "ruu")[index]]
     function = getattr(glue, _NAMES[index] + ("_f32" if precision == "f32" else ""))
@@ -71,7 +83,7 @@ def test_rust_bits(row: list[str]) -> None:
         expected = code, "" if field == "-" else field, (code >> 8) - 1 if code >> 8 else None
     else:
         actual = _bits(function(*args), precision)
-        expected = _bits(_read(unpack(outputs), "uuuurcvr"[index]), precision)
+        expected = _bits(_read(unpack(outputs), "uuuuvcvr"[index]), precision)
     if actual != expected:
         pytest.fail(f"{actual!r} != {expected!r}")
 
@@ -85,7 +97,7 @@ def test_exports() -> None:
     for name in glue.__all__:
         node = nodes[name]
         if isinstance(node, ast.FunctionDef) and list(
-            inspect.signature(getattr(glue, name)).parameters
+            inspect.signature(getattr(glue, name)).parameters,
         ) != [arg.arg for arg in node.args.args]:
             pytest.fail(name)
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
