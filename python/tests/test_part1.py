@@ -25,6 +25,8 @@ _ROWS = [
     if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
 
+_ROWS += [[r[0], "f32", *r[2:]] for r in _ROWS if r[1] == "exact"]
+
 
 def _read(data: list, codec: str) -> object:
     if codec == "b":
@@ -105,7 +107,12 @@ def test_exports() -> None:
         pytest.fail(glue.__version__)
 
     env = {**os.environ, "RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"}
-    command = [sys.executable, "-c", "import ricemath_units_glue"]
-    result = subprocess.run(command, check=False, capture_output=True, text=True, env=env)
+    result = subprocess.run(
+        [sys.executable, "-c", "import ricemath_units_glue"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
     if not result.returncode or "LibraryNotFoundError" not in result.stderr:
         pytest.fail(result.stderr)
