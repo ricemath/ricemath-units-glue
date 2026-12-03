@@ -55,10 +55,10 @@ sub unit_of {
     my $out = $U->ONE;
     for my $item ( split /[ ]/xms, $spec ) {
         my ( $pre, $rest ) = $item =~ m/\A(?:([^|]*)\|)?(.*)\z/xms;
-        my ( $sym, $k )    = split /\^/xms, $rest;
+        my ( $sym, $k ) = split /\^/xms, $rest;
         my $base = $unit{$sym} // croak "not a table symbol: $sym";
         $base = product( $prefix{$pre}, $base ) if defined $pre;
-        $out  = product( $out, power( $base, $k // 1 ) );
+        $out  = product( $out,          power( $base, $k // 1 ) );
     }
     return $out;
 }
@@ -95,7 +95,7 @@ sub run_exact {
     return conversion_text( conversion( unit_of($x), unit_of($y) ) );
 }
 
-my %mine = map { $_ => 1 } qw(product quotient power root factor_value conversion);
+my %mine  = map { $_ => 1 } qw(product quotient power root factor_value conversion);
 my $total = 0;
 
 # Given an exact fixture row, when the function runs, then the text or the error code equals Rust.
@@ -113,7 +113,7 @@ for my $row ( grep { $mine{ $_->{function} } } @{$exact} ) {
 
 # Given a float row, when factor_value runs, then the value is within the Rust tolerance.
 for my $file (qw(values.tsv values_f32.tsv)) {
-    my $f32 = $file eq 'values_f32.tsv';
+    my $f32  = $file eq 'values_f32.tsv';
     my $rows = read_rows("$Bin/../../tests/fixtures/$file");
     for my $row ( grep { $mine{ $_->{function} } } @{$rows} ) {
         $total++;
@@ -129,7 +129,7 @@ for my $file (qw(values.tsv values_f32.tsv)) {
 is( unit_text( product( unit_of('N'), unit_of('m') ) ), unit_text( unit_of('J') ), 'product N m' );
 fails( sub { product( unit_of('degC'), unit_of('m') ) }, 'InvalidInput:a', 'product affine' );
 is( unit_text( quotient( unit_of('m'), unit_of('m') ) ), unit_text( $U->ONE ), 'quotient m/m' );
-is( unit_text( power( unit_of('ft'), 0 ) ), unit_text( $U->ONE ), 'power k = 0' );
+is( unit_text( power( unit_of('ft'), 0 ) ),              unit_text( $U->ONE ), 'power k = 0' );
 fails( sub { power( unit_of('degC'), 0 ) }, 'InvalidInput:u', 'power affine k = 0' );
 my $ft = unit_of('ft');
 is( unit_text( root( power( $ft, 2 ), 2 ) ), unit_text($ft), 'root of a square' );
