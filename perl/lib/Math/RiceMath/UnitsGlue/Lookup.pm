@@ -75,7 +75,6 @@ sub _one_char {
 
 sub _from_prefix {
     my ( $row, $prefix ) = @_;
-    $ERR->can('new') or croak 'Error class missing';
     "${ERR}::PrefixNotAllowed"->new( position => 0 )->throw if !$row->prefixable;
     my $scale  = $RAT->new( 10, 1 )->checked_powi( $prefix->exponent );
     my $factor = $row->unit->factor->checked_mul($scale);
