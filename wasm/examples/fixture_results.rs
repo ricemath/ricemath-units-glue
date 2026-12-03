@@ -5,7 +5,7 @@
 use ricemath_units_glue::algebra::{power, product};
 use ricemath_units_glue::{Float, PREFIXES, Rational, UNITS, Unit};
 use ricemath_units_glue_wasm::{Fault, call};
-use std::process::ExitCode;
+use std::io::{self, Write};
 
 const EXACT: &str = include_str!("../../tests/fixtures/exact.tsv");
 const F64: &str = include_str!("../../tests/fixtures/values.tsv");
@@ -133,10 +133,11 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
             };
             put_spec(&mut a, x)?;
             put_spec(&mut a, y)?;
-            [0, 1, 5][["product", "quotient", "conversion"]
-                .iter()
-                .position(|f| *f == name)
-                .unwrap_or(0)]
+            match name {
+                "product" => 0,
+                "quotient" => 1,
+                _ => 5,
+            }
         }
         "power" | "root" => {
             let [x, k] = parts[..] else {
@@ -168,35 +169,7 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
             put_text(&mut a, args);
             12
         }
-        "arguments" => {
-            let [k, f, v] = parts[..] else {
-                return Err("not a triple".into());
-            };
-            put_lp(&mut a, k);
-            put_lp(&mut a, f);
-            put_text(&mut a, v);
-            14
-        }
-        "find_argument" => {
-            let [k, f, v, nm] = parts[..] else {
-                return Err("not four".into());
-            };
-            put_lp(&mut a, k);
-            put_lp(&mut a, f);
-            put_lp(&mut a, v);
-            put_text(&mut a, nm);
-            15
-        }
-        "check_argument" => {
-            let [k, f, v, nm, spec] = parts[..] else {
-                return Err("not five".into());
-            };
-            let row =
-                ricemath_units_glue::find_argument(k, f, v, nm).map_err(|e| format!("{e:?}"))?;
-            put_unit(&mut a, &row.unit);
-            put_spec(&mut a, spec)?;
-            16
-        }
+        "arguments" | "find_argument" | "check_argument" => signature_args(name, &parts, &mut a)?,
         "convert_exact" => {
             let [r, x, y] = parts[..] else {
                 return Err("not a triple".into());
@@ -211,6 +184,41 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
         _ => return Err(format!("unknown function {name}")),
     };
     Ok((n, a))
+}
+
+fn signature_args(name: &str, parts: &[&str], a: &mut Vec<f64>) -> Result<u32, String> {
+    Ok(match name {
+        "arguments" => {
+            let [k, f, v] = *parts else {
+                return Err("not a triple".into());
+            };
+            put_lp(a, k);
+            put_lp(a, f);
+            put_text(a, v);
+            14
+        }
+        "find_argument" => {
+            let [k, f, v, nm] = *parts else {
+                return Err("not four".into());
+            };
+            put_lp(a, k);
+            put_lp(a, f);
+            put_lp(a, v);
+            put_text(a, nm);
+            15
+        }
+        "check_argument" => {
+            let [k, f, v, nm, spec] = *parts else {
+                return Err("not five".into());
+            };
+            let row =
+                ricemath_units_glue::find_argument(k, f, v, nm).map_err(|e| format!("{e:?}"))?;
+            put_unit(a, &row.unit);
+            put_spec(a, spec)?;
+            16
+        }
+        _ => return Err(format!("unknown signature function {name}")),
+    })
 }
 
 fn hex(v: &[f64]) -> String {
@@ -233,6 +241,24 @@ fn kind_of(error: &str) -> Option<i32> {
         "DimensionMismatch" => 6,
         "NoValue" => 7,
         _ => return None,
+    })
+}
+
+// The ABI rejects the first offset-bearing input unit before the core operation.
+fn offset_error(f: u32, a: &[f64]) -> Option<(i32, &'static str)> {
+    let inputs: &[(usize, i32, &str)] = match f {
+        0 | 1 => &[(0, 257, "a"), (25, 513, "b")],
+        2..=4 | 9 => &[(0, 257, "u")],
+        5 => &[(0, 257, "from"), (25, 513, "to")],
+        6 => &[(1, 513, "from"), (26, 769, "to")],
+        7 => &[(8, 513, "from"), (33, 769, "to")],
+        16 => &[(0, 257, "argument"), (25, 513, "unit")],
+        _ => &[],
+    };
+    inputs.iter().find_map(|(start, code, field)| {
+        a.get(start + 16..start + 20)
+            .filter(|limbs| limbs.iter().any(|x| x.to_bits() != 0))
+            .map(|_| (*code, *field))
     })
 }
 
@@ -263,7 +289,12 @@ impl Run {
                 (d.code, if text.is_empty() { "-".into() } else { text })
             }
         };
-        if error == "-" && status != 0 {
+        if let Some((code, field)) = offset_error(f, &a) {
+            if status != code || detail != field {
+                self.failures
+                    .push(format!("{kind} {f} {case}: expected ABI {code} {field}"));
+            }
+        } else if error == "-" && status != 0 {
             self.failures
                 .push(format!("{kind} {f} {case}: expected Ok, status {status}"));
         } else if error != "-" && kind_of(error) != Some(status & 0xff) {
@@ -284,23 +315,26 @@ impl Run {
         for (i, l) in rows.enumerate() {
             let f: Vec<&str> = l.split('\t').collect();
             let case = i + 1;
-            if kind == "exact" {
-                match exact_args(f[0], f[1]) {
-                    Ok(x) => self.row::<f64>(kind, case, x, f[2]),
+            if let [name, args, error, _, _] = f.as_slice() {
+                match exact_args(name, args) {
+                    Ok(x) => self.row::<f64>(kind, case, x, error),
+                    Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
+                }
+            } else if let [name, value, units, error, _, _, _, _] = f.as_slice() {
+                match float_args(name, value, units) {
+                    Ok(x) if kind == "f64" => self.row::<f64>(kind, case, x, error),
+                    Ok(x) => self.row::<f32>(kind, case, x, error),
                     Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
                 }
             } else {
-                match float_args(f[0], f[1], f[2]) {
-                    Ok(x) if kind == "f64" => self.row::<f64>(kind, case, x, f[3]),
-                    Ok(x) => self.row::<f32>(kind, case, x, f[3]),
-                    Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
-                }
+                self.failures
+                    .push(format!("{kind} {case}: invalid fixture columns"));
             }
         }
     }
 }
 
-fn main() -> ExitCode {
+fn main() -> Result<(), String> {
     let mut run = Run {
         lines: Vec::new(),
         failures: Vec::new(),
@@ -309,15 +343,16 @@ fn main() -> ExitCode {
     run.file(F64, "f64");
     run.file(F32, "f32");
     if !run.failures.is_empty() {
-        for f in run.failures.iter().take(2000) {
-            eprintln!("{f}");
-        }
-        eprintln!("{} failed rows", run.failures.len());
-        return ExitCode::FAILURE;
+        return Err(format!(
+            "{} failed rows: {}",
+            run.failures.len(),
+            run.failures.join("\n")
+        ));
     }
+    let mut out = io::BufWriter::new(io::stdout().lock());
     for l in &run.lines {
-        println!("{l}");
+        writeln!(out, "{l}").map_err(|e| e.to_string())?;
     }
-    println!("END {}", run.lines.len());
-    ExitCode::SUCCESS
+    writeln!(out, "END {}", run.lines.len()).map_err(|e| e.to_string())?;
+    out.flush().map_err(|e| e.to_string())
 }
