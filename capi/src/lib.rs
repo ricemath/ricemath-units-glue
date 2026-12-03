@@ -257,7 +257,10 @@ impl<V: Val> RmUnitsglueUnitOf<V> {
     #[rustfmt::skip]
     fn read(p: *const Self, name: &'static str) -> Result<Unit, Error> {
         // SAFETY: `run` checked that the pointer is not null; the caller passes a valid struct.
-        let s = unsafe { &*p };
+        Self::get(unsafe { &*p }, name)
+    }
+    #[rustfmt::skip]
+    fn get(s: &Self, name: &'static str) -> Result<Unit, Error> {
         if s.offset_num.get() != 0 {
             return Err(Error::InvalidInput { name, reason: AFFINE });
         }
