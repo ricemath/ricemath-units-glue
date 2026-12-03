@@ -17,14 +17,11 @@ for _name in ("Rational", "Conversion", "Unit"):
     _RECORDS[_name].__module__ = __package__
 globals().update(_RECORDS)
 FUNCTIONS = [
-    ("product", "a b"),
-    ("quotient", "a b"),
-    ("power", "u k"),
-    ("root", "u n"),
-    ("factor_value", "u"),
-    ("conversion", "from_ to"),
-    ("convert", "value from_ to"),
-    ("convert_exact", "value from_ to"),
+    tuple(row.split(":"))
+    for row in (
+        "product:a b|quotient:a b|power:u k|root:u n|factor_value:u|conversion:from_ to|"
+        "convert:value from_ to|convert_exact:value from_ to"
+    ).split("|")
 ]
 
 
