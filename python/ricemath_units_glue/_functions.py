@@ -20,7 +20,6 @@ _PARAMETERS = (
     "product:a b|quotient:a b|power:u k|root:u n|factor_value:u|conversion:from_ to|"
     "convert:value from_ to|convert_exact:value from_ to"
 )
-FUNCTIONS = [tuple(row.split(":")) for row in _PARAMETERS.split("|")]
 
 
 def _encode(value: object, kind: type) -> object:
@@ -59,10 +58,9 @@ def _factory(name: str, parameters: str) -> object:
 
     operation.__name__, operation.__doc__ = name, f"Call the C {name} operation ({parameters})."
     operation.__signature__ = signature
-    operation.__annotations__ = dict.fromkeys([*parameters.split(), "return"], object)
     return operation
 
 
-for _name, _parameters in FUNCTIONS:
+for _name, _parameters in (row.split(":") for row in _PARAMETERS.split("|")):
     for _suffix in ("", "_f32"):
         EXPORTS[_name + _suffix] = _factory(_name + _suffix, _parameters)
