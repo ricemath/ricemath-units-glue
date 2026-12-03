@@ -150,8 +150,20 @@ assert.equal(m.f32.findPrefix('k').name, 'kilo');
 console.log('core values:', m.f64.convertText(1, 'ft', 'm'), m.f32.findPrefix('k').name);
 assert.throws(() => m.f64.root(m.f64.findUnit('m'), 0),
   e => e instanceof UnitsGlueError && e.status === 513 && e.code === 'invalid_input' && e.input === 'n');
-assert.throws(() => m.f64.call('missing', []),
+const instantiate = WebAssembly.instantiate;
+let exportCalls = 0;
+WebAssembly.instantiate = async (...args) => {
+  const instance = await instantiate(...args);
+  return {exports: Object.fromEntries(Object.entries(instance.exports).map(([k, v]) =>
+    [k, typeof v === 'function' ? (...a) => { exportCalls++; return v(...a); } : v]))};
+};
+let observed;
+try { observed = await load(await WebAssembly.compile(bytes)); }
+finally { WebAssembly.instantiate = instantiate; }
+const before = exportCalls;
+assert.throws(() => observed.f64.call('missing', []),
   e => e instanceof UnitsGlueError && e.status === STATUS.BAD_CALL);
+assert.equal(exportCalls, before);
 const declarations = readFileSync('wasm/js/units-glue.d.ts', 'utf8');
 const body = declarations.match(/export interface Functions \{([^}]+)\}/)[1];
 const names = Array.from(body.matchAll(/^  (\w+)\(/gm), x => x[1]).sort();
@@ -177,6 +189,9 @@ for (const f of [m.f64, m.f32]) {
     assert.ok(Object.isFrozen(row) && Object.isFrozen(row.unit.exponents));
   }
   assert.throws(() => f.call('root', []), e => e.status === STATUS.BAD_CALL);
+  assert.throws(() => f.convertText(NaN, 'm', 'ft'), e => e.status === 257 && e.input === 'value');
+  const large = {num: -(1n << 120n), den: 1n};
+  assert.deepEqual(f.convertExact(large, metre, metre), large);
   m.exports.memory.grow(1);
   assert.deepEqual(f.findUnit('m'), metre);
   assert.ok(Object.isFrozen(metre) && Object.isFrozen(metre.exponents));
