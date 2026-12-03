@@ -14,9 +14,23 @@ const AFFINE: &str = "an affine unit (degC, degF) cannot enter a product, quotie
 
 /// The function names; the index is the function number (the order of the C export lines).
 pub const FUNCTION_NAMES: [&CStr; 17] = [
-    c"product", c"quotient", c"power", c"root", c"factor_value", c"conversion", c"convert",
-    c"convert_exact", c"format_base", c"symbol_of", c"find_unit", c"find_prefix", c"parse_unit",
-    c"convert_text", c"arguments", c"find_argument", c"check_argument",
+    c"product",
+    c"quotient",
+    c"power",
+    c"root",
+    c"factor_value",
+    c"conversion",
+    c"convert",
+    c"convert_exact",
+    c"format_base",
+    c"symbol_of",
+    c"find_unit",
+    c"find_prefix",
+    c"parse_unit",
+    c"convert_text",
+    c"arguments",
+    c"find_argument",
+    c"check_argument",
 ];
 
 /// A failed call.
@@ -52,8 +66,28 @@ fn names(function: u32) -> &'static [&'static str] {
         10 | 11 => &["symbol", "symbol_len", "out"],
         12 => &["text", "text_len", "out"],
         13 => &["value", "from", "from_len", "to", "to_len", "out"],
-        14 => &["krate", "krate_len", "function", "function_len", "variant", "variant_len", "buf", "buf_cap", "count"],
-        15 => &["krate", "krate_len", "function", "function_len", "variant", "variant_len", "name", "name_len", "out"],
+        14 => &[
+            "krate",
+            "krate_len",
+            "function",
+            "function_len",
+            "variant",
+            "variant_len",
+            "buf",
+            "buf_cap",
+            "count",
+        ],
+        15 => &[
+            "krate",
+            "krate_len",
+            "function",
+            "function_len",
+            "variant",
+            "variant_len",
+            "name",
+            "name_len",
+            "out",
+        ],
         16 => &["argument", "unit", "out"],
         _ => &[],
     }
@@ -68,11 +102,15 @@ fn int_of(x: f64) -> Option<i64> {
     let shift = i32::try_from((bits >> 52) & 0x7ff).ok()? - 1075;
     let m = (bits & ((1 << 52) - 1)) | (1 << 52);
     let v = if shift >= 0 {
-        if shift > 10 { return None; }
+        if shift > 10 {
+            return None;
+        }
         m << shift
     } else {
         let s = u32::try_from(-shift).ok().filter(|s| *s <= 52)?;
-        if m & ((1 << s) - 1) != 0 { return None; }
+        if m & ((1 << s) - 1) != 0 {
+            return None;
+        }
         m >> s
     };
     let v = i64::try_from(v).ok()?;
@@ -89,7 +127,10 @@ impl<'a> Rd<'a> {
         Ok(head)
     }
     fn one(&mut self) -> R<f64> {
-        self.take(1)?.first().copied().ok_or(E::Bad("too few values"))
+        self.take(1)?
+            .first()
+            .copied()
+            .ok_or(E::Bad("too few values"))
     }
     fn int(&mut self) -> R<i64> {
         int_of(self.one()?).ok_or(E::Bad("not an integer"))
@@ -126,15 +167,25 @@ impl<'a> Rd<'a> {
         self.big()?;
         self.one()?;
         if offset != 0 {
-            return Err(E::Core(Error::InvalidInput { name, reason: AFFINE }));
+            return Err(E::Core(Error::InvalidInput {
+                name,
+                reason: AFFINE,
+            }));
         }
         Ok(Unit::new(dim, Rational::new(num, den)?, pi)?)
     }
     fn text_n(&mut self, n: usize) -> R<String> {
-        let bytes: Option<Vec<u8>> =
-            self.take(n)?.iter().map(|x| int_of(*x).and_then(|v| u8::try_from(v).ok())).collect();
-        String::from_utf8(bytes.ok_or(E::Bad("not a byte"))?)
-            .map_err(|_| E::Core(Error::InvalidInput { name: "text", reason: "must be UTF-8" }))
+        let bytes: Option<Vec<u8>> = self
+            .take(n)?
+            .iter()
+            .map(|x| int_of(*x).and_then(|v| u8::try_from(v).ok()))
+            .collect();
+        String::from_utf8(bytes.ok_or(E::Bad("not a byte"))?).map_err(|_| {
+            E::Core(Error::InvalidInput {
+                name: "text",
+                reason: "must be UTF-8",
+            })
+        })
     }
     fn text(&mut self) -> R<String> {
         let n = self.len()?;
@@ -144,7 +195,11 @@ impl<'a> Rd<'a> {
         self.text_n(self.a.len())
     }
     fn done(&self) -> R<()> {
-        if self.a.is_empty() { Ok(()) } else { Err(E::Bad("too many values")) }
+        if self.a.is_empty() {
+            Ok(())
+        } else {
+            Err(E::Bad("too many values"))
+        }
     }
 }
 
@@ -185,7 +240,14 @@ fn put_unit<T: Float>(o: &mut Vec<f64>, u: &Unit) -> R<()> {
 fn put_row<T: Float>(o: &mut Vec<f64>, a: &Argument) -> R<()> {
     o.push(f64::from(a.role == Role::Output));
     put_unit::<T>(o, &a.unit)?;
-    for s in [a.krate, a.function, a.variant, a.name, a.stated, a.expression] {
+    for s in [
+        a.krate,
+        a.function,
+        a.variant,
+        a.name,
+        a.stated,
+        a.expression,
+    ] {
         put_lp(o, s);
     }
     Ok(())
@@ -196,12 +258,26 @@ fn exec_algebra<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
         0 | 1 => {
             let (a, b) = (r.unit("a")?, r.unit("b")?);
             r.done()?;
-            put_unit::<T>(o, &if f == 0 { g::product(&a, &b)? } else { g::quotient(&a, &b)? })
+            put_unit::<T>(
+                o,
+                &if f == 0 {
+                    g::product(&a, &b)?
+                } else {
+                    g::quotient(&a, &b)?
+                },
+            )
         }
         2 | 3 => {
             let (u, k) = (r.unit("u")?, r.i32()?);
             r.done()?;
-            put_unit::<T>(o, &if f == 2 { g::power(&u, k)? } else { g::root(&u, k)? })
+            put_unit::<T>(
+                o,
+                &if f == 2 {
+                    g::power(&u, k)?
+                } else {
+                    g::root(&u, k)?
+                },
+            )
         }
         4 => {
             let u = r.unit("u")?;
@@ -283,7 +359,16 @@ fn exec_signature<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
         _ => {
             let (argument, unit) = (r.unit("argument")?, r.unit("unit")?);
             r.done()?;
-            let row = Argument { krate: "", function: "", variant: "", role: Role::Input, name: "", stated: "", expression: "", unit: argument };
+            let row = Argument {
+                krate: "",
+                function: "",
+                variant: "",
+                role: Role::Input,
+                name: "",
+                stated: "",
+                expression: "",
+                unit: argument,
+            };
             put_conv(o, &g::check_argument(&row, &unit)?);
             Ok(())
         }
@@ -314,7 +399,8 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         match e {
             E::Bad(t) => Fault::BadCall(t),
             E::Core(e) => {
-                let slices: Vec<&[&str]> = names(function).iter().map(core::slice::from_ref).collect();
+                let slices: Vec<&[&str]> =
+                    names(function).iter().map(core::slice::from_ref).collect();
                 Fault::Core(c::fault_of(&e, &slices))
             }
         }
@@ -328,8 +414,15 @@ struct State {
     detail: c::RmUnitsglueErrorDetail,
 }
 const ZERO: c::RmUnitsglueErrorDetail = c::RmUnitsglueErrorDetail {
-    code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0,
-    field: [0; 32], reason: [0; 128],
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
 };
 std::thread_local! {
     static STATE: RefCell<State> =
@@ -342,7 +435,11 @@ fn addr<T: ?Sized>(p: *const T) -> u32 {
 
 fn run<T: Float>(function: u32) -> i32 {
     STATE.with_borrow_mut(|s| {
-        let State { args, result, detail } = s;
+        let State {
+            args,
+            result,
+            detail,
+        } = s;
         *detail = ZERO;
         match call::<T>(function, args, result) {
             Ok(()) => 0,
@@ -367,7 +464,12 @@ fn run<T: Float>(function: u32) -> i32 {
 pub extern "C" fn rm_unitsglue_wasm_args(count: u32) -> u32 {
     STATE.with_borrow_mut(|s| {
         s.args.clear();
-        s.args.resize(usize::try_from(count).unwrap_or(usize::MAX).min(MAX_VALUES + 1), 0.0);
+        s.args.resize(
+            usize::try_from(count)
+                .unwrap_or(usize::MAX)
+                .min(MAX_VALUES + 1),
+            0.0,
+        );
         addr(s.args.as_ptr())
     })
 }
@@ -422,4 +524,211 @@ pub extern "C" fn rm_unitsglue_wasm_version() -> u32 {
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+    use core::fmt::Debug;
+
+    fn ok<V>(r: Result<V, Error>) -> V {
+        r.unwrap_or_else(|_| std::process::abort())
+    }
+    fn un(s: &str) -> Unit {
+        ok(g::find_unit(s))
+    }
+    fn rec<T: Float>(u: &Unit) -> Vec<f64> {
+        let mut o = Vec::new();
+        assert!(put_unit::<T>(&mut o, u).is_ok());
+        o
+    }
+    fn tx(s: &str) -> Vec<f64> {
+        let mut o = Vec::new();
+        put_text(&mut o, s);
+        o
+    }
+    fn lp(s: &str) -> Vec<f64> {
+        let mut o = Vec::new();
+        put_lp(&mut o, s);
+        o
+    }
+    fn bits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+    /// Calls with the float type and returns the result list.
+    fn go<T: Float>(f: u32, args: &[&[f64]]) -> Vec<f64> {
+        let mut out = vec![1.0];
+        let r = call::<T>(f, &args.concat(), &mut out);
+        assert_eq!(r, Ok(()), "function {f}");
+        out
+    }
+    fn conv(k: &Conversion) -> Vec<f64> {
+        let mut o = Vec::new();
+        put_conv(&mut o, k);
+        o
+    }
+    fn rat(r: Rational) -> Vec<f64> {
+        let mut o = Vec::new();
+        put_rat(&mut o, r);
+        o
+    }
+    fn row<T: Float>(a: &Argument) -> Vec<f64> {
+        let mut o = Vec::new();
+        assert!(put_row::<T>(&mut o, a).is_ok());
+        o
+    }
+    fn same(got: &[f64], want: &[f64]) {
+        assert_eq!(bits(got), bits(want));
+    }
+
+    fn every_function<T: Float>() {
+        let (m, ft, psi) = (un("m"), un("ft"), un("psi"));
+        let (rm, rf, rp) = (rec::<T>(&m), rec::<T>(&ft), rec::<T>(&psi));
+        let sq = ok(g::power(&m, 2));
+        same(
+            &go::<T>(0, &[&rm, &rf]),
+            &rec::<T>(&ok(g::product(&m, &ft))),
+        );
+        same(
+            &go::<T>(1, &[&rm, &rf]),
+            &rec::<T>(&ok(g::quotient(&m, &ft))),
+        );
+        same(&go::<T>(2, &[&rm, &[2.0]]), &rec::<T>(&sq));
+        same(
+            &go::<T>(3, &[&rec::<T>(&sq), &[2.0]]),
+            &rec::<T>(&ok(g::root(&sq, 2))),
+        );
+        same(
+            &go::<T>(4, &[&rf]),
+            &[ok(g::factor_value::<T>(&ft)).to_f64()],
+        );
+        same(&go::<T>(5, &[&rf, &rm]), &conv(&ok(g::conversion(&ft, &m))));
+        let want = ok(g::convert(T::from_f64(3.1), &ft, &m)).to_f64();
+        same(&go::<T>(6, &[&[3.1], &rf, &rm]), &[want]);
+        let half = ok(Rational::new(1, 2));
+        let exact = rat(ok(g::convert_exact(half, &ft, &m)));
+        same(&go::<T>(7, &[&rat(half), &rf, &rm]), &exact);
+        let mut buf = [0u8; 64];
+        let base = ok(g::format_base(
+            Dimension::new(1, 1, -2, 0, 0, 0, 0),
+            &mut buf,
+        ));
+        same(
+            &go::<T>(8, &[&[1.0, 1.0, -2.0, 0.0, 0.0, 0.0, 0.0], &[64.0]]),
+            &tx(base),
+        );
+        same(&go::<T>(9, &[&rp]), &tx(ok(g::symbol_of(&psi))));
+        same(&go::<T>(10, &[&tx("ft")]), &rf);
+        let p = ok(g::find_prefix("k"));
+        let want = [vec![f64::from(p.exponent)], lp(p.symbol), tx(p.name)].concat();
+        same(&go::<T>(11, &[&tx("k")]), &want);
+        same(
+            &go::<T>(12, &[&tx("m/s")]),
+            &rec::<T>(&ok(g::parse_unit("m/s"))),
+        );
+        let want = ok(g::convert_text(T::from_f64(2.5), "ft", "m")).to_f64();
+        same(&go::<T>(13, &[&[2.5], &lp("ft"), &tx("m")]), &[want]);
+        let Some(a) = g::ARGUMENTS.iter().find(|a| !a.unit.is_affine()) else {
+            return;
+        };
+        let keys = [lp(a.krate), lp(a.function), tx(a.variant)].concat();
+        let rows = ok(g::arguments(a.krate, a.function, a.variant));
+        let mut want = vec![f64::from(u32::try_from(rows.len()).unwrap_or(0))];
+        rows.iter().for_each(|r| want.extend(row::<T>(r)));
+        same(&go::<T>(14, &[&keys]), &want);
+        let found = ok(g::find_argument(a.krate, a.function, a.variant, a.name));
+        let keys = [lp(a.krate), lp(a.function), lp(a.variant), tx(a.name)].concat();
+        same(&go::<T>(15, &[&keys]), &row::<T>(found));
+        let want = conv(&ok(g::check_argument(a, &a.unit)));
+        same(
+            &go::<T>(16, &[&rec::<T>(&a.unit), &rec::<T>(&a.unit)]),
+            &want,
+        );
+    }
+
+    #[test]
+    fn every_function_gives_the_core_bits() {
+        every_function::<f64>();
+        every_function::<f32>();
+    }
+
+    #[test]
+    fn unit_record_round_trips() {
+        let u = ok(g::parse_unit("lbf/in^2"));
+        assert_eq!(Rd { a: &rec::<f64>(&u) }.unit("u").ok(), Some(u));
+    }
+
+    fn fails<V: Debug>(function: u32, args: &[&[f64]], core: Result<V, Error>) -> c::Fault {
+        assert!(core.is_err());
+        let Err(e) = core else { std::process::abort() };
+        let slices: Vec<&[&str]> = names(function).iter().map(core::slice::from_ref).collect();
+        let mut out = vec![1.0];
+        let r = call::<f64>(function, &args.concat(), &mut out);
+        assert!(out.is_empty());
+        let want = Err(Fault::Core(c::fault_of(&e, &slices)));
+        assert_eq!(r, want);
+        let Err(Fault::Core(f)) = r else {
+            std::process::abort()
+        };
+        assert_eq!(f.detail().code, c::error_code(&e, &slices));
+        f
+    }
+
+    #[test]
+    fn a_core_error_gives_its_c_code_and_detail() {
+        let (m, kg) = (un("m"), un("kg"));
+        let (rm, rk) = (rec::<f64>(&m), rec::<f64>(&kg));
+        let f = fails(3, &[&rm, &[0.0]], g::root(&m, 0));
+        assert_eq!(f.detail().code, 2 * 256 + c::RM_UNITSGLUE_INVALID_INPUT);
+        assert_eq!(
+            f.detail().field.first().copied(),
+            Some(c_char::from_ne_bytes([b'n']))
+        );
+        fails(6, &[&[1.0], &rm, &rk], g::convert(1.0, &m, &kg));
+        fails(10, &[&tx("zz_none")], g::find_unit("zz_none"));
+        fails(12, &[&tx("m +")], g::parse_unit("m +"));
+        fails(
+            15,
+            &[&lp("x"), &lp("y"), &lp("z"), &tx("w")],
+            g::find_argument("x", "y", "z", "w"),
+        );
+        let d = Dimension::new(1, 1, -2, 0, 0, 0, 0);
+        let mut none: [u8; 0] = [];
+        let args = [&[1.0, 1.0, -2.0, 0.0, 0.0, 0.0, 0.0][..], &[0.0]];
+        fails(8, &args, g::format_base(d, &mut none).map(str::len));
+    }
+
+    #[test]
+    fn a_bad_call_gives_100_and_an_empty_result() {
+        let mut out = vec![1.0];
+        for (f, args) in [
+            (0, vec![1.0]),
+            (99, vec![]),
+            (2, vec![]),
+            (4, [rec::<f64>(&un("m")), vec![7.0]].concat()),
+        ] {
+            assert!(
+                matches!(call::<f64>(f, &args, &mut out), Err(Fault::BadCall(_))),
+                "{f}"
+            );
+            assert!(out.is_empty());
+        }
+        let too_long = vec![0.0; MAX_VALUES + 1];
+        assert!(matches!(
+            call::<f32>(10, &too_long, &mut out),
+            Err(Fault::BadCall(_))
+        ));
+        rm_unitsglue_wasm_args(1);
+        assert_eq!(rm_unitsglue_wasm_call(0), RM_UNITSGLUE_WASM_BAD_CALL);
+        assert_eq!(rm_unitsglue_wasm_call_f32(99), 100);
+        assert_eq!(rm_unitsglue_wasm_result_len(), 0);
+        assert_eq!(rm_unitsglue_wasm_function_count(), 17);
+    }
+
+    #[test]
+    fn function_names_count_the_c_export_lines() {
+        let source = include_str!("../../capi/src/lib.rs");
+        let without_c_export = 0;
+        assert_eq!(
+            FUNCTION_NAMES.len(),
+            source.matches("\nexport!(\"").count() + without_c_export
+        );
+    }
+}
