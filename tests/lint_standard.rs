@@ -1,6 +1,33 @@
 //! Regression tests for lint standard v1 enforcement.
 use std::process::{Command, Output};
 
+#[test]
+fn refactored_python_tools_pass_without_lint_exceptions() {
+    // Given the refactored tools, when Ruff checks without the baseline, then no finding remains.
+    let result = Command::new("ruff")
+        .args([
+            "check",
+            "--config",
+            "tools/lint/ruff.toml",
+            "tools/glue/gen_signatures.py",
+            "tools/oracle/rustgen.py",
+            "tools/lint/check_lints.py",
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output();
+    let output = match result {
+        Ok(output) => output,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+        Err(error) => panic!("failed to run Ruff: {error}"),
+    };
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 fn check_attributes(source: &str) -> Output {
     let script = "import runpy, sys; m = runpy.run_path('tools/lint/check_lints.py'); faults = []; count = m['rust_exceptions'](sys.argv[1], 'src/probe.rs', faults); print(count); print('\\n'.join(faults)); sys.exit(bool(faults))";
     Command::new("python3")
