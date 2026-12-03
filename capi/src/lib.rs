@@ -492,6 +492,7 @@ macro_rules! export {
         ) -> i32 {
             type V = $v;
             type W = RmUnitsglueUnitOf<V>;
+            let _: core::marker::PhantomData<(V, W)> = core::marker::PhantomData;
             let nulls = [$($p.miss()),*];
             run(&[$(&[stringify!($p)][..]),*], &nulls, detail, || {
                 $(let $p = $p.rd(stringify!($p))?;)*
@@ -511,7 +512,7 @@ export!("The power `u ^ k` of a linear unit.", rm_unitsglue_power, rm_unitsglue_
 export!("The root of order `n` of a linear unit.", rm_unitsglue_root, rm_unitsglue_root_f32,
     (u: [unit], n: [i32], out: [unit_out]), { put(out, W::write(&algebra::root(&u, n)?)?) });
 export!("The value of the factor of a unit.", rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32,
-    (u: [unit], out: [val_out]), { put(out, g::factor_value::<V>(&u)?) });
+    (u: [unit], out: [val_out]), { put(out, factor_value::<V>(&u)?) });
 export!("The conversion map from one unit to another.", rm_unitsglue_conversion, rm_unitsglue_conversion_f32,
     (from: [unit], to: [unit], out: [*mut RmUnitsglueConversion]), { put(out, g::conversion(&from, &to)?.into()) });
 export!("Converts `value` from one unit to another.", rm_unitsglue_convert, rm_unitsglue_convert_f32,
