@@ -162,14 +162,11 @@ fn finish(fault: Option<Fault>, detail: *mut RmUnitsglueErrorDetail) -> i32 {
     code
 }
 
-#[cfg(feature = "std")]
 fn guarded<F: FnOnce() -> Result<(), Error>>(f: F) -> Option<Result<(), Error>> {
-    std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).ok()
-}
-
-#[cfg(not(feature = "std"))]
-fn guarded<F: FnOnce() -> Result<(), Error>>(f: F) -> Option<Result<(), Error>> {
-    Some(f())
+    #[cfg(feature = "std")]
+    return std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).ok();
+    #[cfg(not(feature = "std"))]
+    return Some(f());
 }
 
 /// Null checks (the first null wins), then the core call, then the detail.
@@ -228,16 +225,10 @@ pub trait Val: Copy + Default {
     /// The core error when the value does not fit.
     fn of(u: &Unit) -> Result<Self, Error>;
 }
-impl Val for f64 {
-    fn of(u: &Unit) -> Result<Self, Error> {
-        Ok(u.value())
-    }
-}
-impl Val for f32 {
-    fn of(u: &Unit) -> Result<Self, Error> {
-        factor_value::<f32>(u)
-    }
-}
+#[rustfmt::skip]
+impl Val for f64 { fn of(u: &Unit) -> Result<Self, Error> { Ok(u.value()) } }
+#[rustfmt::skip]
+impl Val for f32 { fn of(u: &Unit) -> Result<Self, Error> { factor_value::<f32>(u) } }
 
 macro_rules! unit_struct {
     ($($f:ident: $t:ty, $d:literal;)*) => {
@@ -343,20 +334,13 @@ pub extern "C" fn rm_unitsglue_error_kind(code: i32) -> i32 {
 /// The name of the kind of a code, as a static C text.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_unitsglue_error_kind_name(code: i32) -> *const c_char {
-    let text: &'static CStr = match code & 255 {
-        RM_UNITSGLUE_OK => c"ok",
-        RM_UNITSGLUE_INVALID_INPUT => c"invalid_input",
-        RM_UNITSGLUE_SYNTAX => c"syntax",
-        RM_UNITSGLUE_UNKNOWN_UNIT => c"unknown_unit",
-        RM_UNITSGLUE_PREFIX_NOT_ALLOWED => c"prefix_not_allowed",
-        RM_UNITSGLUE_AFFINE_IN_COMPOUND => c"affine_in_compound",
-        RM_UNITSGLUE_DIMENSION_MISMATCH => c"dimension_mismatch",
-        RM_UNITSGLUE_NO_VALUE => c"no_value",
-        RM_UNITSGLUE_NULL_POINTER => c"null_pointer",
-        RM_UNITSGLUE_PANIC => c"panic",
-        _ => c"unknown",
-    };
-    text.as_ptr()
+    #[rustfmt::skip]
+    const NAMES: [&CStr; 10] = [
+        c"ok", c"invalid_input", c"syntax", c"unknown_unit", c"prefix_not_allowed",
+        c"affine_in_compound", c"dimension_mismatch", c"no_value", c"null_pointer", c"panic",
+    ];
+    let i = usize::try_from(code & 255).unwrap_or(usize::MAX);
+    NAMES.get(i).copied().unwrap_or(c"unknown").as_ptr()
 }
 
 static VERSION_C: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
