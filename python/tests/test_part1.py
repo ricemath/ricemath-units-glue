@@ -48,7 +48,7 @@ def _read(data: list, codec: str) -> object:
         "c": (glue.Conversion, "rnr"),
     }[codec]
     prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
-    return cast("abc.Callable[..., object]", constructor)(
+    return cast("type", constructor)(
         *prefix, *(_read(data, c) for c in fields)
     )
 
