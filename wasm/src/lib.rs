@@ -631,7 +631,9 @@ mod tests {
         let keys = [lp(a.krate), lp(a.function), tx(a.variant)].concat();
         let rows = ok(g::arguments(a.krate, a.function, a.variant));
         let mut want = vec![f64::from(u32::try_from(rows.len()).unwrap_or(0))];
-        rows.iter().for_each(|r| want.extend(row::<T>(r)));
+        for r in rows {
+            want.extend(row::<T>(r));
+        }
         same(&go::<T>(14, &[&keys]), &want);
         let found = ok(g::find_argument(a.krate, a.function, a.variant, a.name));
         let keys = [lp(a.krate), lp(a.function), lp(a.variant), tx(a.name)].concat();
@@ -656,12 +658,13 @@ mod tests {
     }
 
     fn fails<V: Debug>(function: u32, args: &[&[f64]], core: Result<V, Error>) -> c::Fault {
-        assert!(core.is_err());
-        let Err(e) = core else { std::process::abort() };
+        let e = core.err();
+        assert!(e.is_some());
+        let Some(e) = e else { std::process::abort() };
         let slices: Vec<&[&str]> = names(function).iter().map(core::slice::from_ref).collect();
         let mut out = vec![1.0];
         let r = call::<f64>(function, &args.concat(), &mut out);
-        assert!(out.is_empty());
+        assert_eq!(out, Vec::<f64>::new());
         let want = Err(Fault::Core(c::fault_of(&e, &slices)));
         assert_eq!(r, want);
         let Err(Fault::Core(f)) = r else {
@@ -679,7 +682,7 @@ mod tests {
         assert_eq!(f.detail().code, 2 * 256 + c::RM_UNITSGLUE_INVALID_INPUT);
         assert_eq!(
             f.detail().field.first().copied(),
-            Some(c_char::from_ne_bytes([b'n']))
+            Some(c_char::from_ne_bytes(*b"n"))
         );
         fails(6, &[&[1.0], &rm, &rk], g::convert(1.0, &m, &kg));
         fails(10, &[&tx("zz_none")], g::find_unit("zz_none"));
@@ -708,7 +711,7 @@ mod tests {
                 matches!(call::<f64>(f, &args, &mut out), Err(Fault::BadCall(_))),
                 "{f}"
             );
-            assert!(out.is_empty());
+            assert_eq!(out, Vec::<f64>::new());
         }
         let too_long = vec![0.0; MAX_VALUES + 1];
         assert!(matches!(
