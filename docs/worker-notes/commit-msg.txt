@@ -1,0 +1,8 @@
+UNITSGLUE-PERL-4-UNIT-TABLE: pure-Perl port of unit and table
+
+Unit, Conversion (Unit.pm) and Kind, Role, UnitDef, Prefix, Argument (Table.pm),
+with perl/t/14-unit.t. Replayed fixture rows of these functions: 0 (0 generated
+functions); the test checks pi powers bit for bit against src/generated/units.rs.
+perlcritic and perltidy are not installed here (gate prints SKIPPED).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
