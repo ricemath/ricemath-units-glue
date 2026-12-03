@@ -51,7 +51,7 @@ typedef struct RmUnitsglueText { const uint8_t *ptr; size_t len; } RmUnitsglueTe
 /* An exact fraction. */
 typedef struct RmUnitsglueRational { RmUnitsglueI128 num; RmUnitsglueI128 den; } RmUnitsglueRational;
 /* A conversion map `(v - zero) * ratio * pi^pi`. */
-typedef struct RmUnitsglueConversion { RmUnitsglueRational zero; int32_t pi; RmUnitsglueRational ratio; } RmUnitsglueConversion;
+typedef struct RmUnitsglueConversion { RmUnitsglueRational ratio; int32_t pi; RmUnitsglueRational zero; } RmUnitsglueConversion;
 /* A prefix of the table. */
 typedef struct RmUnitsgluePrefix { RmUnitsglueText symbol; RmUnitsglueText name; int32_t exponent; } RmUnitsgluePrefix;
 /* An argument row of the signature table (role 0 is input, 1 is output). */
