@@ -673,8 +673,18 @@ mod tests {
         ($t:ident, $f:ident, $n64:ident, $n32:ident, $body:block) => {
             #[test]
             fn $t() {
-                { type V = f64; let _ = core::marker::PhantomData::<V>; let $f = $n64; $body }
-                { type V = f32; let _ = core::marker::PhantomData::<V>; let $f = $n32; $body }
+                {
+                    type V = f64;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n64;
+                    $body
+                }
+                {
+                    type V = f32;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n32;
+                    $body
+                }
             }
         };
     }
