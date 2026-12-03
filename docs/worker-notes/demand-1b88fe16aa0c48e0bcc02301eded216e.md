@@ -10,3 +10,4 @@ The writable cache resolved Staticcheck; staticcheck and golangci-lint passed wi
 Go race tests and benchmarks passed. The gate is still running the configured Go cross builds; no failures or further edits.
 - 2026-12-03T15:43:14Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-1b88fe16aa0c48e0bcc02301eded216e.md.
 All configured Go cross builds passed. Perl syntax and POD checks passed; the gate is now running Perl lint and tests.
+Completed: the full gate exited 0 with final line GATE GREEN using writable XDG_CACHE_HOME; all 21 focused C API tests passed. The review finding is resolved by formatting the twin macro; no API behavior changed.
