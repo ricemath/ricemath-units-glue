@@ -1,26 +1,9 @@
 //! Regression tests for lint standard v1 enforcement.
 use std::process::{Command, Output};
 
-/// True when helper programs run natively, false when this test binary is emulated
-/// (for example under qemu-user) while the helper programs belong to another architecture.
-fn helpers_match_test_architecture() -> bool {
-    let probe = Command::new("python3")
-        .args(["-I", "-c", "import platform; print(platform.machine())"])
-        .output();
-    match probe {
-        Ok(output) if output.status.success() => {
-            String::from_utf8_lossy(&output.stdout).trim() == std::env::consts::ARCH
-        }
-        _ => false,
-    }
-}
-
 #[test]
 fn refactored_python_tools_pass_without_lint_exceptions() {
     // Given the refactored tools, when Ruff checks without the baseline, then no finding remains.
-    if !helpers_match_test_architecture() {
-        return;
-    }
     let result = Command::new("ruff")
         .args([
             "check",
@@ -49,9 +32,6 @@ fn refactored_python_tools_pass_without_lint_exceptions() {
 #[test]
 fn ruff_process_preserves_arguments_diagnostics_and_errors() {
     // Given Ruff outcomes and paths with spaces, when collected, then preserve diagnostics and errors.
-    if !helpers_match_test_architecture() {
-        return;
-    }
     let script = r#"
 import json, pathlib, runpy, sys, tempfile
 from unittest.mock import patch
