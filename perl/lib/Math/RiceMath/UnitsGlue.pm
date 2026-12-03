@@ -9,7 +9,9 @@ use Exporter 'import';
 use Math::RiceMath::UnitsGlue::Error;
 use Math::RiceMath::UnitsGlue::Dimension;
 use Math::RiceMath::UnitsGlue::Rational;
-our @EXPORT_OK = qw(Error Dimension Rational);
+use Math::RiceMath::UnitsGlue::Unit;
+use Math::RiceMath::UnitsGlue::Table;
+our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
 
 sub Error ()     { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension () { return 'Math::RiceMath::UnitsGlue::Dimension'; }
