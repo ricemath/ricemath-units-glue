@@ -19,15 +19,15 @@ sub _invalid {
 }
 
 sub _too_large {
-    return "${ERR}::NoValue"->new( reason => 'an exact result does not fit in its integer type' )
-        ->throw;
+    return
+        "${ERR}::NoValue"
+        ->new( reason => 'an exact result does not fit in its integer type' )->throw;
 }
 
 # An affine operand is refused with the name of the argument.
 sub _linear {
     my ( $u, $name ) = @_;
-    _invalid( $name,
-        'an affine unit (degC, degF) cannot enter a product, quotient, power or root' )
+    _invalid( $name, 'an affine unit (degC, degF) cannot enter a product, quotient, power or root' )
         if $u->is_affine;
     return;
 }
@@ -82,7 +82,7 @@ sub root {
     _linear( $u, 'u' );
     _invalid( 'n', 'must be 1 or greater' ) if $n < 1;
     my $not_exact = 'the root of the unit is not exact';
-    my $d = eval { $u->dimension->pow_ratio( 1, $n ) };
+    my $d         = eval { $u->dimension->pow_ratio( 1, $n ) };
     _invalid( 'u', $not_exact ) if !defined $d;
     _invalid( 'u', $not_exact ) if $u->pi % $n != 0;
     my $num = _exact_root( $u->factor->numer, $n );
@@ -106,11 +106,12 @@ sub conversion {
     my $ratio = $from->factor->checked_div( $to->factor );
     my $pi    = _pi_fit( $from->pi - $to->pi );
     if ( $pi != 0 && ( $from->is_affine || $to->is_affine ) ) {
-        "${ERR}::NoValue"->new( reason => 'the zero point of the conversion is not rational' )
-            ->throw;
+        "${ERR}::NoValue"
+            ->new( reason => 'the zero point of the conversion is not rational' )->throw;
     }
     my $zero
-        = $to->offset->checked_mul( $to->factor )->checked_div( $from->factor )
+        = $to->offset->checked_mul( $to->factor )
+        ->checked_div( $from->factor )
         ->checked_sub( $from->offset );
     return $CONV->new( $ratio, $pi, $zero );
 }
