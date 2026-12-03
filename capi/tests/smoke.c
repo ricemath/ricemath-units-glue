@@ -52,33 +52,40 @@ static void error_is(const RmUnitsglueErrorDetail *d, int32_t code,
     CHECK(d->expected_value == 0 && d->found_value == 0);
 }
 
+/* Compare bytes only to prove zeroing or absence of writes, including padding. */
+static int bytes_equal(const void *a, const void *b, size_t len)
+{
+    return memcmp(a, b, len) == 0;
+}
+
 /* Given valid and invalid calls, check success, failure atomicity and nulls. */
-#define PROBE(type, object, good, bad, pos, code, field, reason, set, index) do { \
-    type *out = &(object); \
+#define PROBE(type, object, good, bad, pos, output_field, code, field, reason, set, index) do { \
+    typedef type Output; \
+    Output *out = &(object); \
     RmUnitsglueErrorDetail d; \
     const RmUnitsglueErrorDetail zero = {0}; \
     RmUnitsglueErrorDetail *detail = &d; \
     uint8_t before[sizeof(object)]; \
     (void)memset(&d, 0x5a, sizeof(d)); \
     CHECK((good) == 0); \
-    CHECK(memcmp(&d, &zero, sizeof(d)) == 0); \
+    CHECK(bytes_equal(&d, &zero, sizeof(d))); \
     (void)memcpy(before, &(object), sizeof(object)); \
     CHECK((bad) == (code)); \
     error_is(&d, code, field, reason, set, index); \
-    CHECK(memcmp(before, &(object), sizeof(object)) == 0); \
+    CHECK(bytes_equal(before, &(object), sizeof(object))); \
     detail = NULL; \
     CHECK((bad) == (code)); \
-    CHECK(memcmp(before, &(object), sizeof(object)) == 0); \
+    CHECK(bytes_equal(before, &(object), sizeof(object))); \
     CHECK((good) == 0); \
     (void)memcpy(before, &(object), sizeof(object)); \
     out = NULL; \
     detail = &d; \
     CHECK((good) == 8 + 256 * ((pos) + 1)); \
-    error_is(&d, 8 + 256 * ((pos) + 1), (strcmp(field, "krate") == 0 && (pos) == 8 && sizeof(object) == sizeof(size_t) ? "count" : "out"), \
+    error_is(&d, 8 + 256 * ((pos) + 1), output_field, \
              "the pointer is null", 0, 0); \
     detail = NULL; \
     CHECK((good) == 8 + 256 * ((pos) + 1)); \
-    CHECK(memcmp(before, &(object), sizeof(object)) == 0); \
+    CHECK(bytes_equal(before, &(object), sizeof(object))); \
 } while (0)
 
 static void common_layouts(void)
@@ -153,43 +160,47 @@ static unit_type square_unit##suffix(void) \
 } \
 static void algebra##suffix(void) \
 { \
-    const unit_type m = unit##suffix("m"), n = unit##suffix("N"); \
-    const unit_type hot = unit##suffix("degC"), square = square_unit##suffix(); \
+    const unit_type m = unit##suffix("m"); \
+    const unit_type n = unit##suffix("N"); \
+    const unit_type hot = unit##suffix("degC"); \
+    const unit_type square = square_unit##suffix(); \
     unit_type u = {0}; \
     value_type value = 0; \
     PROBE(unit_type, u, FN(product, suffix)(&n, &m, out, detail), \
-          FN(product, suffix)(&hot, &m, out, detail), 2, 257, "a", AFFINE, 0, 0); \
+          FN(product, suffix)(&hot, &m, out, detail), 2, "out", 257, "a", AFFINE, 0, 0); \
     CHECK(u.exponents[0] == 1 && u.exponents[1] == 2 && u.exponents[2] == -2); \
     CHECK(integer_is(u.factor_num, 1) && integer_is(u.factor_den, 1) && u.value == 1); \
     PROBE(unit_type, u, FN(quotient, suffix)(&n, &m, out, detail), \
-          FN(quotient, suffix)(&hot, &m, out, detail), 2, 257, "a", AFFINE, 0, 0); \
+          FN(quotient, suffix)(&hot, &m, out, detail), 2, "out", 257, "a", AFFINE, 0, 0); \
     CHECK(u.exponents[0] == 1 && u.exponents[1] == 0 && u.exponents[2] == -2); \
     PROBE(unit_type, u, FN(power, suffix)(&m, 0, out, detail), \
-          FN(power, suffix)(&hot, 0, out, detail), 2, 257, "u", AFFINE, 0, 0); \
+          FN(power, suffix)(&hot, 0, out, detail), 2, "out", 257, "u", AFFINE, 0, 0); \
     CHECK(u.exponents[1] == 0 && u.pi == 0 && u.value == 1); \
     PROBE(unit_type, u, FN(root, suffix)(&square, 2, out, detail), \
-          FN(root, suffix)(&hot, 2, out, detail), 2, 257, "u", AFFINE, 0, 0); \
+          FN(root, suffix)(&hot, 2, out, detail), 2, "out", 257, "u", AFFINE, 0, 0); \
     CHECK(u.exponents[1] == 1 && u.value == 1); \
     PROBE(value_type, value, FN(factor_value, suffix)(&m, out, detail), \
-          FN(factor_value, suffix)(&hot, out, detail), 1, 257, "u", AFFINE, 0, 0); \
+          FN(factor_value, suffix)(&hot, out, detail), 1, "out", 257, "u", AFFINE, 0, 0); \
     CHECK(value == 1); \
 } \
 static void convert##suffix(void) \
 { \
-    const unit_type atm = unit##suffix("atm"), torr = unit##suffix("torr"); \
-    const unit_type m = unit##suffix("m"), s = unit##suffix("s"); \
+    const unit_type atm = unit##suffix("atm"); \
+    const unit_type torr = unit##suffix("torr"); \
+    const unit_type m = unit##suffix("m"); \
+    const unit_type s = unit##suffix("s"); \
     const RmUnitsglueRational one = {{1, 0}, {1, 0}}; \
     RmUnitsglueRational exact = {{0, 0}, {1, 0}}; \
     RmUnitsglueConversion map = {0}; \
     value_type value = 0; \
     PROBE(RmUnitsglueConversion, map, FN(conversion, suffix)(&atm, &torr, out, detail), \
-          FN(conversion, suffix)(&m, &s, out, detail), 2, 6, "", "", 0, 0); \
+          FN(conversion, suffix)(&m, &s, out, detail), 2, "out", 6, "", "", 0, 0); \
     CHECK(rational_is(map.ratio, 760, 1) && map.pi == 0 && rational_is(map.zero, 0, 1)); \
     PROBE(value_type, value, FN(convert, suffix)(1, &atm, &torr, out, detail), \
-          FN(convert, suffix)(1, &m, &s, out, detail), 3, 6, "", "", 0, 0); \
+          FN(convert, suffix)(1, &m, &s, out, detail), 3, "out", 6, "", "", 0, 0); \
     CHECK(value == 760); \
     PROBE(RmUnitsglueRational, exact, FN(convert_exact, suffix)(&one, &atm, &torr, out, detail), \
-          FN(convert_exact, suffix)(&one, &m, &s, out, detail), 3, 6, "", "", 0, 0); \
+          FN(convert_exact, suffix)(&one, &m, &s, out, detail), 3, "out", 6, "", "", 0, 0); \
     CHECK(rational_is(exact, 760, 1)); \
     PROBE(value_type, value, FN(convert_text, suffix)(100, TEXT("degC"), TEXT("degF"), out, detail), \
           FN(convert_text, suffix)(NAN, TEXT("atm"), TEXT("torr"), out, detail), \
@@ -201,10 +212,10 @@ static void lookup##suffix(void) \
     unit_type u = {0}; \
     RmUnitsgluePrefix prefix = {0}; \
     PROBE(unit_type, u, FN(find_unit, suffix)(TEXT("m"), out, detail), \
-          FN(find_unit, suffix)(TEXT("zzz"), out, detail), 2, 3, "", "", 4, 0); \
+          FN(find_unit, suffix)(TEXT("zzz"), out, detail), 2, "out", 3, "", "", 4, 0); \
     CHECK(u.exponents[1] == 1 && u.value == 1); \
     PROBE(RmUnitsgluePrefix, prefix, FN(find_prefix, suffix)(TEXT("k"), out, detail), \
-          FN(find_prefix, suffix)(TEXT("zz"), out, detail), 2, 3, "", "", 4, 0); \
+          FN(find_prefix, suffix)(TEXT("zz"), out, detail), 2, "out", 3, "", "", 4, 0); \
     CHECK(text_is(prefix.symbol, "k") && text_is(prefix.name, "kilo") && prefix.exponent == 3); \
     PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m/s/s"), out, detail), \
           FN(parse_unit, suffix)(TEXT("m/"), out, detail), \
@@ -214,7 +225,8 @@ static void lookup##suffix(void) \
 static void format##suffix(void) \
 { \
     const int32_t dims[7] = {0, 1, 0, 0, 0, 0, 0}; \
-    const unit_type m = unit##suffix("m"), km = unit##suffix("km"); \
+    const unit_type m = unit##suffix("m"); \
+    const unit_type km = unit##suffix("km"); \
     uint8_t buf[16] = {0}; \
     size_t len = 99; \
     RmUnitsglueText symbol = {0}; \
@@ -229,10 +241,12 @@ static void format##suffix(void) \
 } \
 static void signature##suffix(void) \
 { \
-    arg_type rows[10] = {0}, argument = {0}; \
+    arg_type rows[10] = {0}; \
+    arg_type argument = {0}; \
     size_t count = 99; \
     RmUnitsglueConversion map = {0}; \
-    const unit_type one = unit##suffix("rad"), hot = unit##suffix("degC"); \
+    const unit_type one = unit##suffix("rad"); \
+    const unit_type hot = unit##suffix("degC"); \
     PROBE(size_t, count, FN(arguments, suffix)(KRATE, FUNCTION, VARIANT, rows, 10, out, detail), \
           FN(arguments, suffix)(TEXT("zz"), FUNCTION, VARIANT, rows, 10, out, detail), \
           8, 257, "krate", "not in the signature table", 0, 0); \
