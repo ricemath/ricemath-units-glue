@@ -7,3 +7,4 @@ All ten Ruff findings are cleared and all four focused Rust tests pass; the mani
 I added subprocess behavior coverage for success, diagnostics, failure, missing Ruff, and paths containing spaces and shell punctuation; full gate is next.
 Five focused Rust tests pass in 2.45 seconds. The full gate has passed fixture integrity, formatting, Clippy, the lint checker and its self-tests, and Ruff; Rust replay tests are running.
 The full Rust replay suite and deterministic validation report pass. Comparison with the dependency head confirms src/, fixture data, generated tables, and the Rust suppression baseline are unchanged.
+The no_std host tests, rustdoc checks, and thumbv7em-none-eabihf build pass. The gate is now checking the Go port; C and JavaScript were skipped because this checkout has no such files.
