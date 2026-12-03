@@ -671,14 +671,13 @@ mod tests {
 
     type T = RmUnitsglueText;
     type A<V> = RmUnitsglueArgumentOf<V>;
-    trait Bits: Val {
-        fn bits(self) -> u64;
+    trait Lit: Val {
         fn lit(x: f32) -> Self;
     }
     #[rustfmt::skip]
-    impl Bits for f64 { fn bits(self) -> u64 { self.to_bits() } fn lit(x: f32) -> Self { f64::from(x) } }
+    impl Lit for f64 { fn lit(x: f32) -> Self { f64::from(x) } }
     #[rustfmt::skip]
-    impl Bits for f32 { fn bits(self) -> u64 { u64::from(self.to_bits()) } fn lit(x: f32) -> Self { x } }
+    impl Lit for f32 { fn lit(x: f32) -> Self { x } }
 
     #[rustfmt::skip]
     fn cu(s: &str) -> Unit { g::find_unit(s).unwrap() }
@@ -811,14 +810,12 @@ mod tests {
             let mut buf = [A::<V>::of(r).unwrap(); 64];
             let pb = buf.as_mut_ptr();
             let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize));
-            let mut n = 0_usize; assert_eq!(ok(&raw mut n, null_mut()), 0);
             let rows = g::arguments(k, fun, var).unwrap();
-            assert_eq!(n, rows.len());
+            let z = "zz";
+            probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize)), (99, rows.len()), 8, (257, "krate", "not in the signature table"));
             for (got, want) in buf.iter().zip(rows) {
                 assert_eq!(*got, A::<V>::of(want).unwrap());
             }
-            let z = "zz";
-            probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize)), 99, 8, (257, "krate", "not in the signature table"));
             let mut small = 99_usize;
             assert_eq!(call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 0_usize))(&raw mut small, null_mut()), code_at(RM_UNITSGLUE_INVALID_INPUT, 7));
             assert_eq!(small, 99);
@@ -826,20 +823,16 @@ mod tests {
         twin!(find_argument, f, rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32, {
             let r = row();
             let (k, fun, var, nm, z) = (r.krate, r.function, r.variant, r.name, "zz");
-            let init = A::<V>::of(r).unwrap();
-            let mut out = A::<V>::of(g::ARGUMENTS.last().unwrap()).unwrap();
-            let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, A::<V>::of(g::find_argument(k, fun, var, nm).unwrap()).unwrap());
-            probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), init, 8, (257, "krate", "not in the signature table"));
+            let i = A::<V>::of(g::ARGUMENTS.last().unwrap()).unwrap();
+            let exp = A::<V>::of(g::find_argument(k, fun, var, nm).unwrap()).unwrap();
+            probe(call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), (i, exp), 8, (257, "krate", "not in the signature table"));
         });
         twin!(check_argument, f, rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32, {
             let r = row();
             let (a, u, hot) = (A::<V>::of(r).unwrap(), U::<V>::write(&r.unit).unwrap(), uw::<V>("degC"));
-            let init = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
-            let mut out = init;
-            let ok = call!(f(&raw const a, &raw const u)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, g::check_argument(r, &r.unit).unwrap().into());
-            probe(ok, call!(f(&raw const a, &raw const hot)), init, 2, (513, "unit", AFFINE));
+            let i = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
+            let exp = g::check_argument(r, &r.unit).unwrap().into();
+            probe(call!(f(&raw const a, &raw const u)), call!(f(&raw const a, &raw const hot)), (i, exp), 2, (513, "unit", AFFINE));
         });
     }
 
