@@ -9,3 +9,4 @@ Five focused Rust tests pass in 2.45 seconds. The full gate has passed fixture i
 The full Rust replay suite and deterministic validation report pass. Comparison with the dependency head confirms src/, fixture data, generated tables, and the Rust suppression baseline are unchanged.
 The no_std host tests, rustdoc checks, and thumbv7em-none-eabihf build pass. The gate is now checking the Go port; C and JavaScript were skipped because this checkout has no such files.
 The gate stopped at staticcheck because its default cache is read-only in the sandbox. I will rerun the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in the writable task temp directory.
+With caches redirected to the writable task temp directory, the gate again passes Rust checks and Go staticcheck/golangci-lint report zero issues. Go race tests and cross builds remain, followed by Perl checks.
