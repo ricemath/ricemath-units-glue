@@ -26,9 +26,10 @@ _ROWS = [
     if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
 
+_VALID_CASES = 2
 _seen = Counter()
 for _row in list(_ROWS):
-    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < 2):
+    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < _VALID_CASES):
         _ROWS.append([_row[0], "f32", *_row[2:]])
         _seen[_row[2]] += _row[6] == "0"
 
@@ -95,12 +96,7 @@ def test_rust_bits(row: list[str]) -> None:
 def test_exports() -> None:
     """Given the package, when inspected, then exports and signatures match the stub."""
     tree = ast.parse(Path(glue.__file__).with_suffix(".pyi").read_text())
-    nodes = {
-        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
-    }
-    for node in tree.body:
-        if isinstance(node, ast.ImportFrom):
-            nodes.update((alias.asname, None) for alias in node.names)
+    nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node = nodes[name]
         if isinstance(node, ast.FunctionDef) and list(
