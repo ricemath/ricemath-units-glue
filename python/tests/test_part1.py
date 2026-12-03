@@ -116,7 +116,7 @@ def test_error_details(operation: str) -> None:
     code = function(*args, ct.byref(kind() if operation == "root" else out), ct.byref(detail))
     with pytest.raises(errors.ERRORS[code & 255]) as caught:
         getattr(glue, operation)(
-            *(glue.Unit((0,) * 7, 0, 0, 0, 0, 0, 0.0) if v is unit else v for v in args)
+            *(glue.Unit((0,) * 7, 0, 0, 0, 0, 0, 0.0) if v is unit else v for v in args),
         )
     if caught.value.reason != detail.reason.decode() or caught.value.kind_name != "invalid_input":
         pytest.fail(str(caught.value))
