@@ -239,10 +239,10 @@ def rust_exceptions(text: str, name: str, faults: list[str]) -> int:
             faults.append(f"check_lints: {name}: allow attribute is forbidden")
         for match in re.finditer(r"\bexpect\s*\((.*?)\)", code, re.DOTALL):
             body = match.group(1)
-            reason = re.search(r"\breason\s*=\s*", body)
-            if reason is None or not attribute[match.start(1) + reason.start() :].split(
-                "=", 1
-            )[1].lstrip().startswith('"'):
+            reason = re.search(r"\breason\s*=", body)
+            if reason is None or not attribute[match.start(1) + reason.end() :].lstrip().startswith(
+                '"'
+            ):
                 faults.append(f"check_lints: {name}: expect attribute needs a reason string")
             lints = re.split(r"\breason\s*=", body)[0]
             count += len([lint for lint in lints.split(",") if lint.strip()])
