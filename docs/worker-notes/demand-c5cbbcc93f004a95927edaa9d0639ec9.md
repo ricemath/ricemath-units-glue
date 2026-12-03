@@ -3,3 +3,4 @@ Inspect the generator, callers, lint configuration, and project gate before edit
 Update only the generator checksum in MANIFEST; do not run fixture generation.
 Validate with focused lint and fixture checks, then the full project gate.
 Confirmed 80 Ruff findings; the baseline contains 16 generator-specific lint pairs. CodeGraph status matches this checkout.
+Refactored annotations, docstrings, exception messages, signature helpers, and route X evaluation; remaining lint fixes are targeted comprehensions and grouping.
