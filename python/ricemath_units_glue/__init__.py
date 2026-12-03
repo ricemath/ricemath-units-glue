@@ -16,5 +16,6 @@ _exports.update(
         for suffix in ("", "_f32")
     }
 )
-__all__ = sorted(_exports)
+__all__ = [*_exports]
+__all__.sort()
 globals().update(_exports)

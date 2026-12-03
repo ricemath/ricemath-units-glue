@@ -39,7 +39,7 @@ class UnitsGlueError(Exception):
 
 ERRORS = {
     kind: type(
-        name + "Error",
+        ("UnitSyntax" if name == "Syntax" else name) + "Error",
         (UnitsGlueError, ArithmeticError if kind == ErrorKind.NoValue else ValueError),
         {"__module__": __name__, "__doc__": f"C error kind {kind}: {name}."},
     )
