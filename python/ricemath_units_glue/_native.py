@@ -14,8 +14,8 @@ class LibraryNotFoundError(OSError):
 _TYPES = {
     key: getattr(ct, "c_" + name)
     for key, name in zip(
-        "i Q q d f s t b".split(),
-        "int32 uint64 int64 double float size_t char_p uint8".split(),
+        ["i", "Q", "q", "d", "f", "s", "t", "b"],
+        ["int32", "uint64", "int64", "double", "float", "size_t", "char_p", "uint8"],
         strict=True,
     )
 }
@@ -66,7 +66,7 @@ check_argument:*A *U *Conversion"""
     for entry in signatures.replace("\n", "|").split("|"):
         name, signature = entry.split(":")
         PROTOTYPES.append(
-            (name + suffix, [_kind(t) for t in (signature + " *Detail").split()], ct.c_int32)
+            (name + suffix, [_kind(t) for t in (signature + " *Detail").split()], ct.c_int32),
         )
 PROTOTYPES = [row for pair in zip(PROTOTYPES[:17], PROTOTYPES[17:], strict=True) for row in pair]
 PROTOTYPES += [

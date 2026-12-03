@@ -5,10 +5,19 @@ from enum import IntEnum
 
 from ._native import LIB, Detail
 
-_NAMES = (
-    "Ok InvalidInput Syntax UnknownUnit PrefixNotAllowed AffineInCompound "
-    "DimensionMismatch NoValue NullPointer Panic UnknownError"
-).split()
+_NAMES = [
+    "Ok",
+    "InvalidInput",
+    "Syntax",
+    "UnknownUnit",
+    "PrefixNotAllowed",
+    "AffineInCompound",
+    "DimensionMismatch",
+    "NoValue",
+    "NullPointer",
+    "Panic",
+    "UnknownError",
+]
 ErrorKind = IntEnum("ErrorKind", {name: kind for kind, name in enumerate(_NAMES)})
 
 

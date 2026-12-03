@@ -14,8 +14,8 @@ _exports.update(
         name + suffix: getattr(_functions, name + suffix)
         for name, _ in _functions.FUNCTIONS
         for suffix in ("", "_f32")
-    }
+    },
 )
-__all__ = [*_exports]
+__all__ = list(_exports)
 __all__.sort()
 globals().update(_exports)
