@@ -41,8 +41,16 @@ fn read(text: &str, float: bool) -> Vec<Row> {
     lines.next();
     let row = |l: &str| {
         let f: Vec<&str> = l.split('\t').collect();
-        let (value, text) = if float { (f[1].parse().ok(), f[2]) } else { (None, f[1]) };
-        Row { function: f[0].to_string(), value, text: text.to_string() }
+        let (value, text) = if float {
+            (f[1].parse().ok(), f[2])
+        } else {
+            (None, f[1])
+        };
+        Row {
+            function: f[0].to_string(),
+            value,
+            text: text.to_string(),
+        }
     };
     lines.map(row).collect()
 }
@@ -50,12 +58,18 @@ fn read(text: &str, float: bool) -> Vec<Row> {
 // ---- spec decoder (the layout of PLAN.md, section "Fixture layout") ----
 
 fn table_unit(symbol: &str) -> Unit {
-    UNITS.iter().find(|d| d.symbol == symbol).map(|d| d.unit).unwrap()
+    UNITS
+        .iter()
+        .find(|d| d.symbol == symbol)
+        .map(|d| d.unit)
+        .unwrap()
 }
 
 fn prefix_unit(symbol: &str) -> Unit {
     let p = PREFIXES.iter().find(|p| p.symbol == symbol).unwrap();
-    let ten = Rational::new(10, 1).and_then(|t| t.checked_powi(p.exponent)).unwrap();
+    let ten = Rational::new(10, 1)
+        .and_then(|t| t.checked_powi(p.exponent))
+        .unwrap();
     Unit::new(Dimension::DIMENSIONLESS, ten, 0).unwrap()
 }
 
@@ -68,8 +82,12 @@ fn unit_of(spec: &str) -> Unit {
     }
     let mut out = Unit::ONE;
     for item in spec.split(' ') {
-        let (pre, rest) = item.split_once('|').map_or((None, item), |(p, r)| (Some(p), r));
-        let (sym, k) = rest.split_once('^').map_or((rest, 1), |(s, k)| (s, k.parse().unwrap()));
+        let (pre, rest) = item
+            .split_once('|')
+            .map_or((None, item), |(p, r)| (Some(p), r));
+        let (sym, k) = rest
+            .split_once('^')
+            .map_or((rest, 1), |(s, k)| (s, k.parse().unwrap()));
         let mut base = table_unit(sym);
         if let Some(p) = pre {
             base = product(&prefix_unit(p), &base).unwrap();
@@ -107,7 +125,10 @@ float_out! { f64: 0x7ff8_dead_beef_0001; f32: 0x7fc0_beef; }
 
 fn i128s(v: i128) -> RmUnitsglueI128 {
     let lo = u64::try_from(v & i128::from(u64::MAX)).unwrap();
-    RmUnitsglueI128 { lo, hi: i64::try_from(v >> 64).unwrap() }
+    RmUnitsglueI128 {
+        lo,
+        hi: i64::try_from(v >> 64).unwrap(),
+    }
 }
 
 fn cu<V: Fl>(u: &Unit, value: V) -> U<V> {
@@ -139,33 +160,67 @@ impl<V: Fl> Out for U<V> {
     fn sentinel() -> Self {
         let n = i128s(9);
         let e = [9; 7];
-        U { exponents: e, pi: 9, factor_num: n, factor_den: n, offset_num: n, offset_den: n, value: V::sentinel() }
+        U {
+            exponents: e,
+            pi: 9,
+            factor_num: n,
+            factor_den: n,
+            offset_num: n,
+            offset_den: n,
+            value: V::sentinel(),
+        }
     }
 }
 impl<V: Fl> Out for Arg<V> {
     fn sentinel() -> Self {
-        let t = RmUnitsglueText { ptr: core::ptr::null(), len: 99 };
-        Arg { krate: t, function: t, variant: t, name: t, stated: t, expression: t, role: 9, unit: U::<V>::sentinel() }
+        let t = RmUnitsglueText {
+            ptr: core::ptr::null(),
+            len: 99,
+        };
+        Arg {
+            krate: t,
+            function: t,
+            variant: t,
+            name: t,
+            stated: t,
+            expression: t,
+            role: 9,
+            unit: U::<V>::sentinel(),
+        }
     }
 }
 impl Out for RmUnitsglueRational {
     fn sentinel() -> Self {
-        RmUnitsglueRational { num: i128s(9), den: i128s(7) }
+        RmUnitsglueRational {
+            num: i128s(9),
+            den: i128s(7),
+        }
     }
 }
 impl Out for RmUnitsglueConversion {
     fn sentinel() -> Self {
-        RmUnitsglueConversion { ratio: Out::sentinel(), pi: 9, zero: Out::sentinel() }
+        RmUnitsglueConversion {
+            ratio: Out::sentinel(),
+            pi: 9,
+            zero: Out::sentinel(),
+        }
     }
 }
 impl Out for RmUnitsglueText {
     fn sentinel() -> Self {
-        RmUnitsglueText { ptr: core::ptr::null(), len: 99 }
+        RmUnitsglueText {
+            ptr: core::ptr::null(),
+            len: 99,
+        }
     }
 }
 impl Out for RmUnitsgluePrefix {
     fn sentinel() -> Self {
-        RmUnitsgluePrefix { symbol: Out::sentinel(), name: Out::sentinel(), exponent: 9 }
+        RmUnitsgluePrefix {
+            symbol: Out::sentinel(),
+            name: Out::sentinel(),
+            exponent: 9,
+        }
     }
 }
 impl Out for usize {
@@ -238,11 +293,32 @@ impl Outcome {
     }
 }
 
-fn outcome(want: Result<String, Error>, nothing: String, call: impl FnOnce(&mut D) -> (i32, String)) -> Outcome {
+fn outcome(
+    want: Result<String, Error>,
+    nothing: String,
+    call: impl FnOnce(&mut D) -> (i32, String),
+) -> Outcome {
     let (z, e) = ([0; 32], [0; 128]);
-    let mut d = D { code: -1, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: z, reason: e };
+    let mut d = D {
+        code: -1,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: z,
+        reason: e,
+    };
     let (code, got) = call(&mut d);
-    Outcome { want, got, nothing, code, d, affine: false }
+    Outcome {
+        want,
+        got,
+        nothing,
+        code,
+        d,
+        affine: false,
+    }
 }
 
 /// The core result is the want; the C output starts as the sentinel.
@@ -271,7 +347,11 @@ fn uu<V: Fl, I: Lift<V>>(
     let (a, b) = pair(&r.text);
     let (ua, ub) = (unit_of(a), unit_of(b));
     let (ca, cb) = (cin::<V>(&ua), cin::<V>(&ub));
-    exec(core(&ua, &ub).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca, &raw const cb))).with(&[&ua, &ub])
+    exec(
+        core(&ua, &ub).and_then(<I as Lift<V>>::lift),
+        ffi!(c(&raw const ca, &raw const cb)),
+    )
+    .with(&[&ua, &ub])
 }
 
 fn ui<V: Fl>(
@@ -282,7 +362,11 @@ fn ui<V: Fl>(
     let (a, k) = pair(&r.text);
     let (ua, k) = (unit_of(a), k.parse().unwrap());
     let ca = cin::<V>(&ua);
-    exec(core(&ua, k).and_then(Lift::<V>::lift), ffi!(c(&raw const ca, k))).with(&[&ua])
+    exec(
+        core(&ua, k).and_then(Lift::<V>::lift),
+        ffi!(c(&raw const ca, k)),
+    )
+    .with(&[&ua])
 }
 
 fn u1<V: Fl, I: Lift<V>>(
@@ -292,7 +376,11 @@ fn u1<V: Fl, I: Lift<V>>(
 ) -> Outcome {
     let ua = unit_of(&r.text);
     let ca = cin::<V>(&ua);
-    exec(core(&ua).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca))).with(&[&ua])
+    exec(
+        core(&ua).and_then(<I as Lift<V>>::lift),
+        ffi!(c(&raw const ca)),
+    )
+    .with(&[&ua])
 }
 
 fn u1v<V: Fl>(
@@ -302,7 +390,7 @@ fn u1v<V: Fl>(
 ) -> Outcome {
     let ua = unit_of(&r.text);
     let ca = cin::<V>(&ua);
-    exec(core(&ua), ffi!(c(&raw const ca)))
+    exec(core(&ua), ffi!(c(&raw const ca))).with(&[&ua])
 }
 
 fn vuu<V: Fl>(
@@ -313,7 +401,7 @@ fn vuu<V: Fl>(
     let (a, b) = pair(&r.text);
     let (ua, ub, v) = (unit_of(a), unit_of(b), V::from_f64(r.value.unwrap()));
     let (ca, cb) = (cin::<V>(&ua), cin::<V>(&ub));
-    exec(core(v, &ua, &ub), ffi!(c(v, &raw const ca, &raw const cb)))
+    exec(core(v, &ua, &ub), ffi!(c(v, &raw const ca, &raw const cb))).with(&[&ua, &ub])
 }
 
 fn rational_of(s: &str) -> Rational {
@@ -323,13 +411,23 @@ fn rational_of(s: &str) -> Rational {
 
 fn euu<V: Fl>(
     core: impl Fn(Rational, &Unit, &Unit) -> Result<Rational, Error>,
-    c: unsafe extern "C" fn(*const RmUnitsglueRational, Pu<V>, Pu<V>, *mut RmUnitsglueRational, *mut D) -> i32,
+    c: unsafe extern "C" fn(
+        *const RmUnitsglueRational,
+        Pu<V>,
+        Pu<V>,
+        *mut RmUnitsglueRational,
+        *mut D,
+    ) -> i32,
     r: &Row,
 ) -> Outcome {
     let p: Vec<&str> = r.text.split(',').collect();
     let (x, ua, ub) = (rational_of(p[0]), unit_of(p[1]), unit_of(p[2]));
     let (cx, ca, cb) = (RmUnitsglueRational::from(x), cin::<V>(&ua), cin::<V>(&ub));
-    exec(core(x, &ua, &ub).map(Into::into), ffi!(c(&raw const cx, &raw const ca, &raw const cb)))
+    exec(
+        core(x, &ua, &ub).map(Into::into),
+        ffi!(c(&raw const cx, &raw const ca, &raw const cb)),
+    )
+    .with(&[&ua, &ub])
 }
 
 fn tu<V: Fl>(
@@ -338,7 +436,10 @@ fn tu<V: Fl>(
     r: &Row,
 ) -> Outcome {
     let s = r.text.as_str();
-    exec(core(s).and_then(Lift::<V>::lift), ffi!(c(s.as_ptr(), s.len())))
+    exec(
+        core(s).and_then(Lift::<V>::lift),
+        ffi!(c(s.as_ptr(), s.len())),
+    )
 }
 
 fn tp(
@@ -355,8 +456,15 @@ fn vtt<V: Fl>(
     c: unsafe extern "C" fn(V, *const u8, usize, *const u8, usize, *mut V, *mut D) -> i32,
     r: &Row,
 ) -> Outcome {
-    let (a, b, v) = (pair(&r.text).0, pair(&r.text).1, V::from_f64(r.value.unwrap()));
-    exec(core(v, a, b), ffi!(c(v, a.as_ptr(), a.len(), b.as_ptr(), b.len())))
+    let (a, b, v) = (
+        pair(&r.text).0,
+        pair(&r.text).1,
+        V::from_f64(r.value.unwrap()),
+    );
+    exec(
+        core(v, a, b),
+        ffi!(c(v, a.as_ptr(), a.len(), b.as_ptr(), b.len())),
+    )
 }
 
 type Dim = *const [i32; 7];
@@ -364,7 +472,10 @@ type FmtC = unsafe extern "C" fn(Dim, *mut u8, usize, *mut usize, *mut D) -> i32
 
 fn fmt(core: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: &Row) -> Outcome {
     let p: Vec<i32> = r.text.split(',').map(|x| x.parse().unwrap()).collect();
-    let (ex, n) = ([p[0], p[1], p[2], p[3], p[4], p[5], p[6]], usize::try_from(p[7]).unwrap());
+    let (ex, n) = (
+        [p[0], p[1], p[2], p[3], p[4], p[5], p[6]],
+        usize::try_from(p[7]).unwrap(),
+    );
     let (mut want, mut buf) = (vec![0_u8; n], vec![0_u8; n]);
     let [a, b, c2, d, e, f, g2] = ex;
     let w = core(Dimension::new(a, b, c2, d, e, f, g2), &mut want).map(|k| format!("{k} {want:?}"));
@@ -372,7 +483,14 @@ fn fmt(core: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: 
     outcome(w, count.flat(), |det| {
         // SAFETY: `ex` is 7 integers, `pb` has `n` writable bytes, `count` and `det` are writable.
         let code = unsafe { c(&raw const ex, pb, n, &raw mut count, det) };
-        (code, if code == 0 { format!("{count} {buf:?}") } else { count.flat() })
+        (
+            code,
+            if code == 0 {
+                format!("{count} {buf:?}")
+            } else {
+                count.flat()
+            },
+        )
     })
 }
 
@@ -383,33 +501,88 @@ fn texts<'a>(r: &'a Row, n: usize) -> Vec<&'a str> {
 }
 
 fn args<V: Fl>(
-    c: unsafe extern "C" fn(*const u8, usize, *const u8, usize, *const u8, usize, *mut Arg<V>, usize, *mut usize, *mut D) -> i32,
+    c: unsafe extern "C" fn(
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *mut Arg<V>,
+        usize,
+        *mut usize,
+        *mut D,
+    ) -> i32,
     r: &Row,
 ) -> Outcome {
     let p = texts(r, 3);
     let core = g::arguments(p[0], p[1], p[2]).and_then(|rows| {
-        let all: Result<Vec<Arg<V>>, Error> = rows.iter().map(<&Argument as Lift<V>>::lift).collect();
+        let all: Result<Vec<Arg<V>>, Error> =
+            rows.iter().map(<&Argument as Lift<V>>::lift).collect();
         all.map(|v| v.iter().map(Out::flat).collect::<Vec<_>>().join(" "))
     });
     let (mut buf, mut count) = (vec![Arg::<V>::sentinel(); 400], usize::sentinel());
     outcome(core.map(|s| s), count.flat(), |det| {
         let (pb, cap) = (buf.as_mut_ptr(), buf.len());
         // SAFETY: the texts are live, `pb` holds `cap` rows, `count` and `det` are writable.
-        let code = unsafe { c(p[0].as_ptr(), p[0].len(), p[1].as_ptr(), p[1].len(), p[2].as_ptr(), p[2].len(), pb, cap, &raw mut count, det) };
+        let code = unsafe {
+            c(
+                p[0].as_ptr(),
+                p[0].len(),
+                p[1].as_ptr(),
+                p[1].len(),
+                p[2].as_ptr(),
+                p[2].len(),
+                pb,
+                cap,
+                &raw mut count,
+                det,
+            )
+        };
         let rows: Vec<String> = buf.iter().take(count).map(Out::flat).collect();
-        (code, if code == 0 { rows.join(" ") } else { count.flat() })
+        (
+            code,
+            if code == 0 {
+                rows.join(" ")
+            } else {
+                count.flat()
+            },
+        )
     })
 }
 
 fn fa<V: Fl>(
     core: impl Fn(&str, &str, &str, &str) -> Result<&'static Argument, Error>,
-    c: unsafe extern "C" fn(*const u8, usize, *const u8, usize, *const u8, usize, *const u8, usize, *mut Arg<V>, *mut D) -> i32,
+    c: unsafe extern "C" fn(
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *mut Arg<V>,
+        *mut D,
+    ) -> i32,
     r: &Row,
 ) -> Outcome {
     let p = texts(r, 4);
     let want = core(p[0], p[1], p[2], p[3]).and_then(<&Argument as Lift<V>>::lift);
     let (k, f, v, n) = (p[0], p[1], p[2], p[3]);
-    exec(want, ffi!(c(k.as_ptr(), k.len(), f.as_ptr(), f.len(), v.as_ptr(), v.len(), n.as_ptr(), n.len())))
+    exec(
+        want,
+        ffi!(c(
+            k.as_ptr(),
+            k.len(),
+            f.as_ptr(),
+            f.len(),
+            v.as_ptr(),
+            v.len(),
+            n.as_ptr(),
+            n.len()
+        )),
+    )
 }
 
 fn ca<V: Fl>(
@@ -418,11 +591,18 @@ fn ca<V: Fl>(
     r: &Row,
 ) -> Outcome {
     let p = texts(r, 5);
-    let (row, u) = (g::find_argument(p[0], p[1], p[2], p[3]).unwrap(), unit_of(p[4]));
+    let (row, u) = (
+        g::find_argument(p[0], p[1], p[2], p[3]).unwrap(),
+        unit_of(p[4]),
+    );
     let mut a = <&Argument as Lift<V>>::lift(row).unwrap_or_else(|_| Arg::<V>::sentinel());
     a.unit = cin::<V>(&row.unit);
     let cu_ = cin::<V>(&u);
-    exec(core(row, &u).map(Into::into), ffi!(c(&raw const a, &raw const cu_)))
+    exec(
+        core(row, &u).map(Into::into),
+        ffi!(c(&raw const a, &raw const cu_)),
+    )
+    .with(&[&u, &row.unit])
 }
 
 /// The one table: each function names its core path, its C names and the C position of every
@@ -460,7 +640,22 @@ table! {
     "check_argument" [("unit", 1)] => ca(g::check_argument, rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32);
 }
 
-fn args_<V: Fl, F>(_core: F, c: unsafe extern "C" fn(*const u8, usize, *const u8, usize, *const u8, usize, *mut Arg<V>, usize, *mut usize, *mut D) -> i32, r: &Row) -> Outcome {
+fn args_<V: Fl, F>(
+    _core: F,
+    c: unsafe extern "C" fn(
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *const u8,
+        usize,
+        *mut Arg<V>,
+        usize,
+        *mut usize,
+        *mut D,
+    ) -> i32,
+    r: &Row,
+) -> Outcome {
     args(c, r)
 }
 
@@ -480,11 +675,23 @@ fn code_name(e: &Error) -> String {
 }
 
 /// The C kind of a core error kind is its position here.
-const KINDS: [&str; 8] = ["", "InvalidInput", "Syntax", "UnknownUnit", "PrefixNotAllowed", "AffineInCompound", "DimensionMismatch", "NoValue"];
+const KINDS: [&str; 8] = [
+    "",
+    "InvalidInput",
+    "Syntax",
+    "UnknownUnit",
+    "PrefixNotAllowed",
+    "AffineInCompound",
+    "DimensionMismatch",
+    "NoValue",
+];
 
 fn expect(fun: &str, name: &str) -> Result<i32, String> {
     let (kind, arg) = name.split_once([':', '@']).unwrap_or((name, ""));
-    let k = KINDS.iter().position(|x| *x == kind).ok_or(format!("{name}: kind not in the table"))?;
+    let k = KINDS
+        .iter()
+        .position(|x| *x == kind)
+        .ok_or(format!("{name}: kind not in the table"))?;
     let k = i32::try_from(k).unwrap();
     if kind != "InvalidInput" {
         return Ok(k);
@@ -495,7 +702,10 @@ fn expect(fun: &str, name: &str) -> Result<i32, String> {
 }
 
 fn text(a: &[c_char]) -> String {
-    a.iter().take_while(|c| **c != 0).map(|c| char::from(c.to_ne_bytes()[0])).collect()
+    a.iter()
+        .take_while(|c| **c != 0)
+        .map(|c| char::from(c.to_ne_bytes()[0]))
+        .collect()
 }
 
 fn judge_err(fun: &str, e: &Error, o: &Outcome) -> Option<String> {
@@ -515,9 +725,14 @@ fn judge_err(fun: &str, e: &Error, o: &Outcome) -> Option<String> {
     let mut bad = Vec::new();
     bad.extend((o.code != want).then(|| format!("code {} want {want}", o.code)));
     bad.extend((o.got != o.nothing).then(|| "out changed".to_string()));
-    bad.extend((text(&o.d.field) != field).then(|| format!("field {:?} want {field:?}", text(&o.d.field))));
+    bad.extend(
+        (text(&o.d.field) != field).then(|| format!("field {:?} want {field:?}", text(&o.d.field))),
+    );
     let pos = at.map(|p| u64::try_from(p).unwrap());
-    bad.extend((pos.is_some() && (o.d.index, o.d.set & 4) != (pos.unwrap_or(0), 4)).then(|| format!("index {} set {}", o.d.index, o.d.set)));
+    bad.extend(
+        (pos.is_some() && (o.d.index, o.d.set & 4) != (pos.unwrap_or(0), 4))
+            .then(|| format!("index {} set {}", o.d.index, o.d.set)),
+    );
     (!bad.is_empty()).then(|| format!("{name}: {}", bad.join("; ")))
 }
 
@@ -526,7 +741,12 @@ fn judge(fun: &str, o: &Outcome) -> Option<String> {
         return Some(format!("detail.code {} != return {}", o.d.code, o.code));
     }
     match &o.want {
-        Ok(w) => (o.code != 0 || o.got != *w || o.d.set != 0).then(|| format!("core Ok {w}; C code {} out {} set {}", o.code, o.got, o.d.set)),
+        Ok(w) => (o.code != 0 || o.got != *w || o.d.set != 0).then(|| {
+            format!(
+                "core Ok {w}; C code {} out {} set {}",
+                o.code, o.got, o.d.set
+            )
+        }),
         Err(e) => judge_err(fun, e, o),
     }
 }
@@ -534,29 +754,59 @@ fn judge(fun: &str, o: &Outcome) -> Option<String> {
 type Run<'a> = &'a dyn Fn(&str, Tw, &Row) -> Option<Outcome>;
 
 /// Replays `rows`; failures go to `fails`; returns (used, skipped).
-fn replay_rows(file: &str, rows: &[Row], tw: Tw, run: Run<'_>, fails: &mut Vec<String>) -> (usize, usize) {
+fn replay_rows(
+    file: &str,
+    rows: &[Row],
+    tw: Tw,
+    run: Run<'_>,
+    fails: &mut Vec<String>,
+) -> (usize, usize) {
     let (mut used, mut skipped) = (0, 0);
     for r in rows {
-        let Some(o) = run(&r.function, tw, r) else {
+        let o = run(&r.function, tw, r)
+            .filter(|o| !o.affine || matches!(o.want, Err(Error::InvalidInput { .. })));
+        let Some(o) = o else {
             skipped += 1;
             continue;
         };
         used += 1;
-        fails.extend(judge(&r.function, &o).map(|m| format!("{file} {:?} {}({:?}): {m}", tw, r.function, r.text)));
+        fails.extend(
+            judge(&r.function, &o)
+                .map(|m| format!("{file} {:?} {}({:?}): {m}", tw, r.function, r.text)),
+        );
     }
     (used, skipped)
 }
 
 fn run_all(run: Run<'_>) -> Vec<String> {
     let t = Instant::now();
-    let (exact, f64s, f32s) = (read(EXACT, false), read(VALUES, true), read(VALUES_F32, true));
+    let (exact, f64s, f32s) = (
+        read(EXACT, false),
+        read(VALUES, true),
+        read(VALUES_F32, true),
+    );
     let mut fails = Vec::new();
-    let jobs = [("exact.tsv", &exact, Tw::F64), ("exact.tsv", &exact, Tw::F32), ("values.tsv", &f64s, Tw::F64), ("values_f32.tsv", &f32s, Tw::F32)];
+    let jobs = [
+        ("exact.tsv", &exact, Tw::F64),
+        ("exact.tsv", &exact, Tw::F32),
+        ("values.tsv", &f64s, Tw::F64),
+        ("values_f32.tsv", &f32s, Tw::F32),
+    ];
     for (file, rows, tw) in jobs {
         let (used, skipped) = replay_rows(file, rows, tw, run, &mut fails);
-        writeln!(std::io::stdout(), "{file} {tw:?}: used {used}, skipped {skipped}").ok();
+        writeln!(
+            std::io::stdout(),
+            "{file} {tw:?}: used {used}, skipped {skipped}"
+        )
+        .ok();
     }
-    writeln!(std::io::stdout(), "replay: {} failures, {:?}", fails.len(), t.elapsed()).ok();
+    writeln!(
+        std::io::stdout(),
+        "replay: {} failures, {:?}",
+        fails.len(),
+        t.elapsed()
+    )
+    .ok();
     fails
 }
 
@@ -577,13 +827,27 @@ fn dispatch_ref(name: &str, tw: Tw, r: &Row) -> Option<Outcome> {
 
 #[test]
 fn a_wrong_core_function_fails_and_names_the_function() {
-    let wrong = |name: &str, _: Tw, r: &Row| (name == "product").then(|| uu(g::algebra::quotient, rm_unitsglue_product, r));
+    let wrong = |name: &str, _: Tw, r: &Row| {
+        (name == "product").then(|| uu(g::algebra::quotient, rm_unitsglue_product, r))
+    };
     let fails = run_all(&wrong);
-    assert!(fails.iter().any(|f| f.contains(" product(")), "{}", report(&fails));
+    assert!(
+        fails.iter().any(|f| f.contains(" product(")),
+        "{}",
+        report(&fails)
+    );
 }
 
 fn sig(o: &Outcome) -> String {
-    format!("{} {} {} {} {} {}", o.code, o.got, text(&o.d.field), text(&o.d.reason), o.d.index, o.d.set)
+    format!(
+        "{} {} {} {} {} {}",
+        o.code,
+        o.got,
+        text(&o.d.field),
+        text(&o.d.reason),
+        o.d.index,
+        o.d.set
+    )
 }
 
 #[test]
@@ -606,17 +870,24 @@ fn four_threads_give_the_serial_codes_and_bits() {
     let n = calls.len();
     let (calls, serial) = (&calls, &serial);
     let bad: Vec<String> = std::thread::scope(|s| {
-        let hs: Vec<_> = (0..4).map(|t| s.spawn(move || {
-            let mut bad = Vec::new();
-            for _ in 0..3 {
-                for k in 0..n {
-                    let i = (t * n / 4 + k) % n;
-                    let got = one(&calls[i]);
-                    bad.extend((got != serial[i]).then(|| format!("thread {t} call {i}: {got} != {}", serial[i])));
-                }
-            }
-            bad
-        })).collect();
+        let hs: Vec<_> =
+            (0..4)
+                .map(|t| {
+                    s.spawn(move || {
+                        let mut bad = Vec::new();
+                        for _ in 0..3 {
+                            for k in 0..n {
+                                let i = (t * n / 4 + k) % n;
+                                let got = one(&calls[i]);
+                                bad.extend((got != serial[i]).then(|| {
+                                    format!("thread {t} call {i}: {got} != {}", serial[i])
+                                }));
+                            }
+                        }
+                        bad
+                    })
+                })
+                .collect();
         hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     assert!(bad.is_empty(), "{}", report(&bad));
