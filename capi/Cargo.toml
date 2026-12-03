@@ -1,0 +1,22 @@
+[package]
+name = "ricemath-units-glue-capi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "C library over ricemath-units-glue: stateless error codes, caller-owned structs, no allocation."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "ricemath_units_glue_capi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+ricemath-units-glue = { path = "..", default-features = false }
+
+[features]
+default = ["std"]
+std = ["ricemath-units-glue/std"]
+
+[lints]
+workspace = true
