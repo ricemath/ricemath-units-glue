@@ -8,3 +8,4 @@ Gate passed fixture integrity, spec consistency, formatting, Clippy, and lint ch
 Workspace tests and validation-report comparison passed. The inherited regression tests need no changes; continuing fresh no_std/gate and mutation verification.
 - 2026-12-03T13:32:11Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/worker-notes/demand-3caf2b5dc3da4b8a89f30c5541b16dda.md.
 Gate passed standard/no_std tests, rustdoc, and the thumbv7em-none-eabihf build. Go/Perl checks and the mutation sweep are still running; no production changes are needed.
+Added reproducible focused-test commands to the mutant report. All four targeted regressions pass; full mutation and gate checks continue without source edits.
