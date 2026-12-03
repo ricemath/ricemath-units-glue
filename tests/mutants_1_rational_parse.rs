@@ -177,7 +177,11 @@ fn f32_ratio_below_the_smallest_normal_value_is_refused() -> Res {
 
 #[test]
 fn f32_ratio_that_overflows_with_the_power_of_pi_is_refused() -> Res {
-    let big = Unit::new(Dimension::DIMENSIONLESS, Rational::from_int(10_i128.pow(37))?, 4)?;
+    let big = Unit::new(
+        Dimension::DIMENSIONLESS,
+        Rational::from_int(10_i128.pow(37))?,
+        4,
+    )?;
     assert!(converter::<f32>(&big, &Unit::ONE).is_err());
     assert!(convert(1.0_f32, &big, &Unit::ONE).is_err());
     Ok(())
