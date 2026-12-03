@@ -1,7 +1,0 @@
-UNITSGLUE-C-LIBRARY-1: shrink capi/src/lib.rs, generic unit struct
-
-One generic repr(C) unit struct with f64 and f32 aliases replaces two macro
-copies; tests share one scenario for both float types. The commit message
-file moved out of the repository root into docs/worker-notes/.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
