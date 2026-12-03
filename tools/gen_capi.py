@@ -86,7 +86,8 @@ def doc_of(text: str) -> str:
 def read_structs(src: str) -> tuple[list[tuple[int, str, str, bool, list[tuple[str, str]]]], int]:
     """Return (position, name, doc, generic, fields) of each repr(C) struct, and their count."""
     head = re.compile(
-        r"/// (.*)\n\s*#\[repr\(C\)\]\n(?:\s*#\[derive[^\n]*\n)?\s*pub struct (\w+)(<V>)? \{(\n| \$)"
+        r"/// (.*)\n\s*#\[repr\(C\)\]\n(?:\s*#\[derive[^\n]*\n)?"
+        r"\s*pub struct (\w+)(<V>)? \{(\n| \$)"
     )
     found = []
     for m in head.finditer(src):
@@ -100,14 +101,16 @@ def read_structs(src: str) -> tuple[list[tuple[int, str, str, bool, list[tuple[s
         else:
             wrapper = src[: m.start()].rindex("macro_rules! ")
             macro = re.match(r"macro_rules! (\w+)", src[wrapper:])
-            block = re.search(rf"\n{macro.group(1) if macro else ''}! \{{\n(.*?)\n\}}", src, re.S)
+            mname = macro.group(1) if macro else ""
+            block = re.search(rf"\n{mname}! \{{\n(.*?)\n\}}", src, re.DOTALL)
             if block is None:
                 fail(f"struct that cannot be read: {name}")
-            fields = re.findall(r"^\s*(\w+): (.+?)(?: = [^\"]+)?, \"[^\"]*\";$", block.group(1), re.M)
+            line = r"^\s*(\w+): (.+?)(?: = [^\"]+)?, \"[^\"]*\";$"
+            fields = re.findall(line, block.group(1), re.MULTILINE)
             if not fields:
                 fail(f"struct that cannot be read: {name}")
         found.append((m.start(), name, doc_of(m.group(1)), generic, fields))
-    return found, len(re.findall(r"^\s*#\[repr\(C\)\]", src, re.M))
+    return found, len(re.findall(r"^\s*#\[repr\(C\)\]", src, re.MULTILINE))
 
 
 def struct_lines(found: list[tuple[int, str, str, bool, list[tuple[str, str]]]]) -> list[str]:
@@ -126,7 +129,8 @@ def struct_lines(found: list[tuple[int, str, str, bool, list[tuple[str, str]]]])
 def read_consts(src: str) -> tuple[list[str], list[str]]:
     """Return the `#define` lines and the kind names with their values."""
     defines, kinds = [], []
-    for m in re.finditer(r"^\s+(\w+): (RM_UNITSGLUE_\w+) = (\d+), \"([^\"]*)\";$", src, re.M):
+    const = r"^\s+(\w+): (RM_UNITSGLUE_\w+) = (\d+), \"([^\"]*)\";$"
+    for m in re.finditer(const, src, re.MULTILINE):
         typ, name, val, doc = m.groups()
         if typ not in ("i32", "u32"):
             fail(f"unknown kind: {name} has type {typ}")
@@ -168,7 +172,7 @@ def split_params(text: str, fn: str) -> list[tuple[str, str]]:
 
 def read_exports(src: str, kinds: dict[str, str], structs: set[str]) -> list[tuple[str, str]]:
     """Return (name, declaration with comment) for each `export!` line, f64 then f32."""
-    pat = re.compile(r'export!\(\s*"([^"]*)",\s*(\w+),\s*(\w+),\s*\((.*?)\)\s*,\s*\{', re.S)
+    pat = re.compile(r'export!\(\s*"([^"]*)",\s*(\w+),\s*(\w+),\s*\((.*?)\)\s*,\s*\{', re.DOTALL)
     found = list(pat.finditer(src))
     if len(found) != len(re.findall(r'export!\(\s*"', src)):
         fail("an export that gives no declaration")
@@ -228,7 +232,7 @@ def build() -> str:
     intro = "\n".join(INTRO).format(kinds=", ".join(kinds))
     lines = [FIRST, "#ifndef RICEMATH_UNITSGLUE_H", "#define RICEMATH_UNITSGLUE_H", ""]
     lines += ["#include <stddef.h>", "#include <stdint.h>", "", intro, ""]
-    lines += ['#ifdef __cplusplus', 'extern "C" {', "#endif", ""]
+    lines += ["#ifdef __cplusplus", 'extern "C" {', "#endif", ""]
     lines += [*defines, "", *struct_lines(found), ""]
     lines += [d for _, d in funcs]
     lines += ["", "#ifdef __cplusplus", "}", "#endif", "", "#endif", ""]
