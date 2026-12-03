@@ -91,14 +91,9 @@ def test_exports() -> None:
     nodes = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    nodes.update(
-        {
-            alias.asname: None
-            for node in tree.body
-            if isinstance(node, ast.ImportFrom)
-            for alias in node.names
-        }
-    )
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            nodes.update((alias.asname, None) for alias in node.names)
     for name in glue.__all__:
         node = nodes[name]
         if isinstance(node, ast.FunctionDef) and list(
@@ -109,12 +104,8 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
 
-    result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_units_glue"],
-        check=False,
-        capture_output=True,
-        text=True,
-        env={**os.environ, "RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"},
-    )
+    env = {**os.environ, "RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"}
+    command = [sys.executable, "-c", "import ricemath_units_glue"]
+    result = subprocess.run(command, check=False, capture_output=True, text=True, env=env)
     if not result.returncode or "LibraryNotFoundError" not in result.stderr:
         pytest.fail(result.stderr)
