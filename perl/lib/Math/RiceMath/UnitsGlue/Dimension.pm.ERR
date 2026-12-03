@@ -1,8 +1,0 @@
-Perltidy version is 20260826
-
-perl/lib/Math/RiceMath/UnitsGlue/Dimension.pm: Begin Error Output Stream
-
-There is no previous '{' to match a '}' on line 30
-30: }
-    ^
-92: To save a full .LOG file rerun with -g
