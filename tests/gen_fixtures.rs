@@ -79,7 +79,6 @@ if sys.argv[1] == 'arithmetic':
     import math
     namespace.update(np=SimpleNamespace(float64=float, errstate=contextlib.nullcontext),
                      math=math, X_TEMP={})
-    # nullcontext has no keyword arguments, so bind an existing context factory.
     namespace['np'].errstate = lambda **kwargs: contextlib.nullcontext()
     for text in (False, True):
         a, b = (' ft ', 'm ') if text else ('ft', 'm')
@@ -88,7 +87,10 @@ if sys.argv[1] == 'arithmetic':
         assert namespace['x_convert']('unknown', 'm', 1.0, text=text) is None
         assert namespace['x_convert']('m', 'ft', 1.7e308, text=text) is None
 else:
-    for expression in ['f()', 'v0.real', '[1]', '(1, 2)', '1//2', '1%2', 'True', 'False', 'None', '...', '1j', '"1"']:
+    for expression in [
+        'f()', 'v0.real', '[1]', '(1, 2)', '1//2', '1%2',
+        'True', 'False', 'None', '...', '1j', '"1"',
+    ]:
         try:
             namespace['x_expression'](ast.parse(expression, mode='eval').body, {})
         except ValueError as error:
