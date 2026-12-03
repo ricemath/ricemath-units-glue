@@ -143,7 +143,7 @@ def x_text(text: str) -> float | None:
         expr = re.sub(rf"(?<![A-Za-z_µ]){re.escape(sym)}(?![A-Za-z_µ])", key, expr)
     expr = re.sub(r"(?<![0-9.])0+(\d)", r"\1", expr.replace("^", "**"))
     env = {k: v for k, (_, v) in names.items()}
-    return float(x_expression(ast.parse(expr, mode="eval").body, env))
+    return float(x_expression(ast.parse(expr.strip(" \t"), mode="eval").body, env))
 
 
 def x_spec(spec: str) -> float | None:
