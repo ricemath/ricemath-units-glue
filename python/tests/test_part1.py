@@ -9,19 +9,16 @@ import os
 import struct
 import subprocess
 import sys
-from collections import Counter
+from collections import Counter, abc
 from dataclasses import astuple, is_dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import pytest
 import ricemath_units_glue as glue
 from ricemath_units_glue import _errors as errors
 from ricemath_units_glue import _native as native
 from ricemath_units_glue._functions import _encode as encode
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -51,7 +48,9 @@ def _read(data: list, codec: str) -> object:
         "c": (glue.Conversion, "rnr"),
     }[codec]
     prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
-    return cast("Callable[..., object]", constructor)(*prefix, *(_read(data, c) for c in fields))
+    return cast("abc.Callable[..., object]", constructor)(
+        *prefix, *(_read(data, c) for c in fields)
+    )
 
 
 def _bits(value: object, precision: str) -> object:
