@@ -470,7 +470,7 @@ fn vtt<V: Fl>(
 type Dim = *const [i32; 7];
 type FmtC = unsafe extern "C" fn(Dim, *mut u8, usize, *mut usize, *mut D) -> i32;
 
-fn fmt(core: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: &Row) -> Outcome {
+fn fmt(rust_call: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: &Row) -> Outcome {
     let p: Vec<i32> = r.text.split(',').map(|x| x.parse().unwrap()).collect();
     let (ex, n) = (
         [p[0], p[1], p[2], p[3], p[4], p[5], p[6]],
@@ -478,7 +478,7 @@ fn fmt(core: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: 
     );
     let (mut want, mut buf) = (vec![0_u8; n], vec![0_u8; n]);
     let [a, b, c2, d, e, f, g2] = ex;
-    let w = core(Dimension::new(a, b, c2, d, e, f, g2), &mut want).map(|k| format!("{k} {want:?}"));
+    let w = rust_call(Dimension::new(a, b, c2, d, e, f, g2), &mut want).map(|k| format!("{k} {want:?}"));
     let (mut count, pb) = (usize::sentinel(), buf.as_mut_ptr());
     outcome(w, count.flat(), |det| {
         // SAFETY: `ex` is 7 integers, `pb` has `n` writable bytes, `count` and `det` are writable.
@@ -494,7 +494,7 @@ fn fmt(core: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: 
     })
 }
 
-fn texts<'a>(r: &'a Row, n: usize) -> Vec<&'a str> {
+fn texts(r: &Row, n: usize) -> Vec<&str> {
     let p: Vec<&str> = r.text.split(',').collect();
     assert!(p.len() >= n, "{}: too few parts", r.text);
     p
@@ -516,13 +516,13 @@ fn args<V: Fl>(
     r: &Row,
 ) -> Outcome {
     let p = texts(r, 3);
-    let core = g::arguments(p[0], p[1], p[2]).and_then(|rows| {
+    let expected = g::arguments(p[0], p[1], p[2]).and_then(|rows| {
         let all: Result<Vec<Arg<V>>, Error> =
             rows.iter().map(<&Argument as Lift<V>>::lift).collect();
         all.map(|v| v.iter().map(Out::flat).collect::<Vec<_>>().join(" "))
     });
     let (mut buf, mut count) = (vec![Arg::<V>::sentinel(); 400], usize::sentinel());
-    outcome(core.map(|s| s), count.flat(), |det| {
+    outcome(expected, count.flat(), |det| {
         let (pb, cap) = (buf.as_mut_ptr(), buf.len());
         // SAFETY: the texts are live, `pb` holds `cap` rows, `count` and `det` are writable.
         let code = unsafe {
@@ -625,16 +625,16 @@ table! {
     "quotient" [("a", 0), ("b", 1)] => uu(g::algebra::quotient, rm_unitsglue_quotient, rm_unitsglue_quotient_f32);
     "power" [("u", 0)] => ui(power, rm_unitsglue_power, rm_unitsglue_power_f32);
     "root" [("u", 0), ("n", 1)] => ui(g::algebra::root, rm_unitsglue_root, rm_unitsglue_root_f32);
-    "factor_value" [("u", 0)] => u1v(|u| factor_value(u), rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32);
+    "factor_value" [("u", 0)] => u1v(factor_value, rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32);
     "conversion" [("from", 0), ("to", 1)] => uu(g::conversion, rm_unitsglue_conversion, rm_unitsglue_conversion_f32);
-    "convert" [("value", 0), ("from", 1), ("to", 2)] => vuu(|v, a, b| g::convert(v, a, b), rm_unitsglue_convert, rm_unitsglue_convert_f32);
+    "convert" [("value", 0), ("from", 1), ("to", 2)] => vuu(g::convert, rm_unitsglue_convert, rm_unitsglue_convert_f32);
     "convert_exact" [("value", 0), ("from", 1), ("to", 2)] => euu(g::convert_exact, rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32);
     "format_base" [("buf", 1)] => fmt(|d, b| g::format_base(d, b).map(str::len), rm_unitsglue_format_base, rm_unitsglue_format_base_f32);
     "symbol_of" [("u", 0)] => u1(g::symbol_of, rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32);
     "find_unit" [] => tu(g::find_unit, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32);
     "find_prefix" [] => tp(g::find_prefix, rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32);
     "parse_unit" [] => tu(g::parse_unit, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32);
-    "convert_text" [("value", 0)] => vtt(|v, a, b| g::convert_text(v, a, b), rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32);
+    "convert_text" [("value", 0)] => vtt(g::convert_text, rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32);
     "arguments" [("krate", 0), ("function", 2), ("variant", 4)] => args_(g::arguments, rm_unitsglue_arguments, rm_unitsglue_arguments_f32);
     "find_argument" [("krate", 0), ("function", 2), ("variant", 4), ("name", 6)] => fa(g::find_argument, rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32);
     "check_argument" [("unit", 1)] => ca(g::check_argument, rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32);
