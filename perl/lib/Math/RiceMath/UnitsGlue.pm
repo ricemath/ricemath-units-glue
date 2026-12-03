@@ -15,12 +15,37 @@ use Math::RiceMath::UnitsGlue::Algebra;
 our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role
     product quotient power root factor_value conversion);
 
-sub product      { my ( $a, $b ) = @_; return Math::RiceMath::UnitsGlue::Algebra::product( $a, $b ); }
-sub quotient     { my ( $a, $b ) = @_; return Math::RiceMath::UnitsGlue::Algebra::quotient( $a, $b ); }
-sub power        { my ( $u, $k ) = @_; return Math::RiceMath::UnitsGlue::Algebra::power( $u, $k ); }
-sub root         { my ( $u, $n ) = @_; return Math::RiceMath::UnitsGlue::Algebra::root( $u, $n ); }
-sub factor_value { my ( $u, $type ) = @_; return Math::RiceMath::UnitsGlue::Algebra::factor_value( $u, $type ); }
-sub conversion   { my ( $from, $to ) = @_; return Math::RiceMath::UnitsGlue::Algebra::conversion( $from, $to ); }
+my $ALG = 'Math::RiceMath::UnitsGlue::Algebra';
+
+sub product {
+    my ( $x, $y ) = @_;
+    return $ALG->can('product')->( $x, $y );
+}
+
+sub quotient {
+    my ( $x, $y ) = @_;
+    return $ALG->can('quotient')->( $x, $y );
+}
+
+sub power {
+    my ( $u, $k ) = @_;
+    return $ALG->can('power')->( $u, $k );
+}
+
+sub root {
+    my ( $u, $n ) = @_;
+    return $ALG->can('root')->( $u, $n );
+}
+
+sub factor_value {
+    my ( $u, $type ) = @_;
+    return $ALG->can('factor_value')->( $u, $type );
+}
+
+sub conversion {
+    my ( $from, $to ) = @_;
+    return $ALG->can('conversion')->( $from, $to );
+}
 
 sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
