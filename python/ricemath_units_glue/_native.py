@@ -11,70 +11,82 @@ class LibraryNotFoundError(OSError):
     """The selected C library could not be loaded."""
 
 
-def _struct(name: str, fields: list) -> type:
-    return type(name, (ct.Structure,), {"_fields_": fields})
+_TYPES = dict(
+    zip(
+        "i Q q d f s t b".split(),
+        (
+            ct.c_int32,
+            ct.c_uint64,
+            ct.c_int64,
+            ct.c_double,
+            ct.c_float,
+            ct.c_size_t,
+            ct.c_char_p,
+            ct.c_uint8,
+        ),
+        strict=True,
+    )
+)
+_TYPES.update(i7=ct.c_int32 * 7, c32=ct.c_char * 32, c128=ct.c_char * 128, u=ct.c_uint32)
 
 
-I128 = _struct("I128", [("lo", ct.c_uint64), ("hi", ct.c_int64)])
-Rational = _struct("Rational", [("num", I128), ("den", I128)])
-Conversion = _struct("Conversion", [("ratio", Rational), ("pi", ct.c_int32), ("zero", Rational)])
-Text = _struct("Text", [("ptr", ct.POINTER(ct.c_uint8)), ("len", ct.c_size_t)])
-Prefix = _struct("Prefix", [("symbol", Text), ("name", Text), ("exponent", ct.c_int32)])
+def _kind(token: str) -> type:
+    return ct.POINTER(_TYPES[token[1:]]) if token.startswith("*") else _TYPES[token]
+
+
+def _struct(name: str, fields: str) -> type:
+    kind = type(
+        name,
+        (ct.Structure,),
+        {"_fields_": [(n, _kind(t)) for n, t in (item.split(":") for item in fields.split())]},
+    )
+    _TYPES[name] = kind
+    return kind
+
+
+I128 = _struct("I128", "lo:Q hi:q")
+Rational = _struct("Rational", "num:I128 den:I128")
+Conversion = _struct("Conversion", "ratio:Rational pi:i zero:Rational")
+Text = _struct("Text", "ptr:*b len:s")
+Prefix = _struct("Prefix", "symbol:Text name:Text exponent:i")
 Detail = _struct(
     "Detail",
-    [("code", ct.c_int32), ("set", ct.c_uint32)]
-    + [
-        (n, t)
-        for n, t in [
-            ("expected", ct.c_uint64),
-            ("found", ct.c_uint64),
-            ("index", ct.c_uint64),
-            ("expected_value", ct.c_double),
-            ("found_value", ct.c_double),
-            ("field", ct.c_char * 32),
-            ("reason", ct.c_char * 128),
-        ]
-    ],
+    "code:i set:u expected:Q found:Q index:Q expected_value:d found_value:d field:c32 reason:c128",
 )
 PROTOTYPES = []
-for suffix, scalar in [("", ct.c_double), ("_f32", ct.c_float)]:
-    unit = _struct(
+for suffix, scalar in [("", "d"), ("_f32", "f")]:
+    _TYPES["U"] = _struct(
         "Unit" + suffix,
-        [("exponents", ct.c_int32 * 7), ("pi", ct.c_int32)]
-        + [(n, I128) for n in ("factor_num", "factor_den", "offset_num", "offset_den")]
-        + [("value", scalar)],
+        "exponents:i7 pi:i factor_num:I128 factor_den:I128 "
+        "offset_num:I128 offset_den:I128 value:" + scalar,
     )
-    argument = _struct(
+    _TYPES["F"] = _TYPES[scalar]
+    _TYPES["A"] = _struct(
         "Argument" + suffix,
-        [(n, Text) for n in ("krate", "function", "variant", "name", "stated", "expression")]
-        + [("role", ct.c_int32), ("unit", unit)],
+        "krate:Text function:Text variant:Text name:Text stated:Text expression:Text role:i unit:U",
     )
-    p, r, c, d = map(ct.POINTER, (unit, Rational, Conversion, Detail))
-    text, size = ct.c_char_p, ct.c_size_t
-    for name, inputs, output in [
-        ("product", [p, p], p),
-        ("quotient", [p, p], p),
-        ("power", [p, ct.c_int32], p),
-        ("root", [p, ct.c_int32], p),
-        ("factor_value", [p], ct.POINTER(scalar)),
-        ("conversion", [p, p], c),
-        ("convert", [scalar, p, p], ct.POINTER(scalar)),
-        ("convert_exact", [r, p, p], r),
-        (
-            "format_base",
-            [ct.POINTER(ct.c_int32 * 7), ct.POINTER(ct.c_uint8), size],
-            ct.POINTER(size),
-        ),
-        ("symbol_of", [p], ct.POINTER(Text)),
-        ("find_unit", [text, size], p),
-        ("find_prefix", [text, size], ct.POINTER(Prefix)),
-        ("parse_unit", [text, size], p),
-        ("convert_text", [scalar, text, size, text, size], ct.POINTER(scalar)),
-        ("arguments", [text, size] * 3 + [ct.POINTER(argument), size], ct.POINTER(size)),
-        ("find_argument", [text, size] * 4, ct.POINTER(argument)),
-        ("check_argument", [ct.POINTER(argument), p], c),
+    for name, signature in [
+        ("product", "*U *U *U"),
+        ("quotient", "*U *U *U"),
+        ("power", "*U i *U"),
+        ("root", "*U i *U"),
+        ("factor_value", "*U *F"),
+        ("conversion", "*U *U *Conversion"),
+        ("convert", "F *U *U *F"),
+        ("convert_exact", "*Rational *U *U *Rational"),
+        ("format_base", "*i7 *b s *s"),
+        ("symbol_of", "*U *Text"),
+        ("find_unit", "t s *U"),
+        ("find_prefix", "t s *Prefix"),
+        ("parse_unit", "t s *U"),
+        ("convert_text", "F t s t s *F"),
+        ("arguments", "t s t s t s *A s *s"),
+        ("find_argument", "t s t s t s t s *A"),
+        ("check_argument", "*A *U *Conversion"),
     ]:
-        PROTOTYPES.append((name + suffix, [*inputs, output, d], ct.c_int32))
+        PROTOTYPES.append(
+            (name + suffix, [_kind(t) for t in (signature + " *Detail").split()], ct.c_int32)
+        )
 PROTOTYPES = [row for pair in zip(PROTOTYPES[:17], PROTOTYPES[17:], strict=True) for row in pair]
 PROTOTYPES += [
     ("error_kind", [ct.c_int32], ct.c_int32),
