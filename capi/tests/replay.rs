@@ -63,6 +63,9 @@ fn unit_of(spec: &str) -> Unit {
     if spec == "1" {
         return Unit::ONE;
     }
+    if !spec.contains([' ', '|', '^']) {
+        return table_unit(spec);
+    }
     let mut out = Unit::ONE;
     for item in spec.split(' ') {
         let (pre, rest) = item.split_once('|').map_or((None, item), |(p, r)| (Some(p), r));
@@ -320,13 +323,22 @@ fn euu<V: Fl>(
     exec(core(x, &ua, &ub).map(Into::into), ffi!(c(&raw const cx, &raw const ca, &raw const cb)))
 }
 
-fn tx1<V: Fl, I: Lift<V>>(
-    core: impl Fn(&str) -> Result<I, Error>,
-    c: unsafe extern "C" fn(*const u8, usize, *mut Lo<V, I>, *mut D) -> i32,
+fn tu<V: Fl>(
+    core: impl Fn(&str) -> Result<Unit, Error>,
+    c: unsafe extern "C" fn(*const u8, usize, *mut U<V>, *mut D) -> i32,
     r: &Row,
 ) -> Outcome {
     let s = r.text.as_str();
-    exec(core(s).and_then(<I as Lift<V>>::lift), ffi!(c(s.as_ptr(), s.len())))
+    exec(core(s).and_then(Lift::<V>::lift), ffi!(c(s.as_ptr(), s.len())))
+}
+
+fn tp(
+    core: impl Fn(&str) -> Result<&'static Prefix, Error>,
+    c: unsafe extern "C" fn(*const u8, usize, *mut RmUnitsgluePrefix, *mut D) -> i32,
+    r: &Row,
+) -> Outcome {
+    let s = r.text.as_str();
+    exec(core(s).map(Into::into), ffi!(c(s.as_ptr(), s.len())))
 }
 
 fn vtt<V: Fl>(
@@ -360,8 +372,6 @@ fn texts<'a>(r: &'a Row, n: usize) -> Vec<&'a str> {
     assert!(p.len() >= n, "{}: too few parts", r.text);
     p
 }
-
-type ArgsC = unsafe extern "C" fn(*const u8, usize, *const u8, usize, *const u8, usize, *mut Arg<f64>, usize, *mut usize, *mut D) -> i32;
 
 fn args<V: Fl>(
     c: unsafe extern "C" fn(*const u8, usize, *const u8, usize, *const u8, usize, *mut Arg<V>, usize, *mut usize, *mut D) -> i32,
@@ -432,9 +442,9 @@ table! {
     "convert_exact" [("value", 0), ("from", 1), ("to", 2)] => euu(g::convert_exact, rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32);
     "format_base" [("buf", 1)] => fmt(|d, b| g::format_base(d, b).map(str::len), rm_unitsglue_format_base, rm_unitsglue_format_base_f32);
     "symbol_of" [("u", 0)] => u1(g::symbol_of, rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32);
-    "find_unit" [] => tx1(g::find_unit, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32);
-    "find_prefix" [] => tx1(g::find_prefix, rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32);
-    "parse_unit" [] => tx1(g::parse_unit, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32);
+    "find_unit" [] => tu(g::find_unit, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32);
+    "find_prefix" [] => tp(g::find_prefix, rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32);
+    "parse_unit" [] => tu(g::parse_unit, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32);
     "convert_text" [("value", 0)] => vtt(|v, a, b| g::convert_text(v, a, b), rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32);
     "arguments" [("krate", 0), ("function", 2), ("variant", 4)] => args_(g::arguments, rm_unitsglue_arguments, rm_unitsglue_arguments_f32);
     "find_argument" [("krate", 0), ("function", 2), ("variant", 4), ("name", 6)] => fa(g::find_argument, rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32);
