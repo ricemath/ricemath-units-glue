@@ -66,7 +66,7 @@ sub factor_value {
     return scaled_value( $r, $pi, $type );
 }
 
-sub from_parts {
+sub from_parts {    ## no critic (Subroutines::ProhibitManyArgs) -- The signature is the Rust Unit::from_parts, five fields.
     my ( $class, $dimension, $factor, $pi, $offset, $value ) = @_;
     return bless {
         dimension => $dimension,
