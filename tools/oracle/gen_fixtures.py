@@ -23,8 +23,8 @@ import operator
 import pathlib
 import re
 import sys
-from typing import TYPE_CHECKING
 from fractions import Fraction as Fr
+from typing import TYPE_CHECKING
 
 import mpmath
 import numpy as np
@@ -227,12 +227,11 @@ def units_rs() -> str:
             if got != rg.pi_power(k, fmt):
                 message = f"pi^{k} route S differs ({fmt})"
                 raise SystemExit(message)
-    rows = []
-    for e in fo.TABLE:
-        rows.append(
-            f"    UnitDef {{ symbol: {q(e.symbol)}, name: {q(e.name)}, kind: {KIND[e.kind]}, "
-            f"prefixable: {str(e.prefixable).lower()}, unit: {rg.unit(e.o)} }},"
-        )
+    rows = [
+        (f"    UnitDef {{ symbol: {q(e.symbol)}, name: {q(e.name)}, kind: {KIND[e.kind]}, "
+         f"prefixable: {str(e.prefixable).lower()}, unit: {rg.unit(e.o)} }},")
+        for e in fo.TABLE
+    ]
     prefixes = [f"    Prefix {{ symbol: {q(p[0])}, name: {q(p[1])}, exponent: {p[2]} }},"
                 for p in fo.PREFIXES]
     return (
@@ -346,10 +345,8 @@ FIND = [
 
 def lookup_rows() -> list[str]:
     """Rows of find_unit and find_prefix."""
-    out = []
-    for s in FIND:
-        out.append(exact_row("find_unit", s, lambda s=s: fo.find_unit(s).text(),
-                             unit_x(x_symbol(s))))
+    out = [exact_row("find_unit", s, lambda s=s: fo.find_unit(s).text(),
+                     unit_x(x_symbol(s))) for s in FIND]
     for s in [p[0] for p in fo.PREFIXES] + ["K", "mm", "", "deka", "D", "U"]:
         def f(s: str = s) -> str:
             p = fo.find_prefix(s)
