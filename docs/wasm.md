@@ -10,7 +10,7 @@ the C library `capi/` (see `c-api.md`).
 | --- | --- | --- |
 | 1 | The module `wasm/`, the calls of 17 functions, this document | done |
 | 2 | The JavaScript wrapper | done |
-| 3 | The gate step with the types check and the fixture replay | not yet |
+| 3 | The gate step with the types check and the fixture replay | done |
 | 4 | The document and the example of the wrapper | not yet |
 
 ## Module ABI
@@ -205,3 +205,29 @@ for (const source of [padded.subarray(11, 11 + bytes.length),
 console.log('all 17 functions, both precisions, source variants, memory growth, errors and 18 declared members: PASS');
 JS
 ```
+
+## Tests and proof of equal bits
+
+Run `nice -n 10 tools/gate.sh`. After the C library checks, the WebAssembly step builds the
+release module and copies it to `target/wasm/units-glue.wasm`. It prints `SKIPPED:` when Node
+or the `wasm32-unknown-unknown` Rust target is missing; the remaining gate checks still run.
+
+`wasm/tests/check-types.mjs` compares JavaScript value exports with runtime exports and
+TypeScript declarations in both directions. It compares `Functions` with both precision
+objects and checks that the package is private and has no dependencies.
+
+The native example `wasm/examples/fixture_results.rs` includes the three fixture files and
+calls the same numbered ABI as the module. It writes 708 exact, 1478 f64 and 1476 f32 rows
+(3662 total) to `target/wasm/fixture_results.tsv`, followed by `END 3662`. Each `R` line contains
+the fixture type, function number, case number, argument bits, result bits, status and detail
+field. Floating values use 16 hexadecimal digits, including f32 results widened to f64.
+A bad call or an unexpected core error fails the example. Offset-unit inputs retain the ABI's
+rejection status and detail field, even where the core fixture expects a successful operation
+or a different error; these rows are replayed too. No fixture is changed.
+
+`wasm/tests/replay.mjs` checks the module has no imports, then compares every row through the
+wrapper's `call`: status, detail field and every result bit, including NaN payloads and signed
+zero. It rejects count mismatches, missing function numbers and malformed rows, prints at most
+20 differences, and checks `convertText`, `factorValue` and `formatBase` against raw calls in
+both precisions. A successful run prints `wasm replay: 3662 fixture rows with equal bits`.
+The scripts use only Node's standard library. Each check takes less than a minute.
