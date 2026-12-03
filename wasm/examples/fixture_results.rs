@@ -88,137 +88,65 @@ fn put_lp(o: &mut Vec<f64>, s: &str) {
     put_text(o, s);
 }
 
-/// The function number and the argument list of a float row.
-fn float_args(name: &str, value: &str, units: &str) -> Result<(u32, Vec<f64>), String> {
-    let mut a = Vec::new();
-    match name {
-        "factor_value" => {
-            put_spec(&mut a, units)?;
-            Ok((4, a))
-        }
-        "convert_text" => {
-            let (from, to) = units.split_once(',').ok_or("no pair")?;
-            a.push(num(value)?);
-            put_lp(&mut a, from);
-            put_text(&mut a, to);
-            Ok((13, a))
-        }
-        "convert" | "converter" | "convert_slice" => {
-            let (from, to) = units.split_once(',').ok_or("no pair")?;
-            a.push(num(value)?);
-            put_spec(&mut a, from)?;
-            put_spec(&mut a, to)?;
-            Ok((6, a))
-        }
-        _ => Err(format!("unknown function {name}")),
-    }
-}
-
-fn rational_of(s: &str) -> Result<(i128, i128), String> {
-    let (n, d) = s
-        .split_once('/')
-        .ok_or_else(|| format!("not a rational: {s:?}"))?;
-    let p = |t: &str| t.parse::<i128>().map_err(|e| format!("{s}: {e}"));
-    Ok((p(n)?, p(d)?))
-}
-
-/// The function number and the argument list of an exact row.
-fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
-    let mut a = Vec::new();
-    let parts: Vec<&str> = args.split(',').collect();
-    let n = match name {
-        "product" | "quotient" | "conversion" => {
-            let [x, y] = parts[..] else {
-                return Err("not a pair".into());
-            };
-            put_spec(&mut a, x)?;
-            put_spec(&mut a, y)?;
-            match name {
-                "product" => 0,
-                "quotient" => 1,
-                _ => 5,
-            }
-        }
-        "power" | "root" => {
-            let [x, k] = parts[..] else {
-                return Err("not a pair".into());
-            };
-            put_spec(&mut a, x)?;
-            a.push(num(k)?);
-            if name == "power" { 2 } else { 3 }
-        }
-        "symbol_of" => {
-            put_spec(&mut a, args)?;
-            9
-        }
-        "format_base" => {
-            for p in &parts {
-                a.push(num(p)?);
-            }
-            8
-        }
-        "find_unit" => {
-            put_text(&mut a, args);
-            10
-        }
-        "find_prefix" => {
-            put_text(&mut a, args);
-            11
-        }
-        "parse_unit" => {
-            put_text(&mut a, args);
-            12
-        }
-        "arguments" | "find_argument" | "check_argument" => signature_args(name, &parts, &mut a)?,
-        "convert_exact" => {
-            let [r, x, y] = parts[..] else {
-                return Err("not a triple".into());
-            };
-            let (nu, de) = rational_of(r)?;
-            put_big(&mut a, nu);
-            put_big(&mut a, de);
-            put_spec(&mut a, x)?;
-            put_spec(&mut a, y)?;
-            7
-        }
-        _ => return Err(format!("unknown function {name}")),
+/// Encode fixture columns into the numbered ABI without the shared test decoder.
+fn arguments(name: &str, value: &str, text: &str) -> Result<(u32, Vec<f64>), String> {
+    let name = match name {
+        "converter" | "convert_slice" => "convert",
+        _ => name,
     };
-    Ok((n, a))
-}
-
-fn signature_args(name: &str, parts: &[&str], a: &mut Vec<f64>) -> Result<u32, String> {
-    Ok(match name {
-        "arguments" => {
-            let [k, f, v] = *parts else {
-                return Err("not a triple".into());
-            };
-            put_lp(a, k);
-            put_lp(a, f);
-            put_text(a, v);
-            14
+    let f = ricemath_units_glue_wasm::FUNCTION_NAMES
+        .iter()
+        .position(|n| n.to_bytes() == name.as_bytes())
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or("unknown function")?;
+    let mut a = Vec::new();
+    if matches!(f, 6 | 13) {
+        a.push(num(value)?);
+    }
+    if matches!(f, 10..=12) {
+        put_text(&mut a, text);
+        return Ok((f, a));
+    }
+    let parts: Vec<&str> = text.split(',').collect();
+    if f == 16 {
+        let [k, n, v, field, spec] = parts.as_slice() else {
+            return Err("not five".into());
+        };
+        let row =
+            ricemath_units_glue::find_argument(k, n, v, field).map_err(|e| format!("{e:?}"))?;
+        put_unit(&mut a, &row.unit);
+        put_spec(&mut a, spec)?;
+        return Ok((f, a));
+    }
+    let codecs = match f {
+        0 | 1 | 5 | 6 => "uu",
+        2 | 3 => "un",
+        4 | 9 => "u",
+        7 => "ruu",
+        8 => "nnnnnnnn",
+        13 => "lt",
+        14 => "llt",
+        15 => "lllt",
+        _ => return Err("unknown function".into()),
+    };
+    if parts.len() != codecs.len() {
+        return Err("wrong fixture argument count".into());
+    }
+    for (part, codec) in parts.iter().zip(codecs.bytes()) {
+        match codec {
+            b'u' => put_spec(&mut a, part)?,
+            b'n' => a.push(num(part)?),
+            b'l' => put_lp(&mut a, part),
+            b't' => put_text(&mut a, part),
+            _ => {
+                let (n, d) = part.split_once('/').ok_or("not a rational")?;
+                for limb in [n, d] {
+                    put_big(&mut a, limb.parse().map_err(|e| format!("{part}: {e}"))?);
+                }
+            }
         }
-        "find_argument" => {
-            let [k, f, v, nm] = *parts else {
-                return Err("not four".into());
-            };
-            put_lp(a, k);
-            put_lp(a, f);
-            put_lp(a, v);
-            put_text(a, nm);
-            15
-        }
-        "check_argument" => {
-            let [k, f, v, nm, spec] = *parts else {
-                return Err("not five".into());
-            };
-            let row =
-                ricemath_units_glue::find_argument(k, f, v, nm).map_err(|e| format!("{e:?}"))?;
-            put_unit(a, &row.unit);
-            put_spec(a, spec)?;
-            16
-        }
-        _ => return Err(format!("unknown signature function {name}")),
-    })
+    }
+    Ok((f, a))
 }
 
 fn hex(v: &[f64]) -> String {
@@ -316,12 +244,12 @@ impl Run {
             let f: Vec<&str> = l.split('\t').collect();
             let case = i + 1;
             if let [name, args, error, _, _] = f.as_slice() {
-                match exact_args(name, args) {
+                match arguments(name, "-", args) {
                     Ok(x) => self.row::<f64>(kind, case, x, error),
                     Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
                 }
             } else if let [name, value, units, error, _, _, _, _] = f.as_slice() {
-                match float_args(name, value, units) {
+                match arguments(name, value, units) {
                     Ok(x) if kind == "f64" => self.row::<f64>(kind, case, x, error),
                     Ok(x) => self.row::<f32>(kind, case, x, error),
                     Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
