@@ -35,7 +35,7 @@ VERSION = "1.0"
 
 
 def package_name(src: pathlib.Path) -> str:
-    """The `name` of the [package] table of Cargo.toml."""
+    """Return the `name` of the [package] table of Cargo.toml."""
     text = (src / "Cargo.toml").read_text(encoding="utf-8")
     m = re.search(r'^\[package\][^\[]*?^name\s*=\s*"([^"]+)"', text, re.MULTILINE | re.DOTALL)
     if m is None:
@@ -44,7 +44,7 @@ def package_name(src: pathlib.Path) -> str:
 
 
 def commit_of(src: pathlib.Path) -> str:
-    """The commit id of the checkout (read from .git, no git command)."""
+    """Read the commit id of the checkout from .git without a git command."""
     git = src / ".git"
     head = (git / "HEAD").read_text(encoding="utf-8").strip()
     if not head.startswith("ref: "):
@@ -60,12 +60,12 @@ def commit_of(src: pathlib.Path) -> str:
 
 
 def normalize(stated: str) -> str:
-    """The stated unit text in the grammar of this crate: `ft3` -> `ft^3`."""
+    """Put the stated unit text in the grammar of this crate: `ft3` -> `ft^3`."""
     return re.sub(r"([A-Za-z_])(\d+)", r"\1^\2", str(stated))
 
 
 def rows_of(src: pathlib.Path) -> tuple[list[list[str]], int, int]:
-    """The rows of one crate, the number of spec files and the number without a stated unit."""
+    """Return one crate's rows, spec file count and count of specs without a stated unit."""
     krate = package_name(src)
     rows = []
     specs = sorted((src / "spec").rglob("*.yaml"))
@@ -90,7 +90,7 @@ def rows_of(src: pathlib.Path) -> tuple[list[list[str]], int, int]:
 
 
 def q(s: str) -> str:
-    """A Rust string literal."""
+    """Return a Rust string literal."""
     return json.dumps(s)
 
 

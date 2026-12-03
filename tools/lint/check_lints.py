@@ -164,7 +164,7 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     # Execute the resolved Ruff binary with source paths as arguments, without a shell.
     result = subprocess.run(
         [
-            executable,
+            "ruff",
             "check",
             "--config",
             "tools/lint/ruff.toml",
@@ -172,6 +172,7 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
             "json",
             *paths,
         ],
+        executable=executable,
         cwd=root,
         capture_output=True,
         text=True,
