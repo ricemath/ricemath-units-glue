@@ -21,7 +21,7 @@ const lines = readFileSync(process.argv[3] ?? 'target/wasm/fixture_results.tsv',
 const end = lines.pop()?.match(/^END (\d+)$/);
 assert.ok(end, 'missing END count');
 assert.equal(lines.length, Number(end[1]), 'row count differs from END');
-const seen = new Set(), functions = new Set(), counts = {exact: 0, f64: 0, f32: 0};
+const functions = new Set(), counts = {exact: 0, f64: 0, f32: 0};
 let differences = 0;
 for (const line of lines) {
   const columns = line.split('\t');
@@ -33,9 +33,6 @@ for (const line of lines) {
   const f = Number(number);
   assert.ok(f < m.functionNames.length, `unknown function ${f}`);
   assert.equal(Number(caseNumber), ++counts[type], 'case numbers must be consecutive');
-  const key = `${type}/${caseNumber}`;
-  assert.ok(!seen.has(key), `duplicate row ${key}`);
-  seen.add(key);
   functions.add(f);
   numbers(expected); // Validate output bits even for expected errors.
   assert.match(status, /^\d+$/);
