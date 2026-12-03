@@ -25,8 +25,9 @@ sub PRESSURE           { return shift->new( 1, -1, -2, 0, 0, 0, 0 ); }
 sub ENERGY             { return shift->new( 1,  2, -2, 0, 0, 0, 0 ); }
 sub POWER              { return shift->new( 1,  2, -3, 0, 0, 0, 0 ); }
 
-sub is_dimensionless { my ($self) = @_; return !grep { $_ != 0 } @{$self->{exponents}}; }
-    return !grep { $_ != 0 } @{ $_[0]->{exponents} };
+sub is_dimensionless {
+    my ($self) = @_;
+    return !grep { $_ != 0 } @{ $self->{exponents} };
 }
 
 sub _checked {
@@ -40,7 +41,8 @@ sub _checked {
 
 sub _invalid {
     my ( $name, $reason ) = @_;
-    return Math::RiceMath::UnitsGlue::Error::InvalidInput->new( name => $name, reason => $reason )->throw;
+    return Math::RiceMath::UnitsGlue::Error::InvalidInput->new( name => $name, reason => $reason )
+        ->throw;
 }
 
 sub mul {
@@ -59,8 +61,8 @@ sub div {
 sub powi { my ( $self, $p ) = @_; return $self->pow_ratio( $p, 1 ); }
 
 sub pow_ratio {
-    use integer;
     my ( $self, $p, $q ) = @_;
+    use integer;
     _invalid( 'q', 'must not be 0' ) if $q == 0;
     my @result;
     for my $x ( @{ $self->{exponents} } ) {
