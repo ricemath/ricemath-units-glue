@@ -16,55 +16,31 @@ fn halt(_info: &core::panic::PanicInfo<'_>) -> ! {
     }
 }
 
-/// Success.
-pub const RM_UNITSGLUE_OK: i32 = 0;
-/// `Error::InvalidInput`.
-pub const RM_UNITSGLUE_INVALID_INPUT: i32 = 1;
-/// `Error::Syntax`.
-pub const RM_UNITSGLUE_SYNTAX: i32 = 2;
-/// `Error::UnknownUnit`.
-pub const RM_UNITSGLUE_UNKNOWN_UNIT: i32 = 3;
-/// `Error::PrefixNotAllowed`.
-pub const RM_UNITSGLUE_PREFIX_NOT_ALLOWED: i32 = 4;
-/// `Error::AffineInCompound`.
-pub const RM_UNITSGLUE_AFFINE_IN_COMPOUND: i32 = 5;
-/// `Error::DimensionMismatch`.
-pub const RM_UNITSGLUE_DIMENSION_MISMATCH: i32 = 6;
-/// `Error::NoValue`.
-pub const RM_UNITSGLUE_NO_VALUE: i32 = 7;
-/// A pointer argument is null.
-pub const RM_UNITSGLUE_NULL_POINTER: i32 = 8;
-/// The library panicked.
-pub const RM_UNITSGLUE_PANIC: i32 = 9;
-/// An error kind this library does not know.
-pub const RM_UNITSGLUE_UNKNOWN_ERROR: i32 = 10;
-/// Detail bit: `expected` is set.
-pub const RM_UNITSGLUE_DETAIL_EXPECTED: u32 = 1;
-/// Detail bit: `found` is set.
-pub const RM_UNITSGLUE_DETAIL_FOUND: u32 = 2;
-/// Detail bit: `index` is set.
-pub const RM_UNITSGLUE_DETAIL_INDEX: u32 = 4;
-/// Detail bit: `expected_value` is set.
-pub const RM_UNITSGLUE_DETAIL_EXPECTED_VALUE: u32 = 8;
-/// Detail bit: `found_value` is set.
-pub const RM_UNITSGLUE_DETAIL_FOUND_VALUE: u32 = 16;
+macro_rules! consts {
+    ($($t:ty: $n:ident = $v:expr, $d:literal;)*) => { $(#[doc = $d] pub const $n: $t = $v;)* };
+}
+consts! {
+    i32: RM_UNITSGLUE_OK = 0, "Success.";
+    i32: RM_UNITSGLUE_INVALID_INPUT = 1, "`Error::InvalidInput`.";
+    i32: RM_UNITSGLUE_SYNTAX = 2, "`Error::Syntax`.";
+    i32: RM_UNITSGLUE_UNKNOWN_UNIT = 3, "`Error::UnknownUnit`.";
+    i32: RM_UNITSGLUE_PREFIX_NOT_ALLOWED = 4, "`Error::PrefixNotAllowed`.";
+    i32: RM_UNITSGLUE_AFFINE_IN_COMPOUND = 5, "`Error::AffineInCompound`.";
+    i32: RM_UNITSGLUE_DIMENSION_MISMATCH = 6, "`Error::DimensionMismatch`.";
+    i32: RM_UNITSGLUE_NO_VALUE = 7, "`Error::NoValue`.";
+    i32: RM_UNITSGLUE_NULL_POINTER = 8, "A pointer argument is null.";
+    i32: RM_UNITSGLUE_PANIC = 9, "The library panicked.";
+    i32: RM_UNITSGLUE_UNKNOWN_ERROR = 10, "An error kind this library does not know.";
+    u32: RM_UNITSGLUE_DETAIL_EXPECTED = 1, "Detail bit: `expected` is set.";
+    u32: RM_UNITSGLUE_DETAIL_FOUND = 2, "Detail bit: `found` is set.";
+    u32: RM_UNITSGLUE_DETAIL_INDEX = 4, "Detail bit: `index` is set.";
+    u32: RM_UNITSGLUE_DETAIL_EXPECTED_VALUE = 8, "Detail bit: `expected_value` is set.";
+    u32: RM_UNITSGLUE_DETAIL_FOUND_VALUE = 16, "Detail bit: `found_value` is set.";
+}
 
 const AFFINE: &str = "an affine unit (degC, degF) cannot enter a product, quotient, power or root";
 const NULL_TEXT: &str = "the pointer is null";
 const PANIC_TEXT: &str = "the library had an internal error";
-
-fn kind_of(e: &Error) -> i32 {
-    match e {
-        Error::InvalidInput { .. } => RM_UNITSGLUE_INVALID_INPUT,
-        Error::Syntax { .. } => RM_UNITSGLUE_SYNTAX,
-        Error::UnknownUnit { .. } => RM_UNITSGLUE_UNKNOWN_UNIT,
-        Error::PrefixNotAllowed { .. } => RM_UNITSGLUE_PREFIX_NOT_ALLOWED,
-        Error::AffineInCompound { .. } => RM_UNITSGLUE_AFFINE_IN_COMPOUND,
-        Error::DimensionMismatch { .. } => RM_UNITSGLUE_DIMENSION_MISMATCH,
-        Error::NoValue { .. } => RM_UNITSGLUE_NO_VALUE,
-        _ => RM_UNITSGLUE_UNKNOWN_ERROR,
-    }
-}
 
 fn code_at(kind: i32, pos: usize) -> i32 {
     let p = i32::try_from(pos).unwrap_or(0);
@@ -82,7 +58,16 @@ fn position_of(e: &Error, params: &[&[&str]]) -> Option<usize> {
 /// `params[k]` holds the core error names of C parameter `k`.
 #[must_use]
 pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
-    let kind = kind_of(e);
+    let kind = match e {
+        Error::InvalidInput { .. } => RM_UNITSGLUE_INVALID_INPUT,
+        Error::Syntax { .. } => RM_UNITSGLUE_SYNTAX,
+        Error::UnknownUnit { .. } => RM_UNITSGLUE_UNKNOWN_UNIT,
+        Error::PrefixNotAllowed { .. } => RM_UNITSGLUE_PREFIX_NOT_ALLOWED,
+        Error::AffineInCompound { .. } => RM_UNITSGLUE_AFFINE_IN_COMPOUND,
+        Error::DimensionMismatch { .. } => RM_UNITSGLUE_DIMENSION_MISMATCH,
+        Error::NoValue { .. } => RM_UNITSGLUE_NO_VALUE,
+        _ => RM_UNITSGLUE_UNKNOWN_ERROR,
+    };
     position_of(e, params).map_or(kind, |p| code_at(kind, p))
 }
 
@@ -194,7 +179,7 @@ impl Fault {
 fn finish(fault: Option<Fault>, detail: *mut RmUnitsglueErrorDetail) -> i32 {
     let (code, d) = fault.map_or((0, ZERO), |f| (f.code, f.detail()));
     if !detail.is_null() {
-        // SAFETY: the caller passes a valid, writable `detail` or null; null is excluded above.
+        // SAFETY: `detail` is not null (checked above) and the caller passes a writable struct.
         unsafe { detail.write(d) };
     }
     code
@@ -241,7 +226,7 @@ fn run<F: FnOnce() -> Result<(), Error>>(
 
 /// Writes one output once; the caller calls it only on success.
 fn put<T>(out: *mut T, v: T) {
-    // SAFETY: `out` is non-null (checked by `run`) and the caller guarantees it is writable.
+    // SAFETY: `out` is not null (checked by `run`) and the caller guarantees it is writable.
     unsafe { out.write(v) };
 }
 
@@ -312,16 +297,19 @@ pub type RmUnitsglueUnit = RmUnitsglueUnitOf<f64>;
 pub type RmUnitsglueUnitF32 = RmUnitsglueUnitOf<f32>;
 
 impl<V: Val> RmUnitsglueUnitOf<V> {
-    fn read(&self, name: &'static str) -> Result<Unit, Error> {
-        if self.offset_num.get() != 0 {
+    /// The one input helper: rejects an affine unit, else builds the core unit.
+    fn read(p: *const Self, name: &'static str) -> Result<Unit, Error> {
+        // SAFETY: `run` checked that the pointer is not null; the caller passes a valid struct.
+        let s = unsafe { &*p };
+        if s.offset_num.get() != 0 {
             return Err(Error::InvalidInput {
                 name,
                 reason: AFFINE,
             });
         }
-        let factor = Rational::new(self.factor_num.get(), self.factor_den.get())?;
-        let [e0, e1, e2, e3, e4, e5, e6] = self.exponents;
-        Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, self.pi)
+        let factor = Rational::new(s.factor_num.get(), s.factor_den.get())?;
+        let [e0, e1, e2, e3, e4, e5, e6] = s.exponents;
+        Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, s.pi)
     }
     fn write(u: &Unit) -> Result<Self, Error> {
         Ok(Self {
@@ -338,36 +326,19 @@ impl<V: Val> RmUnitsglueUnitOf<V> {
 
 macro_rules! abi {
     (unit, $w:ty) => { *const $w };
-    (out_unit, $w:ty) => { *mut $w };
 }
 macro_rules! null {
     (unit, $p:ident) => {
         $p.is_null()
     };
-    (out_unit, $p:ident) => {
-        $p.is_null()
-    };
 }
 macro_rules! names {
-    ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*] };
-}
-macro_rules! bind {
-    (unit, $p:ident, $w:ty) => {
-        // SAFETY: `run` checked that the pointer is not null; the caller passes a valid struct.
-        let $p = unsafe { &*$p }.read(stringify!($p))?;
-    };
-    (out_unit, $p:ident, $w:ty) => {};
-}
-macro_rules! sink {
-    (unit, $p:ident, $w:ty, $r:ident) => {};
-    (out_unit, $p:ident, $w:ty, $r:ident) => {
-        put($p, <$w>::write(&$r)?)
-    };
+    ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*, &["out"][..]] };
 }
 macro_rules! export {
-    ($doc:literal, $n64:ident, $n32:ident, ($($p:ident : $k:ident),*), $body:expr) => {
-        export!(@one $doc, $n64, RmUnitsglueUnit, ($($p : $k),*), $body);
-        export!(@one $doc, $n32, RmUnitsglueUnitF32, ($($p : $k),*), $body);
+    ($doc:literal, $n64:ident, $n32:ident, $ps:tt, $body:expr) => {
+        export!(@one $doc, $n64, RmUnitsglueUnit, $ps, $body);
+        export!(@one $doc, $n32, RmUnitsglueUnitF32, $ps, $body);
     };
     (@one $doc:literal, $name:ident, $w:ty, ($($p:ident : $k:ident),*), $body:expr) => {
         #[doc = $doc]
@@ -379,12 +350,13 @@ macro_rules! export {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             $($p: abi!($k, $w),)*
+            out: *mut $w,
             detail: *mut RmUnitsglueErrorDetail,
         ) -> i32 {
-            run(names!($($p),*), &[$(null!($k, $p)),*], detail, || {
-                $(bind!($k, $p, $w);)*
-                let r = $body;
-                $(sink!($k, $p, $w, r);)*
+            let nulls = [$(null!($k, $p),)* out.is_null()];
+            run(names!($($p),*), &nulls, detail, || {
+                $(let $p = <$w>::read($p, stringify!($p))?;)*
+                put(out, <$w>::write(&$body)?);
                 Ok(())
             })
         }
@@ -395,7 +367,7 @@ export!(
     "The product `a * b` of two linear units.",
     rm_unitsglue_product,
     rm_unitsglue_product_f32,
-    (a: unit, b: unit, out: out_unit),
+    (a: unit, b: unit),
     algebra::product(&a, &b)?
 );
 
@@ -439,24 +411,22 @@ mod tests {
     use core::ptr::{null, null_mut};
 
     type U<V> = RmUnitsglueUnitOf<V>;
-    type Call<V> = unsafe extern "C" fn(
-        *const U<V>,
-        *const U<V>,
-        *mut U<V>,
-        *mut RmUnitsglueErrorDetail,
-    ) -> i32;
+    type D = RmUnitsglueErrorDetail;
+    type Call<V> = unsafe extern "C" fn(*const U<V>, *const U<V>, *mut U<V>, *mut D) -> i32;
     const NEWTON: [i32; 7] = [1, 1, -2, 0, 0, 0, 0];
     const METRE: [i32; 7] = [0, 1, 0, 0, 0, 0, 0];
 
     fn mk<V: Val>(exponents: [i32; 7], n: i128, d: i128) -> U<V> {
+        let i = RmUnitsglueI128::new;
+        let value = V::default();
         U {
             exponents,
             pi: 0,
-            factor_num: RmUnitsglueI128::new(n),
-            factor_den: RmUnitsglueI128::new(d),
-            offset_num: RmUnitsglueI128::new(0),
-            offset_den: RmUnitsglueI128::new(1),
-            value: V::default(),
+            factor_num: i(n),
+            factor_den: i(d),
+            offset_num: i(0),
+            offset_den: i(1),
+            value,
         }
     }
     fn text(a: &[c_char]) -> String {
@@ -469,51 +439,41 @@ mod tests {
 
     /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
     fn check<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>, bits: impl Fn(V) -> u64) {
+        // SAFETY: each pointer is null or points to a live value of its type.
         let call =
-            |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
-                // SAFETY: each pointer is null or points to a live value of its type.
-                unsafe { f(a, b, o, d) }
-            };
-        let (a, m) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1));
-        let none = null_mut::<RmUnitsglueErrorDetail>();
-        let (mut out, mut d) = (mk::<V>([0; 7], 5, 7), ZERO);
+            |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut D| unsafe { f(a, b, o, d) };
+        let (a, m, one) = (
+            mk::<V>(NEWTON, 1, 1),
+            mk::<V>(METRE, 1, 1),
+            mk::<V>([0; 7], 1, 1),
+        );
+        let (before, none) = (mk::<V>([0; 7], 5, 7), null_mut::<D>());
+        let (mut out, mut d) = (before, ZERO);
         let (pa, pm, po, pd) = (&raw const a, &raw const m, &raw mut out, &raw mut d);
         assert_eq!(call(pa, pm, po, pd), 0);
         assert_eq!(d, ZERO);
         assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
         assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
-        let core = algebra::product(&a.read("a").unwrap(), &m.read("b").unwrap()).unwrap();
+        let core =
+            algebra::product(&U::read(pa, "a").unwrap(), &U::read(pm, "b").unwrap()).unwrap();
         assert_eq!(bits(out.value), bits(V::of(&core).unwrap()));
         assert_eq!(core.value(), 1.0);
-
-        let (km, one) = (mk::<V>(METRE, 1000, 1), mk::<V>([0; 7], 1, 1));
+        let km = mk::<V>(METRE, 1000, 1);
         assert_eq!(call(&raw const km, &raw const km, po, none), 0);
         assert_eq!(out.factor_num.get(), 1_000_000);
         let big = mk::<V>([0; 7], 10_i128.pow(30), 1);
         assert_eq!(call(&raw const big, &raw const one, po, none), 0);
         assert_eq!(out.factor_num.get(), 10_i128.pow(30));
 
-        check_errors(f);
-    }
-
-    /// The error cases: the code, `field`, `reason` and the unchanged output.
-    fn check_errors<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>) {
-        let call =
-            |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
-                // SAFETY: each pointer is null or points to a live value of its type.
-                unsafe { f(a, b, o, d) }
-            };
-        let (a, m) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1));
-        let none = null_mut::<RmUnitsglueErrorDetail>();
-        let before = mk::<V>([0; 7], 5, 7);
-        let (mut out, mut d, mut hot) = (before, ZERO, m);
-        let (pa, pm, po, pd) = (&raw const a, &raw const m, &raw mut out, &raw mut d);
+        out = before;
+        let mut hot = m;
         hot.offset_num = RmUnitsglueI128::new(27315);
         assert_eq!(call(&raw const hot, pm, po, pd), 257);
-        assert_eq!((d.code, text(&d.field)), (257, "a".into()));
-        assert_eq!(text(&d.reason), AFFINE);
+        assert_eq!(
+            (d.code, text(&d.field), text(&d.reason)),
+            (257, "a".into(), AFFINE.into())
+        );
         assert_eq!(out, before);
-
         assert_eq!(call(pa, null(), po, pd), 520);
         assert_eq!(
             (text(&d.field), text(&d.reason)),
@@ -537,21 +497,42 @@ mod tests {
 
     #[test]
     fn layout() {
-        assert_eq!(size_of::<RmUnitsglueI128>(), 16);
-        assert_eq!(size_of::<RmUnitsglueErrorDetail>(), 208);
-        assert_eq!(size_of::<RmUnitsglueUnit>(), 104);
-        assert_eq!(size_of::<RmUnitsglueUnitF32>(), 104);
-        macro_rules! offs {
-            ($t:ty: $($f:ident),*) => { [$(offset_of!($t, $f)),*] };
+        assert_eq!((size_of::<RmUnitsglueI128>(), size_of::<D>()), (16, 208));
+        assert_eq!(
+            (
+                size_of::<RmUnitsglueUnit>(),
+                size_of::<RmUnitsglueUnitF32>()
+            ),
+            (104, 104)
+        );
+        let d = [
+            offset_of!(D, code),
+            offset_of!(D, set),
+            offset_of!(D, expected),
+            offset_of!(D, found),
+        ];
+        assert_eq!(d, [0, 4, 8, 16]);
+        let d = [
+            offset_of!(D, index),
+            offset_of!(D, expected_value),
+            offset_of!(D, found_value),
+        ];
+        assert_eq!(d, [24, 32, 40]);
+        assert_eq!((offset_of!(D, field), offset_of!(D, reason)), (48, 80));
+        macro_rules! unit {
+            ($t:ty) => {
+                [
+                    offset_of!($t, pi),
+                    offset_of!($t, factor_num),
+                    offset_of!($t, factor_den),
+                    offset_of!($t, offset_num),
+                    offset_of!($t, offset_den),
+                    offset_of!($t, value),
+                ]
+            };
         }
-        let d = offs!(RmUnitsglueErrorDetail: code, set, expected, found, index);
-        assert_eq!(d, [0, 4, 8, 16, 24]);
-        let d = offs!(RmUnitsglueErrorDetail: expected_value, found_value, field, reason);
-        assert_eq!(d, [32, 40, 48, 80]);
-        let u = offs!(RmUnitsglueUnit: exponents, pi, factor_num, factor_den, offset_num);
-        assert_eq!(u, [0, 28, 32, 48, 64]);
-        assert_eq!(offs!(RmUnitsglueUnit: offset_den, value), [80, 96]);
-        assert_eq!(offs!(RmUnitsglueUnitF32: offset_den, value), [80, 96]);
+        assert_eq!(unit!(RmUnitsglueUnit), [28, 32, 48, 64, 80, 96]);
+        assert_eq!(unit!(RmUnitsglueUnitF32), [28, 32, 48, 64, 80, 96]);
     }
 
     #[test]
