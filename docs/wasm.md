@@ -9,7 +9,7 @@ the C library `capi/` (see `c-api.md`).
 | Part | Content | State |
 | --- | --- | --- |
 | 1 | The module `wasm/`, the calls of 17 functions, this document | done |
-| 2 | The JavaScript wrapper | not yet |
+| 2 | The JavaScript wrapper | done |
 | 3 | The gate step with the types check and the fixture replay | not yet |
 | 4 | The document and the example of the wrapper | not yet |
 
@@ -78,3 +78,130 @@ Records:
 
 The function numbers follow the export lines of `capi/src/lib.rs`. A core function without a C
 export line has a later number and is called on the Rust core directly; none exists in part 1.
+
+## JavaScript wrapper
+
+`wasm/js/units-glue.js` is an ES module for Node 22 and browsers. It exports `STATUS` (frozen C
+kinds plus `BAD_CALL: 100`), `UnitsGlueError`, and `load(source)`. No imports or network access
+are needed by the wrapper. Pass an `ArrayBuffer`, a typed array (its byte offset and length are
+respected), or a compiled `WebAssembly.Module`. Each load creates an independent instance.
+The private package has handwritten declarations in `units-glue.d.ts` and no dependencies.
+
+`load` resolves to exactly `version`, `exports` (the instance exports), `functionNames`, `f64`,
+and `f32`. Function numbers are discovered from the module names. Both precision objects have
+these members; arguments are positional:
+
+| Member | Module function | Arguments |
+| --- | --- | --- |
+| `call` | name selected at runtime | name, raw numeric argument list |
+| `product` | `product` | a, b |
+| `quotient` | `quotient` | a, b |
+| `power` | `power` | u, k |
+| `root` | `root` | u, n |
+| `factorValue` | `factor_value` | u |
+| `conversion` | `conversion` | from, to |
+| `convert` | `convert` | value, from, to |
+| `convertExact` | `convert_exact` | rational value, from, to |
+| `formatBase` | `format_base` | seven exponents, bufferSize |
+| `symbolOf` | `symbol_of` | u |
+| `findUnit` | `find_unit` | symbol |
+| `findPrefix` | `find_prefix` | symbol |
+| `parseUnit` | `parse_unit` | text |
+| `convertText` | `convert_text` | value, from, to |
+| `arguments` | `arguments` | krate, function, variant |
+| `findArgument` | `find_argument` | krate, function, variant, name |
+| `checkArgument` | `check_argument` | argument row, unit |
+
+`call` takes and returns the numeric lists described in the ABI above. Named members encode their
+inputs and decode their results. Records keep the Rust C struct field names: units have
+`exponents`, `pi`, `factor_num`, `factor_den`, `offset_num`, `offset_den`, `value`; rationals have
+`num`, `den`; conversions have `ratio`, `pi`, `zero`; prefixes have `symbol`, `name`, `exponent`.
+Argument rows have `krate`, `function`, `variant`, `name`, `stated`, `expression`, `role`, `unit`.
+Every exact integer is a `bigint`; exponents, role (0 input, 1 output), and float values are numbers.
+Result records and arrays are frozen, including nested records. All returned data is copied out
+of module memory; views are created after export calls so memory growth is supported.
+
+An input unit must have zero offset, as in the C library. Use `convertText` for absolute temperature
+scales. `checkArgument` takes an argument row and sends its unit to the module.
+`UnitsGlueError` extends `Error`: `status` is the full C code, `code` is its name (for example
+`invalid_input`), `input` is the detail field, and `reason` is the detail reason.
+An unknown name throws `status === STATUS.BAD_CALL` before any module call.
+
+```js
+import { load } from './wasm/js/units-glue.js';
+// bytes is an ArrayBuffer or typed array supplied by the application.
+const m = await load(bytes);
+console.log(m.f64.convertText(1, 'ft', 'm')); // 0.3048
+console.log(m.f32.findPrefix('k').name); // kilo
+```
+
+After the build above, run this Node script from the repository root. It proves the load/call,
+error-detail, unknown-name, and declaration-membership criteria (each check takes under a minute).
+
+```sh
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { load, STATUS, UnitsGlueError } from './wasm/js/units-glue.js';
+const bytes = readFileSync('target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm');
+const m = await load(bytes);
+assert.equal(m.f64.convertText(1, 'ft', 'm'), 0.3048);
+assert.equal(m.f32.findPrefix('k').name, 'kilo');
+console.log('core values:', m.f64.convertText(1, 'ft', 'm'), m.f32.findPrefix('k').name);
+assert.throws(() => m.f64.root(m.f64.findUnit('m'), 0),
+  e => e instanceof UnitsGlueError && e.status === 513 && e.code === 'invalid_input' && e.input === 'n');
+const instantiate = WebAssembly.instantiate;
+let exportCalls = 0;
+WebAssembly.instantiate = async (...args) => {
+  const instance = await instantiate(...args);
+  return {exports: Object.fromEntries(Object.entries(instance.exports).map(([k, v]) =>
+    [k, typeof v === 'function' ? (...a) => { exportCalls++; return v(...a); } : v]))};
+};
+let observed;
+try { observed = await load(await WebAssembly.compile(bytes)); }
+finally { WebAssembly.instantiate = instantiate; }
+const before = exportCalls;
+assert.throws(() => observed.f64.call('missing', []),
+  e => e instanceof UnitsGlueError && e.status === STATUS.BAD_CALL);
+assert.equal(exportCalls, before);
+const declarations = readFileSync('wasm/js/units-glue.d.ts', 'utf8');
+const body = declarations.match(/export interface Functions \{([^}]+)\}/)[1];
+const names = Array.from(body.matchAll(/^  (\w+)\(/gm), x => x[1]).sort();
+assert.deepEqual(names, Object.keys(m.f64).sort());
+assert.deepEqual(names, Object.keys(m.f32).sort());
+for (const f of [m.f64, m.f32]) {
+  const metre = f.findUnit('m'), foot = f.findUnit('ft'), square = f.power(metre, 2);
+  assert.deepEqual(f.root(square, 2), metre);
+  assert.deepEqual(f.quotient(f.product(metre, foot), foot), metre);
+  assert.equal(f.factorValue(foot), foot.value);
+  assert.equal(f.conversion(foot, metre).ratio.num, 381n);
+  assert.equal(f.convert(1, foot, metre), foot.value);
+  assert.deepEqual(f.convertExact({num: -1n, den: 2n}, foot, metre), {num: -381n, den: 2500n});
+  assert.equal(f.formatBase(metre.exponents, 64), 'm');
+  assert.equal(f.symbolOf(metre), 'm');
+  assert.deepEqual(f.parseUnit('m^2'), square);
+  assert.equal(f.findPrefix('µ').exponent, -6);
+  const rows = f.arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');
+  assert.ok(rows.length > 0);
+  for (const row of rows) {
+    assert.deepEqual(f.findArgument(row.krate, row.function, row.variant, row.name), row);
+    if (row.unit.offset_num === 0n) assert.equal(f.checkArgument(row, row.unit).ratio.num, 1n);
+    assert.ok(Object.isFrozen(row) && Object.isFrozen(row.unit.exponents));
+  }
+  assert.throws(() => f.call('root', []), e => e.status === STATUS.BAD_CALL);
+  assert.throws(() => f.convertText(NaN, 'm', 'ft'), e => e.status === 257 && e.input === 'value');
+  const large = {num: -(1n << 120n), den: 1n};
+  assert.deepEqual(f.convertExact(large, metre, metre), large);
+  m.exports.memory.grow(1);
+  assert.deepEqual(f.findUnit('m'), metre);
+  assert.ok(Object.isFrozen(metre) && Object.isFrozen(metre.exponents));
+}
+const padded = new Uint8Array(bytes.length + 19);
+padded.set(bytes, 11);
+for (const source of [padded.subarray(11, 11 + bytes.length),
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), await WebAssembly.compile(bytes)]) {
+  assert.equal((await load(source)).f64.convertText(1, 'ft', 'm'), 0.3048);
+}
+console.log('all 17 functions, both precisions, source variants, memory growth, errors and 18 declared members: PASS');
+JS
+```
