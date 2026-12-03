@@ -752,73 +752,58 @@ mod tests {
             probe(call!(f(&raw const sq, 2)), call!(f(&raw const hot, 2)), (i, exp), 2, (257, "u", AFFINE));
         });
         twin!(factor_value, f, rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32, {
-            let (km, hot, mut out) = (uw::<V>("km"), uw::<V>("degC"), V::default());
-            let ok = call!(f(&raw const km)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out.bits(), g::factor_value::<V>(&cu("km")).unwrap().bits());
-            probe(ok, call!(f(&raw const hot)), V::default(), 1, (257, "u", AFFINE));
+            let (km, hot) = (uw::<V>("km"), uw::<V>("degC"));
+            let exp = g::factor_value::<V>(&cu("km")).unwrap();
+            probe(call!(f(&raw const km)), call!(f(&raw const hot)), (V::default(), exp), 1, (257, "u", AFFINE));
         });
         twin!(conversion, f, rm_unitsglue_conversion, rm_unitsglue_conversion_f32, {
-            let (km, m, s, mut out) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap()));
-            let init = out;
-            let ok = call!(f(&raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, g::conversion(&cu("km"), &cu("m")).unwrap().into());
-            probe(ok, call!(f(&raw const m, &raw const s)), init, 2, (6, "", ""));
+            let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
+            let i = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
+            let exp = g::conversion(&cu("km"), &cu("m")).unwrap().into();
+            probe(call!(f(&raw const km, &raw const m)), call!(f(&raw const m, &raw const s)), (i, exp), 2, (6, "", ""));
         });
         twin!(convert, f, rm_unitsglue_convert, rm_unitsglue_convert_f32, {
-            let (km, m, s, mut out, x) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), V::default(), V::lit(2.5));
-            let ok = call!(f(x, &raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out.bits(), g::convert(x, &cu("km"), &cu("m")).unwrap().bits());
-            probe(ok, call!(f(x, &raw const m, &raw const s)), V::default(), 3, (6, "", ""));
+            let (km, m, s, x) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), V::lit(2.5));
+            let exp = g::convert(x, &cu("km"), &cu("m")).unwrap();
+            probe(call!(f(x, &raw const km, &raw const m)), call!(f(x, &raw const m, &raw const s)), (V::default(), exp), 3, (6, "", ""));
         });
         twin!(convert_exact, f, rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32, {
             let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
-            let (r, init) = (RmUnitsglueRational::from(Rational::new(3, 2).unwrap()), RmUnitsglueRational::from(Rational::from_int(0).unwrap()));
-            let mut out = init;
-            let ok = call!(f(&raw const r, &raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, g::convert_exact(Rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into());
-            probe(ok, call!(f(&raw const r, &raw const m, &raw const s)), init, 3, (6, "", ""));
+            let (r, i) = (RmUnitsglueRational::from(Rational::new(3, 2).unwrap()), RmUnitsglueRational::from(Rational::from_int(0).unwrap()));
+            let exp = g::convert_exact(Rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into();
+            probe(call!(f(&raw const r, &raw const km, &raw const m)), call!(f(&raw const r, &raw const m, &raw const s)), (i, exp), 3, (6, "", ""));
         });
         twin!(format_base, f, rm_unitsglue_format_base, rm_unitsglue_format_base_f32, {
-            let (d, mut buf, mut n) = (METRE, [0_u8; 16], 0_usize);
+            let (d, mut buf, mut want) = (METRE, [0_u8; 16], [0_u8; 16]);
             let pb = buf.as_mut_ptr();
-            let ok = call!(f(&raw const d, pb, 16_usize)); assert_eq!(ok(&raw mut n, null_mut()), 0);
-            let mut want = [0_u8; 16];
             let [e0, e1, e2, e3, e4, e5, e6] = d;
-            assert_eq!(buf.get(..n).unwrap(), g::format_base(Dimension::new(e0, e1, e2, e3, e4, e5, e6), &mut want).unwrap().as_bytes());
-            probe(ok, call!(f(&raw const d, pb, 0_usize)), 99, 3, (513, "buf", "is too short for the text"));
+            let exp = g::format_base(Dimension::new(e0, e1, e2, e3, e4, e5, e6), &mut want).unwrap().len();
+            probe(call!(f(&raw const d, pb, 16_usize)), call!(f(&raw const d, pb, 0_usize)), (99, exp), 3, (513, "buf", "is too short for the text"));
+            assert_eq!(buf.get(..exp).unwrap(), want.get(..exp).unwrap());
         });
         twin!(symbol_of, f, rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32, {
-            let (m, km, mut out) = (uw::<V>("m"), uw::<V>("km"), T { ptr: null(), len: 0 });
-            let init = out;
-            let ok = call!(f(&raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, g::symbol_of(&cu("m")).unwrap().into());
-            probe(ok, call!(f(&raw const km)), init, 1, (257, "u", "no unit of the table is equal"));
+            let (m, km) = (uw::<V>("m"), uw::<V>("km"));
+            let exp = g::symbol_of(&cu("m")).unwrap().into();
+            probe(call!(f(&raw const m)), call!(f(&raw const km)), (T { ptr: null(), len: 0 }, exp), 1, (257, "u", "no unit of the table is equal"));
         });
         twin!(find_unit, f, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32, {
-            let (ok_text, bad_text, mut out) = ("km", "zzz", mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, uw::<V>("km"));
-            probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), mk::<V>([0; 7], 5, 7), 2, (3, "", ""));
+            let (t, z) = ("km", "zzz");
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (mk::<V>([0; 7], 5, 7), uw::<V>("km")), 2, (3, "", ""));
         });
         twin!(find_prefix, f, rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32, {
-            let (ok_text, bad_text) = ("k", "zz");
-            let init = RmUnitsgluePrefix::from(g::find_prefix("M").unwrap());
-            let mut out = init;
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, g::find_prefix("k").unwrap().into());
-            probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), init, 2, (3, "", ""));
+            let (t, z) = ("k", "zz");
+            let i = RmUnitsgluePrefix::from(g::find_prefix("M").unwrap());
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (i, g::find_prefix("k").unwrap().into()), 2, (3, "", ""));
         });
         twin!(parse_unit, f, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32, {
-            let (ok_text, bad_text, mut out) = ("m/s", "m/", mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, U::write(&g::parse_unit("m/s").unwrap()).unwrap());
-            probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), mk::<V>([0; 7], 5, 7), 2, (2, "", syn()));
+            let (t, z) = ("m/s", "m/");
+            let exp = U::write(&g::parse_unit("m/s").unwrap()).unwrap();
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (mk::<V>([0; 7], 5, 7), exp), 2, (2, "", syn()));
         });
         twin!(convert_text, f, rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32, {
-            let (a, b, bad, x, mut out) = ("km", "m", "m/", V::lit(2.5), V::default());
-            let ok = call!(f(x, a.as_ptr(), a.len(), b.as_ptr(), b.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out.bits(), g::convert_text(x, "km", "m").unwrap().bits());
-            probe(ok, call!(f(x, bad.as_ptr(), bad.len(), b.as_ptr(), b.len())), V::default(), 5, (2, "", syn()));
+            let (a, b, bad, x) = ("km", "m", "m/", V::lit(2.5));
+            let exp = g::convert_text(x, "km", "m").unwrap();
+            probe(call!(f(x, a.as_ptr(), a.len(), b.as_ptr(), b.len())), call!(f(x, bad.as_ptr(), bad.len(), b.as_ptr(), b.len())), (V::default(), exp), 5, (2, "", syn()));
         });
         twin!(arguments, f, rm_unitsglue_arguments, rm_unitsglue_arguments_f32, {
             let r = row();
