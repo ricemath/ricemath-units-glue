@@ -2,3 +2,4 @@ Refactor gen_fixtures.py to clear its lint baseline without changing arithmetic 
 Inspect the generator, callers, lint configuration, and project gate before edits.
 Update only the generator checksum in MANIFEST; do not run fixture generation.
 Validate with focused lint and fixture checks, then the full project gate.
+Confirmed 80 Ruff findings; the baseline contains 16 generator-specific lint pairs. CodeGraph status matches this checkout.
