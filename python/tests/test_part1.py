@@ -9,7 +9,7 @@ import os
 import struct
 import subprocess
 import sys
-from collections import Counter, abc
+from collections import Counter
 from dataclasses import astuple, is_dataclass
 from pathlib import Path
 from typing import cast
@@ -49,7 +49,8 @@ def _read(data: list, codec: str) -> object:
     }[codec]
     prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
     return cast("type", constructor)(
-        *prefix, *(_read(data, c) for c in fields)
+        *prefix,
+        *(_read(data, c) for c in fields),
     )
 
 
