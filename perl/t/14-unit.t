@@ -40,11 +40,11 @@ is( $U->from_parts( $D->TIME, $one, 0, $R->new( 1, 2 ), 1.0 )->is_affine, 1, 'af
 my $c = Conversion()->new( $one, 1, $R->ZERO );
 is( [ $c->ratio->to_string, $c->pi, $c->zero->to_string ], [ '1/1', 1, '0/1' ], 'Conversion' );
 
-is( $U::factor_value( $one, 1, 'f64' ), 3.141592653589793, 'pi as f64' );
-fails( sub { $U::factor_value( $one, -5, 'f32' ) }, 'NoValue' );
-is( $U::scaled_value( $one, -8, 'f32' ) > 0, 1, 'pi^-8 in f32' );
-fails( sub { $U::scaled_value( $one, 9, 'f32' ) }, 'NoValue' );
-fails( sub { $U::scaled_value( $R->new( 1, 1 )->checked_powi(0), 9, 'f64' ) }, 'NoValue' );
+is( Math::RiceMath::UnitsGlue::Unit::factor_value( $one, 1, 'f64' ), 3.141592653589793, 'pi as f64' );
+fails( sub { Math::RiceMath::UnitsGlue::Unit::factor_value( $one, -5, 'f32' ) }, 'NoValue' );
+is( Math::RiceMath::UnitsGlue::Unit::scaled_value( $one, -8, 'f32' ) > 0, 1, 'pi^-8 in f32' );
+fails( sub { Math::RiceMath::UnitsGlue::Unit::scaled_value( $one, 9, 'f32' ) }, 'NoValue' );
+fails( sub { Math::RiceMath::UnitsGlue::Unit::scaled_value( $R->new( 1, 1 )->checked_powi(0), 9, 'f64' ) }, 'NoValue' );
 
 # Given the generated pi powers, when computed, then every bit equals the Rust table.
 open my $fh, '<', "$Bin/../../src/generated/units.rs" or die "units.rs: $!";
@@ -62,10 +62,10 @@ for my $case ( [ f64 => 'PI_POWERS_F64' ], [ f32 => 'PI_POWERS_F32' ] ) {
             = $type eq 'f64'
             ? unpack( 'd>', pack( 'H16', $hex ) )
             : unpack( 'f>', pack( 'H8',  $hex ) );
-        is( $U::pi_power( $k, $type ), $want, "$type pi^$k" );
+        is( Math::RiceMath::UnitsGlue::Unit::pi_power( $k, $type ), $want, "$type pi^$k" );
     }
 }
-is( $U::pi_power( 9, 'f64' ), undef, 'pi^9 is out of range' );
+is( Math::RiceMath::UnitsGlue::Unit::pi_power( 9, 'f64' ), undef, 'pi^9 is out of range' );
 
 # Given the table row classes, when built, then the fields read back.
 my $kind = Kind()->new('SiBase');
