@@ -227,13 +227,22 @@ struct Outcome {
     nothing: String,
     code: i32,
     d: D,
+    /// An input unit is affine: a C unit struct cannot hold one (the library rejects it).
+    affine: bool,
+}
+
+impl Outcome {
+    fn with(mut self, inputs: &[&Unit]) -> Self {
+        self.affine = inputs.iter().any(|u| u.is_affine());
+        self
+    }
 }
 
 fn outcome(want: Result<String, Error>, nothing: String, call: impl FnOnce(&mut D) -> (i32, String)) -> Outcome {
     let (z, e) = ([0; 32], [0; 128]);
     let mut d = D { code: -1, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: z, reason: e };
     let (code, got) = call(&mut d);
-    Outcome { want, got, nothing, code, d }
+    Outcome { want, got, nothing, code, d, affine: false }
 }
 
 /// The core result is the want; the C output starts as the sentinel.
@@ -262,7 +271,7 @@ fn uu<V: Fl, I: Lift<V>>(
     let (a, b) = pair(&r.text);
     let (ua, ub) = (unit_of(a), unit_of(b));
     let (ca, cb) = (cin::<V>(&ua), cin::<V>(&ub));
-    exec(core(&ua, &ub).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca, &raw const cb)))
+    exec(core(&ua, &ub).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca, &raw const cb))).with(&[&ua, &ub])
 }
 
 fn ui<V: Fl>(
@@ -273,7 +282,7 @@ fn ui<V: Fl>(
     let (a, k) = pair(&r.text);
     let (ua, k) = (unit_of(a), k.parse().unwrap());
     let ca = cin::<V>(&ua);
-    exec(core(&ua, k).and_then(Lift::<V>::lift), ffi!(c(&raw const ca, k)))
+    exec(core(&ua, k).and_then(Lift::<V>::lift), ffi!(c(&raw const ca, k))).with(&[&ua])
 }
 
 fn u1<V: Fl, I: Lift<V>>(
@@ -283,7 +292,7 @@ fn u1<V: Fl, I: Lift<V>>(
 ) -> Outcome {
     let ua = unit_of(&r.text);
     let ca = cin::<V>(&ua);
-    exec(core(&ua).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca)))
+    exec(core(&ua).and_then(<I as Lift<V>>::lift), ffi!(c(&raw const ca))).with(&[&ua])
 }
 
 fn u1v<V: Fl>(
