@@ -7,6 +7,9 @@ lib/Math/RiceMath/UnitsGlue/Rational.pm
 lib/Math/RiceMath/UnitsGlue/Unit.pm
 lib/Math/RiceMath/UnitsGlue/Table.pm
 lib/Math/RiceMath/UnitsGlue/Algebra.pm
+lib/Math/RiceMath/UnitsGlue/Convert.pm
+lib/Math/RiceMath/UnitsGlue/Format.pm
+lib/Math/RiceMath/UnitsGlue/Lookup.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
@@ -14,4 +17,5 @@ t/12-dimension.t
 t/13-rational.t
 t/14-unit.t
 t/15-algebra.t
+t/16-convert.t
 t/lib/Fixture.pm
