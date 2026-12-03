@@ -13,3 +13,4 @@ Go formatting, vet, staticcheck, and golangci-lint passed with zero issues. Wait
 Go race tests passed; cross-platform Go builds are running. Mutation sweep has reported no MISSED or TIMEOUT lines so far.
 Fresh cargo-mutants 27.1.0 sweep passed: 74 tested in six minutes, 66 caught, eight unviable, no MISSED/TIMEOUT output. Both requested mutations are caught; updated the report with fresh evidence.
 Mutation verification is complete and git diff --check passes. Gate remains in Go cross builds; waiting for its required final GATE GREEN line.
+Go cross builds passed. Perl syntax, documentation, perlcritic, and formatting checks passed; final Perl tests are running.
