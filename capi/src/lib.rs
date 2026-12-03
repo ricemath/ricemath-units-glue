@@ -463,12 +463,22 @@ mod tests {
                 const NEWTON: [i32; 7] = [1, 1, -2, 0, 0, 0, 0];
                 const METRE: [i32; 7] = [0, 1, 0, 0, 0, 0, 0];
 
+                fn call(
+                    a: *const $w,
+                    b: *const $w,
+                    out: *mut $w,
+                    d: *mut RmUnitsglueErrorDetail,
+                ) -> i32 {
+                    // SAFETY: each pointer is null or points to a live value of its type.
+                    unsafe { $func(a, b, out, d) }
+                }
+
                 #[test]
                 fn newton_metre() {
                     let (a, b) = ($mk(NEWTON, 1, 1), $mk(METRE, 1, 1));
                     let mut out = $mk([0; 7], 5, 7);
                     let mut d = ZERO;
-                    let code = unsafe { $func(&a, &b, &mut out, &mut d) };
+                    let code = call(&a, &b, &mut out, &mut d);
                     assert_eq!(code, 0);
                     assert_eq!(d, ZERO);
                     assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
@@ -487,7 +497,7 @@ mod tests {
                 fn km_times_km() {
                     let k = $mk(METRE, 1000, 1);
                     let mut out = $mk([0; 7], 5, 7);
-                    assert_eq!(unsafe { $func(&k, &k, &mut out, core::ptr::null_mut()) }, 0);
+                    assert_eq!(call(&k, &k, &mut out, core::ptr::null_mut()), 0);
                     assert_eq!(out.factor_num.get(), 1_000_000);
                     assert_eq!(out.factor_den.get(), 1);
                 }
@@ -498,7 +508,7 @@ mod tests {
                     let a = $mk([0; 7], n, 1);
                     let one = $mk([0; 7], 1, 1);
                     let mut out = $mk([0; 7], 5, 7);
-                    assert_eq!(unsafe { $func(&a, &one, &mut out, core::ptr::null_mut()) }, 0);
+                    assert_eq!(call(&a, &one, &mut out, core::ptr::null_mut()), 0);
                     assert_eq!(out.factor_num.get(), n);
                 }
 
@@ -511,7 +521,7 @@ mod tests {
                     let before = $mk([0; 7], 5, 7);
                     let mut out = before;
                     let mut d = ZERO;
-                    assert_eq!(unsafe { $func(&a, &b, &mut out, &mut d) }, 257);
+                    assert_eq!(call(&a, &b, &mut out, &mut d), 257);
                     assert_eq!(d.code, 257);
                     assert_eq!(text(&d.field), "a");
                     assert_eq!(text(&d.reason), AFFINE);
@@ -524,13 +534,13 @@ mod tests {
                     let mut out = $mk([0; 7], 5, 7);
                     let mut d = ZERO;
                     let nul = core::ptr::null::<$w>();
-                    assert_eq!(unsafe { $func(&a, nul, &mut out, &mut d) }, 520);
+                    assert_eq!(call(&a, nul, &mut out, &mut d), 520);
                     assert_eq!(text(&d.field), "b");
                     assert_eq!(text(&d.reason), NULL_TEXT);
-                    let code = unsafe { $func(&a, &a, core::ptr::null_mut(), &mut d) };
+                    let code = call(&a, &a, core::ptr::null_mut(), &mut d);
                     assert_eq!(code, 776);
                     assert_eq!(text(&d.field), "out");
-                    assert_eq!(unsafe { $func(&a, &a, core::ptr::null_mut(), core::ptr::null_mut()) }, 776);
+                    assert_eq!(call(&a, &a, core::ptr::null_mut(), core::ptr::null_mut()), 776);
                 }
             }
         };
