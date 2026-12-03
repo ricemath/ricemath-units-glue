@@ -27,10 +27,9 @@ _ROWS = [
     if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
 
-_VALID_CASES = 2
 _seen = Counter()
 for _row in _ROWS.copy():
-    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < _VALID_CASES):
+    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < 2):
         _ROWS.append([_row[0], "f32", *_row[2:]])
         _seen[_row[2]] += _row[6] == "0"
 
@@ -120,13 +119,12 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
 
-    env = os.environ | {"RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"}
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_units_glue"],
         check=False,
         capture_output=True,
         text=True,
-        env=env,
+        env=os.environ | {"RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"},
     )
     if not result.returncode or "LibraryNotFoundError" not in result.stderr:
         pytest.fail(result.stderr)
