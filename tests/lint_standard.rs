@@ -31,26 +31,29 @@ fn refactored_python_tools_pass_without_lint_exceptions() {
 #[cfg(unix)]
 #[test]
 fn ruff_process_preserves_arguments_diagnostics_and_errors() {
-    // Given Ruff outcomes and paths with spaces, when collected, then preserve diagnostics and errors.
+    // Given a symlinked root and spaced paths, when Ruff runs, then preserve diagnostics and errors.
     let script = r#"
 import json, pathlib, runpy, sys, tempfile
 from unittest.mock import patch
 
 module = runpy.run_path('tools/lint/check_lints.py')
 with tempfile.TemporaryDirectory(prefix='ruff process ') as directory:
-    root = pathlib.Path(directory)
+    actual = pathlib.Path(directory) / 'actual'
+    actual.mkdir()
+    root = pathlib.Path(directory) / 'linked root'
+    root.symlink_to(actual, target_is_directory=True)
     (root / 'tools').mkdir()
     source = root / 'tools' / 'space ; name.py'
     source.touch()
     executable = root / 'ruff tool'
     args = ['check', '--config', 'tools/lint/ruff.toml', '--output-format', 'json',
             'tools/space ; name.py']
-    for code, diagnostics in [(0, []), (1, [{'filename': str(source), 'code': 'D401'}]),
+    for code, diagnostics in [(0, []), (1, [{'filename': str(source.resolve()), 'code': 'D401'}]),
                               (2, [])]:
         executable.write_text(
             f'#!{sys.executable}\nimport os, sys\n'
             f'assert sys.argv[1:] == {args!r}\n'
-            f'assert os.getcwd() == {str(root)!r}\n'
+            f'assert os.getcwd() == {str(root.resolve())!r}\n'
             f'print({json.dumps(diagnostics)!r})\n'
             'print("ruff test error", file=sys.stderr)\n'
             f'sys.exit({code})\n', encoding='utf-8')
