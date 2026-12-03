@@ -145,7 +145,12 @@ fn copy_text<const N: usize>(s: &str) -> [c_char; N] {
 
 fn fault(code: i32, field: &str, reason: &'static str, index: Option<usize>) -> Fault {
     let field = copy_text(field);
-    Fault { code, field, reason, index }
+    Fault {
+        code,
+        field,
+        reason,
+        index,
+    }
 }
 
 /// The fault of a core error.
@@ -172,7 +177,11 @@ impl Fault {
         let index = self.index.and_then(|i| u64::try_from(i).ok());
         RmUnitsglueErrorDetail {
             code: self.code,
-            set: if index.is_some() { RM_UNITSGLUE_DETAIL_INDEX } else { 0 },
+            set: if index.is_some() {
+                RM_UNITSGLUE_DETAIL_INDEX
+            } else {
+                0
+            },
             index: index.unwrap_or(0),
             field: self.field,
             reason: copy_text(self.reason),
@@ -209,8 +218,17 @@ fn run<F: FnOnce() -> Result<(), Error>>(
     f: F,
 ) -> i32 {
     let fault = if let Some(pos) = nulls.iter().position(|n| *n) {
-        let name = params.get(pos).and_then(|p| p.first()).copied().unwrap_or("");
-        Some(fault(code_at(RM_UNITSGLUE_NULL_POINTER, pos), name, NULL_TEXT, None))
+        let name = params
+            .get(pos)
+            .and_then(|p| p.first())
+            .copied()
+            .unwrap_or("");
+        Some(fault(
+            code_at(RM_UNITSGLUE_NULL_POINTER, pos),
+            name,
+            NULL_TEXT,
+            None,
+        ))
     } else {
         match guarded(f) {
             Some(Ok(())) => None,
@@ -240,7 +258,10 @@ pub struct RmUnitsglueI128 {
 impl RmUnitsglueI128 {
     fn new(v: i128) -> Self {
         let lo = u64::try_from(v & i128::from(u64::MAX)).unwrap_or(0);
-        Self { lo, hi: i64::try_from(v >> 64).unwrap_or(0) }
+        Self {
+            lo,
+            hi: i64::try_from(v >> 64).unwrap_or(0),
+        }
     }
     fn get(self) -> i128 {
         (i128::from(self.hi) << 64) | i128::from(self.lo)
@@ -248,7 +269,11 @@ impl RmUnitsglueI128 {
 }
 
 /// The float type of the `value` field.
-trait Val: Copy + Default {
+pub trait Val: Copy + Default {
+    /// The value of a unit in this float type.
+    ///
+    /// # Errors
+    /// The core error when the value does not fit.
     fn of(u: &Unit) -> Result<Self, Error>;
 }
 impl Val for f64 {
@@ -289,7 +314,10 @@ pub type RmUnitsglueUnitF32 = RmUnitsglueUnitOf<f32>;
 impl<V: Val> RmUnitsglueUnitOf<V> {
     fn read(&self, name: &'static str) -> Result<Unit, Error> {
         if self.offset_num.get() != 0 {
-            return Err(Error::InvalidInput { name, reason: AFFINE });
+            return Err(Error::InvalidInput {
+                name,
+                reason: AFFINE,
+            });
         }
         let factor = Rational::new(self.factor_num.get(), self.factor_den.get())?;
         let [e0, e1, e2, e3, e4, e5, e6] = self.exponents;
@@ -313,8 +341,12 @@ macro_rules! abi {
     (out_unit, $w:ty) => { *mut $w };
 }
 macro_rules! null {
-    (unit, $p:ident) => { $p.is_null() };
-    (out_unit, $p:ident) => { $p.is_null() };
+    (unit, $p:ident) => {
+        $p.is_null()
+    };
+    (out_unit, $p:ident) => {
+        $p.is_null()
+    };
 }
 macro_rules! names {
     ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*] };
@@ -328,7 +360,9 @@ macro_rules! bind {
 }
 macro_rules! sink {
     (unit, $p:ident, $w:ty, $r:ident) => {};
-    (out_unit, $p:ident, $w:ty, $r:ident) => { put($p, <$w>::write(&$r)?) };
+    (out_unit, $p:ident, $w:ty, $r:ident) => {
+        put($p, <$w>::write(&$r)?)
+    };
 }
 macro_rules! export {
     ($doc:literal, $n64:ident, $n32:ident, ($($p:ident : $k:ident),*), $body:expr) => {
@@ -427,7 +461,10 @@ mod tests {
     }
     fn text(a: &[c_char]) -> String {
         let end = a.iter().position(|c| *c == 0).unwrap_or(a.len());
-        a.iter().take(end).map(|c| char::from(c.to_ne_bytes()[0])).collect()
+        a.iter()
+            .take(end)
+            .map(|c| char::from(c.to_ne_bytes()[0]))
+            .collect()
     }
 
     /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
@@ -458,11 +495,17 @@ mod tests {
         let before = mk::<V>([0; 7], 5, 7);
         out = before;
         assert_eq!(call(&hot, &m, &mut out, &mut d), 257);
-        assert_eq!((d.code, text(&d.field).as_str(), text(&d.reason).as_str()), (257, "a", AFFINE));
+        assert_eq!(
+            (d.code, text(&d.field).as_str(), text(&d.reason).as_str()),
+            (257, "a", AFFINE)
+        );
         assert_eq!(out, before);
 
         assert_eq!(call(&a, null(), &mut out, &mut d), 520);
-        assert_eq!((text(&d.field).as_str(), text(&d.reason).as_str()), ("b", NULL_TEXT));
+        assert_eq!(
+            (text(&d.field).as_str(), text(&d.reason).as_str()),
+            ("b", NULL_TEXT)
+        );
         assert_eq!(call(&a, &a, none, &mut d), 776);
         assert_eq!(text(&d.field), "out");
         assert_eq!(call(&a, &a, none, none), 776);
@@ -483,18 +526,44 @@ mod tests {
     fn layout() {
         assert_eq!(size_of::<RmUnitsglueI128>(), 16);
         assert_eq!(size_of::<RmUnitsglueErrorDetail>(), 208);
-        assert_eq!((size_of::<RmUnitsglueUnit>(), size_of::<RmUnitsglueUnitF32>()), (104, 104));
+        assert_eq!(
+            (
+                size_of::<RmUnitsglueUnit>(),
+                size_of::<RmUnitsglueUnitF32>()
+            ),
+            (104, 104)
+        );
         type D = RmUnitsglueErrorDetail;
-        let o = [offset_of!(D, code), offset_of!(D, set), offset_of!(D, expected)];
+        let o = [
+            offset_of!(D, code),
+            offset_of!(D, set),
+            offset_of!(D, expected),
+        ];
         assert_eq!(o, [0, 4, 8]);
-        let o = [offset_of!(D, found), offset_of!(D, index), offset_of!(D, expected_value)];
+        let o = [
+            offset_of!(D, found),
+            offset_of!(D, index),
+            offset_of!(D, expected_value),
+        ];
         assert_eq!(o, [16, 24, 32]);
-        let o = [offset_of!(D, found_value), offset_of!(D, field), offset_of!(D, reason)];
+        let o = [
+            offset_of!(D, found_value),
+            offset_of!(D, field),
+            offset_of!(D, reason),
+        ];
         assert_eq!(o, [40, 48, 80]);
         type W = RmUnitsglueUnit;
-        let o = [offset_of!(W, exponents), offset_of!(W, pi), offset_of!(W, factor_num)];
+        let o = [
+            offset_of!(W, exponents),
+            offset_of!(W, pi),
+            offset_of!(W, factor_num),
+        ];
         assert_eq!(o, [0, 28, 32]);
-        let o = [offset_of!(W, factor_den), offset_of!(W, offset_num), offset_of!(W, offset_den)];
+        let o = [
+            offset_of!(W, factor_den),
+            offset_of!(W, offset_num),
+            offset_of!(W, offset_den),
+        ];
         assert_eq!(o, [48, 64, 80]);
         assert_eq!(offset_of!(W, value), 96);
         assert_eq!(offset_of!(RmUnitsglueUnitF32, value), 96);
