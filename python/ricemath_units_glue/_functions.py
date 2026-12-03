@@ -3,6 +3,7 @@
 
 import ctypes as ct
 import inspect
+from typing import cast
 from dataclasses import make_dataclass
 
 from . import _native as native
@@ -11,9 +12,11 @@ from ._errors import check
 _RECORDS = {}
 for _name in ("Rational", "Conversion", "Unit"):
     _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name)
-    _RECORDS[_name] = make_dataclass(_name, [(n, object) for n, _ in _ctype._fields_], frozen=True)
+    _RECORDS[_name] = make_dataclass(
+        _name, [(field[0], object) for field in _ctype._fields_], frozen=True
+    )
     _RECORDS[_name].__module__ = __package__
-EXPORTS = dict(_RECORDS)
+EXPORTS = _RECORDS.copy()
 _PARAMETERS = (
     "product:a b|quotient:a b|power:u k|root:u n|factor_value:u|conversion:from_ to|"
     "convert:value from_ to|convert_exact:value from_ to"
@@ -23,18 +26,18 @@ FUNCTIONS = [tuple(row.split(":")) for row in _PARAMETERS.split("|")]
 
 def _encode(value: object, kind: type) -> object:
     if kind is native.I128:
-        return kind(value & ((1 << 64) - 1), value >> 64)
+        return kind(cast("int", value) & ((1 << 64) - 1), cast("int", value) >> 64)
     if issubclass(kind, ct.Structure):
-        return kind(*(_encode(getattr(value, n), t) for n, t in kind._fields_))
-    return kind(*value) if issubclass(kind, ct.Array) else value
+        return kind(*(_encode(getattr(value, f[0]), f[1]) for f in kind._fields_))
+    return kind(*cast("tuple[int, ...]", value)) if issubclass(kind, ct.Array) else value
 
 
 def _decode(value: object) -> object:
     if isinstance(value, native.I128):
-        return (value.hi << 64) + value.lo
+        return (getattr(value, "hi") << 64) + getattr(value, "lo")
     if isinstance(value, ct.Structure):
         return _RECORDS[type(value).__name__.removesuffix("_f32")](
-            *(_decode(getattr(value, n)) for n, _ in value._fields_),
+            *(_decode(getattr(value, f[0])) for f in value._fields_),
         )
     return tuple(value) if isinstance(value, ct.Array) else value
 
