@@ -1,5 +1,0 @@
-UNITSGLUE-PERL-5-ALGEBRA: worker notes for the fix run
-
-No source change: the failing test is not named and cargo cannot run here.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
