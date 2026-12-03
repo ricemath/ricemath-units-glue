@@ -199,3 +199,11 @@ and reason. The numbers are example inputs. The gate builds and runs both link
 variants and compares their output byte for byte with the block below.
 
 <!-- expected output of capi/examples/example.c -->
+```text
+foot factor: 0.3048
+force factor: 1
+square foot factor: 0.09290304
+3 ft in m: 0.9144
+32 degF in degC (f32): 0
+root error: code=513 kind=1 name=invalid_input position=1 field=n reason=must be 1 or greater
+```

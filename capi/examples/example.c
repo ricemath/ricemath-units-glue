@@ -14,7 +14,10 @@ static int checked(int32_t code)
 
 int main(void)
 {
-    RmUnitsglueUnit foot = {0}, metre = {0}, force = {0}, area = {0};
+    RmUnitsglueUnit foot = {0};
+    RmUnitsglueUnit metre = {0};
+    RmUnitsglueUnit force = {0};
+    RmUnitsglueUnit area = {0};
     RmUnitsglueErrorDetail detail = {0};
     double value = 0.0;
     float value_f32 = 0.0F;
