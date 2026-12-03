@@ -60,4 +60,4 @@ export interface Loaded {
   readonly f64: Functions;
   readonly f32: Functions;
 }
-export async function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Loaded>;
+export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Loaded>;
