@@ -1,11 +1,11 @@
 """Enforce lint standard v1 and its explicit exception baselines."""
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -161,29 +161,32 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     executable = shutil.which("ruff")
     if executable is None:
         return set()
-    # Execute the resolved Ruff binary with source paths as arguments, without a shell.
-    result = subprocess.run(
-        [
-            "ruff",
-            "check",
-            "--config",
-            "tools/lint/ruff.toml",
-            "--output-format",
-            "json",
-            *paths,
-        ],
-        executable=executable,
+    return asyncio.run(ruff_diagnostics(root, executable, paths))
+
+
+async def ruff_diagnostics(
+    root: Path, executable: str, paths: list[str],
+) -> set[tuple[str, str]]:
+    """Execute the resolved Ruff binary with separate arguments and collect its diagnostics."""
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        "check",
+        "--config",
+        "tools/lint/ruff.toml",
+        "--output-format",
+        "json",
+        *paths,
         cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
     )
-    if result.returncode not in {0, 1}:
-        message = f"ruff failed: {result.stderr.strip()}"
+    stdout, stderr = await process.communicate()
+    if process.returncode not in {0, 1}:
+        message = f"ruff failed: {stderr.decode().strip()}"
         raise ValueError(message)
     return {
         (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
-        for item in json.loads(result.stdout)
+        for item in json.loads(stdout)
     }
 
 
