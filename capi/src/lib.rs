@@ -38,7 +38,6 @@ pub const RM_UNITSGLUE_NULL_POINTER: i32 = 8;
 pub const RM_UNITSGLUE_PANIC: i32 = 9;
 /// An error kind this library does not know.
 pub const RM_UNITSGLUE_UNKNOWN_ERROR: i32 = 10;
-
 /// Detail bit: `expected` is set.
 pub const RM_UNITSGLUE_DETAIL_EXPECTED: u32 = 1;
 /// Detail bit: `found` is set.
@@ -67,13 +66,9 @@ fn kind_of(e: &Error) -> i32 {
     }
 }
 
-fn code_at(kind: i32, position: usize) -> i32 {
-    i32::try_from(position)
-        .ok()
-        .and_then(|p| p.checked_add(1))
-        .and_then(|p| p.checked_mul(256))
-        .and_then(|p| p.checked_add(kind))
-        .unwrap_or(kind)
+fn code_at(kind: i32, pos: usize) -> i32 {
+    let p = i32::try_from(pos).unwrap_or(0);
+    p.saturating_add(1).saturating_mul(256).saturating_add(kind)
 }
 
 fn position_of(e: &Error, params: &[&[&str]]) -> Option<usize> {
@@ -148,6 +143,11 @@ fn copy_text<const N: usize>(s: &str) -> [c_char; N] {
     out
 }
 
+fn fault(code: i32, field: &str, reason: &'static str, index: Option<usize>) -> Fault {
+    let field = copy_text(field);
+    Fault { code, field, reason, index }
+}
+
 /// The fault of a core error.
 #[must_use]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
@@ -162,12 +162,7 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
         Error::NoValue { reason } => ("", reason, None),
         _ => ("", "", None),
     };
-    Fault {
-        code: error_code(e, params),
-        field: copy_text(field),
-        reason,
-        index,
-    }
+    fault(error_code(e, params), field, reason, index)
 }
 
 impl Fault {
@@ -177,29 +172,12 @@ impl Fault {
         let index = self.index.and_then(|i| u64::try_from(i).ok());
         RmUnitsglueErrorDetail {
             code: self.code,
-            set: if index.is_some() {
-                RM_UNITSGLUE_DETAIL_INDEX
-            } else {
-                0
-            },
+            set: if index.is_some() { RM_UNITSGLUE_DETAIL_INDEX } else { 0 },
             index: index.unwrap_or(0),
             field: self.field,
             reason: copy_text(self.reason),
             ..ZERO
         }
-    }
-}
-
-fn special(kind: i32, field: &str, reason: &'static str, position: usize) -> Fault {
-    Fault {
-        code: if kind == RM_UNITSGLUE_NULL_POINTER {
-            code_at(kind, position)
-        } else {
-            kind
-        },
-        field: copy_text(field),
-        reason,
-        index: None,
     }
 }
 
@@ -231,17 +209,13 @@ fn run<F: FnOnce() -> Result<(), Error>>(
     f: F,
 ) -> i32 {
     let fault = if let Some(pos) = nulls.iter().position(|n| *n) {
-        let name = params
-            .get(pos)
-            .and_then(|p| p.first())
-            .copied()
-            .unwrap_or("");
-        Some(special(RM_UNITSGLUE_NULL_POINTER, name, NULL_TEXT, pos))
+        let name = params.get(pos).and_then(|p| p.first()).copied().unwrap_or("");
+        Some(fault(code_at(RM_UNITSGLUE_NULL_POINTER, pos), name, NULL_TEXT, None))
     } else {
         match guarded(f) {
             Some(Ok(())) => None,
             Some(Err(e)) => Some(fault_of(&e, params)),
-            None => Some(special(RM_UNITSGLUE_PANIC, "", PANIC_TEXT, 0)),
+            None => Some(fault(RM_UNITSGLUE_PANIC, "", PANIC_TEXT, None)),
         }
     };
     finish(fault, detail)
@@ -265,92 +239,82 @@ pub struct RmUnitsglueI128 {
 
 impl RmUnitsglueI128 {
     fn new(v: i128) -> Self {
-        Self {
-            lo: u64::try_from(v & i128::from(u64::MAX)).unwrap_or(0),
-            hi: i64::try_from(v >> 64).unwrap_or(0),
-        }
+        let lo = u64::try_from(v & i128::from(u64::MAX)).unwrap_or(0);
+        Self { lo, hi: i64::try_from(v >> 64).unwrap_or(0) }
     }
     fn get(self) -> i128 {
         (i128::from(self.hi) << 64) | i128::from(self.lo)
     }
 }
 
-/// Converts between a C unit struct and a core `Unit`.
-trait Wire: Sized {
-    fn read(&self, name: &'static str) -> Result<Unit, Error>;
-    fn write(u: &Unit) -> Result<Self, Error>;
+/// The float type of the `value` field.
+trait Val: Copy + Default {
+    fn of(u: &Unit) -> Result<Self, Error>;
+}
+impl Val for f64 {
+    fn of(u: &Unit) -> Result<Self, Error> {
+        Ok(u.value())
+    }
+}
+impl Val for f32 {
+    fn of(u: &Unit) -> Result<Self, Error> {
+        factor_value::<f32>(u)
+    }
 }
 
-macro_rules! wire {
-    ($(#[$m:meta])* $t:ident, $f:ty, $value:expr) => {
-        $(#[$m])*
-        #[repr(C)]
-        #[derive(Clone, Copy, Debug, PartialEq)]
-        pub struct $t {
-            /// Exponents in the order of `BASE_UNITS` (kg, m, s, A, K, mol, cd).
-            pub exponents: [i32; 7],
-            /// Power of pi.
-            pub pi: i32,
-            /// Factor numerator.
-            pub factor_num: RmUnitsglueI128,
-            /// Factor denominator.
-            pub factor_den: RmUnitsglueI128,
-            /// Offset numerator.
-            pub offset_num: RmUnitsglueI128,
-            /// Offset denominator.
-            pub offset_den: RmUnitsglueI128,
-            /// The value of the factor (output only; ignored on input).
-            pub value: $f,
-        }
-        impl Wire for $t {
-            fn read(&self, name: &'static str) -> Result<Unit, Error> {
-                if self.offset_num.get() != 0 {
-                    return Err(Error::InvalidInput { name, reason: AFFINE });
-                }
-                let factor = Rational::new(self.factor_num.get(), self.factor_den.get())?;
-                let [e0, e1, e2, e3, e4, e5, e6] = self.exponents;
-                Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, self.pi)
-            }
-            fn write(u: &Unit) -> Result<Self, Error> {
-                let value: $f = $value(u)?;
-                Ok(Self {
-                    exponents: u.dimension().exponents,
-                    pi: u.pi(),
-                    factor_num: RmUnitsglueI128::new(u.factor().numer()),
-                    factor_den: RmUnitsglueI128::new(u.factor().denom()),
-                    offset_num: RmUnitsglueI128::new(u.offset().numer()),
-                    offset_den: RmUnitsglueI128::new(u.offset().denom()),
-                    value,
-                })
-            }
-        }
-    };
+/// A unit as a fixed, caller-owned struct (size 104).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUnitsglueUnitOf<V> {
+    /// Exponents in the order of `BASE_UNITS` (kg, m, s, A, K, mol, cd).
+    pub exponents: [i32; 7],
+    /// Power of pi.
+    pub pi: i32,
+    /// Factor numerator.
+    pub factor_num: RmUnitsglueI128,
+    /// Factor denominator.
+    pub factor_den: RmUnitsglueI128,
+    /// Offset numerator.
+    pub offset_num: RmUnitsglueI128,
+    /// Offset denominator.
+    pub offset_den: RmUnitsglueI128,
+    /// The value of the factor (output only; ignored on input).
+    pub value: V,
 }
+/// A unit with an `f64` value.
+pub type RmUnitsglueUnit = RmUnitsglueUnitOf<f64>;
+/// A unit with an `f32` value.
+pub type RmUnitsglueUnitF32 = RmUnitsglueUnitOf<f32>;
 
-wire!(
-    /// A unit as a fixed, caller-owned struct (size 104).
-    RmUnitsglueUnit,
-    f64,
-    |u: &Unit| Ok::<f64, Error>(u.value())
-);
-wire!(
-    /// A unit with an `f32` value (size 104).
-    RmUnitsglueUnitF32,
-    f32,
-    |u: &Unit| factor_value::<f32>(u)
-);
+impl<V: Val> RmUnitsglueUnitOf<V> {
+    fn read(&self, name: &'static str) -> Result<Unit, Error> {
+        if self.offset_num.get() != 0 {
+            return Err(Error::InvalidInput { name, reason: AFFINE });
+        }
+        let factor = Rational::new(self.factor_num.get(), self.factor_den.get())?;
+        let [e0, e1, e2, e3, e4, e5, e6] = self.exponents;
+        Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, self.pi)
+    }
+    fn write(u: &Unit) -> Result<Self, Error> {
+        Ok(Self {
+            exponents: u.dimension().exponents,
+            pi: u.pi(),
+            factor_num: RmUnitsglueI128::new(u.factor().numer()),
+            factor_den: RmUnitsglueI128::new(u.factor().denom()),
+            offset_num: RmUnitsglueI128::new(u.offset().numer()),
+            offset_den: RmUnitsglueI128::new(u.offset().denom()),
+            value: V::of(u)?,
+        })
+    }
+}
 
 macro_rules! abi {
     (unit, $w:ty) => { *const $w };
     (out_unit, $w:ty) => { *mut $w };
 }
 macro_rules! null {
-    (unit, $p:ident) => {
-        $p.is_null()
-    };
-    (out_unit, $p:ident) => {
-        $p.is_null()
-    };
+    (unit, $p:ident) => { $p.is_null() };
+    (out_unit, $p:ident) => { $p.is_null() };
 }
 macro_rules! names {
     ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*] };
@@ -364,9 +328,7 @@ macro_rules! bind {
 }
 macro_rules! sink {
     (unit, $p:ident, $w:ty, $r:ident) => {};
-    (out_unit, $p:ident, $w:ty, $r:ident) => {
-        put($p, <$w as Wire>::write(&$r)?);
-    };
+    (out_unit, $p:ident, $w:ty, $r:ident) => { put($p, <$w>::write(&$r)?) };
 }
 macro_rules! export {
     ($doc:literal, $n64:ident, $n32:ident, ($($p:ident : $k:ident),*), $body:expr) => {
@@ -440,174 +402,101 @@ pub extern "C" fn rm_unitsglue_version() -> *const c_char {
 mod tests {
     use super::*;
     use core::mem::{offset_of, size_of};
-    use ricemath_units_glue::{Rational, Unit, product};
+    use core::ptr::{null, null_mut};
 
-    fn unit64(e: [i32; 7], num: i128, den: i128) -> RmUnitsglueUnit {
-        RmUnitsglueUnit {
-            exponents: e,
+    type U<V> = RmUnitsglueUnitOf<V>;
+    type Call<V> = unsafe extern "C" fn(
+        *const U<V>,
+        *const U<V>,
+        *mut U<V>,
+        *mut RmUnitsglueErrorDetail,
+    ) -> i32;
+    const NEWTON: [i32; 7] = [1, 1, -2, 0, 0, 0, 0];
+    const METRE: [i32; 7] = [0, 1, 0, 0, 0, 0, 0];
+
+    fn mk<V: Val>(exponents: [i32; 7], n: i128, d: i128) -> U<V> {
+        U {
+            exponents,
             pi: 0,
-            factor_num: RmUnitsglueI128::new(num),
-            factor_den: RmUnitsglueI128::new(den),
+            factor_num: RmUnitsglueI128::new(n),
+            factor_den: RmUnitsglueI128::new(d),
             offset_num: RmUnitsglueI128::new(0),
             offset_den: RmUnitsglueI128::new(1),
-            value: 0.0,
-        }
-    }
-    fn unit32(e: [i32; 7], num: i128, den: i128) -> RmUnitsglueUnitF32 {
-        let u = unit64(e, num, den);
-        RmUnitsglueUnitF32 {
-            exponents: u.exponents,
-            pi: 0,
-            factor_num: u.factor_num,
-            factor_den: u.factor_den,
-            offset_num: u.offset_num,
-            offset_den: u.offset_den,
-            value: 0.0,
+            value: V::default(),
         }
     }
     fn text(a: &[c_char]) -> String {
-        let bytes: Vec<u8> = a
-            .iter()
-            .take_while(|c| **c != 0)
-            .map(|c| c.to_ne_bytes()[0])
-            .collect();
-        String::from_utf8(bytes).unwrap()
+        let end = a.iter().position(|c| *c == 0).unwrap_or(a.len());
+        a.iter().take(end).map(|c| char::from(c.to_ne_bytes()[0])).collect()
     }
 
-    macro_rules! suite {
-        ($m:ident, $w:ident, $mk:ident, $f:ident, $func:ident, $val:expr) => {
-            mod $m {
-                use super::*;
-                const NEWTON: [i32; 7] = [1, 1, -2, 0, 0, 0, 0];
-                const METRE: [i32; 7] = [0, 1, 0, 0, 0, 0, 0];
-
-                fn call(
-                    a: *const $w,
-                    b: *const $w,
-                    out: *mut $w,
-                    d: *mut RmUnitsglueErrorDetail,
-                ) -> i32 {
-                    // SAFETY: each pointer is null or points to a live value of its type.
-                    unsafe { $func(a, b, out, d) }
-                }
-
-                #[test]
-                fn newton_metre() {
-                    let (a, b) = ($mk(NEWTON, 1, 1), $mk(METRE, 1, 1));
-                    let mut out = $mk([0; 7], 5, 7);
-                    let mut d = ZERO;
-                    let code = call(&a, &b, &mut out, &mut d);
-                    assert_eq!(code, 0);
-                    assert_eq!(d, ZERO);
-                    assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
-                    assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
-                    let core = product(&a.read("a").unwrap(), &b.read("b").unwrap()).unwrap();
-                    let want: $f = $val(&core);
-                    assert_eq!(out.value.to_bits(), want.to_bits());
-                    assert_eq!(out.value, 1.0);
-                }
-
-                #[test]
-                fn km_times_km() {
-                    let k = $mk(METRE, 1000, 1);
-                    let mut out = $mk([0; 7], 5, 7);
-                    assert_eq!(call(&k, &k, &mut out, core::ptr::null_mut()), 0);
-                    assert_eq!(out.factor_num.get(), 1_000_000);
-                    assert_eq!(out.factor_den.get(), 1);
-                }
-
-                #[test]
-                fn big_numerator_round_trip() {
-                    let n = 10_i128.pow(30);
-                    let a = $mk([0; 7], n, 1);
-                    let one = $mk([0; 7], 1, 1);
-                    let mut out = $mk([0; 7], 5, 7);
-                    assert_eq!(call(&a, &one, &mut out, core::ptr::null_mut()), 0);
-                    assert_eq!(out.factor_num.get(), n);
-                }
-
-                #[test]
-                fn affine_is_refused() {
-                    let mut a = $mk(METRE, 1, 1);
-                    a.offset_num = RmUnitsglueI128::new(27315);
-                    a.offset_den = RmUnitsglueI128::new(100);
-                    let b = $mk(METRE, 1, 1);
-                    let before = $mk([0; 7], 5, 7);
-                    let mut out = before;
-                    let mut d = ZERO;
-                    assert_eq!(call(&a, &b, &mut out, &mut d), 257);
-                    assert_eq!(d.code, 257);
-                    assert_eq!(text(&d.field), "a");
-                    assert_eq!(text(&d.reason), AFFINE);
-                    assert_eq!(out, before);
-                }
-
-                #[test]
-                fn nulls() {
-                    let a = $mk(METRE, 1, 1);
-                    let mut out = $mk([0; 7], 5, 7);
-                    let mut d = ZERO;
-                    let nul = core::ptr::null::<$w>();
-                    assert_eq!(call(&a, nul, &mut out, &mut d), 520);
-                    assert_eq!(text(&d.field), "b");
-                    assert_eq!(text(&d.reason), NULL_TEXT);
-                    let code = call(&a, &a, core::ptr::null_mut(), &mut d);
-                    assert_eq!(code, 776);
-                    assert_eq!(text(&d.field), "out");
-                    assert_eq!(
-                        call(&a, &a, core::ptr::null_mut(), core::ptr::null_mut()),
-                        776
-                    );
-                }
-            }
+    /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
+    fn check<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>, bits: impl Fn(V) -> u64) {
+        let call = |a, b, o, d| {
+            // SAFETY: each pointer is null or points to a live value of its type.
+            unsafe { f(a, b, o, d) }
         };
+        let (a, m, none) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1), null_mut());
+        let (mut out, mut d) = (mk::<V>([0; 7], 5, 7), ZERO);
+        assert_eq!(call(&a, &m, &mut out, &mut d), 0);
+        assert_eq!(d, ZERO);
+        assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
+        assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
+        let core = algebra::product(&a.read("a").unwrap(), &m.read("b").unwrap()).unwrap();
+        assert_eq!(bits(out.value), bits(V::of(&core).unwrap()));
+        assert_eq!(core.value(), 1.0);
+
+        let km = mk::<V>(METRE, 1000, 1);
+        assert_eq!(call(&km, &km, &mut out, none), 0);
+        assert_eq!(out.factor_num.get(), 1_000_000);
+        let big = mk::<V>([0; 7], 10_i128.pow(30), 1);
+        assert_eq!(call(&big, &mk::<V>([0; 7], 1, 1), &mut out, none), 0);
+        assert_eq!(out.factor_num.get(), 10_i128.pow(30));
+
+        let mut hot = m;
+        (hot.offset_num, hot.offset_den) = (RmUnitsglueI128::new(27315), RmUnitsglueI128::new(100));
+        let before = mk::<V>([0; 7], 5, 7);
+        out = before;
+        assert_eq!(call(&hot, &m, &mut out, &mut d), 257);
+        assert_eq!((d.code, text(&d.field).as_str(), text(&d.reason).as_str()), (257, "a", AFFINE));
+        assert_eq!(out, before);
+
+        assert_eq!(call(&a, null(), &mut out, &mut d), 520);
+        assert_eq!((text(&d.field).as_str(), text(&d.reason).as_str()), ("b", NULL_TEXT));
+        assert_eq!(call(&a, &a, none, &mut d), 776);
+        assert_eq!(text(&d.field), "out");
+        assert_eq!(call(&a, &a, none, none), 776);
+        assert_eq!(out, before);
     }
 
-    suite!(
-        f64s,
-        RmUnitsglueUnit,
-        unit64,
-        f64,
-        rm_unitsglue_product,
-        |u: &Unit| u.value()
-    );
-    suite!(
-        f32s,
-        RmUnitsglueUnitF32,
-        unit32,
-        f32,
-        rm_unitsglue_product_f32,
-        |u: &Unit| { factor_value::<f32>(u).unwrap() }
-    );
+    #[test]
+    fn product_f64() {
+        check::<f64>(rm_unitsglue_product, f64::to_bits);
+    }
+
+    #[test]
+    fn product_f32() {
+        check::<f32>(rm_unitsglue_product_f32, |v| u64::from(v.to_bits()));
+    }
 
     #[test]
     fn layout() {
         assert_eq!(size_of::<RmUnitsglueI128>(), 16);
         assert_eq!(size_of::<RmUnitsglueErrorDetail>(), 208);
-        assert_eq!(size_of::<RmUnitsglueUnit>(), 104);
-        assert_eq!(size_of::<RmUnitsglueUnitF32>(), 104);
-        let o = [
-            offset_of!(RmUnitsglueErrorDetail, code),
-            offset_of!(RmUnitsglueErrorDetail, set),
-            offset_of!(RmUnitsglueErrorDetail, expected),
-            offset_of!(RmUnitsglueErrorDetail, found),
-            offset_of!(RmUnitsglueErrorDetail, index),
-            offset_of!(RmUnitsglueErrorDetail, expected_value),
-            offset_of!(RmUnitsglueErrorDetail, found_value),
-            offset_of!(RmUnitsglueErrorDetail, field),
-            offset_of!(RmUnitsglueErrorDetail, reason),
-        ];
-        assert_eq!(o, [0, 4, 8, 16, 24, 32, 40, 48, 80]);
-        let u = [
-            offset_of!(RmUnitsglueUnit, exponents),
-            offset_of!(RmUnitsglueUnit, pi),
-            offset_of!(RmUnitsglueUnit, factor_num),
-            offset_of!(RmUnitsglueUnit, factor_den),
-            offset_of!(RmUnitsglueUnit, offset_num),
-            offset_of!(RmUnitsglueUnit, offset_den),
-            offset_of!(RmUnitsglueUnit, value),
-        ];
-        assert_eq!(u, [0, 28, 32, 48, 64, 80, 96]);
+        assert_eq!((size_of::<RmUnitsglueUnit>(), size_of::<RmUnitsglueUnitF32>()), (104, 104));
+        type D = RmUnitsglueErrorDetail;
+        let o = [offset_of!(D, code), offset_of!(D, set), offset_of!(D, expected)];
+        assert_eq!(o, [0, 4, 8]);
+        let o = [offset_of!(D, found), offset_of!(D, index), offset_of!(D, expected_value)];
+        assert_eq!(o, [16, 24, 32]);
+        let o = [offset_of!(D, found_value), offset_of!(D, field), offset_of!(D, reason)];
+        assert_eq!(o, [40, 48, 80]);
+        type W = RmUnitsglueUnit;
+        let o = [offset_of!(W, exponents), offset_of!(W, pi), offset_of!(W, factor_num)];
+        assert_eq!(o, [0, 28, 32]);
+        let o = [offset_of!(W, factor_den), offset_of!(W, offset_num), offset_of!(W, offset_den)];
+        assert_eq!(o, [48, 64, 80]);
+        assert_eq!(offset_of!(W, value), 96);
         assert_eq!(offset_of!(RmUnitsglueUnitF32, value), 96);
     }
 
@@ -620,6 +509,5 @@ mod tests {
         // SAFETY: the function returns a static 0-ended text.
         let v = unsafe { CStr::from_ptr(rm_unitsglue_version()) };
         assert_eq!(v.to_str().unwrap(), ricemath_units_glue::VERSION);
-        let _ = Rational::ZERO;
     }
 }
