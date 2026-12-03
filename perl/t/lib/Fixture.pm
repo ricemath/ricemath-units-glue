@@ -6,13 +6,15 @@ use Exporter 'import';
 use Carp qw(croak);
 our @EXPORT_OK = qw(read_rows parse_number float_checks exact_checks code);
 
-sub parse_number { return $_[0] eq '-' ? undef : 0 + $_[0]; }
+sub parse_number { my ($text) = @_; return $text eq '-' ? undef : 0 + $text; }
 
 sub read_rows {
     my ($path) = @_;
     open my $fh, '<', $path or croak "fixture $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "fixture close: $!";
     my ( @columns, @rows );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         next if $line =~ m/\A\#/xms;
         chomp $line;
         if ( !@columns ) { @columns = split /\t/xms, $line, -1; next; }
@@ -26,7 +28,6 @@ sub read_rows {
         $row{value} = parse_number( $row{value} ) if exists $row{units} && defined $row{value};
         push @rows, \%row;
     }
-    close $fh or croak "fixture close: $!";
     return \@rows;
 }
 

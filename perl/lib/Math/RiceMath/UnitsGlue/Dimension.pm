@@ -25,7 +25,7 @@ sub PRESSURE           { return shift->new( 1, -1, -2, 0, 0, 0, 0 ); }
 sub ENERGY             { return shift->new( 1,  2, -2, 0, 0, 0, 0 ); }
 sub POWER              { return shift->new( 1,  2, -3, 0, 0, 0, 0 ); }
 
-sub is_dimensionless {
+sub is_dimensionless { my ($self) = @_; return !grep { $_ != 0 } @{$self->{exponents}}; }
     return !grep { $_ != 0 } @{ $_[0]->{exponents} };
 }
 
@@ -40,7 +40,7 @@ sub _checked {
 
 sub _invalid {
     my ( $name, $reason ) = @_;
-    Math::RiceMath::UnitsGlue::Error::InvalidInput->new( name => $name, reason => $reason )->throw;
+    return Math::RiceMath::UnitsGlue::Error::InvalidInput->new( name => $name, reason => $reason )->throw;
 }
 
 sub mul {
