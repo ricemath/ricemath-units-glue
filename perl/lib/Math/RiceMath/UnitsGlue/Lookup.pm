@@ -66,12 +66,7 @@ sub load_tables {
 sub units    { load_tables($TABLE) if !@UNITS; return \@UNITS; }
 sub prefixes { load_tables($TABLE) if !@UNITS; return \@PREFIXES; }
 
-sub _one_char {
-    my ($text) = @_;
-    my $copy = $text;
-    utf8::decode($copy);
-    return length($copy) == 1;
-}
+sub _one_char { my $c = $_[0]; utf8::decode($c); return length($c) == 1; }
 
 sub _from_prefix {
     my ( $row, $prefix ) = @_;
@@ -119,16 +114,10 @@ Math::RiceMath::UnitsGlue::Lookup - find a unit symbol or an SI prefix in the ta
 =head1 DESCRIPTION
 
 A port of the Rust module C<lookup>. C<find_unit(symbol)> returns the unit of
-a table row with exactly this symbol (case-sensitive); else it tries C<da>,
-then each one-character prefix, and the rest must be a table symbol. It throws
-C<PrefixNotAllowed> (position 0) for a unit that takes no prefix and
-C<UnknownUnit> (position 0) otherwise, also for the empty symbol; C<NoValue>
-when the exact factor leaves its integer type. C<find_prefix(symbol)> returns
-the C<Prefix> row with exactly this symbol or throws C<UnknownUnit>.
-
-The rows are read once from the generated table C<src/generated/units.rs> of
-the repository. C<units()> and C<prefixes()> return array references of
-C<UnitDef> and C<Prefix> rows in table order. C<load_tables(path)> reads
-another copy of the generated table and returns the number of unit rows.
+the table row with this symbol; else it tries C<da>, then each one-character
+prefix. It throws C<PrefixNotAllowed> or C<UnknownUnit> (position 0), or
+C<NoValue> on integer overflow. C<find_prefix(symbol)> returns the C<Prefix>
+row or throws C<UnknownUnit>. C<units()> and C<prefixes()> return the rows read
+from C<src/generated/units.rs>; C<load_tables(path)> reads another copy.
 
 =cut
