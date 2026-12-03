@@ -3,3 +3,5 @@ I will remove only the matching Ruff baseline pairs and update hashes for change
 I will run focused Rust and lint checks, verify fixture integrity, and run tools/gate.sh.
 The initial Ruff run reports exactly ten findings; I added a Rust regression test that runs the three tools without baseline exemptions.
 The new Rust test failed on all ten original findings. Docstring fixes are written; Ruff still flags the dynamic subprocess argument list, so I am checking a fixed-argument invocation that preserves file selection.
+All ten Ruff findings are cleared and all four focused Rust tests pass; the manifest checker passes after updating only the two changed source hashes.
+I added subprocess behavior coverage for success, diagnostics, failure, missing Ruff, and paths containing spaces and shell punctuation; full gate is next.

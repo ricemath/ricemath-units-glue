@@ -28,6 +28,60 @@ fn refactored_python_tools_pass_without_lint_exceptions() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn ruff_process_preserves_arguments_diagnostics_and_errors() {
+    // Given Ruff outcomes and paths with spaces, when collected, then preserve diagnostics and errors.
+    let script = r#"
+import json, pathlib, runpy, sys, tempfile
+from unittest.mock import patch
+
+module = runpy.run_path('tools/lint/check_lints.py')
+with tempfile.TemporaryDirectory(prefix='ruff process ') as directory:
+    root = pathlib.Path(directory)
+    (root / 'tools').mkdir()
+    source = root / 'tools' / 'space ; name.py'
+    source.touch()
+    executable = root / 'ruff tool'
+    args = ['check', '--config', 'tools/lint/ruff.toml', '--output-format', 'json',
+            'tools/space ; name.py']
+    for code, diagnostics in [(0, []), (1, [{'filename': str(source), 'code': 'D401'}]),
+                              (2, [])]:
+        executable.write_text(
+            f'#!{sys.executable}\nimport os, sys\n'
+            f'assert sys.argv[1:] == {args!r}\n'
+            f'assert os.getcwd() == {str(root)!r}\n'
+            f'print({json.dumps(diagnostics)!r})\n'
+            'print("ruff test error", file=sys.stderr)\n'
+            f'sys.exit({code})\n', encoding='utf-8')
+        executable.chmod(0o700)
+        with patch('shutil.which', return_value=str(executable)):
+            if code == 2:
+                try:
+                    module['ruff_pairs'](root)
+                except ValueError as error:
+                    assert str(error) == 'ruff failed: ruff test error', str(error)
+                else:
+                    raise AssertionError('Ruff execution error was not reported')
+            else:
+                expected = set() if code == 0 else {('tools/space ; name.py', 'D401')}
+                assert module['ruff_pairs'](root) == expected
+    with patch('shutil.which', return_value=None):
+        assert module['ruff_pairs'](root) == set()
+"#;
+    let output = Command::new("python3")
+        .args(["-I", "-c", script])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 fn check_attributes(source: &str) -> Output {
     let script = "import runpy, sys; m = runpy.run_path('tools/lint/check_lints.py'); faults = []; count = m['rust_exceptions'](sys.argv[1], 'src/probe.rs', faults); print(count); print('\\n'.join(faults)); sys.exit(bool(faults))";
     Command::new("python3")
