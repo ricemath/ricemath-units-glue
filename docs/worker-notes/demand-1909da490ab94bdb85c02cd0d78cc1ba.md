@@ -11,3 +11,5 @@ The no_std host tests, rustdoc checks, and thumbv7em-none-eabihf build pass. The
 The gate stopped at staticcheck because its default cache is read-only in the sandbox. I will rerun the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in the writable task temp directory.
 With caches redirected to the writable task temp directory, the gate again passes Rust checks and Go staticcheck/golangci-lint report zero issues. Go race tests and cross builds remain, followed by Perl checks.
 Go race tests and benchmark checks pass. The gate is compiling its required cross-platform targets; no code changes were needed after the first green focused checks.
+All Go cross builds pass. Perl syntax checks pass; the gate is finishing Perl lint, formatting, and tests.
+Completed: tools/gate.sh ended with GATE GREEN using writable temporary lint caches; Rust, no_std, microcontroller, Go, and Perl checks pass. All ten findings and four Python baseline pairs are removed; fixtures, generated output, public Rust API, and arithmetic remain unchanged.
