@@ -153,6 +153,8 @@ def rust_attributes(text: str) -> Iterator[str]:
 
 def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     """Collect unsuppressed Python diagnostics, using only the standard config."""
+    # Ruff reports canonical filenames, including when the checkout path is a symlink.
+    root = root.resolve()
     paths = [
         str(path.relative_to(root))
         for path in files(root)
