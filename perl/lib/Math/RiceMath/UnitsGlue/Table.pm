@@ -3,7 +3,7 @@ package Math::RiceMath::UnitsGlue::Table;
 use strict;
 use warnings;
 
-package Math::RiceMath::UnitsGlue::Kind;
+package Math::RiceMath::UnitsGlue::Kind;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
@@ -18,7 +18,7 @@ sub new {
 sub name  { my ($self) = @_; return $self->{name}; }
 sub names { return @NAMES; }
 
-package Math::RiceMath::UnitsGlue::Role;
+package Math::RiceMath::UnitsGlue::Role;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
@@ -32,7 +32,7 @@ sub name   { my ($self) = @_; return $self->{name}; }
 sub Input  { my ($class) = @_; return $class->new('Input'); }
 sub Output { my ($class) = @_; return $class->new('Output'); }
 
-package Math::RiceMath::UnitsGlue::UnitDef;
+package Math::RiceMath::UnitsGlue::UnitDef;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
@@ -47,7 +47,7 @@ sub kind       { my ($self) = @_; return $self->{kind}; }
 sub prefixable { my ($self) = @_; return $self->{prefixable}; }
 sub unit       { my ($self) = @_; return $self->{unit}; }
 
-package Math::RiceMath::UnitsGlue::Prefix;
+package Math::RiceMath::UnitsGlue::Prefix;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
@@ -60,7 +60,7 @@ sub symbol   { my ($self) = @_; return $self->{symbol}; }
 sub name     { my ($self) = @_; return $self->{name}; }
 sub exponent { my ($self) = @_; return $self->{exponent}; }
 
-package Math::RiceMath::UnitsGlue::Argument;
+package Math::RiceMath::UnitsGlue::Argument;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
 
 use strict;
 use warnings;
