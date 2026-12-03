@@ -2,9 +2,9 @@
 """Mirror the C ABI and load the caller-selected shared library."""
 
 import ctypes as ct
-from itertools import chain
 import os
 import sys
+from itertools import chain
 from pathlib import Path
 
 
