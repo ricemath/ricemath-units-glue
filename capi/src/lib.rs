@@ -401,8 +401,7 @@ macro_rules! rd {
     ($(<$($g:ident: $b:ident)?> $t:ty => $o:ty, |$s:ident, $n:ident| $e:expr;)*) => {$(
         #[rustfmt::skip]
         impl<$($g: $b)?> Rd for $t {
-            type O = $o;
-            fn miss(&self) -> bool { self.is_null() }
+            type O = $o; fn miss(&self) -> bool { self.is_null() }
             fn rd($s, $n: &'static str) -> Result<$o, Error> { $e }
         }
     )*};
