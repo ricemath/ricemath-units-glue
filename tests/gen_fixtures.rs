@@ -22,7 +22,7 @@ for node in tree.body:
         for target in node.targets
     ):
         selected.append(node)
-namespace = dict(ast=ast, operator=operator, re=re)
+namespace = dict(ast=ast, operator=operator, re=re, Fr=Fraction)
 exec(compile(ast.Module(body=selected, type_ignores=[]), '<numeric helpers>', 'exec'), namespace)
 
 if sys.argv[1] == 'arithmetic':
