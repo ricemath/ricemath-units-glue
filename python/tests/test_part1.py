@@ -26,10 +26,10 @@ _ROWS = [
     for line in Path(os.environ["RICEMATH_UNITS_GLUE_RESULTS"]).read_text().splitlines()
     if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
-
+_VALID_CASES = 2
 _seen = Counter()
 for _row in _ROWS.copy():
-    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < 2):
+    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < _VALID_CASES):
         _ROWS.append([_row[0], "f32", *_row[2:]])
         _seen[_row[2]] += _row[6] == "0"
 
