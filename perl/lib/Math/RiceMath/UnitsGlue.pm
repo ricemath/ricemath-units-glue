@@ -11,7 +11,16 @@ use Math::RiceMath::UnitsGlue::Dimension;
 use Math::RiceMath::UnitsGlue::Rational;
 use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Table;
-our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
+use Math::RiceMath::UnitsGlue::Algebra;
+our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role
+    product quotient power root factor_value conversion);
+
+sub product      { return Math::RiceMath::UnitsGlue::Algebra::product(@_); }
+sub quotient     { return Math::RiceMath::UnitsGlue::Algebra::quotient(@_); }
+sub power        { return Math::RiceMath::UnitsGlue::Algebra::power(@_); }
+sub root         { return Math::RiceMath::UnitsGlue::Algebra::root(@_); }
+sub factor_value { return Math::RiceMath::UnitsGlue::Algebra::factor_value(@_); }
+sub conversion   { return Math::RiceMath::UnitsGlue::Algebra::conversion(@_); }
 
 sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
@@ -48,6 +57,9 @@ C<Rational> returns the class name of L<Math::RiceMath::UnitsGlue::Rational>
 for exact reduced rationals. C<Unit>, C<Conversion>, C<UnitDef>, C<Prefix>,
 C<Argument>, C<Kind> and C<Role> return the class names of
 L<Math::RiceMath::UnitsGlue::Unit> and L<Math::RiceMath::UnitsGlue::Table>.
+
+C<product>, C<quotient>, C<power>, C<root>, C<factor_value> and C<conversion>
+are the functions of L<Math::RiceMath::UnitsGlue::Algebra>, exported on request.
 
 =head1 LICENSE
 
