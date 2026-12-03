@@ -1,0 +1,180 @@
+/** Named adapters for the module ABI. All unit arithmetic is performed by WebAssembly. */
+/** @typedef {import('./units-glue.d.ts').Unit} Unit */
+/** @typedef {import('./units-glue.d.ts').Rational} Rational */
+/** @typedef {import('./units-glue.d.ts').Functions} Functions */
+/** @typedef {import('./units-glue.d.ts').Loaded} Loaded */
+export const STATUS = Object.freeze({
+  OK: 0, INVALID_INPUT: 1, SYNTAX: 2, UNKNOWN_UNIT: 3, PREFIX_NOT_ALLOWED: 4,
+  AFFINE_IN_COMPOUND: 5, DIMENSION_MISMATCH: 6, NO_VALUE: 7, NULL_POINTER: 8,
+  PANIC: 9, UNKNOWN_ERROR: 10, BAD_CALL: 100,
+});
+
+export class UnitsGlueError extends Error {
+  /** @param {number} status @param {string} code @param {string} input @param {string} reason */
+  constructor(status, code, input = '', reason = '') {
+    super(`${code}${input ? ` (${input})` : ''}${reason ? `: ${reason}` : ''}`);
+    this.name = 'UnitsGlueError';
+    this.status = status;
+    this.code = code;
+    this.input = input;
+    this.reason = reason;
+  }
+}
+
+// Member, module function name, argument names, argument codecs, result codec.
+/** @type {ReadonlyArray<readonly [string, string, string, string, string]>} */
+const MEMBERS = [
+  ['product', 'product', 'a b', 'uu', 'unit'],
+  ['quotient', 'quotient', 'a b', 'uu', 'unit'],
+  ['power', 'power', 'u k', 'un', 'unit'],
+  ['root', 'root', 'u n', 'un', 'unit'],
+  ['factorValue', 'factor_value', 'u', 'u', 'number'],
+  ['conversion', 'conversion', 'from to', 'uu', 'conversion'],
+  ['convert', 'convert', 'value from to', 'nuu', 'number'],
+  ['convertExact', 'convert_exact', 'value from to', 'ruu', 'rational'],
+  ['formatBase', 'format_base', 'exponents bufferSize', 'dn', 'text'],
+  ['symbolOf', 'symbol_of', 'u', 'u', 'text'],
+  ['findUnit', 'find_unit', 'symbol', 't', 'unit'],
+  ['findPrefix', 'find_prefix', 'symbol', 't', 'prefix'],
+  ['parseUnit', 'parse_unit', 'text', 't', 'unit'],
+  ['convertText', 'convert_text', 'value from to', 'nlt', 'number'],
+  ['arguments', 'arguments', 'krate function variant', 'llt', 'rows'],
+  ['findArgument', 'find_argument', 'krate function variant name', 'lllt', 'row'],
+  ['checkArgument', 'check_argument', 'argument unit', 'au', 'conversion'],
+];
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+/** @param {string} reason @returns {never} */
+function bad(reason) { throw new UnitsGlueError(STATUS.BAD_CALL, 'bad_call', '', reason); }
+/** @param {bigint} n @returns {number[]} */
+function limbs(n) {
+  if (typeof n !== 'bigint' || BigInt.asIntN(128, n) !== n) bad('expected an i128 bigint');
+  return [0n, 32n, 64n, 96n].map(s => Number((n >> s) & 0xffffffffn));
+}
+/** @param {Rational} r */
+function rational(r) { return [...limbs(r.num), ...limbs(r.den)]; }
+/** @param {Unit} u */
+function unit(u) {
+  if (u.exponents.length !== 7) bad('expected seven exponents');
+  return [...u.exponents, u.pi, ...limbs(u.factor_num), ...limbs(u.factor_den),
+    ...limbs(u.offset_num), ...limbs(u.offset_den), u.value];
+}
+/** @param {string} codecs @param {unknown[]} args @returns {number[]} */
+function encode(codecs, args) {
+  if (args.length !== codecs.length) bad('wrong argument count');
+  return Array.from(codecs).flatMap((c, i) => {
+    const v = args[i];
+    switch (c) {
+      case 'u': return unit(/** @type {Unit} */ (v));
+      case 'a': return unit(/** @type {import('./units-glue.d.ts').Argument} */ (v).unit);
+      case 'r': return rational(/** @type {Rational} */ (v));
+      case 'd': {
+        if (!Array.isArray(v) || v.length !== 7) return bad('expected seven exponents');
+        return v;
+      }
+      case 'l': case 't': {
+        if (typeof v !== 'string') return bad('expected text');
+        const bytes = Array.from(encoder.encode(v));
+        return c === 'l' ? [bytes.length, ...bytes] : bytes;
+      }
+      default: return [/** @type {number} */ (v)];
+    }
+  });
+}
+
+/** Decode copied results, never a live view of module memory. */
+class Reader {
+  /** @param {readonly number[]} values */
+  constructor(values) { this.values = values; this.i = 0; }
+  number() { return /** @type {number} */ (this.values[this.i++]); }
+  big() {
+    let n = 0n;
+    for (const shift of [0n, 32n, 64n, 96n]) n |= BigInt(this.number()) << shift;
+    return BigInt.asIntN(128, n);
+  }
+  rational() { return Object.freeze({ num: this.big(), den: this.big() }); }
+  unit() {
+    return Object.freeze({ exponents: Object.freeze(Array.from({length: 7}, () => this.number())),
+      pi: this.number(), factor_num: this.big(), factor_den: this.big(),
+      offset_num: this.big(), offset_den: this.big(), value: this.number() });
+  }
+  /** @param {number} n */
+  text(n) {
+    const bytes = this.values.slice(this.i, this.i + n);
+    this.i += n;
+    return decoder.decode(Uint8Array.from(bytes));
+  }
+  lp() { return this.text(this.number()); }
+  row() {
+    const role = this.number(), unit = this.unit();
+    return Object.freeze({ role, unit, krate: this.lp(), function: this.lp(), variant: this.lp(),
+      name: this.lp(), stated: this.lp(), expression: this.lp() });
+  }
+  /** @param {string} kind */
+  result(kind) {
+    switch (kind) {
+      case 'unit': return this.unit();
+      case 'rational': return this.rational();
+      case 'conversion': return Object.freeze({ratio: this.rational(), pi: this.number(), zero: this.rational()});
+      case 'row': return this.row();
+      case 'rows': return Object.freeze(Array.from({length: this.number()}, () => this.row()));
+      case 'prefix': {
+        const exponent = this.number(), symbol = this.lp();
+        return Object.freeze({exponent, symbol, name: this.text(this.values.length - this.i)});
+      }
+      case 'text': return this.text(this.values.length - this.i);
+      default: return this.number();
+    }
+  }
+}
+
+/**
+ * Instantiate bytes or a compiled module without imports or network access.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * @returns {Promise<Loaded>}
+ */
+export async function load(source) {
+  const module = source instanceof WebAssembly.Module ? source :
+    await WebAssembly.compile(/** @type {BufferSource} */ (source));
+  const instance = await WebAssembly.instantiate(module, {});
+  const exports = instance.exports;
+  const memory = /** @type {WebAssembly.Memory} */ (exports.memory);
+  /** @param {string} name @param {number[]} args @returns {number} */
+  const invoke = (name, args = []) => /** @type {Function} */ (exports[`rm_unitsglue_wasm_${name}`])(...args);
+  /** @param {number} ptr @param {number} [limit] */
+  const text = (ptr, limit = memory.buffer.byteLength - ptr) => {
+    const bytes = new Uint8Array(memory.buffer, ptr, limit);
+    const end = bytes.indexOf(0);
+    return decoder.decode(end < 0 ? bytes : bytes.subarray(0, end));
+  };
+  const count = invoke('function_count');
+  const functionNames = Object.freeze(Array.from({length: count}, (_, i) => text(invoke('function_name', [i]))));
+  /** @param {boolean} single @returns {Functions} */
+  const functions = single => {
+    /** @param {string} name @param {readonly number[]} args */
+    const call = (name, args) => {
+      const number = functionNames.indexOf(name);
+      if (number < 0) bad(`unknown function: ${name}`);
+      if (args.length > 16777216) bad('more than 16777216 values');
+      const ptr = invoke('args', [args.length]);
+      new Float64Array(memory.buffer, ptr, args.length).set(args);
+      const status = invoke(single ? 'call_f32' : 'call', [number]);
+      if (status !== STATUS.OK) {
+        const detail = invoke('error_ptr');
+        const input = text(detail + 48, 32), reason = text(detail + 80, 128);
+        const code = text(invoke('status_name', [status]));
+        throw new UnitsGlueError(status, code, input, reason);
+      }
+      const len = invoke('result_len'), result = invoke('result_ptr');
+      return Object.freeze(Array.from(new Float64Array(memory.buffer, result, len)));
+    };
+    /** @type {Record<string, Function>} */
+    const members = {call};
+    for (const [member, name, , codecs, result] of MEMBERS) {
+      members[member] = (...args) => new Reader(call(name, encode(codecs, args))).result(result);
+    }
+    return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
+  };
+  return Object.freeze({version: text(invoke('version')), exports, functionNames,
+    f64: functions(false), f32: functions(true)});
+}
