@@ -469,13 +469,15 @@ mod tests {
 
     /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
     fn check<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>, bits: impl Fn(V) -> u64) {
-        let call = |a, b, o, d| {
+        let call = |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
             // SAFETY: each pointer is null or points to a live value of its type.
             unsafe { f(a, b, o, d) }
         };
-        let (a, m, none) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1), null_mut());
+        let (a, m) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1));
+        let none = null_mut::<RmUnitsglueErrorDetail>();
         let (mut out, mut d) = (mk::<V>([0; 7], 5, 7), ZERO);
-        assert_eq!(call(&a, &m, &mut out, &mut d), 0);
+        let (pa, pm, po, pd) = (&raw const a, &raw const m, &raw mut out, &raw mut d);
+        assert_eq!(call(pa, pm, po, pd), 0);
         assert_eq!(d, ZERO);
         assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
         assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
@@ -506,9 +508,9 @@ mod tests {
             (text(&d.field).as_str(), text(&d.reason).as_str()),
             ("b", NULL_TEXT)
         );
-        assert_eq!(call(&a, &a, none, &mut d), 776);
+        assert_eq!(call(&a, &a, null_mut(), &mut d), 776);
         assert_eq!(text(&d.field), "out");
-        assert_eq!(call(&a, &a, none, none), 776);
+        assert_eq!(call(&a, &a, null_mut(), null_mut()), 776);
         assert_eq!(out, before);
     }
 
