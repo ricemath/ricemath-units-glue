@@ -1,8 +1,0 @@
-UNITSGLUE-C-LIBRARY-2: C functions for algebra, convert, format, lookup, parse, signature
-
-Adds quotient, power, root, factor_value, conversion, convert, convert_exact,
-format_base, symbol_of, find_unit, find_prefix, parse_unit, convert_text,
-arguments, find_argument and check_argument (f64 and f32), a general export!
-macro, the argument rules in the abi doc comment, and unit tests.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
