@@ -1,0 +1,8 @@
+UNITSGLUE-REFACTORY-1-FORMULAS: clear v1 ruff findings in tools/oracle/formulas.py
+
+Docstrings in imperative mood, exception messages in variables, named
+prefix constants, keyword-only dim(), Parser.atom split. Ruff baseline pair
+removed; MANIFEST sha256 of formulas.py refreshed (scipy missing here, so
+gen_fixtures.py was not run; fixture data is unchanged).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
