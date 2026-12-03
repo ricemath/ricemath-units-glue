@@ -6,3 +6,4 @@ The new Rust test failed on all ten original findings. Docstring fixes are writt
 All ten Ruff findings are cleared and all four focused Rust tests pass; the manifest checker passes after updating only the two changed source hashes.
 I added subprocess behavior coverage for success, diagnostics, failure, missing Ruff, and paths containing spaces and shell punctuation; full gate is next.
 Five focused Rust tests pass in 2.45 seconds. The full gate has passed fixture integrity, formatting, Clippy, the lint checker and its self-tests, and Ruff; Rust replay tests are running.
+The full Rust replay suite and deterministic validation report pass. Comparison with the dependency head confirms src/, fixture data, generated tables, and the Rust suppression baseline are unchanged.
