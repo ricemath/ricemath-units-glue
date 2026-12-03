@@ -1,5 +1,7 @@
-"""Rust literals for the generated tables (`src/generated/`): exact rationals, float bit
-patterns and unit constants. Used by tools/oracle/gen_fixtures.py and tools/glue/gen_signatures.py.
+"""Write Rust literals for the generated tables (`src/generated/`).
+
+Provide exact rationals, float bit patterns and unit constants for
+tools/oracle/gen_fixtures.py and tools/glue/gen_signatures.py.
 
 The stored f64 value of a unit follows the method of the crate (spec/algebra.yaml,
 `factor_value`): the factor rounded to nearest, times pi**pi rounded to nearest, rounded once more
@@ -19,7 +21,7 @@ PI_RANGE = range(-8, 9)
 
 
 def group(n: int) -> str:
-    """A decimal integer literal with `_` every three digits (clippy unreadable_literal)."""
+    """Return a decimal integer literal with `_` every three digits (clippy unreadable_literal)."""
     sign = "-" if n < 0 else ""
     s = str(abs(n))
     if len(s) <= 5:
@@ -48,7 +50,7 @@ def pi_power(k: int, fmt: str) -> Fr:
 
 
 def stored_value(u: fo.U, fmt: str = "f64") -> Fr | None:
-    """The factor value by the method of the crate, or None (not a normal number)."""
+    """Return the factor value by the crate's method, or None for a number that is not normal."""
     r = fo.round_normal(u.factor, fmt)
     if r is None:
         return None
@@ -86,7 +88,7 @@ def unit(u: fo.U) -> str:
 
 
 def pi_tables() -> str:
-    """The const tables of pi**k, k = -8..=8, for f64 and f32."""
+    """Return the const tables of pi**k, k = -8..=8, for f64 and f32."""
     f64s = ",\n    ".join(f64_bits(pi_power(k, "f64")) for k in PI_RANGE)
     f32s = ",\n    ".join(f32_bits(pi_power(k, "f32")) for k in PI_RANGE)
     return (
