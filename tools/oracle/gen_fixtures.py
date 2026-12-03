@@ -1,5 +1,6 @@
-"""Write src/generated/units.rs, tests/fixtures/values.tsv, values_f32.tsv, exact.tsv and MANIFEST
-of ricemath-units-glue.
+"""Write the generated unit table, fixture files and MANIFEST.
+
+Generate the outputs of ricemath-units-glue from the exact definitions.
 
 Run from the repository root, after tools/glue/gen_signatures.py:
     nice -n 10 <oracle python> -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
@@ -15,11 +16,14 @@ method checks that each bound holds with room.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import math
+import operator
 import pathlib
 import re
 import sys
+from typing import TYPE_CHECKING
 from fractions import Fraction as Fr
 
 import mpmath
@@ -31,6 +35,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import formulas as fo
 import rustgen as rg
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 VERSION = "1.0"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -44,7 +51,7 @@ mpmath.mp.dps = 60
 
 
 def spec_unit(spec: str) -> fo.U:
-    """The unit of a fixture spec, by the oracle algebra (the decoder of tests/common)."""
+    """Decode a fixture spec with the oracle algebra (as in tests/common)."""
     items = spec.split(" ")
     if spec == "1":
         return fo.ONE
@@ -87,7 +94,7 @@ X_TEMP = {"K": "Kelvin", "degC": "Celsius", "degF": "Fahrenheit", "degR": "Ranki
 
 
 def x_symbol(sym: str) -> float | None:
-    """The scipy factor of a symbol (with a prefix), or None."""
+    """Return the scipy factor of a symbol (with a prefix), or None."""
     if sym in fo.BY_SYMBOL:
         if sym in X_NONE:
             return None
@@ -97,6 +104,30 @@ def x_symbol(sym: str) -> float | None:
         if head in X_PREFIX and rest in fo.BY_SYMBOL and rest not in X_NONE:
             return float(X_PREFIX[head]) * float(X_FACTOR.get(rest, 1.0))
     return None
+
+
+X_BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+            ast.Div: operator.truediv, ast.Pow: operator.pow}
+X_UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
+def x_expression(node: ast.expr, env: dict[str, float]) -> int | float:
+    """Evaluate numeric route X expressions without executing Python code.
+
+    Preserve Python's expression tree and numeric types so each arithmetic operation
+    has the same operands and order as the former expression evaluation.
+    """
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return node.value
+    if isinstance(node, ast.Name):
+        return env[node.id]
+    if isinstance(node, ast.BinOp) and type(node.op) in X_BINARY:
+        return X_BINARY[type(node.op)](x_expression(node.left, env),
+                                      x_expression(node.right, env))
+    if isinstance(node, ast.UnaryOp) and type(node.op) in X_UNARY:
+        return X_UNARY[type(node.op)](x_expression(node.operand, env))
+    message = "unsupported route X expression"
+    raise ValueError(message)
 
 
 def x_text(text: str) -> float | None:
@@ -112,7 +143,7 @@ def x_text(text: str) -> float | None:
         expr = re.sub(rf"(?<![A-Za-z_µ]){re.escape(sym)}(?![A-Za-z_µ])", key, expr)
     expr = re.sub(r"(?<![0-9.])0+(\d)", r"\1", expr.replace("^", "**"))
     env = {k: v for k, (_, v) in names.items()}
-    return float(eval(expr, {"__builtins__": {}}, env))
+    return float(x_expression(ast.parse(expr, mode="eval").body, env))
 
 
 def x_spec(spec: str) -> float | None:
@@ -133,12 +164,12 @@ def x_spec(spec: str) -> float | None:
 
 
 def rtext(f: Fr) -> str:
-    """The text of a rational: `n/d`."""
+    """Format a rational as `n/d`."""
     return f"{f.numerator}/{f.denominator}"
 
 
 def ftext(v: float) -> str:
-    """The text of a float (shortest round trip)."""
+    """Format a float with the shortest round trip."""
     if math.isnan(v):
         return "NaN"
     if math.isinf(v):
@@ -152,7 +183,7 @@ def exact_pi(k: int) -> mpmath.mpf:
 
 
 def to_type(v: float, t: str) -> float:
-    """The value of type t nearest to v (as a Python float)."""
+    """Return the value of type t nearest to v (as a Python float)."""
     with np.errstate(all="ignore"):
         return float(TYPES[t][0](v))
 
@@ -165,7 +196,8 @@ def check_round_s(f: Fr, fmt: str) -> None:
     s = mpmath.mpf(raw)
     s_fr = Fr(int(s.man)) * Fr(2) ** int(s.exp) if s != 0 else Fr(0)
     if o is not None and o != s_fr:
-        raise SystemExit(f"rounding route S differs: {f} {fmt}")
+        message = f"rounding route S differs: {f} {fmt}"
+        raise SystemExit(message)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -178,11 +210,12 @@ KIND = {"si-base": "Kind::SiBase", "si-derived": "Kind::SiDerived",
 
 
 def units_rs() -> str:
-    """The text of src/generated/units.rs."""
+    """Build the text of src/generated/units.rs."""
     s = fo.route_s()
     for e in fo.TABLE:
         if s[e.symbol] != e.o:
-            raise SystemExit(f"route S differs for {e.symbol}: {s[e.symbol]} != {e.o}")
+            message = f"route S differs for {e.symbol}: {s[e.symbol]} != {e.o}"
+            raise SystemExit(message)
         check_round_s(e.o.factor, "f64")
         check_round_s(e.o.factor, "f32")
     for k in rg.PI_RANGE:
@@ -192,7 +225,8 @@ def units_rs() -> str:
                 conv = +hi  # one correctly rounded conversion of the 60-digit value
             got = Fr(int(conv.man)) * Fr(2) ** int(conv.exp)
             if got != rg.pi_power(k, fmt):
-                raise SystemExit(f"pi^{k} route S differs ({fmt})")
+                message = f"pi^{k} route S differs ({fmt})"
+                raise SystemExit(message)
     rows = []
     for e in fo.TABLE:
         rows.append(
@@ -221,7 +255,7 @@ def units_rs() -> str:
 
 
 def q(s: str) -> str:
-    """A Rust string literal (the texts here are plain)."""
+    """Quote a Rust string literal (the texts here are plain)."""
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
@@ -230,7 +264,7 @@ def q(s: str) -> str:
 # ---------------------------------------------------------------------------------------------
 
 
-def exact_row(function: str, args: str, f, x: str = "-") -> str:
+def exact_row(function: str, args: str, f: Callable[[], str], x: str = "-") -> str:
     """One row of exact.tsv: the oracle value text or its error code."""
     try:
         value = f()
@@ -240,7 +274,7 @@ def exact_row(function: str, args: str, f, x: str = "-") -> str:
 
 
 def unit_x(u_text_x: float | None) -> str:
-    """The x column of a unit result."""
+    """Format the x column of a unit result."""
     return "-" if u_text_x is None else ftext(u_text_x)
 
 
@@ -258,7 +292,7 @@ def algebra_rows() -> list[str]:
     out = []
     for a, b in PAIRS:
         for name, op in (("product", fo.product), ("quotient", fo.quotient)):
-            def f(a=a, b=b, op=op):
+            def f(a: str = a, b: str = b, op: Callable[[fo.U, fo.U], fo.U] = op) -> str:
                 return op(spec_unit(a), spec_unit(b)).text()
             xa, xb = x_spec(a), x_spec(b)
             x = None
@@ -290,7 +324,7 @@ def algebra_rows() -> list[str]:
             ("degC", "K deg"), ("Q|m", "q|m"), ("mi", "ft"), ("BTU_IT", "cal_IT"),
             ("kWh", "BTU_IT"), ("hp", "W"), ("gal", "in^3"), ("deg^2", "sr"), ("degC", "degC")]
     for a, b in conv:
-        def f(a=a, b=b):
+        def f(a: str = a, b: str = b) -> str:
             r, pi, z = fo.conversion(spec_unit(a), spec_unit(b))
             return f"{rtext(r)};{pi};{rtext(z)}"
         out.append(exact_row("conversion", f"{a},{b}", f))
@@ -317,7 +351,7 @@ def lookup_rows() -> list[str]:
         out.append(exact_row("find_unit", s, lambda s=s: fo.find_unit(s).text(),
                              unit_x(x_symbol(s))))
     for s in [p[0] for p in fo.PREFIXES] + ["K", "mm", "", "deka", "D", "U"]:
-        def f(s=s):
+        def f(s: str = s) -> str:
             p = fo.find_prefix(s)
             return f"{p[0]}|{p[1]}|{p[2]}"
         out.append(exact_row("find_prefix", s, f))
@@ -368,21 +402,44 @@ def format_rows() -> list[str]:
         n = len(text.encode())
         for buf in (n, n + 5, n - 1, 0):
             args = ",".join(str(e) for e in d) + f",{buf}"
-            def f(text=text, n=n, buf=buf):
+            def f(text: str = text, n: int = n, buf: int = buf) -> str:
                 if buf < n:
-                    raise fo.OracleError("InvalidInput:buf")
+                    message = "InvalidInput:buf"
+                    raise fo.OracleError(message)
                 return text
             out.append(exact_row("format_base", args, f))
     specs = [e.symbol for e in fo.TABLE] + ["lbf in^-2", "N m", "W s", "k|m", "k|g", "m s^-1",
                                              "kg m^2 s^-2", "BTU_IT h^-1", "1", "J s^-1"]
     for s in specs:
-        def f(s=s):
+        def f(s: str = s) -> str:
             try:
                 return fo.symbol_of(spec_unit(s))
             except fo.OracleError:
-                raise fo.OracleError("InvalidInput:u") from None
+                message = "InvalidInput:u"
+                raise fo.OracleError(message) from None
         out.append(exact_row("symbol_of", s, f))
     return out
+
+
+def signature_lookup(
+    rows: list[list[str]], triples: dict[tuple[str, str, str], list[list[str]]],
+) -> Callable[[str, str, str], list[list[str]]]:
+    """Build the signature lookup with the original validation order."""
+    krates = {r[0] for r in rows}
+
+    def run(k: str, f: str, v: str) -> list[list[str]]:
+        if k not in krates:
+            message = "InvalidInput:krate"
+            raise fo.OracleError(message)
+        if not any(r[0] == k and r[1] == f for r in rows):
+            message = "InvalidInput:function"
+            raise fo.OracleError(message)
+        if (k, f, v) not in triples:
+            message = "InvalidInput:variant"
+            raise fo.OracleError(message)
+        return triples[(k, f, v)]
+
+    return run
 
 
 def signature_rows() -> list[str]:
@@ -393,22 +450,13 @@ def signature_rows() -> list[str]:
     triples: dict[tuple[str, str, str], list[list[str]]] = {}
     for r in rows:
         triples.setdefault((r[0], r[1], r[2]), []).append(r)
-    krates = {r[0] for r in rows}
-
-    def run(k: str, f: str, v: str) -> list[list[str]]:
-        if k not in krates:
-            raise fo.OracleError("InvalidInput:krate")
-        if not any(r[0] == k and r[1] == f for r in rows):
-            raise fo.OracleError("InvalidInput:function")
-        if (k, f, v) not in triples:
-            raise fo.OracleError("InvalidInput:variant")
-        return triples[(k, f, v)]
+    run = signature_lookup(rows, triples)
 
     keys = [*sorted(triples)[::3], ("ricemath-nope", "x", "si"),
             ("ricemath-psychro", "nope", "si"), ("ricemath-psychro", "sat_vap_pres", "metric"),
             ("ricemath-fluid-friction", "colebrook", "si")]
     for k, f, v in keys:
-        def fa(k=k, f=f, v=v):
+        def fa(k: str = k, f: str = f, v: str = v) -> str:
             got = run(k, f, v)
             return f"{len(got)}|" + ",".join(f"{r[5]}:{r[3]}" for r in got)
         out.append(exact_row("arguments", f"{k},{f},{v}", fa))
@@ -417,13 +465,20 @@ def signature_rows() -> list[str]:
               ("ricemath-nope", "a", "si", "b"), ("ricemath-psychro", "moist_air_enthalpy", "x",
                                                   "t_dry_bulb")]
     for k, f, v, name in picks:
-        def fb(k=k, f=f, v=v, name=name):
+        def fb(k: str = k, f: str = f, v: str = v, name: str = name) -> str:
             got = [r for r in run(k, f, v) if r[5] == name]
             if not got:
-                raise fo.OracleError("InvalidInput:name")
+                message = "InvalidInput:name"
+                raise fo.OracleError(message)
             r = got[0]
             return f"{r[3]}|{r[6]}|{r[7]}|{fo.parse_unit(r[7]).text()}"
         out.append(exact_row("find_argument", f"{k},{f},{v},{name}", fb))
+    return out + check_argument_rows(rows)
+
+
+def check_argument_rows(rows: list[list[str]]) -> list[str]:
+    """Build check_argument rows in signature-table order."""
+    out = []
     caller = {"degC": ["degF", "K", "degC", "degR", "m"], "degF": ["degC", "K", "degF"],
               "Pa": ["psi", "k|Pa", "atm", "m"], "psi": ["Pa", "bar"], "kg/kg": ["lb lb^-1", "1"],
               "J/kg": ["Btu lb^-1", "k|J k|g^-1"], "Btu/lb": ["J kg^-1"],
@@ -437,7 +492,7 @@ def signature_rows() -> list[str]:
             continue
         done.add(r[7])
         for c in caller[r[7]]:
-            def fc(r=r, c=c):
+            def fc(r: list[str] = r, c: str = c) -> str:
                 ratio, pi, z = fo.conversion(spec_unit(c), fo.parse_unit(r[7]))
                 return f"{rtext(ratio)};{pi};{rtext(z)}"
             out.append(exact_row("check_argument", ",".join([*key, c]), fc))
@@ -454,10 +509,11 @@ def convert_exact_rows() -> list[str]:
              ("1/1", "Q|m", "q|m"), ("1/1", "BTU_IT h^-1 ft^-2 delta_degF^-1", "W m^-2 K^-1"),
              ("7/1", "rad", "rad"), ("-1/7", "gal", "L")]
     for v, a, b in cases:
-        def f(v=v, a=a, b=b):
+        def f(v: str = v, a: str = a, b: str = b) -> str:
             r, pi, z = fo.conversion(spec_unit(a), spec_unit(b))
             if pi != 0:
-                raise fo.OracleError("NoValue")
+                message = "NoValue"
+                raise fo.OracleError(message)
             return rtext(fo.check_i128((Fr(v) - z) * r))
         out.append(exact_row("convert_exact", f"{v},{a},{b}", f))
     return out
@@ -497,7 +553,7 @@ class Ctx:
 
 
 def mirror_convert(t: str, v: float, r: Fr, pi: int, z: Fr) -> float | str:
-    """The stated method in numpy scalars of type t: the value, or the error code."""
+    """Apply the stated method in numpy scalars of type t, returning a value or error code."""
     ty = TYPES[t][0]
     if not math.isfinite(v):
         return "InvalidInput:value"
@@ -547,9 +603,10 @@ def x_convert_text(a: str, b: str, v: float) -> float | None:
     return x if math.isfinite(x) else None
 
 
-def convert_row(ctx: Ctx, function: str, v_in: float, a: str, b: str, text: bool = False,
+def convert_row(ctx: Ctx, function: str, v_in: float, pair: tuple[str, str], *, text: bool = False,
                 ) -> None:
     """One float row of convert, converter, convert_slice or convert_text."""
+    a, b = pair
     t = ctx.t
     v = to_type(v_in, t) if math.isfinite(v_in) else v_in
     if function == "converter" and not math.isfinite(v) and converter_fails(t, a, b):
@@ -557,9 +614,10 @@ def convert_row(ctx: Ctx, function: str, v_in: float, a: str, b: str, text: bool
     name = "values" if function == "convert_slice" else "value"
     units = f"{a},{b}"
     head = f"{function}\t{ftext(v)}\t{units}"
+    if not math.isfinite(v):
+        ctx.rows.append(f"{head}\tInvalidInput:{name}\t-\t-\t-\t-")
+        return
     try:
-        if not math.isfinite(v):
-            raise fo.OracleError(f"InvalidInput:{name}")
         ua, ub = (fo.parse_unit(a), fo.parse_unit(b)) if text else (spec_unit(a), spec_unit(b))
         r, pi, z = fo.conversion(ua, ub)
     except fo.OracleError as e:
@@ -579,7 +637,8 @@ def convert_row(ctx: Ctx, function: str, v_in: float, a: str, b: str, text: bool
     err = abs(mpmath.mpf(m) - exact) / unit
     ctx.worst = max(ctx.worst, float(err))
     if err > k / 2:
-        raise SystemExit(f"mirror error {err} above k/2 for {head}")
+        message = f"mirror error {err} above k/2 for {head}"
+        raise SystemExit(message)
     if exact == 0:
         ctx.zero_rows += 1
     x = x_convert_text(a, b, v) if text else x_convert(a, b, v)
@@ -594,7 +653,8 @@ def factor_row(ctx: Ctx, spec: str) -> None:
     try:
         u = spec_unit(spec)
     except fo.OracleError as e:
-        raise SystemExit(f"spec {spec}: {e.code}") from None
+        message = f"spec {spec}: {e.code}"
+        raise SystemExit(message) from None
     sv = rg.stored_value(u, t)
     if sv is None:
         ctx.rows.append(f"{head}\tNoValue\t-\t-\t-\t-")
@@ -605,7 +665,8 @@ def factor_row(ctx: Ctx, spec: str) -> None:
     err = abs(mpmath.mpf(sv.numerator) / sv.denominator - exact) / (eps * abs(exact) + tiny)
     ctx.worst = max(ctx.worst, float(err))
     if err > k:
-        raise SystemExit(f"factor mirror error {err} above k for {spec}")
+        message = f"factor mirror error {err} above k for {spec}"
+        raise SystemExit(message)
     x = x_spec(spec)
     ctx.rows.append(f"{head}\t-\t{ftext(float(exact))}\t{ftext(float(abs(exact)))}\t{ftext(k)}"
                     f"\t{'-' if x is None else ftext(x)}")
@@ -654,13 +715,13 @@ def float_file(t: str) -> Ctx:
     for function in ("convert", "converter", "convert_slice"):
         for a, b in LINEAR:
             for v in LIN_VALUES[t]:
-                convert_row(ctx, function, v, a, b)
+                convert_row(ctx, function, v, (a, b))
         for a, b in TEMPS:
             for v in TEMP_VALUES:
                 vv = 3.4e38 if (t == "f32" and v == 1.7e308) else v
-                convert_row(ctx, function, vv, a, b)
+                convert_row(ctx, function, vv, (a, b))
     for v, a, b in TEXTS:
-        convert_row(ctx, "convert_text", v, a, b, text=True)
+        convert_row(ctx, "convert_text", v, (a, b), text=True)
     return ctx
 
 
@@ -670,7 +731,7 @@ def float_file(t: str) -> Ctx:
 
 
 def versions() -> str:
-    """The versions line of the headers."""
+    """Build the versions line of the headers."""
     return (f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; numpy "
             f"{np.__version__}; scipy {scipy.__version__}")
 
@@ -692,13 +753,13 @@ def main() -> int:
     write(FIX / "exact.tsv", [
         head0,
         "# exact results; args and value in the layout of PLAN.md, section 'Fixture layout'",
-        "# route O: the exact definitions and algebra of tools/oracle/formulas.py (Python "
-        "Fraction); route S: a second chain of units for every table unit agrees exactly",
-        "# route X: x = the factor of a unit result from scipy.constants (an expression "
+        ("# route O: the exact definitions and algebra of tools/oracle/formulas.py (Python "
+        "Fraction); route S: a second chain of units for every table unit agrees exactly"),
+        ("# route X: x = the factor of a unit result from scipy.constants (an expression "
         "evaluated by Python with the scipy factors); |factor - x| <= 8 eps |x|; no x for the "
-        "mmHg (scipy.constants.mmHg is the torr) and the degree Celsius and Fahrenheit scales",
-        "# error: NoValue, InvalidInput:<argument>, Syntax@<byte>, UnknownUnit@<byte>, "
-        "PrefixNotAllowed@<byte>, AffineInCompound@<byte>, DimensionMismatch",
+        "mmHg (scipy.constants.mmHg is the torr) and the degree Celsius and Fahrenheit scales"),
+        ("# error: NoValue, InvalidInput:<argument>, Syntax@<byte>, UnknownUnit@<byte>, "
+        "PrefixNotAllowed@<byte>, AffineInCompound@<byte>, DimensionMismatch"),
     ], "function\targs\terror\tvalue\tx", ex)
     counts = {}
     for t, name in (("f64", "values.tsv"), ("f32", "values_f32.tsv")):
@@ -706,17 +767,17 @@ def main() -> int:
         counts[t] = (len(ctx.rows), ctx.worst, ctx.zero_rows)
         write(FIX / name, [
             head0,
-            f"# float rows of type {t}; value and units in the layout of PLAN.md, section "
-            "'Fixture layout'",
-            "# route O: o = the exact result (Fraction and mpmath at 60 digits, rounded to f64 "
-            "for this column); bound |y - o| <= k (eps scale + tiny), eps and tiny of the type",
-            "# convert, converter, convert_slice, convert_text: scale = |ratio pi^pi| (|value| + "
+            (f"# float rows of type {t}; value and units in the layout of PLAN.md, section "
+            "'Fixture layout'"),
+            ("# route O: o = the exact result (Fraction and mpmath at 60 digits, rounded to f64 "
+            "for this column); bound |y - o| <= k (eps scale + tiny), eps and tiny of the type"),
+            ("# convert, converter, convert_slice, convert_text: scale = |ratio pi^pi| (|value| + "
             "|zero|), k = 4 (8 when pi != 0); factor_value: scale = |o|, k = 0.5 (one rounding; "
-            "2 when pi != 0)",
-            f"# float mirror of the stated method (numpy {t}): largest error "
-            f"{ctx.worst:.3f} units; rows with an exact 0: {ctx.zero_rows}",
-            "# route X: x = scipy.constants factors (float64) or "
-            "scipy.constants.convert_temperature; |y - x| <= bound + |x - o|",
+            "2 when pi != 0)"),
+            (f"# float mirror of the stated method (numpy {t}): largest error "
+            f"{ctx.worst:.3f} units; rows with an exact 0: {ctx.zero_rows}"),
+            ("# route X: x = scipy.constants factors (float64) or "
+            "scipy.constants.convert_temperature; |y - x| <= bound + |x - o|"),
             "# error: NoValue or InvalidInput:<argument>, and the error codes of exact.tsv",
         ], "function\tvalue\tunits\terror\to\tscale\tk\tx", ctx.rows)
     lines = ["# sha256 data-rows path (written by tools/oracle/gen_fixtures.py)"]
