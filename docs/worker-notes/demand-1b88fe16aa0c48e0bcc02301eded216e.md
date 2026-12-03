@@ -6,3 +6,4 @@ Focused C API tests passed: 21 tests, including both float variants of the 16 fu
 Workspace tests and documentation examples passed; the validation report matches. The gate is continuing through no_std and language checks; no additional source changes are needed so far.
 The gate passed no_std tests, workspace documentation, and the microcontroller build. Go and Perl validation remain; the only source change is rustfmt output for the twin test macro.
 The first gate run stopped at Staticcheck because its default cache is read-only in this sandbox. Rerunning with XDG_CACHE_HOME in a writable temporary directory, without changing gate configuration or source.
+The writable cache resolved Staticcheck; staticcheck and golangci-lint passed with 0 issues. The rerun has reached Go race tests and benchmarks.
