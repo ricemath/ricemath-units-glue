@@ -14,5 +14,6 @@ Workspace has ample space while /tmp is full. Rerunning gate with TMPDIR, GOTMPD
 Third gate has passed Rust, C, JavaScript, docs and no_std; Go is rebuilding its cache on workspace storage.
 Go build and linters pass with workspace caches; gate is running race tests and benchmarks before cross-builds.
 Go race tests passed; gate is compiling all configured cross-platform targets with no source failures.
+Final: wrapper, declarations, private package and documentation complete. Wasm build and documented Node checks pass; gate exits 0 with last line GATE GREEN using TMPDIR, GOTMPDIR, GOCACHE and XDG_CACHE_HOME under target/. No git writes performed.
 - 2026-12-03T18:28:11Z launcher: no commit for 60 s; 668 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-a3abee92dbdb45d7ae6113ce416d74de.md, wasm/js/package.json, wasm/js/units-glue.d.ts, wasm/js/units-glue.js.
 - 2026-12-03T18:29:12Z launcher: no commit for 60 s; 729 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-a3abee92dbdb45d7ae6113ce416d74de.md, wasm/js/package.json, wasm/js/units-glue.d.ts, wasm/js/units-glue.js.
