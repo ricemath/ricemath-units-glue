@@ -5,3 +5,4 @@ I will run focused lint and integrity checks, then the project gate.
 Reproduced the type error. Narrowed numeric constants, removed three function definitions, and extended rejected constant cases; fixture bytes remain untouched.
 Focused tests, Ruff, manifest integrity, Clippy, and Rust gate stages passed. Pyright reports only missing oracle imports. The gate hit a read-only staticcheck cache; retrying with writable cache environment.
 Extended regression coverage confirms signature error precedence and shared conversion paths. The writable-cache gate passed Rust checks and Go lint; remaining port checks are running.
+Verified exactly three named functions removed; fixture data, generated tables and public API paths match the dependency base. Isolated Pyright check of the evaluator passes with zero errors. Gate is finishing Go cross-builds.
