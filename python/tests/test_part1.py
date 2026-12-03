@@ -3,6 +3,7 @@
 """Given native Rust hex results, verify the Python ABI, errors and public stubs."""
 
 import ast
+import ctypes as ct
 import inspect
 import os
 import struct
@@ -13,17 +14,10 @@ from pathlib import Path
 
 import pytest
 import ricemath_units_glue as glue
+from ricemath_units_glue import _errors as errors
+from ricemath_units_glue import _native as native
 
-_NAMES = [
-    "product",
-    "quotient",
-    "power",
-    "root",
-    "factor_value",
-    "conversion",
-    "convert",
-    "convert_exact",
-]
+_NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
     line.split("\t")
     for line in Path(os.environ["RICEMATH_UNITS_GLUE_RESULTS"]).read_text().splitlines()
@@ -51,15 +45,11 @@ def _read(data: list, codec: str) -> object:
 
 
 def _bits(value: object, precision: str) -> object:
+    if isinstance(value, float):
+        return struct.pack("<f" if precision == "f32" else "<d", value)
     if is_dataclass(value):
         value = astuple(value)
-    if isinstance(value, tuple):
-        return tuple(_bits(v, precision) for v in value)
-    return (
-        struct.pack("<f" if precision == "f32" else "<d", value)
-        if isinstance(value, float)
-        else value
-    )
+    return tuple(_bits(v, precision) for v in value) if isinstance(value, tuple) else value
 
 
 @pytest.mark.parametrize("row", _ROWS)
@@ -104,9 +94,6 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
 
-
-def test_missing_library() -> None:
-    """Given an absent override, when importing in a subprocess, then loading fails clearly."""
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_units_glue"],
         check=False,
@@ -116,3 +103,20 @@ def test_missing_library() -> None:
     )
     if not result.returncode or "LibraryNotFoundError" not in result.stderr:
         pytest.fail(result.stderr)
+
+
+@pytest.mark.parametrize("operation", ["root", "convert"])
+def test_error_details(operation: str) -> None:
+    """Given invalid inputs, when called, then class, reason and details match C."""
+    kind = native.PROTOTYPES[0][1][0]._type_
+    unit = kind()
+    out, detail = ct.c_double(), native.Detail()
+    function = getattr(native.LIB, "rm_unitsglue_" + operation)
+    args = (unit, 0) if operation == "root" else (float("nan"), unit, unit)
+    code = function(*args, ct.byref(kind() if operation == "root" else out), ct.byref(detail))
+    with pytest.raises(errors.ERRORS[code & 255]) as caught:
+        getattr(glue, operation)(
+            *(glue.Unit((0,) * 7, 0, 0, 0, 0, 0, 0.0) if v is unit else v for v in args)
+        )
+    if caught.value.reason != detail.reason.decode() or caught.value.kind_name != "invalid_input":
+        pytest.fail(str(caught.value))

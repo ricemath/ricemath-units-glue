@@ -10,25 +10,15 @@ from ._errors import check
 
 _RECORDS = {}
 for _name in ("Rational", "Conversion", "Unit"):
-    _ctype = getattr(native, _name, None)
-    if _ctype is None:
-        _ctype = native.PROTOTYPES[0][1][0]._type_
+    _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name)
     _RECORDS[_name] = make_dataclass(_name, [(n, object) for n, _ in _ctype._fields_], frozen=True)
     _RECORDS[_name].__module__ = __package__
-globals().update(_RECORDS)
-FUNCTIONS = [
-    tuple(row.split(":"))
-    for row in [
-        "product:a b",
-        "quotient:a b",
-        "power:u k",
-        "root:u n",
-        "factor_value:u",
-        "conversion:from_ to",
-        "convert:value from_ to",
-        "convert_exact:value from_ to",
-    ]
-]
+EXPORTS = dict(_RECORDS)
+_PARAMETERS = (
+    "product:a b|quotient:a b|power:u k|root:u n|factor_value:u|conversion:from_ to|"
+    "convert:value from_ to|convert_exact:value from_ to"
+)
+FUNCTIONS = [tuple(row.split(":")) for row in _PARAMETERS.split("|")]
 
 
 def _encode(value: object, kind: type) -> object:
@@ -77,4 +67,4 @@ def _factory(name: str, parameters: str) -> object:
 
 for _name, _parameters in FUNCTIONS:
     for _suffix in ("", "_f32"):
-        globals()[_name + _suffix] = _factory(_name + _suffix, _parameters)
+        EXPORTS[_name + _suffix] = _factory(_name + _suffix, _parameters)
