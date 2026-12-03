@@ -25,11 +25,11 @@ sub slurp {
 # The unit and prefix tables are read from the generated Rust table (no value is typed here).
 my $table = slurp("$Bin/../../src/generated/units.rs");
 my ( %unit, %prefix );
-my $row_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\sRational::raw\((-?\d+),\s(\d+)\),
-    \s(-?\d+),\sRational::raw\((-?\d+),\s(\d+)\),\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
+my $row_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\sRational::raw\(([-\d_]+),\s([\d_]+)\),
+    \s(-?\d+),\sRational::raw\(([-\d_]+),\s([\d_]+)\),\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
 for my $line ( split /\n/xms, $table ) {
     if ( my ( $sym, $dims, $n, $d, $pi, $on, $od, $hex ) = $line =~ $row_re ) {
-        $hex =~ tr/_//d;
+        tr/_//d for $hex, $n, $d, $on, $od;
         my @e = split /,\s*/xms, $dims;
         $unit{$sym} = $U->from_parts(
             $D->new(@e), $R->new( $n, $d ), $pi, $R->new( $on, $od ),
@@ -47,7 +47,7 @@ sub unit_of {
     return $U->ONE if $spec eq '1';
     return $unit{$spec} if exists $unit{$spec};
     my $out = $U->ONE;
-    for my $item ( split / /xms, $spec ) {
+    for my $item ( split /[ ]/xms, $spec ) {
         my ( $pre, $rest ) = $item =~ m/\A(?:([^|]*)\|)?(.*)\z/xms;
         my ( $sym, $k )    = split /\^/xms, $rest;
         my $base = $unit{$sym} // croak "not a table symbol: $sym";
