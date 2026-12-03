@@ -10,3 +10,4 @@ Workspace tests and validation-report comparison passed. The inherited regressio
 Gate passed standard/no_std tests, rustdoc, and the thumbv7em-none-eabihf build. Go/Perl checks and the mutation sweep are still running; no production changes are needed.
 Added reproducible focused-test commands to the mutant report. All four targeted regressions pass; full mutation and gate checks continue without source edits.
 Go formatting, vet, staticcheck, and golangci-lint passed with zero issues. Waiting for Go race/cross builds, Perl checks, and cargo-mutants.
+Go race tests passed; cross-platform Go builds are running. Mutation sweep has reported no MISSED or TIMEOUT lines so far.
