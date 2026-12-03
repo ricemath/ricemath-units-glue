@@ -32,19 +32,23 @@ fails( sub { $U->new( $D->LENGTH, $R->ZERO, 0 ) }, 'InvalidInput', 'factor' );
 fails( sub { $U->new( $D->LENGTH, $one,     5 ) }, 'NoValue' );
 my $u = $U->ONE;
 ok( !$u->is_affine && $u->pi == 0 && $u->offset->is_zero, 'ONE is linear' );
-is( $u->factor->to_string,        '1/1',                'ONE factor' );
-is( $u->dimension,                $D->DIMENSIONLESS,    'ONE dimension' );
-is( $u->value,                    1.0,                  'ONE value' );
-is( $U->from_parts( $D->TIME, $one, 0, $R->new( 1, 2 ), 1.0 )->is_affine, 1, 'affine unit' );
+my @one_fields = ( $u->factor->to_string, $u->dimension, $u->value );
+is( \@one_fields, [ '1/1', $D->DIMENSIONLESS, 1.0 ], 'ONE factor, dimension and value' );
+my $affine = $U->from_parts( $D->TIME, $one, 0, $R->new( 1, 2 ), 1.0 );
+is( $affine->is_affine, 1, 'affine unit' );
 
 my $c = Conversion()->new( $one, 1, $R->ZERO );
 is( [ $c->ratio->to_string, $c->pi, $c->zero->to_string ], [ '1/1', 1, '0/1' ], 'Conversion' );
 
-is( Math::RiceMath::UnitsGlue::Unit::factor_value( $one, 1, 'f64' ), 3.141592653589793, 'pi as f64' );
-fails( sub { Math::RiceMath::UnitsGlue::Unit::factor_value( $one, -5, 'f32' ) }, 'NoValue' );
-is( Math::RiceMath::UnitsGlue::Unit::scaled_value( $one, -8, 'f32' ) > 0, 1, 'pi^-8 in f32' );
-fails( sub { Math::RiceMath::UnitsGlue::Unit::scaled_value( $one, 9, 'f32' ) }, 'NoValue' );
-fails( sub { Math::RiceMath::UnitsGlue::Unit::scaled_value( $R->new( 1, 1 )->checked_powi(0), 9, 'f64' ) }, 'NoValue' );
+my $factor_value = \&Math::RiceMath::UnitsGlue::Unit::factor_value;
+my $scaled_value = \&Math::RiceMath::UnitsGlue::Unit::scaled_value;
+my $pi_power     = \&Math::RiceMath::UnitsGlue::Unit::pi_power;
+my $unit_one     = $R->new( 1, 1 )->checked_powi(0);
+is( $factor_value->( $one, 1, 'f64' ), 3.141592653589793, 'pi as f64' );
+fails( sub { $factor_value->( $one, -5, 'f32' ) }, 'NoValue' );
+is( $scaled_value->( $one, -8, 'f32' ) > 0, 1, 'pi^-8 in f32' );
+fails( sub { $scaled_value->( $one, 9, 'f32' ) }, 'NoValue' );
+fails( sub { $scaled_value->( $unit_one, 9, 'f64' ) }, 'NoValue' );
 
 # Given the generated pi powers, when computed, then every bit equals the Rust table.
 open my $fh, '<', "$Bin/../../src/generated/units.rs" or die "units.rs: $!";
@@ -62,10 +66,10 @@ for my $case ( [ f64 => 'PI_POWERS_F64' ], [ f32 => 'PI_POWERS_F32' ] ) {
             = $type eq 'f64'
             ? unpack( 'd>', pack( 'H16', $hex ) )
             : unpack( 'f>', pack( 'H8',  $hex ) );
-        is( Math::RiceMath::UnitsGlue::Unit::pi_power( $k, $type ), $want, "$type pi^$k" );
+        is( $pi_power->( $k, $type ), $want, "$type pi^$k" );
     }
 }
-is( Math::RiceMath::UnitsGlue::Unit::pi_power( 9, 'f64' ), undef, 'pi^9 is out of range' );
+is( $pi_power->( 9, 'f64' ), undef, 'pi^9 is out of range' );
 
 # Given the table row classes, when built, then the fields read back.
 my $kind = Kind()->new('SiBase');
@@ -74,7 +78,8 @@ ok( !eval { Kind()->new('Nope'); 1 }, 'unknown kind' );
 is( Role()->Input->name,  'Input',  'role input' );
 is( Role()->Output->name, 'Output', 'role output' );
 ok( !eval { Role()->new('X'); 1 }, 'unknown role' );
-my $def = UnitDef()->new( symbol => 'in', name => 'inch', kind => $kind, prefixable => 0, unit => $inch );
+my %def_fields = ( symbol => 'in', name => 'inch', kind => $kind, prefixable => 0, unit => $inch );
+my $def        = UnitDef()->new(%def_fields);
 is( [ $def->symbol, $def->name, $def->prefixable ], [ 'in', 'inch', 0 ], 'UnitDef' );
 is( $def->unit, $inch, 'UnitDef unit' );
 my $pre = Prefix()->new( symbol => 'k', name => 'kilo', exponent => 3 );
@@ -83,7 +88,8 @@ my $arg = Argument()->new(
     krate => 'c', function => 'f', variant => 'si', role => Role()->Input,
     name  => 'n', stated   => 'ft3', expression => 'ft^3', unit => $inch
 );
-is( [ $arg->krate, $arg->function, $arg->stated, $arg->expression ], [ 'c', 'f', 'ft3', 'ft^3' ], 'Argument' );
+my @arg_fields = ( $arg->krate, $arg->function, $arg->stated, $arg->expression );
+is( \@arg_fields, [ 'c', 'f', 'ft3', 'ft^3' ], 'Argument' );
 
 # Given the fixture files, when scanned, then no row belongs to these types (0 functions).
 my $total = 0;
