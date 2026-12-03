@@ -5,3 +5,4 @@ Validate with focused lint and fixture checks, then the full project gate.
 Confirmed 80 Ruff findings; the baseline contains 16 generator-specific lint pairs. CodeGraph status matches this checkout.
 Refactored annotations, docstrings, exception messages, signature helpers, and route X evaluation; remaining lint fixes are targeted comprehensions and grouping.
 Focused Ruff and fixture-integrity checks pass; 16 Ruff baseline pairs removed. Added Rust tests that isolate numeric helpers without importing oracle dependencies.
+Focused Rust tests pass and fail against the original generator. Review found eval strips leading spaces and tabs; preserved that behavior and added a regression case.

@@ -41,6 +41,7 @@ if sys.argv[1] == 'arithmetic':
     namespace['x_symbol'] = factors.get
     for text, expected in [
         ('ft/lb/s', factors['ft']/factors['lb']/factors['s']),
+        (' \tft/lb/s \t', factors['ft']/factors['lb']/factors['s']),
         ('(ft/lb)*s', (factors['ft']/factors['lb'])*factors['s']),
         ('m/(ft/s)', factors['m']/(factors['ft']/factors['s'])),
         ('ft^-02', factors['ft']**-2),
