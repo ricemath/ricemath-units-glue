@@ -1,0 +1,4 @@
+- Gate fact shows "52 passed; 0 failed" yet marked failed: no failing test is named.
+- cargo is missing, and gate.sh, prove and cargo test need approval, so I could not run them.
+- Ran the Python gate checks: check_lints (plus --self-test), check_fixtures and check_specs all pass.
+- No code change made: no cause found. The merge of dev-001 touched only tools/ and tests/lint_standard.rs, not perl/.
