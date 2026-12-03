@@ -191,10 +191,10 @@ static void convert##suffix(void) \
     PROBE(RmUnitsglueRational, exact, FN(convert_exact, suffix)(&one, &atm, &torr, out, detail), \
           FN(convert_exact, suffix)(&one, &m, &s, out, detail), 3, 6, "", "", 0, 0); \
     CHECK(rational_is(exact, 760, 1)); \
-    PROBE(value_type, value, FN(convert_text, suffix)(1, TEXT("atm"), TEXT("torr"), out, detail), \
+    PROBE(value_type, value, FN(convert_text, suffix)(100, TEXT("degC"), TEXT("degF"), out, detail), \
           FN(convert_text, suffix)(NAN, TEXT("atm"), TEXT("torr"), out, detail), \
-          5, 257, "value", "not finite", 0, 0); \
-    CHECK(value == 760); \
+          5, 257, "value", "must be finite", 0, 0); \
+    CHECK(value == 212); \
 } \
 static void lookup##suffix(void) \
 { \
@@ -208,7 +208,7 @@ static void lookup##suffix(void) \
     CHECK(text_is(prefix.symbol, "k") && text_is(prefix.name, "kilo") && prefix.exponent == 3); \
     PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m/s/s"), out, detail), \
           FN(parse_unit, suffix)(TEXT("m/"), out, detail), \
-          2, 2, "", "expected a unit symbol or '(' or '1'", 4, 2); \
+          2, 2, "", "a unit, '1' or '(' is expected", 4, 2); \
     CHECK(u.exponents[1] == 1 && u.exponents[2] == -2 && u.value == 1); \
 } \
 static void format##suffix(void) \
@@ -232,7 +232,7 @@ static void signature##suffix(void) \
     arg_type rows[10] = {0}, argument = {0}; \
     size_t count = 99; \
     RmUnitsglueConversion map = {0}; \
-    const unit_type one = unit##suffix("1"), hot = unit##suffix("degC"); \
+    const unit_type one = unit##suffix("rad"), hot = unit##suffix("degC"); \
     PROBE(size_t, count, FN(arguments, suffix)(KRATE, FUNCTION, VARIANT, rows, 10, out, detail), \
           FN(arguments, suffix)(TEXT("zz"), FUNCTION, VARIANT, rows, 10, out, detail), \
           8, 257, "krate", "not in the signature table", 0, 0); \
@@ -269,7 +269,7 @@ int main(void)
     signature_f32();
     CHECK(rm_unitsglue_error_kind(520) == 8);
     CHECK(strcmp(rm_unitsglue_error_kind_name(257), "invalid_input") == 0);
-    CHECK(strcmp(rm_unitsglue_error_kind_name(255), "unknown_error") == 0);
+    CHECK(strcmp(rm_unitsglue_error_kind_name(255), "unknown") == 0);
     CHECK(strcmp(rm_unitsglue_version(), "0.1.0") == 0);
     (void)printf("%zu checks\n", checks);
     return result;
