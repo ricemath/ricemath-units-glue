@@ -713,11 +713,14 @@ mod tests {
     fn probe<O: Copy + PartialEq + core::fmt::Debug>(
         ok: impl Fn(*mut O, *mut D) -> i32,
         bad: impl Fn(*mut O, *mut D) -> i32,
-        init: O,
+        (init, exp): (O, O),
         pos: usize,
         want: (i32, &str, &str),
     ) {
         let (mut o, mut d) = (init, ZERO);
+        assert_eq!(ok(&raw mut o, null_mut()), 0);
+        assert_eq!(std::format!("{o:?}"), std::format!("{exp:?}"));
+        o = init;
         assert_eq!(bad(&raw mut o, &raw mut d), want.0);
         assert_eq!((d.code, text(&d.field), text(&d.reason)), (want.0, want.1.into(), want.2.into()));
         assert_eq!(o, init);
@@ -733,22 +736,20 @@ mod tests {
     mod fns {
         use super::*;
         twin!(quotient, f, rm_unitsglue_quotient, rm_unitsglue_quotient_f32, {
-            let (m, s, hot, mut out) = (uw::<V>("m"), uw::<V>("s"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const m, &raw const s)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, U::write(&g::quotient(&cu("m"), &cu("s")).unwrap()).unwrap());
-            probe(ok, call!(f(&raw const hot, &raw const s)), mk::<V>([0; 7], 5, 7), 2, (257, "a", AFFINE));
+            let (m, s, hot, i) = (uw::<V>("m"), uw::<V>("s"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::quotient(&cu("m"), &cu("s")).unwrap()).unwrap();
+            probe(call!(f(&raw const m, &raw const s)), call!(f(&raw const hot, &raw const s)), (i, exp), 2, (257, "a", AFFINE));
         });
         twin!(power, f, rm_unitsglue_power, rm_unitsglue_power_f32, {
-            let (m, hot, mut out) = (uw::<V>("m"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const m, 3)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, U::write(&g::power(&cu("m"), 3).unwrap()).unwrap());
-            probe(ok, call!(f(&raw const hot, 3)), mk::<V>([0; 7], 5, 7), 2, (257, "u", AFFINE));
+            let (m, hot, i) = (uw::<V>("m"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::power(&cu("m"), 3).unwrap()).unwrap();
+            probe(call!(f(&raw const m, 3)), call!(f(&raw const hot, 3)), (i, exp), 2, (257, "u", AFFINE));
         });
         twin!(root, f, rm_unitsglue_root, rm_unitsglue_root_f32, {
-            let (sq, hot, mut out) = (U::<V>::write(&g::power(&cu("m"), 2).unwrap()).unwrap(), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const sq, 2)); assert_eq!(ok(&raw mut out, null_mut()), 0);
-            assert_eq!(out, U::write(&g::root(&g::power(&cu("m"), 2).unwrap(), 2).unwrap()).unwrap());
-            probe(ok, call!(f(&raw const hot, 2)), mk::<V>([0; 7], 5, 7), 2, (257, "u", AFFINE));
+            let sq0 = g::power(&cu("m"), 2).unwrap();
+            let (sq, hot, i) = (U::<V>::write(&sq0).unwrap(), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::root(&sq0, 2).unwrap()).unwrap();
+            probe(call!(f(&raw const sq, 2)), call!(f(&raw const hot, 2)), (i, exp), 2, (257, "u", AFFINE));
         });
         twin!(factor_value, f, rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32, {
             let (km, hot, mut out) = (uw::<V>("km"), uw::<V>("degC"), V::default());
