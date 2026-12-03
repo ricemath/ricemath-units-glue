@@ -27,6 +27,9 @@ MAX_PI = 4
 I128 = 2**127 - 1
 I32 = 2**31 - 1
 NO_VALUE = "NoValue"
+INVALID_N = "InvalidInput:n"
+INVALID_U = "InvalidInput:u"
+UNKNOWN_UNIT = "UnknownUnit@0"
 PFX = True  # the table row accepts an SI prefix
 NOPFX = False  # the table row refuses an SI prefix
 
@@ -43,14 +46,14 @@ class OracleError(Exception):
 def check_i128(f: Fr) -> Fr:
     """Return `f` when its numerator and denominator fit in i128, else NoValue."""
     if abs(f.numerator) > I128 or f.denominator > I128:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return f
 
 
 def check_dim(d: tuple[int, ...]) -> tuple[int, ...]:
     """Return `d` when every exponent fits in i32, else NoValue."""
     if any(abs(e) > I32 or e < -I32 - 1 for e in d):
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return d
 
 
@@ -64,39 +67,47 @@ class U:
     offset: Fr = Fr(0)
 
     def affine(self) -> bool:
-        """True for an absolute temperature scale with an offset (degC, degF)."""
+        """Return True for an absolute temperature scale with an offset (degC, degF)."""
         return self.offset != 0
 
     def text(self) -> str:
-        """The exact text form of the fixtures: `dims;num/den;pi;onum/oden`."""
+        """Return the exact text form of the fixtures: `dims;num/den;pi;onum/oden`."""
         d = ",".join(str(e) for e in self.dim)
         f, o = self.factor, self.offset
         return f"{d};{f.numerator}/{f.denominator};{self.pi};{o.numerator}/{o.denominator}"
 
 
-def dim(m: int = 0, l: int = 0, t: int = 0, i: int = 0, th: int = 0, n: int = 0, j: int = 0):
-    """The dimension tuple."""
-    return (m, l, t, i, th, n, j)
+DIM_KEYS = ("m", "l", "t", "i", "th", "n", "j")
+
+
+def dim(**exps: int) -> tuple[int, ...]:
+    """Return the dimension tuple; the keywords are m, l, t, i, th, n, j (default 0)."""
+    unknown = set(exps) - set(DIM_KEYS)
+    if unknown:
+        msg = f"unknown dimension keyword: {sorted(unknown)}"
+        raise TypeError(msg)
+    return tuple(exps.get(k, 0) for k in DIM_KEYS)
 
 
 ONE = U(dim(), Fr(1))
 
 
 def checked_unit(d: tuple[int, ...], f: Fr, pi: int) -> U:
-    """A linear unit after the range checks of the crate (i32 exponents, i128 factor)."""
+    """Return a linear unit after the range checks of the crate (i32 exponents, i128 factor)."""
     if abs(pi) > MAX_PI:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return U(check_dim(d), check_i128(f), pi)
 
 
 def linear_operand(u: U, name: str) -> None:
-    """The algebra refuses an affine operand: InvalidInput with the argument name."""
+    """Refuse an affine operand: InvalidInput with the argument name."""
     if u.affine():
-        raise OracleError(f"InvalidInput:{name}")
+        code = f"InvalidInput:{name}"
+        raise OracleError(code)
 
 
 def product(a: U, b: U) -> U:
-    """The product unit."""
+    """Return the product unit."""
     linear_operand(a, "a")
     linear_operand(b, "b")
     d = tuple(x + y for x, y in zip(a.dim, b.dim, strict=True))
@@ -104,7 +115,7 @@ def product(a: U, b: U) -> U:
 
 
 def quotient(a: U, b: U) -> U:
-    """The quotient unit."""
+    """Return the quotient unit."""
     linear_operand(a, "a")
     linear_operand(b, "b")
     d = tuple(x - y for x, y in zip(a.dim, b.dim, strict=True))
@@ -112,18 +123,20 @@ def quotient(a: U, b: U) -> U:
 
 
 def power(u: U, k: int) -> U:
-    """The integer power; a negative k gives the reciprocal power. NoValue when the reduced
-    factor leaves i128 (a reduced fraction stays reduced under a power)."""
+    """Return the integer power; a negative k gives the reciprocal power.
+
+    NoValue when the reduced factor leaves i128 (a reduced fraction stays reduced under a power).
+    """
     linear_operand(u, "u")
     d = tuple(e * k for e in u.dim)
     bits = max(abs(u.factor.numerator).bit_length(), u.factor.denominator.bit_length())
     if abs(k) * (bits - 1) > 127:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return checked_unit(d, u.factor**k, u.pi * k)
 
 
 def iroot(x: int, n: int) -> int | None:
-    """The integer n-th root of x >= 0 when it is exact, else None (binary search)."""
+    """Return the integer n-th root of x >= 0 when it is exact, else None (binary search)."""
     lo, hi = 0, 1 << (x.bit_length() // n + 1)
     while lo < hi:
         mid = (lo + hi) // 2
@@ -135,17 +148,20 @@ def iroot(x: int, n: int) -> int | None:
 
 
 def root(u: U, n: int) -> U:
-    """The n-th root (n >= 1): every exponent, the pi power, the numerator and the denominator
-    must be exact n-th powers or multiples of n, else InvalidInput:u."""
+    """Return the n-th root (n >= 1).
+
+    Every exponent, the pi power, the numerator and the denominator must be exact n-th powers or
+    multiples of n, else InvalidInput:u.
+    """
     linear_operand(u, "u")
     if n < 1:
-        raise OracleError("InvalidInput:n")
+        raise OracleError(INVALID_N)
     if any(e % n for e in u.dim) or u.pi % n:
-        raise OracleError("InvalidInput:u")
+        raise OracleError(INVALID_U)
     num, den = u.factor.numerator, u.factor.denominator
     rn, rd = iroot(abs(num), n), iroot(den, n)
     if rn is None or rd is None or (num < 0 and n % 2 == 0):
-        raise OracleError("InvalidInput:u")
+        raise OracleError(INVALID_U)
     sign = -1 if num < 0 else 1
     return U(tuple(e // n for e in u.dim), Fr(sign * rn, rd), u.pi // n)
 
@@ -171,7 +187,7 @@ ATM = Fr(101325)
 
 
 def lin(d: tuple[int, ...], f: Fr | int | str, pi: int = 0) -> U:
-    """A linear unit."""
+    """Return a linear unit."""
     return U(d, Fr(f), pi)
 
 
@@ -275,7 +291,7 @@ PREFIX_BY = {p[0]: p for p in PREFIXES}
 
 
 def u_of(symbol: str) -> U:
-    """The route O unit of a table symbol."""
+    """Return the route O unit of a table symbol."""
     return BY_SYMBOL[symbol].o
 
 
@@ -288,7 +304,7 @@ def chain(*items: tuple[str, int]) -> U:
 
 
 def scaled(f: Fr | int | str, u: U) -> U:
-    """A number times a linear unit."""
+    """Return a number times a linear unit."""
     return U(u.dim, Fr(f) * u.factor, u.pi)
 
 
@@ -369,8 +385,10 @@ FORMATS = {"f64": (53, -1022, 1023), "f32": (24, -126, 127)}
 
 
 def round_normal(f: Fr, fmt: str) -> Fr | None:
-    """The correctly rounded value (nearest, ties to even) of `f` in the format, or None when
-    |f| is below the smallest normal value or the rounded value overflows. 0 gives 0."""
+    """Return the correctly rounded value (nearest, ties to even) of `f` in the format.
+
+    None when |f| is below the smallest normal value or the rounded value overflows. 0 gives 0.
+    """
     p, emin, emax = FORMATS[fmt]
     if f == 0:
         return Fr(0)
@@ -409,17 +427,18 @@ def find_unit(symbol: str) -> U:
         if len(symbol) > plen and head in PREFIX_BY and rest in BY_SYMBOL:
             entry = BY_SYMBOL[rest]
             if not entry.prefixable:
-                raise OracleError("PrefixNotAllowed@0")
+                msg = "PrefixNotAllowed@0"
+                raise OracleError(msg)
             return U(entry.o.dim, check_i128(entry.o.factor * Fr(10) ** PREFIX_BY[head][2]),
                      entry.o.pi)
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
 
 
 def find_prefix(symbol: str) -> tuple[str, str, int]:
-    """The prefix of a symbol, exact match; UnknownUnit@0 when there is none."""
+    """Return the prefix of a symbol, exact match; UnknownUnit@0 when there is none."""
     if symbol in PREFIX_BY:
         return PREFIX_BY[symbol]
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
 
 
 class Parser:
@@ -437,7 +456,7 @@ class Parser:
             self.i += 1
 
     def peek(self) -> int | None:
-        """The next byte, or None at the end."""
+        """Return the next byte, or None at the end."""
         return self.b[self.i] if self.i < len(self.b) else None
 
     def expr(self) -> U:
