@@ -3,6 +3,5 @@ extend = "ruff.toml"
 [lint.extend-per-file-ignores]
 "tools/glue/gen_signatures.py" = ["D401"]
 "tools/lint/check_lints.py" = ["S603"]
-"tools/oracle/formulas.py" = ["ANN201", "C901", "D205", "D209", "D401", "D403", "E741", "EM101", "EM102", "FBT003", "PLR0913", "PLR0917"]
 "tools/oracle/gen_fixtures.py" = ["ANN001", "ANN202", "C901", "D205", "D401", "EM101", "EM102", "FBT001", "FBT002", "ISC004", "PERF401", "PLR0913", "PLR0917", "S307", "TRY003", "TRY301"]
 "tools/oracle/rustgen.py" = ["D205", "D401"]
