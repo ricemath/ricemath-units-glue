@@ -37,14 +37,12 @@ ERRORS = {
     for kind, name in enumerate(_NAMES)
     if kind
 }
-globals().update({cls.__name__: cls for cls in ERRORS.values()})
+EXPORTS = {"UnitsGlueError": UnitsGlueError, "ErrorKind": ErrorKind}
+EXPORTS.update({cls.__name__: cls for cls in ERRORS.values()})
+globals().update(EXPORTS)
 
 
 def check(code: int, detail: Detail) -> None:
     """Raise the matching exception when the C status is nonzero."""
     if code:
         raise ERRORS.get(code & 255, ERRORS[10])(code, detail)
-
-
-EXPORTS = {"UnitsGlueError": UnitsGlueError, "ErrorKind": ErrorKind}
-EXPORTS.update({cls.__name__: cls for cls in ERRORS.values()})

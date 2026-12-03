@@ -24,23 +24,19 @@ FUNCTIONS = [tuple(row.split(":")) for row in _PARAMETERS.split("|")]
 def _encode(value: object, kind: type) -> object:
     if kind is native.I128:
         return kind(value & ((1 << 64) - 1), value >> 64)
-    if issubclass(kind, ct.Array):
-        return kind(*value)
     if issubclass(kind, ct.Structure):
         return kind(*(_encode(getattr(value, n), t) for n, t in kind._fields_))
-    return value
+    return kind(*value) if issubclass(kind, ct.Array) else value
 
 
 def _decode(value: object) -> object:
     if isinstance(value, native.I128):
         return (value.hi << 64) + value.lo
-    if isinstance(value, ct.Array):
-        return tuple(value)
     if isinstance(value, ct.Structure):
         return _RECORDS[type(value).__name__.removesuffix("_f32")](
             *(_decode(getattr(value, n)) for n, _ in value._fields_),
         )
-    return value
+    return tuple(value) if isinstance(value, ct.Array) else value
 
 
 def _factory(name: str, parameters: str) -> object:
