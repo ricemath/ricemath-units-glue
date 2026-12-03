@@ -12,6 +12,7 @@ import sys
 from collections import Counter
 from dataclasses import astuple, is_dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 import ricemath_units_glue as glue
@@ -28,7 +29,7 @@ _ROWS = [
 
 _VALID_CASES = 2
 _seen = Counter()
-for _row in list(_ROWS):
+for _row in _ROWS.copy():
     if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < _VALID_CASES):
         _ROWS.append([_row[0], "f32", *_row[2:]])
         _seen[_row[2]] += _row[6] == "0"
@@ -44,16 +45,25 @@ def _read(data: list, codec: str) -> object:
     if codec == "u":
         dims, pi = tuple(_read(data, "n") for _ in range(7)), _read(data, "n")
         integers = [_read(data, "b") for _ in range(4)]
-        return glue.Unit(dims, pi, *integers, _read(data, "v"))
+        return glue.Unit(
+            cast("tuple[int, ...]", dims),
+            cast("int", pi),
+            *cast("tuple[int, int, int, int]", tuple(integers)),
+            cast("float", _read(data, "v")),
+        )
     if codec == "r":
-        return glue.Rational(_read(data, "b"), _read(data, "b"))
-    return glue.Conversion(_read(data, "r"), _read(data, "n"), _read(data, "r"))
+        return glue.Rational(cast("int", _read(data, "b")), cast("int", _read(data, "b")))
+    return glue.Conversion(
+        cast("glue.Rational", _read(data, "r")),
+        cast("int", _read(data, "n")),
+        cast("glue.Rational", _read(data, "r")),
+    )
 
 
 def _bits(value: object, precision: str) -> object:
     if isinstance(value, float):
         return struct.pack("<f" if precision == "f32" else "<d", value)
-    if is_dataclass(value):
+    if is_dataclass(value) and not isinstance(value, type):
         value = astuple(value)
     return tuple(_bits(v, precision) for v in value) if isinstance(value, tuple) else value
 
@@ -107,7 +117,7 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
 
-    env = {**os.environ, "RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"}
+    env = os.environ | {"RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"}
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_units_glue"],
         check=False,

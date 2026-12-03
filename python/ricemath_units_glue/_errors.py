@@ -5,12 +5,12 @@ from enum import IntEnum
 
 from ._native import LIB, Detail
 
-_KIND_NAMES = (
+ErrorKind = IntEnum(
+    "ErrorKind",
     "Ok InvalidInput Syntax UnknownUnit PrefixNotAllowed AffineInCompound "
-    "DimensionMismatch NoValue NullPointer Panic UnknownError"
+    "DimensionMismatch NoValue NullPointer Panic UnknownError",
+    start=0,
 )
-_NAMES = _KIND_NAMES.split()
-ErrorKind = IntEnum("ErrorKind", {name: kind for kind, name in enumerate(_NAMES)})
 
 
 class UnitsGlueError(Exception):
@@ -35,7 +35,7 @@ ERRORS = {
         (UnitsGlueError, ArithmeticError if kind == ErrorKind.NoValue else ValueError),
         {"__module__": __name__, "__doc__": f"C error kind {kind}: {name}."},
     )
-    for kind, name in enumerate(_NAMES)
+    for kind, name in ((member.value, member.name) for member in ErrorKind)
     if kind
 }
 EXPORTS = {"UnitsGlueError": UnitsGlueError, "ErrorKind": ErrorKind}

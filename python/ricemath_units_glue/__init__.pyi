@@ -6,6 +6,7 @@ from ._errors import ErrorKind as ErrorKind
 from ._errors import UnitsGlueError as UnitsGlueError
 
 __version__: str
+__all__: list[str]
 
 class LibraryNotFoundError(OSError): ...
 class InvalidInputError(UnitsGlueError, ValueError): ...
