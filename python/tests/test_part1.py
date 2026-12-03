@@ -118,7 +118,6 @@ def test_exports() -> None:
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
-
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_units_glue"],
         check=False,
