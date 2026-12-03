@@ -23,6 +23,8 @@ Verification with cargo-mutants 27.1.0 used
 Two workers respect the project CPU limit. The initial run tested 74 mutants:
 64 caught, 2 missed, 8 unviable, no timeouts. The final run tested the same 74:
 66 caught, none missed, 8 unviable, no timeouts.
+Revalidation with the inherited regression tests produced the same result:
+74 mutants tested in six minutes, 66 caught, 8 unviable, none missed or timed out.
 
 All new tests pass in standard and no_std modes and finish in under 0.01 seconds.
 `XDG_CACHE_HOME="$PWD/target/gate-cache" nice -n 10 tools/gate.sh` exits 0 with
