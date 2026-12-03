@@ -177,18 +177,19 @@ fn offset_error(f: u32, a: &[f64]) -> Option<(i32, &'static str)> {
 }
 struct Run {
     lines: Vec<String>,
-    failures: Vec<String>,
 }
 impl Run {
-    fn row<T: Float>(&mut self, kind: &str, case: usize, (f, a): (u32, Vec<f64>), error: &str) {
+    fn row<T: Float>(
+        &mut self,
+        kind: &str,
+        case: usize,
+        (f, a): (u32, Vec<f64>),
+        error: &str,
+    ) -> Result<(), String> {
         let mut out = Vec::new();
         let (status, detail) = match call::<T>(f, &a, &mut out) {
             Ok(()) => (0, "-".to_string()),
-            Err(Fault::BadCall(t)) => {
-                self.failures
-                    .push(format!("{kind} {f} {case}: BadCall {t}"));
-                (100, "-".to_string())
-            }
+            Err(Fault::BadCall(t)) => return Err(format!("{kind} {f} {case}: BadCall {t}")),
             Err(Fault::Core(c)) => {
                 let d = c.detail();
                 let text: String = d
@@ -200,17 +201,19 @@ impl Run {
                 (d.code, if text.is_empty() { "-".into() } else { text })
             }
         };
-        if let Some((code, field)) = offset_error(f, &a) {
-            if status != code || detail != field {
-                self.failures
-                    .push(format!("{kind} {f} {case}: expected ABI {code} {field}"));
-            }
-        } else if error == "-" && status != 0 {
-            self.failures
-                .push(format!("{kind} {f} {case}: expected Ok, status {status}"));
-        } else if error != "-" && kind_of(error) != Some(status & 0xff) {
-            self.failures.push(format!(
-                "{kind} {f} {case}: expected {error}, status {status}"
+        let valid = if let Some((code, field)) = offset_error(f, &a) {
+            status == code && detail == field
+        } else if error == "-" {
+            status == 0
+        } else {
+            kind_of(error) == Some(status & 0xff)
+                && error
+                    .split_once(':')
+                    .is_none_or(|(_, field)| field == detail)
+        };
+        if !valid {
+            return Err(format!(
+                "{kind} {f} {case}: expected {error}, got {status} {detail}"
             ));
         }
         self.lines.push(format!(
@@ -218,8 +221,9 @@ impl Run {
             hex(&a),
             hex(&out)
         ));
+        Ok(())
     }
-    fn file(&mut self, text: &str, kind: &str) {
+    fn file(&mut self, text: &str, kind: &str) -> Result<(), String> {
         let mut rows = text.lines().filter(|l| !l.starts_with('#'));
         rows.next();
         for (i, l) in rows.enumerate() {
@@ -228,35 +232,23 @@ impl Run {
             let (name, value, args, error) = match f.as_slice() {
                 [n, a, e, _, _] => (*n, "-", *a, *e),
                 [n, v, a, e, _, _, _, _] => (*n, *v, *a, *e),
-                _ => {
-                    self.failures
-                        .push(format!("{kind} {case}: invalid columns"));
-                    continue;
-                }
+                _ => return Err(format!("{kind} {case}: invalid columns")),
             };
-            match arguments(name, value, args) {
-                Ok(x) if kind == "f32" => self.row::<f32>(kind, case, x, error),
-                Ok(x) => self.row::<f64>(kind, case, x, error),
-                Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
+            let args = arguments(name, value, args).map_err(|e| format!("{kind} {case}: {e}"))?;
+            if kind == "f32" {
+                self.row::<f32>(kind, case, args, error)?;
+            } else {
+                self.row::<f64>(kind, case, args, error)?;
             }
         }
+        Ok(())
     }
 }
 fn main() -> Result<(), String> {
-    let mut run = Run {
-        lines: Vec::new(),
-        failures: Vec::new(),
-    };
-    run.file(EXACT, "exact");
-    run.file(F64, "f64");
-    run.file(F32, "f32");
-    if !run.failures.is_empty() {
-        return Err(format!(
-            "{} failed rows: {}",
-            run.failures.len(),
-            run.failures.join("\n")
-        ));
-    }
+    let mut run = Run { lines: Vec::new() };
+    run.file(EXACT, "exact")?;
+    run.file(F64, "f64")?;
+    run.file(F32, "f32")?;
     let mut out = io::BufWriter::new(io::stdout().lock());
     for l in &run.lines {
         writeln!(out, "{l}").map_err(|e| e.to_string())?;
