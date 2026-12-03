@@ -7,12 +7,12 @@ from ._errors import UnitsGlueError as UnitsGlueError
 
 __version__: str
 __all__ = ["AffineInCompoundError", "DimensionMismatchError", "ErrorKind", "InvalidInputError"]
+__all__ += ["Conversion", "Rational", "Unit"]
 __all__ += ["LibraryNotFoundError", "NoValueError", "NullPointerError", "PanicError"]
 __all__ += ["PrefixNotAllowedError", "UnitSyntaxError", "UnitsGlueError", "UnknownErrorError"]
 __all__ += ["UnknownUnitError", "conversion", "conversion_f32", "convert", "convert_exact"]
 __all__ += ["convert_exact_f32", "convert_f32", "factor_value", "factor_value_f32", "power"]
-__all__ += ["power_f32", "product", "product_f32", "quotient", "quotient_f32", "root"]
-__all__ += ["root_f32"]
+__all__ += ["power_f32", "product", "product_f32", "quotient", "quotient_f32", "root", "root_f32"]
 
 class LibraryNotFoundError(OSError): ...
 class InvalidInputError(UnitsGlueError, ValueError): ...
