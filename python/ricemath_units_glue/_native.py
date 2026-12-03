@@ -35,14 +35,7 @@ _struct("Text", "ptr:*b len:s")
 _struct("Prefix", "symbol:Text name:Text exponent:i")
 _D = "code:i set:u expected:Q found:Q index:Q expected_value:d found_value:d field:c32 reason:c128"
 
-
-class Detail(ct.Structure):
-    """Caller-owned error detail with the exact C field layout."""
-
-    _fields_ = [(n, _kind(t)) for n, t in (item.split(":") for item in _D.split())]
-
-
-_TYPES["Detail"] = Detail
+Detail = _struct("Detail", _D)
 PROTOTYPES = []
 _UNIT = "exponents:i7 pi:i factor_num:I128 factor_den:I128 offset_num:I128 offset_den:I128 value:"
 _ARG = "krate:Text function:Text variant:Text name:Text stated:Text expression:Text role:i unit:U"

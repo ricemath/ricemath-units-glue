@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Translate caller-owned C error details into independent Python exceptions."""
 
+import ctypes as ct
 from enum import IntEnum
 
-from ._native import LIB, Detail
+from ._native import LIB
 
 ErrorKind = IntEnum(
     "ErrorKind",
@@ -16,7 +17,7 @@ ErrorKind = IntEnum(
 class UnitsGlueError(Exception):
     """A C failure, including parameter position and only the marked numeric details."""
 
-    def __init__(self, status: int, detail: Detail) -> None:
+    def __init__(self, status: int, detail: ct.Structure) -> None:
         """Copy details before the next call can occur."""
         self.status, kind = status, status & 255
         self.kind = ErrorKind(kind) if kind <= ErrorKind.UnknownError else kind
@@ -43,7 +44,7 @@ EXPORTS.update({cls.__name__: cls for cls in ERRORS.values()})
 globals().update(EXPORTS)
 
 
-def check(code: int, detail: Detail) -> None:
+def check(code: int, detail: ct.Structure) -> None:
     """Raise the matching exception when the C status is nonzero."""
     if code:
         raise ERRORS.get(code & 255, ERRORS[10])(code, detail)

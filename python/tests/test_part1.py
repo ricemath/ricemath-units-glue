@@ -12,13 +12,16 @@ import sys
 from collections import Counter
 from dataclasses import astuple, is_dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import ricemath_units_glue as glue
 from ricemath_units_glue import _errors as errors
 from ricemath_units_glue import _native as native
 from ricemath_units_glue._functions import _encode as encode
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -42,22 +45,13 @@ def _read(data: list, codec: str) -> object:
         return number - (1 << 128) if number >> 127 else number
     if codec in "vn":
         return data.pop(0) if codec == "v" else int(data.pop(0))
-    if codec == "u":
-        dims, pi = tuple(_read(data, "n") for _ in range(7)), _read(data, "n")
-        integers = [_read(data, "b") for _ in range(4)]
-        return glue.Unit(
-            cast("tuple[int, ...]", dims),
-            cast("int", pi),
-            *cast("tuple[int, int, int, int]", tuple(integers)),
-            cast("float", _read(data, "v")),
-        )
-    if codec == "r":
-        return glue.Rational(cast("int", _read(data, "b")), cast("int", _read(data, "b")))
-    return glue.Conversion(
-        cast("glue.Rational", _read(data, "r")),
-        cast("int", _read(data, "n")),
-        cast("glue.Rational", _read(data, "r")),
-    )
+    constructor, fields = {
+        "u": (glue.Unit, "nbbbbv"),
+        "r": (glue.Rational, "bb"),
+        "c": (glue.Conversion, "rnr"),
+    }[codec]
+    prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
+    return cast("Callable[..., object]", constructor)(*prefix, *(_read(data, c) for c in fields))
 
 
 def _bits(value: object, precision: str) -> object:

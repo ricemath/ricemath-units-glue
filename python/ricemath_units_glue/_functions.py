@@ -13,7 +13,9 @@ _RECORDS = {}
 for _name in ("Rational", "Conversion", "Unit"):
     _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name)
     _RECORDS[_name] = make_dataclass(
-        _name, [(field[0], object) for field in _ctype._fields_], frozen=True,
+        _name,
+        [(field[0], object) for field in _ctype._fields_],
+        frozen=True,
     )
     _RECORDS[_name].__module__ = __package__
 EXPORTS = _RECORDS.copy()
