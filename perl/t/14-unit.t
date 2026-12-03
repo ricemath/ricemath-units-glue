@@ -30,7 +30,7 @@ sub fails {
 my $inch = $U->new( $D->LENGTH, $R->new( 127, 5000 ), 0 );
 is( $inch->value, 0.0254, 'inch value to the bit' );
 fails( sub { $U->new( $D->LENGTH, $R->ZERO, 0 ) }, 'InvalidInput', 'factor' );
-fails( sub { $U->new( $D->LENGTH, $one,     5 ) }, 'NoValue' );
+fails( sub { $U->new( $D->LENGTH, $one, 5 ) }, 'NoValue' );
 my $u = $U->ONE;
 ok( !$u->is_affine && $u->pi == 0 && $u->offset->is_zero, 'ONE is linear' );
 my @one_fields = ( $u->factor->to_string, $u->dimension, $u->value );
@@ -48,7 +48,7 @@ my $unit_one     = $R->new( 1, 1 )->checked_powi(0);
 is( $factor_value->( $one, 1, 'f64' ), 3.141592653589793, 'pi as f64' );
 fails( sub { $factor_value->( $one, -5, 'f32' ) }, 'NoValue' );
 is( $scaled_value->( $one, -8, 'f32' ) > 0, 1, 'pi^-8 in f32' );
-fails( sub { $scaled_value->( $one, 9, 'f32' ) }, 'NoValue' );
+fails( sub { $scaled_value->( $one,      9, 'f32' ) }, 'NoValue' );
 fails( sub { $scaled_value->( $unit_one, 9, 'f64' ) }, 'NoValue' );
 
 # Given the generated pi powers, when computed, then every bit equals the Rust table.
@@ -82,12 +82,18 @@ ok( dies { Role()->new('X') }, 'unknown role' );
 my %def_fields = ( symbol => 'in', name => 'inch', kind => $kind, prefixable => 0, unit => $inch );
 my $def        = UnitDef()->new(%def_fields);
 is( [ $def->symbol, $def->name, $def->prefixable ], [ 'in', 'inch', 0 ], 'UnitDef' );
-is( $def->unit, $inch, 'UnitDef unit' );
+is( $def->unit,                                     $inch,               'UnitDef unit' );
 my $pre = Prefix()->new( symbol => 'k', name => 'kilo', exponent => 3 );
 is( [ $pre->symbol, $pre->name, $pre->exponent ], [ 'k', 'kilo', 3 ], 'Prefix' );
 my $arg = Argument()->new(
-    krate => 'c', function => 'f', variant => 'si', role => Role()->Input,
-    name  => 'n', stated   => 'ft3', expression => 'ft^3', unit => $inch
+    krate      => 'c',
+    function   => 'f',
+    variant    => 'si',
+    role       => Role()->Input,
+    name       => 'n',
+    stated     => 'ft3',
+    expression => 'ft^3',
+    unit       => $inch
 );
 my @arg_fields = ( $arg->krate, $arg->function, $arg->stated, $arg->expression );
 is( \@arg_fields, [ 'c', 'f', 'ft3', 'ft^3' ], 'Argument' );
