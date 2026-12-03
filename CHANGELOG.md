@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `capi/`: unpublished C library with 37 exports, caller-owned error details, tests and a checked [C99 example and guide](docs/c-api.md).
+
 ## 0.1.0 (not yet published)
 
 - Exact unit algebra: `product`, `quotient`, `power`, `root`, `factor_value`, `conversion`.
