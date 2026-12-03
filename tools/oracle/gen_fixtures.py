@@ -265,6 +265,9 @@ def q(s: str) -> str:
 # ---------------------------------------------------------------------------------------------
 
 
+CONVERSION_TEXT = "{0.numerator}/{0.denominator};{1};{2.numerator}/{2.denominator}"
+
+
 def exact_row(function: str, args: str, f: Callable[[], str], x: str = "-") -> str:
     """One row of exact.tsv: the oracle value text or its error code."""
     try:
@@ -325,10 +328,9 @@ def algebra_rows() -> list[str]:
             ("degC", "K deg"), ("Q|m", "q|m"), ("mi", "ft"), ("BTU_IT", "cal_IT"),
             ("kWh", "BTU_IT"), ("hp", "W"), ("gal", "in^3"), ("deg^2", "sr"), ("degC", "degC")]
     for a, b in conv:
-        def f(a: str = a, b: str = b) -> str:
-            r, pi, z = fo.conversion(spec_unit(a), spec_unit(b))
-            return f"{rtext(r)};{pi};{rtext(z)}"
-        out.append(exact_row("conversion", f"{a},{b}", f))
+        out.append(exact_row("conversion", f"{a},{b}",
+                             lambda a=a, b=b: CONVERSION_TEXT.format(
+                                 *fo.conversion(spec_unit(a), spec_unit(b)))))
     return out
 
 
@@ -484,10 +486,9 @@ def check_argument_rows(rows: list[list[str]]) -> list[str]:
             continue
         done.add(r[7])
         for c in caller[r[7]]:
-            def fc(r: list[str] = r, c: str = c) -> str:
-                ratio, pi, z = fo.conversion(spec_unit(c), fo.parse_unit(r[7]))
-                return f"{rtext(ratio)};{pi};{rtext(z)}"
-            out.append(exact_row("check_argument", ",".join([*key, c]), fc))
+            out.append(exact_row("check_argument", ",".join([*key, c]),
+                                 lambda r=r, c=c: CONVERSION_TEXT.format(
+                                     *fo.conversion(spec_unit(c), fo.parse_unit(r[7])))))
     return out
 
 
