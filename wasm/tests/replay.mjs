@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load, UnitsGlueError } from '../js/units-glue.js';
-
 const module = await WebAssembly.compile(readFileSync(process.argv[2] ?? 'target/wasm/units-glue.wasm'));
 assert.deepEqual(WebAssembly.Module.imports(module), [], 'module must have no imports');
 const m = await load(module);
@@ -54,7 +53,6 @@ for (const line of lines) {
 for (let f = 0; f < m.functionNames.length; f++) assert.ok(functions.has(f), `no line for function ${f}`);
 for (const count of Object.values(counts)) assert.ok(count > 0, 'missing fixture type');
 if (differences) throw new Error(`${differences} fixture differences (at most 20 printed)`);
-
 // Three named adapters independently agree with the raw call in both precisions.
 const text = value => Array.from(new TextEncoder().encode(value));
 for (const f of [m.f64, m.f32]) {

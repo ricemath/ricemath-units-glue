@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as wrapper from '../js/units-glue.js';
-
 const source = readFileSync(new URL('../js/units-glue.js', import.meta.url), 'utf8');
 const declarations = readFileSync(new URL('../js/units-glue.d.ts', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('../js/package.json', import.meta.url), 'utf8'));

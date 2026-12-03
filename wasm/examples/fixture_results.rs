@@ -207,9 +207,9 @@ impl Run {
             status == 0
         } else {
             kind_of(error) == Some(status & 0xff)
-                && error
-                    .split_once(':')
-                    .is_none_or(|(_, field)| field == detail)
+                && error.split_once(':').is_none_or(|(_, field)| {
+                    (if field == "values" { "value" } else { field }) == detail
+                })
         };
         if !valid {
             return Err(format!(
