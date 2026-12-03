@@ -210,9 +210,8 @@ JS
 
 Run `nice -n 10 tools/gate.sh`. The WebAssembly step follows the C library checks and builds
 `target/wasm/units-glue.wasm`. Missing Node or the Rust target prints `SKIPPED:`.
-`wasm/tests/check-types.mjs` compares JavaScript value exports, runtime exports and declarations
-in both directions, checks `Functions` against both precisions, and requires a private package
-without dependencies.
+`wasm/tests/check-types.mjs` compares source exports, runtime exports and declarations in both
+directions, checks `Functions` against both precisions, and requires a private, dependency-free package.
 
 The native `wasm/examples/fixture_results.rs` includes all fixtures and calls the numbered ABI.
 It writes 708 exact, 1478 f64 and 1476 f32 rows to `target/wasm/fixture_results.tsv`, then `END 3662`.
@@ -221,9 +220,8 @@ Values use 16 hexadecimal digits, including widened f32 results. Unexpected erro
 Offset inputs retain the ABI's rejection status and field, even where the core fixture expects
 success or another error. These rows are replayed too; no fixture changes.
 
-`wasm/tests/replay.mjs` requires no module imports and compares every result bit (including NaN
-payloads and signed zero), status and field through `call`. It rejects malformed rows, count
-mismatches and missing function numbers, prints at most 20 differences, and checks `convertText`,
-`factorValue` and `formatBase` against raw calls in both precisions. Success prints
-`wasm replay: 3662 fixture rows with equal bits`. Both scripts use only Node's standard library
-and each takes less than a minute.
+`wasm/tests/replay.mjs` requires no imports and compares every result bit (including NaN payloads
+and signed zero), status and field through `call`. It rejects malformed rows, count mismatches and
+missing functions, prints at most 20 differences, and checks `convertText`, `factorValue` and
+`formatBase` against raw calls in both precisions. Success: `wasm replay: 3662 fixture rows with equal bits`.
+Both scripts use Node's standard library and each takes less than a minute.
