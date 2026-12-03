@@ -1,0 +1,9 @@
+{
+  "name": "@ricemath/units-glue",
+  "private": true,
+  "type": "module",
+  "main": "./units-glue.js",
+  "types": "./units-glue.d.ts",
+  "exports": { ".": { "types": "./units-glue.d.ts", "import": "./units-glue.js" } },
+  "license": "MIT OR Apache-2.0"
+}
