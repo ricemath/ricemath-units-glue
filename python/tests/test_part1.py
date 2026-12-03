@@ -9,6 +9,7 @@ import os
 import struct
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import astuple, is_dataclass
 from pathlib import Path
 
@@ -25,7 +26,11 @@ _ROWS = [
     if line.startswith("R\t") and int(line.split("\t")[2]) < len(_NAMES)
 ]
 
-_ROWS += [[r[0], "f32", *r[2:]] for r in _ROWS if r[1] == "exact"]
+_seen = Counter()
+for _row in list(_ROWS):
+    if _row[1] == "exact" and (_row[6] != "0" or _seen[_row[2]] < 2):
+        _ROWS.append([_row[0], "f32", *_row[2:]])
+        _seen[_row[2]] += _row[6] == "0"
 
 
 def _read(data: list, codec: str) -> object:
