@@ -141,7 +141,7 @@ fn boundary_units() -> Result<(Unit, Unit), Error> {
     let p = <f32 as Float>::pi_power(-1).ok_or(Error::UnknownUnit { position: 0 })?;
     let start = <f32 as Float>::from_f64(f64::from(f32::MIN_POSITIVE) / f64::from(p)).to_bits();
     let at = (start - 200..start + 200)
-        .find(|&b| f32::from_bits(b) * p == f32::MIN_POSITIVE)
+        .find(|&b| (f32::from_bits(b) * p).to_bits() == f32::MIN_POSITIVE.to_bits())
         .ok_or(Error::UnknownUnit { position: 1 })?;
     let make = |bits: u32| -> Result<Unit, Error> {
         let digits = format!("{:.0}", 1.0 / f64::from(f32::from_bits(bits)));
