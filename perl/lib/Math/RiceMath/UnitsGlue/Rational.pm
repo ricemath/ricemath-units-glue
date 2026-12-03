@@ -32,7 +32,7 @@ sub _fit {
 sub _parts {
     my ( $class, $negative, $a, $b ) = @_;
     my $g = Math::BigInt::bgcd( $a, $b );
-    ( $a, $b ) = ( $a->copy->bdiv($g), $b->copy->bdiv($g) ) if $g > 1;
+    ( $a, $b ) = ( scalar $a->copy->bdiv($g), scalar $b->copy->bdiv($g) ) if $g > 1;
     _too_large() if $a > $LIMIT || $b > $LIMIT;
     return bless { num => $negative ? $a->copy->bneg : $a, den => $b }, $class;
 }
@@ -77,7 +77,7 @@ sub checked_div { my ( $self, $other ) = @_; return $self->checked_mul( $other->
 sub checked_sub {
     my ( $self, $other ) = @_;
     my $g = Math::BigInt::bgcd( $self->{den}, $other->{den} );
-    my ( $bg, $dg ) = ( $self->{den}->copy->bdiv($g), $other->{den}->copy->bdiv($g) );
+    my ( $bg, $dg ) = ( scalar $self->{den}->copy->bdiv($g), scalar $other->{den}->copy->bdiv($g) );
     my $left  = _fit( $self->{num}->copy->bmul($dg) );
     my $right = _fit( $other->{num}->copy->bmul($bg) );
     my $num   = _fit( $left->copy->bsub($right) );
