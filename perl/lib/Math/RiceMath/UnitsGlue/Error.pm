@@ -2,6 +2,7 @@ package Math::RiceMath::UnitsGlue::Error;
 
 use strict;
 use warnings;
+use Carp qw(croak);
 use overload '""' => 'message', fallback => 1;
 
 sub new {
@@ -9,13 +10,13 @@ sub new {
     ( $fields{kind} ) = $class =~ m/([^:]+)\z/xms;
     return bless \%fields, $class;
 }
-sub kind     { return $_[0]->{kind}; }
-sub name     { return $_[0]->{name}; }
-sub reason   { return $_[0]->{reason}; }
-sub position { return $_[0]->{position}; }
-sub from     { return $_[0]->{from}; }
-sub to       { return $_[0]->{to}; }
-sub throw    { die $_[0]; }
+sub kind     { my ($self) = @_; return $self->{kind}; }
+sub name     { my ($self) = @_; return $self->{name}; }
+sub reason   { my ($self) = @_; return $self->{reason}; }
+sub position { my ($self) = @_; return $self->{position}; }
+sub from     { my ($self) = @_; return $self->{from}; }
+sub to       { my ($self) = @_; return $self->{to}; }
+sub throw    { my ($self) = @_; return croak $self; }
 
 sub message {
     my ($self) = @_;
@@ -37,26 +38,26 @@ sub message {
     return "no value: $self->{reason}";
 }
 
-package Math::RiceMath::UnitsGlue::Error::InvalidInput;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::InvalidInput;    ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::Syntax;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::Syntax;          ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::UnknownUnit;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::UnknownUnit;     ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::PrefixNotAllowed;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::PrefixNotAllowed;    ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::AffineInCompound;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::AffineInCompound;    ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::DimensionMismatch;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::DimensionMismatch;    ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
-package Math::RiceMath::UnitsGlue::Error::NoValue;
-our @ISA = qw(Math::RiceMath::UnitsGlue::Error);
+package Math::RiceMath::UnitsGlue::Error::NoValue;              ## no critic (Modules::ProhibitMultiplePackages) -- Variants share the authorized module file.
+use parent -norequire, 'Math::RiceMath::UnitsGlue::Error';
 
 1;
 __END__
