@@ -159,6 +159,11 @@ Exact rows require text equality; error rows require the specified error. See [t
 
 The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checked C99 example.
 
+## JavaScript and WebAssembly
+
+The unpublished `wasm/` module and private JavaScript package expose 17 functions in `f64` and `f32` for Node and browsers.
+See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node example whose output the gate checks.
+
 ## Check citations and licence
 
 The recorded citations describe definitions and provenance; `read: none` means no source text was read.
