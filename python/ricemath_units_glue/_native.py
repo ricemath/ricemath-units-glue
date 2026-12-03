@@ -66,10 +66,8 @@ PROTOTYPES += [
 
 def load() -> ct.CDLL:
     """Load the environment path, or the repository release library, and bind its ABI."""
-    filename = {
-        "darwin": "libricemath_units_glue_capi.dylib",
-        "win32": "ricemath_units_glue_capi.dll",
-    }.get(sys.platform, "libricemath_units_glue_capi.so")
+    extension = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
+    filename = ("" if sys.platform == "win32" else "lib") + "ricemath_units_glue_capi" + extension
     default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_UNITS_GLUE_LIB")
     try:
