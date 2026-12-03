@@ -493,10 +493,10 @@ class Parser:
         while self.peek() is not None and ord("0") <= self.peek() <= ord("9"):
             self.i += 1
         if self.i == d0:
-            raise self.error("Syntax", self.i)
+            raise self.syntax(self.i)
         v = int(self.b[d0:self.i].decode())
         if v > MAX_EXPONENT:
-            raise self.error("Syntax", start)
+            raise self.syntax(start)
         return sign * v
 
     @staticmethod
@@ -504,19 +504,24 @@ class Parser:
         """Return the oracle error `<kind>@<pos>`."""
         return OracleError(f"{kind}@{pos}")
 
+    def syntax(self, pos: int) -> OracleError:
+        """Return the oracle error `Syntax@<pos>`."""
+        kind = "Syntax"
+        return self.error(kind, pos)
+
     def atom(self) -> U:
         """Parse `atom := symbol | '1' | '(' expr ')'`."""
         self.ws()
         c = self.peek()
         if c == ord("("):
             if self.depth == MAX_DEPTH:
-                raise self.error("Syntax", self.i)
+                raise self.syntax(self.i)
             self.depth += 1
             self.i += 1
             inner = self.expr()
             self.ws()
             if self.peek() != ord(")"):
-                raise self.error("Syntax", self.i)
+                raise self.syntax(self.i)
             self.i += 1
             self.depth -= 1
             return inner
@@ -540,14 +545,15 @@ class Parser:
                 continue
             break
         if self.i == start:
-            raise self.error("Syntax", start)
+            raise self.syntax(start)
         sym = self.b[start:self.i].decode("utf-8")
         try:
             u = find_unit(sym)
         except OracleError as e:
             raise OracleError(e.code.replace("@0", f"@{start}")) from None
         if u.affine():
-            raise self.error("AffineInCompound", start)
+            kind = "AffineInCompound"
+            raise self.error(kind, start)
         return u
 
 
@@ -560,7 +566,7 @@ def parse_unit(text: str) -> U:
     u = p.expr()
     p.ws()
     if p.i != len(p.b):
-        raise p.error("Syntax", p.i)
+        raise p.syntax(p.i)
     return u
 
 
