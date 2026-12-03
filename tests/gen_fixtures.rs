@@ -4,6 +4,7 @@ use std::process::Command;
 const EXPRESSIONS: &str = r#"
 import ast
 import operator
+from types import SimpleNamespace
 import pathlib
 import re
 import struct
@@ -13,7 +14,7 @@ import sys
 tree = ast.parse(pathlib.Path('tools/oracle/gen_fixtures.py').read_text())
 selected = []
 for node in tree.body:
-    if isinstance(node, ast.FunctionDef) and node.name in ('x_expression', 'x_text', 'x_spec'):
+    if isinstance(node, ast.FunctionDef) and node.name in ('x_expression', 'x_text', 'x_spec', 'signature_lookup', 'x_convert'):
         selected.append(node)
     elif isinstance(node, ast.Assign) and any(
         isinstance(target, ast.Name) and target.id in ('X_BINARY', 'X_UNARY')
@@ -55,6 +56,37 @@ if sys.argv[1] == 'arithmetic':
     assert namespace['x_spec']('m s^-2') == factors['m']*factors['s']**(-2)
     assert namespace['x_spec']('u|m') == factors['um']
     assert namespace['x_spec']('invalid?') is None
+
+    # Given signature rows, lookup preserves crate/function/variant error precedence.
+    namespace['fo'] = SimpleNamespace(OracleError=ValueError)
+    rows = [['crate', 'function', 'variant']]
+    triples = {('crate', 'function', 'variant'): rows}
+    assert namespace['signature_lookup'](('crate', 'function', 'variant'), rows, triples) is rows
+    for key, expected in [
+        (('missing', 'missing', 'missing'), 'InvalidInput:krate'),
+        (('crate', 'missing', 'missing'), 'InvalidInput:function'),
+        (('crate', 'function', 'missing'), 'InvalidInput:variant'),
+    ]:
+        try:
+            namespace['signature_lookup'](key, rows, triples)
+        except ValueError as error:
+            assert str(error) == expected
+        else:
+            raise AssertionError(key)
+
+    # Given equivalent spec/text conversions, the shared path preserves numeric bits.
+    import contextlib
+    import math
+    namespace.update(np=SimpleNamespace(float64=float, errstate=contextlib.nullcontext),
+                     math=math, X_TEMP={})
+    # nullcontext has no keyword arguments, so bind an existing context factory.
+    namespace['np'].errstate = lambda **kwargs: contextlib.nullcontext()
+    for text in (False, True):
+        a, b = (' ft ', 'm ') if text else ('ft', 'm')
+        actual = namespace['x_convert'](a, b, 2.5, text=text)
+        assert struct.pack('>d', actual) == struct.pack('>d', 2.5*factors['ft']/factors['m'])
+        assert namespace['x_convert']('unknown', 'm', 1.0, text=text) is None
+        assert namespace['x_convert']('m', 'ft', 1.7e308, text=text) is None
 else:
     for expression in ['f()', 'v0.real', '[1]', '(1, 2)', '1//2', '1%2', 'True', 'False', 'None', '...', '1j', '"1"']:
         try:
