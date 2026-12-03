@@ -71,41 +71,26 @@ pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
     position_of(e, params).map_or(kind, |p| code_at(kind, p))
 }
 
-/// The error detail as the C caller sees it (208 bytes, caller-owned).
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmUnitsglueErrorDetail {
-    /// The return code.
-    pub code: i32,
-    /// Bits of the number fields that are set.
-    pub set: u32,
-    /// Expected integer.
-    pub expected: u64,
-    /// Found integer.
-    pub found: u64,
-    /// Index or byte position.
-    pub index: u64,
-    /// Expected float.
-    pub expected_value: f64,
-    /// Found float.
-    pub found_value: f64,
-    /// Name of the argument, 0 ended.
-    pub field: [c_char; 32],
-    /// Reason, 0 ended.
-    pub reason: [c_char; 128],
+macro_rules! detail {
+    ($($f:ident: $t:ty = $z:expr, $d:literal;)*) => {
+        /// The error detail as the C caller sees it (208 bytes, caller-owned).
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct RmUnitsglueErrorDetail { $(#[doc = $d] pub $f: $t,)* }
+        const ZERO: RmUnitsglueErrorDetail = RmUnitsglueErrorDetail { $($f: $z,)* };
+    };
 }
-
-const ZERO: RmUnitsglueErrorDetail = RmUnitsglueErrorDetail {
-    code: 0,
-    set: 0,
-    expected: 0,
-    found: 0,
-    index: 0,
-    expected_value: 0.0,
-    found_value: 0.0,
-    field: [0; 32],
-    reason: [0; 128],
-};
+detail! {
+    code: i32 = 0, "The return code.";
+    set: u32 = 0, "Bits of the number fields that are set.";
+    expected: u64 = 0, "Expected integer.";
+    found: u64 = 0, "Found integer.";
+    index: u64 = 0, "Index or byte position.";
+    expected_value: f64 = 0.0, "Expected float.";
+    found_value: f64 = 0.0, "Found float.";
+    field: [c_char; 32] = [0; 32], "Name of the argument, 0 ended.";
+    reason: [c_char; 128] = [0; 128], "Reason, 0 ended.";
+}
 
 /// A failure: the code, the argument name and the reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -272,24 +257,22 @@ impl Val for f32 {
     }
 }
 
-/// A unit as a fixed, caller-owned struct (size 104).
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmUnitsglueUnitOf<V> {
-    /// Exponents in the order of `BASE_UNITS` (kg, m, s, A, K, mol, cd).
-    pub exponents: [i32; 7],
-    /// Power of pi.
-    pub pi: i32,
-    /// Factor numerator.
-    pub factor_num: RmUnitsglueI128,
-    /// Factor denominator.
-    pub factor_den: RmUnitsglueI128,
-    /// Offset numerator.
-    pub offset_num: RmUnitsglueI128,
-    /// Offset denominator.
-    pub offset_den: RmUnitsglueI128,
-    /// The value of the factor (output only; ignored on input).
-    pub value: V,
+macro_rules! unit_struct {
+    ($($f:ident: $t:ty, $d:literal;)*) => {
+        /// A unit as a fixed, caller-owned struct (size 104).
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct RmUnitsglueUnitOf<V> { $(#[doc = $d] pub $f: $t,)* }
+    };
+}
+unit_struct! {
+    exponents: [i32; 7], "Exponents in the order of `BASE_UNITS` (kg, m, s, A, K, mol, cd).";
+    pi: i32, "Power of pi.";
+    factor_num: RmUnitsglueI128, "Factor numerator.";
+    factor_den: RmUnitsglueI128, "Factor denominator.";
+    offset_num: RmUnitsglueI128, "Offset numerator.";
+    offset_den: RmUnitsglueI128, "Offset denominator.";
+    value: V, "The value of the factor (output only; ignored on input).";
 }
 /// A unit with an `f64` value.
 pub type RmUnitsglueUnit = RmUnitsglueUnitOf<f64>;
