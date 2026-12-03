@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Given Rust reference results, verify the part-one Python ABI and exports."""
 
 import inspect

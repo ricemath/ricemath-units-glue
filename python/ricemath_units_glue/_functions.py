@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Build typed value records and named operations from the C prototype table."""
 
 import ctypes as ct
@@ -44,7 +45,7 @@ def _decode(value: object) -> object:
         return tuple(value)
     if isinstance(value, ct.Structure):
         return _RECORDS[type(value).__name__.removesuffix("_f32")](
-            *(_decode(getattr(value, n)) for n, _ in value._fields_)
+            *(_decode(getattr(value, n)) for n, _ in value._fields_),
         )
     return value
 
@@ -52,13 +53,13 @@ def _decode(value: object) -> object:
 def _factory(name: str, parameters: str) -> object:
     function = getattr(native.LIB, "rm_unitsglue_" + name)
     signature = inspect.Signature(
-        [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD) for n in parameters.split()]
+        [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD) for n in parameters.split()],
     )
 
     def operation(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         inputs = [
-            _encode(v, t._type_) if issubclass(t, ct._Pointer) else v
+            _encode(v, t._type_) if hasattr(t, "contents") else v
             for v, t in zip(bound.arguments.values(), function.argtypes[:-2], strict=True)
         ]
         out, detail = function.argtypes[-2]._type_(), native.Detail()
@@ -67,7 +68,7 @@ def _factory(name: str, parameters: str) -> object:
 
     operation.__name__, operation.__doc__ = name, f"Call the C {name} operation ({parameters})."
     operation.__signature__ = signature
-    operation.__annotations__ = dict.fromkeys(parameters.split() + ["return"], object)
+    operation.__annotations__ = dict.fromkeys([*parameters.split(), "return"], object)
     return operation
 
 
