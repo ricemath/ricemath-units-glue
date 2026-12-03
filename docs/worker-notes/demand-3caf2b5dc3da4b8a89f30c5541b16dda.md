@@ -1,0 +1,5 @@
+Inspect the inherited format/unit mutation tests and report before changing them.
+Verify the two listed mutations with focused Rust tests or cargo-mutants.
+Keep production code unchanged and document equivalent mutations with checkable reasons.
+Run the declared project gate and record the final result.
+Inherited tests cover zero exponent, f32 subnormal rejection, infinity rejection, and minimum-normal acceptance. CodeGraph index has no symbols; direct source inspection confirms both targeted operators remain unchanged.
