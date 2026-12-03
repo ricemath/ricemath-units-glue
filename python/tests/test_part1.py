@@ -16,6 +16,7 @@ import pytest
 import ricemath_units_glue as glue
 from ricemath_units_glue import _errors as errors
 from ricemath_units_glue import _native as native
+from ricemath_units_glue._functions import _encode as encode
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -33,12 +34,9 @@ def _read(data: list, codec: str) -> object:
     if codec in "vn":
         return data.pop(0) if codec == "v" else int(data.pop(0))
     if codec == "u":
-        return glue.Unit(
-            tuple(_read(data, "n") for _ in range(7)),
-            _read(data, "n"),
-            *(_read(data, "b") for _ in range(4)),
-            _read(data, "v"),
-        )
+        dims, pi = tuple(_read(data, "n") for _ in range(7)), _read(data, "n")
+        integers = [_read(data, "b") for _ in range(4)]
+        return glue.Unit(dims, pi, *integers, _read(data, "v"))
     if codec == "r":
         return glue.Rational(_read(data, "b"), _read(data, "b"))
     return glue.Conversion(_read(data, "r"), _read(data, "n"), _read(data, "r"))
@@ -69,6 +67,15 @@ def test_rust_bits(row: list[str]) -> None:
         with pytest.raises(glue.UnitsGlueError) as caught:
             function(*args)
         error = caught.value
+        raw = getattr(native.LIB, "rm_unitsglue_" + function.__name__)
+        out, detail = raw.argtypes[-2]._type_(), native.Detail()
+        values = [
+            encode(v, t._type_) if hasattr(t, "contents") else v
+            for v, t in zip(args, raw.argtypes[:-2], strict=True)
+        ]
+        raw(*values, ct.byref(out), ct.byref(detail))
+        if type(error) is not errors.ERRORS[code & 255] or error.reason != detail.reason.decode():
+            pytest.fail(str(error))
         actual = error.status, error.name, error.position
         expected = code, "" if field == "-" else field, (code >> 8) - 1 if code >> 8 else None
     else:
@@ -84,6 +91,14 @@ def test_exports() -> None:
     nodes = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
+    nodes.update(
+        {
+            alias.asname: None
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+        }
+    )
     for name in glue.__all__:
         node = nodes[name]
         if isinstance(node, ast.FunctionDef) and list(
@@ -103,20 +118,3 @@ def test_exports() -> None:
     )
     if not result.returncode or "LibraryNotFoundError" not in result.stderr:
         pytest.fail(result.stderr)
-
-
-@pytest.mark.parametrize("operation", ["root", "convert"])
-def test_error_details(operation: str) -> None:
-    """Given invalid inputs, when called, then class, reason and details match C."""
-    kind = native.PROTOTYPES[0][1][0]._type_
-    unit = kind()
-    out, detail = ct.c_double(), native.Detail()
-    function = getattr(native.LIB, "rm_unitsglue_" + operation)
-    args = (unit, 0) if operation == "root" else (float("nan"), unit, unit)
-    code = function(*args, ct.byref(kind() if operation == "root" else out), ct.byref(detail))
-    with pytest.raises(errors.ERRORS[code & 255]) as caught:
-        getattr(glue, operation)(
-            *(glue.Unit((0,) * 7, 0, 0, 0, 0, 0, 0.0) if v is unit else v for v in args),
-        )
-    if caught.value.reason != detail.reason.decode() or caught.value.kind_name != "invalid_input":
-        pytest.fail(str(caught.value))

@@ -1,26 +1,14 @@
 # Copyright (c) 2026 Kevin J. Rice
 
 from dataclasses import dataclass
-from enum import IntEnum
+
+from ._errors import ErrorKind as ErrorKind
+from ._errors import UnitsGlueError as UnitsGlueError
 
 __version__: str
 __all__ = []
 
 class LibraryNotFoundError(OSError): ...
-
-class UnitsGlueError(Exception):
-    status: int
-    kind: int
-    kind_name: str
-    name: str
-    reason: str
-    position: int | None
-    expected: int
-    found: int
-    index: int
-    expected_value: float
-    found_value: float
-
 class InvalidInputError(UnitsGlueError, ValueError): ...
 class UnitSyntaxError(UnitsGlueError, ValueError): ...
 class UnknownUnitError(UnitsGlueError, ValueError): ...
@@ -31,19 +19,6 @@ class NoValueError(UnitsGlueError, ArithmeticError): ...
 class NullPointerError(UnitsGlueError, ValueError): ...
 class PanicError(UnitsGlueError, ValueError): ...
 class UnknownErrorError(UnitsGlueError, ValueError): ...
-
-class ErrorKind(IntEnum):
-    Ok = 0
-    InvalidInput = 1
-    Syntax = 2
-    UnknownUnit = 3
-    PrefixNotAllowed = 4
-    AffineInCompound = 5
-    DimensionMismatch = 6
-    NoValue = 7
-    NullPointer = 8
-    Panic = 9
-    UnknownError = 10
 
 @dataclass(frozen=True)
 class Rational:
