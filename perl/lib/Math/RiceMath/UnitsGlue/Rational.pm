@@ -45,14 +45,14 @@ sub new {
         $num->copy->babs, $den->copy->babs );
 }
 
-sub from_int { my ( $class, $n ) = @_; return $class->new( $n, 1 ); }
-sub ZERO     { my ($class) = @_; return $class->new( 0, 1 ); }
-sub ONE      { my ($class) = @_; return $class->new( 1, 1 ); }
-sub numer    { my ($self) = @_; return $self->{num}->bstr; }
-sub denom    { my ($self) = @_; return $self->{den}->bstr; }
-sub is_zero     { my ($self) = @_; return $self->{num}->is_zero ? 1 : 0; }
-sub is_positive { my ($self) = @_; return $self->{num}->is_pos && !$self->{num}->is_zero ? 1 : 0; }
-sub to_string   { my ($self) = @_; return $self->numer . q{/} . $self->denom; }
+sub from_int    { my ( $class, $n ) = @_; return $class->new( $n, 1 ); }
+sub ZERO        { my ($class) = @_; return $class->new( 0, 1 ); }
+sub ONE         { my ($class) = @_; return $class->new( 1, 1 ); }
+sub numer       { my ($self)  = @_; return $self->{num}->bstr; }
+sub denom       { my ($self)  = @_; return $self->{den}->bstr; }
+sub is_zero     { my ($self)  = @_; return $self->{num}->is_zero                          ? 1 : 0; }
+sub is_positive { my ($self)  = @_; return $self->{num}->is_pos && !$self->{num}->is_zero ? 1 : 0; }
+sub to_string   { my ($self)  = @_; return $self->numer . q{/} . $self->denom; }
 
 sub checked_mul {
     my ( $self, $other ) = @_;
@@ -91,8 +91,8 @@ sub checked_powi {
     my $n    = abs $k;
     my $out  = ref($self)->ONE;
     while ( $n > 0 ) {
-        $out = $out->checked_mul($base) if $n % 2 == 1;
-        $n   = int( $n / 2 );
+        $out  = $out->checked_mul($base) if $n % 2 == 1;
+        $n    = int( $n / 2 );
         $base = $base->checked_mul($base) if $n > 0;
     }
     return $out;
