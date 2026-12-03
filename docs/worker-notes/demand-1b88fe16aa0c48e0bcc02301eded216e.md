@@ -8,3 +8,4 @@ The gate passed no_std tests, workspace documentation, and the microcontroller b
 The first gate run stopped at Staticcheck because its default cache is read-only in this sandbox. Rerunning with XDG_CACHE_HOME in a writable temporary directory, without changing gate configuration or source.
 The writable cache resolved Staticcheck; staticcheck and golangci-lint passed with 0 issues. The rerun has reached Go race tests and benchmarks.
 Go race tests and benchmarks passed. The gate is still running the configured Go cross builds; no failures or further edits.
+- 2026-12-03T15:43:14Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-1b88fe16aa0c48e0bcc02301eded216e.md.
