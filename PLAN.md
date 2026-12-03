@@ -184,6 +184,7 @@ Key prefix `UNITSGLUE-`.
 | UNIT-PARSER | `parse` | UNIT-LOOKUP, SCALAR-CONVERT, BASE-FORMAT |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` | report row |
+| C-LIBRARY-1 to -6 | Unpublished C library (37 exports), generated header, error details, replay and thread tests, `docs/c-api.md` and checked C99 example | release 0.1 |
 
 The function rows edit disjoint files. Only the seed and the report row edit `src/lib.rs` and
 `tools/gate.sh`; only the seed and the release row edit `Cargo.toml`, `README.md`, `CHANGELOG.md` and
