@@ -10,6 +10,8 @@ use Math::RiceMath::UnitsGlue qw(Dimension Error);
 
 my $d = Dimension();
 my $e = Error();
+is( $d->BASE_COUNT, 7,                       'seven SI bases' );
+is( $d->BASE_UNITS, [qw(kg m s A K mol cd)], 'base symbols in exponent order' );
 
 # Given SI dimensions, when combined, then the Rust derived dimensions result.
 is( $d->new( 1, 2, 3, 4, 5, 6, 7 )->{exponents}, [ 1 .. 7 ], 'fixed SI order' );
