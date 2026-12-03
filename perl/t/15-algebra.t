@@ -25,17 +25,20 @@ sub slurp {
 # The unit and prefix tables are read from the generated Rust table (no value is typed here).
 my $table = slurp("$Bin/../../src/generated/units.rs");
 my ( %unit, %prefix );
-my $raw_re = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
+my $raw_re  = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
 my $head_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\s}xms;
 my $tail_re = qr{\s(-?\d+),\s}xms;
 my $bits_re = qr{f64::from_bits\(0x([0-9a-f_]+)\)}xms;
 my $row_re  = qr{$head_re$raw_re,$tail_re$raw_re,\s$bits_re}xms;
+
 for my $line ( split /\n/xms, $table ) {
     if ( my ( $sym, $dims, $n, $d, $pi, $on, $od, $hex ) = $line =~ $row_re ) {
         tr/_//d for $hex, $n, $d, $on, $od;
         my @e = split /,\s*/xms, $dims;
         $unit{$sym} = $U->from_parts(
-            $D->new(@e), $R->new( $n, $d ), $pi, $R->new( $on, $od ),
+            $D->new(@e), $R->new( $n, $d ),
+            $pi,
+            $R->new( $on, $od ),
             unpack( 'd>', pack( 'H16', $hex ) )
         );
     }
@@ -47,7 +50,7 @@ for my $line ( split /\n/xms, $table ) {
 # The decoder of the spec layout of PLAN.md (item [prefix|]symbol[^int], joined by one space).
 sub unit_of {
     my ($spec) = @_;
-    return $U->ONE if $spec eq '1';
+    return $U->ONE      if $spec eq '1';
     return $unit{$spec} if exists $unit{$spec};
     my $out = $U->ONE;
     for my $item ( split /[ ]/xms, $spec ) {
