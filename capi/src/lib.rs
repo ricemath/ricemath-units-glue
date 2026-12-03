@@ -3,10 +3,10 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 use core::ffi::{CStr, c_char};
+use ricemath_units_glue as g;
 use ricemath_units_glue::{
     Argument, Conversion, Dimension, Error, Prefix, Rational, Role, Unit, algebra, factor_value,
 };
-use ricemath_units_glue as g;
 
 #[cfg(feature = "std")]
 extern crate std;
@@ -295,7 +295,10 @@ pub struct RmUnitsglueText {
 }
 impl From<&'static str> for RmUnitsglueText {
     fn from(s: &'static str) -> Self {
-        Self { ptr: s.as_ptr(), len: s.len() }
+        Self {
+            ptr: s.as_ptr(),
+            len: s.len(),
+        }
     }
 }
 
@@ -310,7 +313,10 @@ pub struct RmUnitsglueRational {
 }
 impl From<Rational> for RmUnitsglueRational {
     fn from(r: Rational) -> Self {
-        Self { num: RmUnitsglueI128::new(r.numer()), den: RmUnitsglueI128::new(r.denom()) }
+        Self {
+            num: RmUnitsglueI128::new(r.numer()),
+            den: RmUnitsglueI128::new(r.denom()),
+        }
     }
 }
 
@@ -327,7 +333,11 @@ pub struct RmUnitsglueConversion {
 }
 impl From<Conversion> for RmUnitsglueConversion {
     fn from(c: Conversion) -> Self {
-        Self { ratio: c.ratio().into(), pi: c.pi(), zero: c.zero().into() }
+        Self {
+            ratio: c.ratio().into(),
+            pi: c.pi(),
+            zero: c.zero().into(),
+        }
     }
 }
 
@@ -344,7 +354,11 @@ pub struct RmUnitsgluePrefix {
 }
 impl From<&Prefix> for RmUnitsgluePrefix {
     fn from(p: &Prefix) -> Self {
-        Self { symbol: p.symbol.into(), name: p.name.into(), exponent: p.exponent }
+        Self {
+            symbol: p.symbol.into(),
+            name: p.name.into(),
+            exponent: p.exponent,
+        }
     }
 }
 
@@ -448,7 +462,10 @@ impl Rd for *const [i32; 7] {
 fn txt<'a>(p: *const u8, n: usize) -> Result<&'a str, Error> {
     // SAFETY: `run` checked that `p` is not null; the caller passes `n` readable bytes.
     let s = unsafe { core::slice::from_raw_parts(p, n) };
-    core::str::from_utf8(s).map_err(|_| Error::InvalidInput { name: "text", reason: "must be UTF-8" })
+    core::str::from_utf8(s).map_err(|_| Error::InvalidInput {
+        name: "text",
+        reason: "must be UTF-8",
+    })
 }
 /// The caller buffer of a pointer and a length.
 fn bytes<'a>(p: *mut u8, n: usize) -> &'a mut [u8] {
@@ -535,37 +552,37 @@ export!("Converts `value` between two unit expressions.", rm_unitsglue_convert_t
     (value: [val], from: [*const u8], from_len: [usize], to: [*const u8], to_len: [usize], out: [val_out]),
     { put(out, g::convert_text(value, txt(from, from_len)?, txt(to, to_len)?)?) });
 export!("Copies the argument rows of a function into `buf`; `count` is the row count; `buf_cap` must hold them all.",
-    rm_unitsglue_arguments, rm_unitsglue_arguments_f32,
-    (krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
-     variant: [*const u8], variant_len: [usize], buf: [arg_out], buf_cap: [usize], count: [*mut usize]),
-    {
-        let rows = g::arguments(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?)?;
-        if rows.len() > buf_cap {
-            return Err(Error::InvalidInput { name: "buf_cap", reason: "is too small for the rows" });
-        }
-        for r in rows {
-            RmUnitsglueArgumentOf::<V>::of(r)?;
-        }
-        for (i, r) in rows.iter().enumerate() {
-            // SAFETY: `i < buf_cap` and the caller's buffer holds `buf_cap` rows.
-            let slot = unsafe { buf.add(i) };
-            put(slot, RmUnitsglueArgumentOf::<V>::of(r)?);
-        }
-        put(count, rows.len());
-    });
+rm_unitsglue_arguments, rm_unitsglue_arguments_f32,
+(krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
+ variant: [*const u8], variant_len: [usize], buf: [arg_out], buf_cap: [usize], count: [*mut usize]),
+{
+    let rows = g::arguments(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?)?;
+    if rows.len() > buf_cap {
+        return Err(Error::InvalidInput { name: "buf_cap", reason: "is too small for the rows" });
+    }
+    for r in rows {
+        RmUnitsglueArgumentOf::<V>::of(r)?;
+    }
+    for (i, r) in rows.iter().enumerate() {
+        // SAFETY: `i < buf_cap` and the caller's buffer holds `buf_cap` rows.
+        let slot = unsafe { buf.add(i) };
+        put(slot, RmUnitsglueArgumentOf::<V>::of(r)?);
+    }
+    put(count, rows.len());
+});
 export!("One argument row of a function.", rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32,
-    (krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
-     variant: [*const u8], variant_len: [usize], name: [*const u8], name_len: [usize], out: [arg_out]),
-    {
-        let r = g::find_argument(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?, txt(name, name_len)?)?;
-        put(out, RmUnitsglueArgumentOf::<V>::of(r)?);
-    });
+(krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
+ variant: [*const u8], variant_len: [usize], name: [*const u8], name_len: [usize], out: [arg_out]),
+{
+    let r = g::find_argument(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?, txt(name, name_len)?)?;
+    put(out, RmUnitsglueArgumentOf::<V>::of(r)?);
+});
 export!("The conversion map from a unit to the unit of an argument row.", rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32,
-    (argument: [arg], unit: [unit], out: [*mut RmUnitsglueConversion]),
-    {
-        let row = Argument { krate: "", function: "", variant: "", role: Role::Input, name: "", stated: "", expression: "", unit: argument };
-        put(out, g::check_argument(&row, &unit)?.into());
-    });
+(argument: [arg], unit: [unit], out: [*mut RmUnitsglueConversion]),
+{
+    let row = Argument { krate: "", function: "", variant: "", role: Role::Input, name: "", stated: "", expression: "", unit: argument };
+    put(out, g::check_argument(&row, &unit)?.into());
+});
 
 /// The kind of a code (`code & 255`).
 #[unsafe(no_mangle)]
@@ -701,8 +718,18 @@ mod tests {
         ($t:ident, $f:ident, $n64:ident, $n32:ident, $body:block) => {
             #[test]
             fn $t() {
-                { type V = f64; let $f = $n64; $body }
-                { type V = f32; let $f = $n32; $body }
+                {
+                    type V = f64;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n64;
+                    $body
+                }
+                {
+                    type V = f32;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n32;
+                    $body
+                }
             }
         };
     }
