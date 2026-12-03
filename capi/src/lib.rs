@@ -399,37 +399,24 @@ mod tests {
     const NEWTON: [i32; 7] = [1, 1, -2, 0, 0, 0, 0];
     const METRE: [i32; 7] = [0, 1, 0, 0, 0, 0, 0];
 
+    #[rustfmt::skip]
     fn mk<V: Val>(exponents: [i32; 7], n: i128, d: i128) -> U<V> {
         let i = RmUnitsglueI128::new;
-        let value = V::default();
-        U {
-            exponents,
-            pi: 0,
-            factor_num: i(n),
-            factor_den: i(d),
-            offset_num: i(0),
-            offset_den: i(1),
-            value,
-        }
+        U { exponents, pi: 0, factor_num: i(n), factor_den: i(d), offset_num: i(0), offset_den: i(1), value: V::default() }
     }
+    #[rustfmt::skip]
     fn text(a: &[c_char]) -> String {
         let end = a.iter().position(|c| *c == 0).unwrap_or(a.len());
-        a.iter()
-            .take(end)
-            .map(|c| char::from(c.to_ne_bytes()[0]))
-            .collect()
+        a.iter().take(end).map(|c| char::from(c.to_ne_bytes()[0])).collect()
     }
 
     /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
+    #[rustfmt::skip]
     fn check<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>, bits: impl Fn(V) -> u64) {
         // SAFETY: each pointer is null or points to a live value of its type.
         let call =
             |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut D| unsafe { f(a, b, o, d) };
-        let (a, m, one) = (
-            mk::<V>(NEWTON, 1, 1),
-            mk::<V>(METRE, 1, 1),
-            mk::<V>([0; 7], 1, 1),
-        );
+        let (a, m, one) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1), mk::<V>([0; 7], 1, 1));
         let (before, none) = (mk::<V>([0; 7], 5, 7), null_mut::<D>());
         let (mut out, mut d) = (before, ZERO);
         let (pa, pm, po, pd) = (&raw const a, &raw const m, &raw mut out, &raw mut d);
@@ -437,8 +424,7 @@ mod tests {
         assert_eq!(d, ZERO);
         assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
         assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
-        let core =
-            algebra::product(&U::read(pa, "a").unwrap(), &U::read(pm, "b").unwrap()).unwrap();
+        let core = algebra::product(&U::read(pa, "a").unwrap(), &U::read(pm, "b").unwrap()).unwrap();
         assert_eq!(bits(out.value), bits(V::of(&core).unwrap()));
         assert_eq!(core.value(), 1.0);
         let km = mk::<V>(METRE, 1000, 1);
@@ -452,16 +438,10 @@ mod tests {
         let mut hot = m;
         hot.offset_num = RmUnitsglueI128::new(27315);
         assert_eq!(call(&raw const hot, pm, po, pd), 257);
-        assert_eq!(
-            (d.code, text(&d.field), text(&d.reason)),
-            (257, "a".into(), AFFINE.into())
-        );
+        assert_eq!((d.code, text(&d.field), text(&d.reason)), (257, "a".into(), AFFINE.into()));
         assert_eq!(out, before);
         assert_eq!(call(pa, null(), po, pd), 520);
-        assert_eq!(
-            (text(&d.field), text(&d.reason)),
-            ("b".into(), NULL_TEXT.into())
-        );
+        assert_eq!((text(&d.field), text(&d.reason)), ("b".into(), NULL_TEXT.into()));
         assert_eq!(call(pa, pa, null_mut(), pd), 776);
         assert_eq!(text(&d.field), "out");
         assert_eq!(call(pa, pa, null_mut(), none), 776);
@@ -479,43 +459,18 @@ mod tests {
     }
 
     #[test]
+    #[rustfmt::skip]
     fn layout() {
         assert_eq!((size_of::<RmUnitsglueI128>(), size_of::<D>()), (16, 208));
-        assert_eq!(
-            (
-                size_of::<RmUnitsglueUnit>(),
-                size_of::<RmUnitsglueUnitF32>()
-            ),
-            (104, 104)
-        );
-        let d = [
-            offset_of!(D, code),
-            offset_of!(D, set),
-            offset_of!(D, expected),
-            offset_of!(D, found),
-        ];
-        assert_eq!(d, [0, 4, 8, 16]);
-        let d = [
-            offset_of!(D, index),
-            offset_of!(D, expected_value),
-            offset_of!(D, found_value),
-        ];
-        assert_eq!(d, [24, 32, 40]);
-        assert_eq!((offset_of!(D, field), offset_of!(D, reason)), (48, 80));
-        macro_rules! unit {
-            ($t:ty) => {
-                [
-                    offset_of!($t, pi),
-                    offset_of!($t, factor_num),
-                    offset_of!($t, factor_den),
-                    offset_of!($t, offset_num),
-                    offset_of!($t, offset_den),
-                    offset_of!($t, value),
-                ]
-            };
+        assert_eq!(size_of::<RmUnitsglueUnit>() + size_of::<RmUnitsglueUnitF32>(), 208);
+        macro_rules! offs {
+            ($t:ty: $($f:ident),*) => { [$(offset_of!($t, $f)),*] };
         }
-        assert_eq!(unit!(RmUnitsglueUnit), [28, 32, 48, 64, 80, 96]);
-        assert_eq!(unit!(RmUnitsglueUnitF32), [28, 32, 48, 64, 80, 96]);
+        assert_eq!(offs!(D: code, set, expected, found, index), [0, 4, 8, 16, 24]);
+        assert_eq!(offs!(D: expected_value, found_value, field, reason), [32, 40, 48, 80]);
+        let u = [0, 28, 32, 48, 64, 80, 96];
+        assert_eq!(offs!(RmUnitsglueUnit: exponents, pi, factor_num, factor_den, offset_num, offset_den, value), u);
+        assert_eq!(offs!(RmUnitsglueUnitF32: exponents, pi, factor_num, factor_den, offset_num, offset_den, value), u);
     }
 
     #[test]
