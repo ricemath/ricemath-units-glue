@@ -293,13 +293,9 @@ pub struct RmUnitsglueText {
     /// Number of bytes.
     pub len: usize,
 }
+#[rustfmt::skip]
 impl From<&'static str> for RmUnitsglueText {
-    fn from(s: &'static str) -> Self {
-        Self {
-            ptr: s.as_ptr(),
-            len: s.len(),
-        }
-    }
+    fn from(s: &'static str) -> Self { Self { ptr: s.as_ptr(), len: s.len() } }
 }
 
 /// An exact fraction.
@@ -311,12 +307,10 @@ pub struct RmUnitsglueRational {
     /// Denominator.
     pub den: RmUnitsglueI128,
 }
+#[rustfmt::skip]
 impl From<Rational> for RmUnitsglueRational {
     fn from(r: Rational) -> Self {
-        Self {
-            num: RmUnitsglueI128::new(r.numer()),
-            den: RmUnitsglueI128::new(r.denom()),
-        }
+        Self { num: RmUnitsglueI128::new(r.numer()), den: RmUnitsglueI128::new(r.denom()) }
     }
 }
 
@@ -331,13 +325,10 @@ pub struct RmUnitsglueConversion {
     /// The zero offset.
     pub zero: RmUnitsglueRational,
 }
+#[rustfmt::skip]
 impl From<Conversion> for RmUnitsglueConversion {
     fn from(c: Conversion) -> Self {
-        Self {
-            ratio: c.ratio().into(),
-            pi: c.pi(),
-            zero: c.zero().into(),
-        }
+        Self { ratio: c.ratio().into(), pi: c.pi(), zero: c.zero().into() }
     }
 }
 
@@ -352,13 +343,10 @@ pub struct RmUnitsgluePrefix {
     /// The power of ten.
     pub exponent: i32,
 }
+#[rustfmt::skip]
 impl From<&Prefix> for RmUnitsgluePrefix {
     fn from(p: &Prefix) -> Self {
-        Self {
-            symbol: p.symbol.into(),
-            name: p.name.into(),
-            exponent: p.exponent,
-        }
+        Self { symbol: p.symbol.into(), name: p.name.into(), exponent: p.exponent }
     }
 }
 
