@@ -144,3 +144,19 @@ pub fn symbol_of(u: &Unit) -> Result<&'static str, Error> {
         .map(|row| row.symbol)
         .ok_or_else(|| invalid("u", "no unit of the table is equal"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::exponent_text;
+    use crate::Error;
+
+    /// Given zero and its neighbors, when encoded, then only negative values have a sign.
+    #[test]
+    fn exponent_sign_at_zero() -> Result<(), Error> {
+        let mut digits = [b'?'; 11];
+        for (exponent, expected) in [(-1, b"-1".as_slice()), (0, b"0"), (1, b"1")] {
+            assert_eq!(exponent_text(exponent, &mut digits)?, expected);
+        }
+        Ok(())
+    }
+}
