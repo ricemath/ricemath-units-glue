@@ -391,59 +391,32 @@ trait Rd: Sized {
     fn rd(self, name: &'static str) -> Result<Self::O, Error>;
 }
 macro_rules! pass {
-    ($($t:ty),*) => { $(impl Rd for $t {
-        type O = Self;
-        fn miss(&self) -> bool { false }
+    ($($t:ty),*) => { $(#[rustfmt::skip] impl Rd for $t {
+        type O = Self; fn miss(&self) -> bool { false }
         fn rd(self, _: &'static str) -> Result<Self, Error> { Ok(self) }
     })* };
 }
 pass!(f64, f32, i32, usize);
-#[rustfmt::skip]
-impl<T> Rd for *mut T {
-    type O = Self;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, _: &'static str) -> Result<Self, Error> { Ok(self) }
+macro_rules! rd {
+    ($(<$($g:ident: $b:ident)?> $t:ty => $o:ty, |$s:ident, $n:ident| $e:expr;)*) => {$(
+        #[rustfmt::skip]
+        impl<$($g: $b)?> Rd for $t {
+            type O = $o;
+            fn miss(&self) -> bool { self.is_null() }
+            fn rd($s, $n: &'static str) -> Result<$o, Error> { $e }
+        }
+    )*};
 }
-#[rustfmt::skip]
-impl Rd for *const u8 {
-    type O = Self;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, _: &'static str) -> Result<Self, Error> { Ok(self) }
-}
-#[rustfmt::skip]
-impl<V: Val> Rd for *const RmUnitsglueUnitOf<V> {
-    type O = Unit;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, name: &'static str) -> Result<Unit, Error> { RmUnitsglueUnitOf::<V>::read(self, name) }
-}
-#[rustfmt::skip]
-impl<V: Val> Rd for *const RmUnitsglueArgumentOf<V> {
-    type O = Unit;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, name: &'static str) -> Result<Unit, Error> {
-        // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
-        RmUnitsglueUnitOf::<V>::get(unsafe { &(*self).unit }, name)
-    }
-}
-#[rustfmt::skip]
-impl Rd for *const RmUnitsglueRational {
-    type O = Rational;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, _: &'static str) -> Result<Rational, Error> {
-        // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
-        let r = unsafe { self.read() };
-        Rational::new(r.num.get(), r.den.get())
-    }
-}
-#[rustfmt::skip]
-impl Rd for *const [i32; 7] {
-    type O = Dimension;
-    fn miss(&self) -> bool { self.is_null() }
-    fn rd(self, _: &'static str) -> Result<Dimension, Error> {
-        // SAFETY: the pointer is not null (checked by `run`); the caller passes 7 integers.
-        let [a, b, c, d, e, f, g] = unsafe { self.read() };
-        Ok(Dimension::new(a, b, c, d, e, f, g))
-    }
+rd! {
+    <T: Sized> *mut T => Self, |self, _n| Ok(self);
+    <> *const u8 => Self, |self, _n| Ok(self);
+    <V: Val> *const RmUnitsglueUnitOf<V> => Unit, |self, n| RmUnitsglueUnitOf::<V>::read(self, n);
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
+    <V: Val> *const RmUnitsglueArgumentOf<V> => Unit, |self, n| RmUnitsglueUnitOf::<V>::get(unsafe { &(*self).unit }, n);
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
+    <> *const RmUnitsglueRational => Rational, |self, _n| { let r = unsafe { self.read() }; Rational::new(r.num.get(), r.den.get()) };
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes 7 integers.
+    <> *const [i32; 7] => Dimension, |self, _n| { let [a, b, c, d, e, f, g] = unsafe { self.read() }; Ok(Dimension::new(a, b, c, d, e, f, g)) };
 }
 
 /// The text of a pointer and a length.
@@ -813,9 +786,7 @@ mod tests {
             let rows = g::arguments(k, fun, var).unwrap();
             let z = "zz";
             probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize)), (99, rows.len()), 8, (257, "krate", "not in the signature table"));
-            for (got, want) in buf.iter().zip(rows) {
-                assert_eq!(*got, A::<V>::of(want).unwrap());
-            }
+            assert!(buf.iter().zip(rows).all(|(got, want)| *got == A::<V>::of(want).unwrap()));
             let mut small = 99_usize;
             assert_eq!(call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 0_usize))(&raw mut small, null_mut()), code_at(RM_UNITSGLUE_INVALID_INPUT, 7));
             assert_eq!(small, 99);
