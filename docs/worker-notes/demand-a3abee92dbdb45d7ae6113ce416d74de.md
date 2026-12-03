@@ -7,3 +7,4 @@ Built wasm successfully; initial Node calls print 0.3048 and kilo. Corrected the
 Strict JavaScript type checking passes. Broad Node check exposed a nonexistent test signature name; replace that test input with a table entry and rerun. Gate is running.
 Documented Node checks pass for all 17 functions in both precisions, exact integers, source forms, memory growth, errors and declaration membership. Added a call counter proving unknown names invoke no exports.
 Node output: core values: 0.3048 kilo; all 17 functions, both precisions, source variants, memory growth, errors and 18 declared members: PASS. Gate has passed strict JS types and Rust/C tests; waiting for remaining checks.
+Gate stopped at Go staticcheck: its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME in target/tool-cache.
