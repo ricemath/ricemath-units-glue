@@ -56,7 +56,7 @@ if sys.argv[1] == 'arithmetic':
     assert namespace['x_spec']('u|m') == factors['um']
     assert namespace['x_spec']('invalid?') is None
 else:
-    for expression in ['f()', 'v0.real', '[1]', '(1, 2)', '1//2', '1%2', 'True', '"1"']:
+    for expression in ['f()', 'v0.real', '[1]', '(1, 2)', '1//2', '1%2', 'True', 'False', 'None', '...', '1j', '"1"']:
         try:
             namespace['x_expression'](ast.parse(expression, mode='eval').body, {})
         except ValueError as error:

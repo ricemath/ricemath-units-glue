@@ -117,7 +117,9 @@ def x_expression(node: ast.expr, env: dict[str, float]) -> int | float:
     Preserve Python's expression tree and numeric types so each arithmetic operation
     has the same operands and order as the former expression evaluation.
     """
-    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(
+        node.value, bool,
+    ):
         return node.value
     if isinstance(node, ast.Name):
         return env[node.id]
@@ -291,13 +293,13 @@ def algebra_rows() -> list[str]:
     out = []
     for a, b in PAIRS:
         for name, op in (("product", fo.product), ("quotient", fo.quotient)):
-            def f(a: str = a, b: str = b, op: Callable[[fo.U, fo.U], fo.U] = op) -> str:
-                return op(spec_unit(a), spec_unit(b)).text()
             xa, xb = x_spec(a), x_spec(b)
             x = None
             if xa is not None and xb is not None:
                 x = xa * xb if name == "product" else xa / xb
-            out.append(exact_row(name, f"{a},{b}", f, unit_x(x)))
+            out.append(exact_row(name, f"{a},{b}",
+                                 lambda a=a, b=b, op=op: op(spec_unit(a), spec_unit(b)).text(),
+                                 unit_x(x)))
     powers = [("in", -2), ("ft", 3), ("deg", 4), ("deg", 5), ("deg", -4), ("m", 0), ("Q|m", 2),
               ("Q|m", 1), ("degF", 2), ("degC", 1), ("mi", -1), ("L", -3), ("g", 12), ("g", 13),
               ("m^1000000000", 3), ("psi", 2), ("BTU_IT", -1), ("k|W h", 1), ("u|s", -2),
@@ -399,12 +401,12 @@ def format_rows() -> list[str]:
         n = len(text.encode())
         for buf in (n, n + 5, n - 1, 0):
             args = ",".join(str(e) for e in d) + f",{buf}"
-            def f(text: str = text, n: int = n, buf: int = buf) -> str:
+            def format_value(text: str = text, n: int = n, buf: int = buf) -> str:
                 if buf < n:
                     message = "InvalidInput:buf"
                     raise fo.OracleError(message)
                 return text
-            out.append(exact_row("format_base", args, f))
+            out.append(exact_row("format_base", args, format_value))
     specs = [e.symbol for e in fo.TABLE] + ["lbf in^-2", "N m", "W s", "k|m", "k|g", "m s^-1",
                                              "kg m^2 s^-2", "BTU_IT h^-1", "1", "J s^-1"]
     for s in specs:
@@ -419,24 +421,21 @@ def format_rows() -> list[str]:
 
 
 def signature_lookup(
-    rows: list[list[str]], triples: dict[tuple[str, str, str], list[list[str]]],
-) -> Callable[[str, str, str], list[list[str]]]:
-    """Build the signature lookup with the original validation order."""
-    krates = {r[0] for r in rows}
-
-    def run(k: str, f: str, v: str) -> list[list[str]]:
-        if k not in krates:
-            message = "InvalidInput:krate"
-            raise fo.OracleError(message)
-        if not any(r[0] == k and r[1] == f for r in rows):
-            message = "InvalidInput:function"
-            raise fo.OracleError(message)
-        if (k, f, v) not in triples:
-            message = "InvalidInput:variant"
-            raise fo.OracleError(message)
-        return triples[(k, f, v)]
-
-    return run
+    key: tuple[str, str, str], rows: list[list[str]],
+    triples: dict[tuple[str, str, str], list[list[str]]],
+) -> list[list[str]]:
+    """Look up signature rows with the original validation order."""
+    k, f, _ = key
+    if k not in {r[0] for r in rows}:
+        message = "InvalidInput:krate"
+        raise fo.OracleError(message)
+    if not any(r[0] == k and r[1] == f for r in rows):
+        message = "InvalidInput:function"
+        raise fo.OracleError(message)
+    if key not in triples:
+        message = "InvalidInput:variant"
+        raise fo.OracleError(message)
+    return triples[key]
 
 
 def signature_rows() -> list[str]:
@@ -447,14 +446,13 @@ def signature_rows() -> list[str]:
     triples: dict[tuple[str, str, str], list[list[str]]] = {}
     for r in rows:
         triples.setdefault((r[0], r[1], r[2]), []).append(r)
-    run = signature_lookup(rows, triples)
 
     keys = [*sorted(triples)[::3], ("ricemath-nope", "x", "si"),
             ("ricemath-psychro", "nope", "si"), ("ricemath-psychro", "sat_vap_pres", "metric"),
             ("ricemath-fluid-friction", "colebrook", "si")]
     for k, f, v in keys:
         def fa(k: str = k, f: str = f, v: str = v) -> str:
-            got = run(k, f, v)
+            got = signature_lookup((k, f, v), rows, triples)
             return f"{len(got)}|" + ",".join(f"{r[5]}:{r[3]}" for r in got)
         out.append(exact_row("arguments", f"{k},{f},{v}", fa))
     picks = [(k, f, v, r[5]) for (k, f, v), rs in sorted(triples.items())[::2] for r in rs[:2]]
@@ -463,7 +461,7 @@ def signature_rows() -> list[str]:
                                                   "t_dry_bulb")]
     for k, f, v, name in picks:
         def fb(k: str = k, f: str = f, v: str = v, name: str = name) -> str:
-            got = [r for r in run(k, f, v) if r[5] == name]
+            got = [r for r in signature_lookup((k, f, v), rows, triples) if r[5] == name]
             if not got:
                 message = "InvalidInput:name"
                 raise fo.OracleError(message)
@@ -573,27 +571,16 @@ def mirror_convert(t: str, v: float, r: Fr, pi: int, z: Fr) -> float | str:
     return float(y)
 
 
-def x_convert(a: str, b: str, v: float) -> float | None:
-    """Route X of a conversion: scipy factors, or convert_temperature for the scales."""
+def x_convert(a: str, b: str, v: float, *, text: bool = False) -> float | None:
+    """Compute route X using scipy factors or convert_temperature for the scales."""
+    if text:
+        a, b = a.strip(" "), b.strip(" ")
+    factor = x_text if text else x_spec
     with np.errstate(all="ignore"):
         if a in X_TEMP and b in X_TEMP:
             x = float(sc.convert_temperature(v, X_TEMP[a], X_TEMP[b]))
         else:
-            xa, xb = x_spec(a), x_spec(b)
-            if xa is None or xb is None:
-                return None
-            x = float(np.float64(v) * np.float64(xa) / np.float64(xb))
-    return x if math.isfinite(x) else None
-
-
-def x_convert_text(a: str, b: str, v: float) -> float | None:
-    """Route X of a conversion between unit texts: as x_convert, with x_text for the factors."""
-    a, b = a.strip(" "), b.strip(" ")
-    with np.errstate(all="ignore"):
-        if a in X_TEMP and b in X_TEMP:
-            x = float(sc.convert_temperature(v, X_TEMP[a], X_TEMP[b]))
-        else:
-            xa, xb = x_text(a), x_text(b)
+            xa, xb = factor(a), factor(b)
             if xa is None or xb is None:
                 return None
             x = float(np.float64(v) * np.float64(xa) / np.float64(xb))
@@ -638,7 +625,7 @@ def convert_row(ctx: Ctx, function: str, v_in: float, pair: tuple[str, str], *, 
         raise SystemExit(message)
     if exact == 0:
         ctx.zero_rows += 1
-    x = x_convert_text(a, b, v) if text else x_convert(a, b, v)
+    x = x_convert(a, b, v, text=text)
     ctx.rows.append(f"{head}\t-\t{ftext(float(exact))}\t{ftext(scale)}\t{ftext(k)}\t"
                     f"{'-' if x is None else ftext(x)}")
 
