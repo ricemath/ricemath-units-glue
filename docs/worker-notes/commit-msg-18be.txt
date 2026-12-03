@@ -1,0 +1,6 @@
+UNITSGLUE-PERL-4-UNIT-TABLE: align the one-line subs in UnitsGlue.pm
+
+The ten class-name subs now share one brace column, as perltidy does.
+Not run: the gate, prove and perl needed approval in this session.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
