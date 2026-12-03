@@ -100,8 +100,7 @@ def test_exports() -> None:
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
         if isinstance(node, ast.FunctionDef) and (
-            not symbol.__doc__
-            or not symbol.__annotations__
+            not all((symbol.__doc__, symbol.__annotations__))
             or list(inspect.signature(symbol).parameters) != [arg.arg for arg in node.args.args]
         ):
             pytest.fail(name)
