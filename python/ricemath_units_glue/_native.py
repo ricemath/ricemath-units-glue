@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Mirror the C ABI and load the caller-selected shared library."""
 
 import ctypes as ct
@@ -73,7 +74,7 @@ for suffix, scalar in [("", ct.c_double), ("_f32", ct.c_float)]:
         ("find_argument", [text, size] * 4, ct.POINTER(argument)),
         ("check_argument", [ct.POINTER(argument), p], c),
     ]:
-        PROTOTYPES.append((name + suffix, inputs + [output, d], ct.c_int32))
+        PROTOTYPES.append((name + suffix, [*inputs, output, d], ct.c_int32))
 PROTOTYPES = [row for pair in zip(PROTOTYPES[:17], PROTOTYPES[17:], strict=True) for row in pair]
 PROTOTYPES += [
     ("error_kind", [ct.c_int32], ct.c_int32),
