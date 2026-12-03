@@ -33,9 +33,10 @@ Rational = _struct("Rational", "num:I128 den:I128")
 Conversion = _struct("Conversion", "ratio:Rational pi:i zero:Rational")
 _struct("Text", "ptr:*b len:s")
 _struct("Prefix", "symbol:Text name:Text exponent:i")
-_D = "code:i set:u expected:Q found:Q index:Q expected_value:d found_value:d field:c32 reason:c128"
-
-Detail = _struct("Detail", _D)
+Detail = _struct(
+    "Detail",
+    "code:i set:u expected:Q found:Q index:Q expected_value:d found_value:d field:c32 reason:c128",
+)
 PROTOTYPES = []
 _UNIT = "exponents:i7 pi:i factor_num:I128 factor_den:I128 offset_num:I128 offset_den:I128 value:"
 _ARG = "krate:Text function:Text variant:Text name:Text stated:Text expression:Text role:i unit:U"
