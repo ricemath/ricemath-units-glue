@@ -12,3 +12,9 @@ its signed-decimal contract includes zero.
 The scale tests use exact powers of two and the bounds `1 < pi < 4` and `pi^2 > 4`.
 They also check that these scales remain normal in f64 and that an unscaled `2^-126`
 is accepted in f32 with the exact minimum-normal bits.
+
+Verification with cargo-mutants 27.1.0 used
+`CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-units-glue -f src/format.rs -f src/unit.rs --no-shuffle -j 2 -o target/mutants-format-unit`.
+Two workers respect the project CPU limit. The initial run tested 74 mutants:
+64 caught, 2 missed, 8 unviable, no timeouts. The final run tested the same 74:
+66 caught, none missed, 8 unviable, no timeouts.
