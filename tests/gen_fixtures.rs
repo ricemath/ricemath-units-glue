@@ -4,6 +4,7 @@ use std::process::Command;
 const EXPRESSIONS: &str = r#"
 import ast
 import operator
+from fractions import Fraction
 from types import SimpleNamespace
 import pathlib
 import re
@@ -14,10 +15,10 @@ import sys
 tree = ast.parse(pathlib.Path('tools/oracle/gen_fixtures.py').read_text())
 selected = []
 for node in tree.body:
-    if isinstance(node, ast.FunctionDef) and node.name in ('x_expression', 'x_text', 'x_spec', 'signature_lookup', 'x_convert'):
+    if isinstance(node, ast.FunctionDef) and node.name in ('x_expression', 'x_text', 'x_spec', 'signature_lookup', 'x_convert', 'rtext'):
         selected.append(node)
     elif isinstance(node, ast.Assign) and any(
-        isinstance(target, ast.Name) and target.id in ('X_BINARY', 'X_UNARY')
+        isinstance(target, ast.Name) and target.id in ('X_BINARY', 'X_UNARY', 'CONVERSION_TEXT')
         for target in node.targets
     ):
         selected.append(node)
@@ -25,6 +26,14 @@ namespace = dict(ast=ast, operator=operator, re=re)
 exec(compile(ast.Module(body=selected, type_ignores=[]), '<numeric helpers>', 'exec'), namespace)
 
 if sys.argv[1] == 'arithmetic':
+    # Given exact conversion parts, shared formatting preserves the prior rational text.
+    for ratio, pi, zero in [
+        (Fraction(1, 3), -2, Fraction(-45967, 100)),
+        (Fraction(5, 9), 0, Fraction(0)),
+        (Fraction(2**126, 3), 4, Fraction(27315, 100)),
+    ]:
+        expected = f"{namespace['rtext'](ratio)};{pi};{namespace['rtext'](zero)}"
+        assert namespace['CONVERSION_TEXT'].format(ratio, pi, zero) == expected
     env = dict(v0=0.3048, v1=0.45359237, v2=9.80665)
     expressions = [
         'v0', '1', '-0.0', '+v0', '-v0**2', '(-v0)**2',
