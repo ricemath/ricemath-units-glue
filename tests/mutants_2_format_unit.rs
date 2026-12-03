@@ -7,7 +7,10 @@ use ricemath_units_glue::{Dimension, Error, Rational, Unit, factor_value};
 fn minimum_normal_scale_is_accepted() -> Result<(), Error> {
     let factor = Rational::new(1, 1_i128 << 126)?;
     let unit = Unit::new(Dimension::DIMENSIONLESS, factor, 0)?;
-    assert_eq!(factor_value::<f32>(&unit)?.to_bits(), f32::MIN_POSITIVE.to_bits());
+    assert_eq!(
+        factor_value::<f32>(&unit)?.to_bits(),
+        f32::MIN_POSITIVE.to_bits()
+    );
     Ok(())
 }
 
@@ -17,18 +20,24 @@ fn pi_scaling_into_subnormal_range_is_refused() -> Result<(), Error> {
     // 1 < pi < 4, so the scale lies strictly between 2^-128 and 2^-126.
     let factor = Rational::new(1, 1_i128 << 126)?;
     let unit = Unit::new(Dimension::DIMENSIONLESS, factor, -1)?;
-    assert!(matches!(factor_value::<f32>(&unit), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        factor_value::<f32>(&unit),
+        Err(Error::NoValue { .. })
+    ));
     assert!(factor_value::<f64>(&unit)?.is_normal());
     Ok(())
 }
 
-/// Given 2^126 * pi, when evaluated as f32, then the overflowing result is refused.
+/// Given 2^126 * pi^2, when evaluated as f32, then the overflowing result is refused.
 #[test]
 fn pi_scaling_into_infinity_is_refused() -> Result<(), Error> {
-    // pi > 2, so the scale exceeds 2^128, beyond the finite f32 range.
+    // pi^2 > 4, so the scale exceeds 2^128, beyond the finite f32 range.
     let factor = Rational::from_int(1_i128 << 126)?;
-    let unit = Unit::new(Dimension::DIMENSIONLESS, factor, 1)?;
-    assert!(matches!(factor_value::<f32>(&unit), Err(Error::NoValue { .. })));
+    let unit = Unit::new(Dimension::DIMENSIONLESS, factor, 2)?;
+    assert!(matches!(
+        factor_value::<f32>(&unit),
+        Err(Error::NoValue { .. })
+    ));
     assert!(factor_value::<f64>(&unit)?.is_normal());
     Ok(())
 }
