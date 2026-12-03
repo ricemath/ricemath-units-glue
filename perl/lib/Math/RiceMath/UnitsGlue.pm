@@ -12,10 +12,47 @@ use Math::RiceMath::UnitsGlue::Rational;
 use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Table;
 use Math::RiceMath::UnitsGlue::Algebra;
+use Math::RiceMath::UnitsGlue::Convert;
+use Math::RiceMath::UnitsGlue::Lookup;
+use Math::RiceMath::UnitsGlue::Format;
 our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role
-    product quotient power root factor_value conversion);
+    product quotient power root factor_value conversion
+    convert convert_exact format_base symbol_of find_unit find_prefix);
 
 my $ALG = 'Math::RiceMath::UnitsGlue::Algebra';
+my $CNV = 'Math::RiceMath::UnitsGlue::Convert';
+my $FMT = 'Math::RiceMath::UnitsGlue::Format';
+my $LKP = 'Math::RiceMath::UnitsGlue::Lookup';
+
+sub convert {
+    my ( $value, $from, $to, $type ) = @_;
+    return $CNV->can('convert')->( $value, $from, $to, $type );
+}
+
+sub convert_exact {
+    my ( $value, $from, $to ) = @_;
+    return $CNV->can('convert_exact')->( $value, $from, $to );
+}
+
+sub format_base {
+    my ( $d, $buf ) = @_;
+    return $FMT->can('format_base')->( $d, $buf );
+}
+
+sub symbol_of {
+    my ($u) = @_;
+    return $FMT->can('symbol_of')->($u);
+}
+
+sub find_unit {
+    my ($symbol) = @_;
+    return $LKP->can('find_unit')->($symbol);
+}
+
+sub find_prefix {
+    my ($symbol) = @_;
+    return $LKP->can('find_prefix')->($symbol);
+}
 
 sub product {
     my ( $x, $y ) = @_;
@@ -85,6 +122,11 @@ L<Math::RiceMath::UnitsGlue::Unit> and L<Math::RiceMath::UnitsGlue::Table>.
 
 C<product>, C<quotient>, C<power>, C<root>, C<factor_value> and C<conversion>
 are the functions of L<Math::RiceMath::UnitsGlue::Algebra>, exported on request.
+
+C<convert> and C<convert_exact> are the functions of
+L<Math::RiceMath::UnitsGlue::Convert>, C<format_base> and C<symbol_of> of
+L<Math::RiceMath::UnitsGlue::Format>, and C<find_unit> and C<find_prefix> of
+L<Math::RiceMath::UnitsGlue::Lookup>, exported on request.
 
 =head1 LICENSE
 
