@@ -11,3 +11,4 @@ Gate stopped at Go staticcheck: its default cache is read-only. Rerunning the un
 - 2026-12-03T18:23:37Z launcher: no commit for 60 s; 395 s elapsed. Files changed so far: docs/wasm.md, docs/worker-notes/demand-a3abee92dbdb45d7ae6113ce416d74de.md, wasm/js/package.json, wasm/js/units-glue.d.ts, wasm/js/units-glue.js.
 Second gate passed staticcheck, then Go temporary compilation failed with no space left on device; checking whether workspace temp storage can complete it.
 Workspace has ample space while /tmp is full. Rerunning gate with TMPDIR, GOTMPDIR, GOCACHE and XDG_CACHE_HOME under target/; no source changes.
+Third gate has passed Rust, C, JavaScript, docs and no_std; Go is rebuilding its cache on workspace storage.
