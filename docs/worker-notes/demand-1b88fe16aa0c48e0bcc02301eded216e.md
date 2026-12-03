@@ -4,3 +4,5 @@ I will run the focused C API tests and tools/gate.sh, preserving the existing ac
 Reproduced the review failure: rustfmt requires expanded blocks in the twin test macro. Applied formatting to capi/src/lib.rs; next run focused tests and the full gate.
 Focused C API tests passed: 21 tests, including both float variants of the 16 functions. The full gate has passed formatting, clippy, and lint checks and is running workspace validation.
 Workspace tests and documentation examples passed; the validation report matches. The gate is continuing through no_std and language checks; no additional source changes are needed so far.
+The gate passed no_std tests, workspace documentation, and the microcontroller build. Go and Perl validation remain; the only source change is rustfmt output for the twin test macro.
+The first gate run stopped at Staticcheck because its default cache is read-only in this sandbox. Rerunning with XDG_CACHE_HOME in a writable temporary directory, without changing gate configuration or source.
