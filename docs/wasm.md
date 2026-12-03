@@ -157,6 +157,36 @@ const body = declarations.match(/export interface Functions \{([^}]+)\}/)[1];
 const names = Array.from(body.matchAll(/^  (\w+)\(/gm), x => x[1]).sort();
 assert.deepEqual(names, Object.keys(m.f64).sort());
 assert.deepEqual(names, Object.keys(m.f32).sort());
-console.log('errors and 18 declared members: PASS');
+for (const f of [m.f64, m.f32]) {
+  const metre = f.findUnit('m'), foot = f.findUnit('ft'), square = f.power(metre, 2);
+  assert.deepEqual(f.root(square, 2), metre);
+  assert.deepEqual(f.quotient(f.product(metre, foot), foot), metre);
+  assert.equal(f.factorValue(foot), foot.value);
+  assert.equal(f.conversion(foot, metre).ratio.num, 381n);
+  assert.equal(f.convert(1, foot, metre), foot.value);
+  assert.deepEqual(f.convertExact({num: -1n, den: 2n}, foot, metre), {num: -381n, den: 2500n});
+  assert.equal(f.formatBase(metre.exponents, 64), 'm');
+  assert.equal(f.symbolOf(metre), 'm');
+  assert.deepEqual(f.parseUnit('m^2'), square);
+  assert.equal(f.findPrefix('µ').exponent, -6);
+  const rows = f.arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');
+  assert.ok(rows.length > 0);
+  for (const row of rows) {
+    assert.deepEqual(f.findArgument(row.krate, row.function, row.variant, row.name), row);
+    if (row.unit.offset_num === 0n) assert.equal(f.checkArgument(row, row.unit).ratio.num, 1n);
+    assert.ok(Object.isFrozen(row) && Object.isFrozen(row.unit.exponents));
+  }
+  assert.throws(() => f.call('root', []), e => e.status === STATUS.BAD_CALL);
+  m.exports.memory.grow(1);
+  assert.deepEqual(f.findUnit('m'), metre);
+  assert.ok(Object.isFrozen(metre) && Object.isFrozen(metre.exponents));
+}
+const padded = new Uint8Array(bytes.length + 19);
+padded.set(bytes, 11);
+for (const source of [padded.subarray(11, 11 + bytes.length),
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), await WebAssembly.compile(bytes)]) {
+  assert.equal((await load(source)).f64.convertText(1, 'ft', 'm'), 0.3048);
+}
+console.log('all 17 functions, both precisions, source variants, memory growth, errors and 18 declared members: PASS');
 JS
 ```
