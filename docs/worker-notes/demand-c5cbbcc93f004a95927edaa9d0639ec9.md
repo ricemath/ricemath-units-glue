@@ -8,3 +8,4 @@ Focused Ruff and fixture-integrity checks pass; 16 Ruff baseline pairs removed. 
 Focused Rust tests pass and fail against the original generator. Review found eval strips leading spaces and tabs; preserved that behavior and added a regression case.
 Gate passed Rust, no_std, documentation and fixture replay checks, then staticcheck failed because its default cache is read-only. Rerun with writable target caches; arithmetic AST comparison confirms every original binary expression is preserved.
 Final Rust expression tests pass with whitespace coverage; both new tests fail against the original generator. The rerun has passed Rust, Ruff, Clippy, replay and no_std checks and is rebuilding Go caches inside target/.
+- 2026-12-03T11:06:09Z launcher: no commit for 60 s; 391 s elapsed. Files changed so far: docs/worker-notes/demand-c5cbbcc93f004a95927edaa9d0639ec9.md, tests/fixtures/MANIFEST, tests/gen_fixtures.rs, tools/lint/ruff-baseline.toml, tools/oracle/gen_fixtures.py.
