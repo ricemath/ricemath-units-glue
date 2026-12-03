@@ -5,3 +5,4 @@ The initial Ruff run reports exactly ten findings; I added a Rust regression tes
 The new Rust test failed on all ten original findings. Docstring fixes are written; Ruff still flags the dynamic subprocess argument list, so I am checking a fixed-argument invocation that preserves file selection.
 All ten Ruff findings are cleared and all four focused Rust tests pass; the manifest checker passes after updating only the two changed source hashes.
 I added subprocess behavior coverage for success, diagnostics, failure, missing Ruff, and paths containing spaces and shell punctuation; full gate is next.
+Five focused Rust tests pass in 2.45 seconds. The full gate has passed fixture integrity, formatting, Clippy, the lint checker and its self-tests, and Ruff; Rust replay tests are running.
