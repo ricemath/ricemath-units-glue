@@ -470,7 +470,11 @@ fn vtt<V: Fl>(
 type Dim = *const [i32; 7];
 type FmtC = unsafe extern "C" fn(Dim, *mut u8, usize, *mut usize, *mut D) -> i32;
 
-fn fmt(rust_call: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC, r: &Row) -> Outcome {
+fn fmt(
+    rust_call: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>,
+    c: FmtC,
+    r: &Row,
+) -> Outcome {
     let p: Vec<i32> = r.text.split(',').map(|x| x.parse().unwrap()).collect();
     let (ex, n) = (
         [p[0], p[1], p[2], p[3], p[4], p[5], p[6]],
@@ -478,7 +482,8 @@ fn fmt(rust_call: impl Fn(Dimension, &mut [u8]) -> Result<usize, Error>, c: FmtC
     );
     let (mut want, mut buf) = (vec![0_u8; n], vec![0_u8; n]);
     let [a, b, c2, d, e, f, g2] = ex;
-    let w = rust_call(Dimension::new(a, b, c2, d, e, f, g2), &mut want).map(|k| format!("{k} {want:?}"));
+    let w = rust_call(Dimension::new(a, b, c2, d, e, f, g2), &mut want)
+        .map(|k| format!("{k} {want:?}"));
     let (mut count, pb) = (usize::sentinel(), buf.as_mut_ptr());
     outcome(w, count.flat(), |det| {
         // SAFETY: `ex` is 7 integers, `pb` has `n` writable bytes, `count` and `det` are writable.
