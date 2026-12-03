@@ -3,3 +3,4 @@ Verify the two listed mutations with focused Rust tests or cargo-mutants.
 Keep production code unchanged and document equivalent mutations with checkable reasons.
 Run the declared project gate and record the final result.
 Inherited tests cover zero exponent, f32 subnormal rejection, infinity rejection, and minimum-normal acceptance. CodeGraph index has no symbols; direct source inspection confirms both targeted operators remain unchanged.
+Focused Rust checks passed: three integration tests and exponent_sign_at_zero, all reporting 0.00 seconds. First mutation command needed the target directory; created it and restarted the 74-mutant run.
