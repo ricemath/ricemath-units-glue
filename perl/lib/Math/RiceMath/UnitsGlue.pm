@@ -11,7 +11,41 @@ use Math::RiceMath::UnitsGlue::Dimension;
 use Math::RiceMath::UnitsGlue::Rational;
 use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Table;
-our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
+use Math::RiceMath::UnitsGlue::Algebra;
+our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role
+    product quotient power root factor_value conversion);
+
+my $ALG = 'Math::RiceMath::UnitsGlue::Algebra';
+
+sub product {
+    my ( $x, $y ) = @_;
+    return $ALG->can('product')->( $x, $y );
+}
+
+sub quotient {
+    my ( $x, $y ) = @_;
+    return $ALG->can('quotient')->( $x, $y );
+}
+
+sub power {
+    my ( $u, $k ) = @_;
+    return $ALG->can('power')->( $u, $k );
+}
+
+sub root {
+    my ( $u, $n ) = @_;
+    return $ALG->can('root')->( $u, $n );
+}
+
+sub factor_value {
+    my ( $u, $type ) = @_;
+    return $ALG->can('factor_value')->( $u, $type );
+}
+
+sub conversion {
+    my ( $from, $to ) = @_;
+    return $ALG->can('conversion')->( $from, $to );
+}
 
 sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
@@ -48,6 +82,9 @@ C<Rational> returns the class name of L<Math::RiceMath::UnitsGlue::Rational>
 for exact reduced rationals. C<Unit>, C<Conversion>, C<UnitDef>, C<Prefix>,
 C<Argument>, C<Kind> and C<Role> return the class names of
 L<Math::RiceMath::UnitsGlue::Unit> and L<Math::RiceMath::UnitsGlue::Table>.
+
+C<product>, C<quotient>, C<power>, C<root>, C<factor_value> and C<conversion>
+are the functions of L<Math::RiceMath::UnitsGlue::Algebra>, exported on request.
 
 =head1 LICENSE
 
