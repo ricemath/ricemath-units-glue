@@ -11,11 +11,59 @@ the C library `capi/` (see `c-api.md`).
 | 1 | The module `wasm/`, the calls of 17 functions, this document | done |
 | 2 | The JavaScript wrapper | done |
 | 3 | The gate step with the types check and the fixture replay | done |
-| 4 | The document and the example of the wrapper | not yet |
+| 4 | The document and the example of the wrapper | done |
+
+## Build
+
+The owner installs the Rust target once (this step may need network access):
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+From the repository root, build the unpublished workspace member:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-units-glue-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm`.
+The gate also copies it to `target/wasm/units-glue.wasm` for its Node checks.
+
+## Use from Node
+
+Use Node 22 and ES modules. From the repository root, load the build output as bytes:
+
+```js
+import { readFileSync } from 'node:fs';
+import { load } from './wasm/js/units-glue.js';
+
+const m = await load(readFileSync(
+  'target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm'));
+console.log(m.f64.convertText(1, 'ft', 'm'));
+```
+
+The complete [example](../wasm/js/example.mjs) takes the module path as its first argument;
+see [Example](#example) for the command and checked output. The wrapper also accepts a compiled
+`WebAssembly.Module`; `load` returns a promise in either case.
+
+## Rules
+
+- Use one instance per thread or worker. Each instance owns mutable argument, result and error
+  storage; calls on a shared instance must not overlap. Call `load` separately in each worker.
+- The WebAssembly import list is empty (`[]`); neither WASI nor JavaScript host imports are needed.
+  The wrapper exports `load`, `STATUS` and `UnitsGlueError`. The Node example imports `readFileSync`
+  from `node:fs` and `load` and `UnitsGlueError` from the wrapper; there are no package dependencies.
+- `f32` rounds float inputs and float operations to binary32. Returned JavaScript numbers hold the
+  widened binary32 result. `f64` uses binary64; exact integer fields remain `bigint` in both modes.
+- A call accepts at most 16777216 numeric ABI values, including encoded records and UTF-8 bytes.
+  A larger list gives `bad_call`. Named members encode their arguments into that same list.
+- A panic traps and throws a `WebAssembly.RuntimeError`. Checked input errors instead throw
+  `UnitsGlueError`, with `status`, `code`, `input` and `reason` described below.
+- The JavaScript package is private and unpublished. Use the files from this checkout; no registry
+  installation is required.
 
 ## Module ABI
-
-Build: `cargo build --release --target wasm32-unknown-unknown -p ricemath-units-glue-wasm`.
 
 All numbers are `f64`. An address is a `u32` offset into the module memory.
 
@@ -225,3 +273,27 @@ and signed zero), status and field through `call`. It rejects malformed rows, co
 missing functions, prints at most 20 differences, and checks `convertText`, `factorValue` and
 `formatBase` against raw calls in both precisions. Success: `wasm replay: 3662 fixture rows with equal bits`.
 Both scripts use Node's standard library and each takes less than a minute.
+
+## Example
+
+The example prints five member results from lookup, parsing, formatting, algebra and conversion,
+then the detail of a failed root call. Inputs are example numbers; all printed numbers come from
+the module. From the repository root after building, run:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm
+```
+
+The gate runs this same script against `target/wasm/units-glue.wasm` and compares its output byte
+for byte with this block. Ordinary JavaScript number formatting preserves the conversion's
+binary64 rounding in the fourth line.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+foot factor: 0.3048
+force base: kg*m*s^-2
+square foot factor: 0.09290304
+3 ft in m: 0.9144000000000001
+32 degF in degC (f32): 0
+root error: status=513 code=invalid_input input=n reason=must be 1 or greater
+```
