@@ -8,10 +8,12 @@ our $VERSION = '0.1.0';
 use Exporter 'import';
 use Math::RiceMath::UnitsGlue::Error;
 use Math::RiceMath::UnitsGlue::Dimension;
-our @EXPORT_OK = qw(Error Dimension);
+use Math::RiceMath::UnitsGlue::Rational;
+our @EXPORT_OK = qw(Error Dimension Rational);
 
 sub Error ()     { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension () { return 'Math::RiceMath::UnitsGlue::Dimension'; }
+sub Rational ()  { return 'Math::RiceMath::UnitsGlue::Rational'; }
 
 1;
 
@@ -33,6 +35,8 @@ crate. It needs no compiler and no module outside the Perl core.
 C<Error> and C<Dimension> are optional exports returning the corresponding
 class names. See L<Math::RiceMath::UnitsGlue::Error> for typed exceptions and
 L<Math::RiceMath::UnitsGlue::Dimension> for checked SI exponent arithmetic.
+C<Rational> returns the class name of L<Math::RiceMath::UnitsGlue::Rational>
+for exact reduced rationals.
 
 =head1 LICENSE
 
