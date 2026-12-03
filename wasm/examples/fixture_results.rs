@@ -17,7 +17,8 @@ fn num(s: &str) -> Result<f64, String> {
 
 fn table_unit(symbol: &str) -> Result<Unit, String> {
     let d = UNITS.iter().find(|d| d.symbol == symbol);
-    d.map(|d| d.unit).ok_or_else(|| format!("not a table symbol: {symbol:?}"))
+    d.map(|d| d.unit)
+        .ok_or_else(|| format!("not a table symbol: {symbol:?}"))
 }
 
 fn prefix_unit(symbol: &str) -> Result<Unit, String> {
@@ -38,7 +39,9 @@ fn unit_of(spec: &str) -> Result<Unit, String> {
     }
     let mut out = Unit::ONE;
     for item in spec.split(' ') {
-        let (pre, rest) = item.split_once('|').map_or((None, item), |(p, r)| (Some(p), r));
+        let (pre, rest) = item
+            .split_once('|')
+            .map_or((None, item), |(p, r)| (Some(p), r));
         let (sym, k) = match rest.split_once('^') {
             Some((s, k)) => (s, k.parse::<i32>().map_err(|e| format!("{spec}: {e}"))?),
             None => (rest, 1),
@@ -112,7 +115,9 @@ fn float_args(name: &str, value: &str, units: &str) -> Result<(u32, Vec<f64>), S
 }
 
 fn rational_of(s: &str) -> Result<(i128, i128), String> {
-    let (n, d) = s.split_once('/').ok_or_else(|| format!("not a rational: {s:?}"))?;
+    let (n, d) = s
+        .split_once('/')
+        .ok_or_else(|| format!("not a rational: {s:?}"))?;
     let p = |t: &str| t.parse::<i128>().map_err(|e| format!("{s}: {e}"));
     Ok((p(n)?, p(d)?))
 }
@@ -123,13 +128,20 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
     let parts: Vec<&str> = args.split(',').collect();
     let n = match name {
         "product" | "quotient" | "conversion" => {
-            let [x, y] = parts[..] else { return Err("not a pair".into()) };
+            let [x, y] = parts[..] else {
+                return Err("not a pair".into());
+            };
             put_spec(&mut a, x)?;
             put_spec(&mut a, y)?;
-            [0, 1, 5][["product", "quotient", "conversion"].iter().position(|f| *f == name).unwrap_or(0)]
+            [0, 1, 5][["product", "quotient", "conversion"]
+                .iter()
+                .position(|f| *f == name)
+                .unwrap_or(0)]
         }
         "power" | "root" => {
-            let [x, k] = parts[..] else { return Err("not a pair".into()) };
+            let [x, k] = parts[..] else {
+                return Err("not a pair".into());
+            };
             put_spec(&mut a, x)?;
             a.push(num(k)?);
             if name == "power" { 2 } else { 3 }
@@ -157,14 +169,18 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
             12
         }
         "arguments" => {
-            let [k, f, v] = parts[..] else { return Err("not a triple".into()) };
+            let [k, f, v] = parts[..] else {
+                return Err("not a triple".into());
+            };
             put_lp(&mut a, k);
             put_lp(&mut a, f);
             put_text(&mut a, v);
             14
         }
         "find_argument" => {
-            let [k, f, v, nm] = parts[..] else { return Err("not four".into()) };
+            let [k, f, v, nm] = parts[..] else {
+                return Err("not four".into());
+            };
             put_lp(&mut a, k);
             put_lp(&mut a, f);
             put_lp(&mut a, v);
@@ -172,14 +188,19 @@ fn exact_args(name: &str, args: &str) -> Result<(u32, Vec<f64>), String> {
             15
         }
         "check_argument" => {
-            let [k, f, v, nm, spec] = parts[..] else { return Err("not five".into()) };
-            let row = ricemath_units_glue::find_argument(k, f, v, nm).map_err(|e| format!("{e:?}"))?;
+            let [k, f, v, nm, spec] = parts[..] else {
+                return Err("not five".into());
+            };
+            let row =
+                ricemath_units_glue::find_argument(k, f, v, nm).map_err(|e| format!("{e:?}"))?;
             put_unit(&mut a, &row.unit);
             put_spec(&mut a, spec)?;
             16
         }
         "convert_exact" => {
-            let [r, x, y] = parts[..] else { return Err("not a triple".into()) };
+            let [r, x, y] = parts[..] else {
+                return Err("not a triple".into());
+            };
             let (nu, de) = rational_of(r)?;
             put_big(&mut a, nu);
             put_big(&mut a, de);
@@ -226,22 +247,35 @@ impl Run {
         let (status, detail) = match call::<T>(f, &a, &mut out) {
             Ok(()) => (0, "-".to_string()),
             Err(Fault::BadCall(t)) => {
-                self.failures.push(format!("{kind} {f} {case}: BadCall {t}"));
+                self.failures
+                    .push(format!("{kind} {f} {case}: BadCall {t}"));
                 (100, "-".to_string())
             }
             Err(Fault::Core(c)) => {
                 let d = c.detail();
-                let field: Vec<u8> = d.field.iter().take_while(|b| **b != 0).map(|b| b.to_ne_bytes()[0]).collect();
+                let field: Vec<u8> = d
+                    .field
+                    .iter()
+                    .take_while(|b| **b != 0)
+                    .map(|b| b.to_ne_bytes()[0])
+                    .collect();
                 let text = String::from_utf8_lossy(&field).into_owned();
                 (d.code, if text.is_empty() { "-".into() } else { text })
             }
         };
         if error == "-" && status != 0 {
-            self.failures.push(format!("{kind} {f} {case}: expected Ok, status {status}"));
+            self.failures
+                .push(format!("{kind} {f} {case}: expected Ok, status {status}"));
         } else if error != "-" && kind_of(error) != Some(status & 0xff) {
-            self.failures.push(format!("{kind} {f} {case}: expected {error}, status {status}"));
+            self.failures.push(format!(
+                "{kind} {f} {case}: expected {error}, status {status}"
+            ));
         }
-        self.lines.push(format!("R\t{kind}\t{f}\t{case}\t{}\t{}\t{status}\t{detail}", hex(&a), hex(&out)));
+        self.lines.push(format!(
+            "R\t{kind}\t{f}\t{case}\t{}\t{}\t{status}\t{detail}",
+            hex(&a),
+            hex(&out)
+        ));
     }
 
     fn file(&mut self, text: &str, kind: &str) {
@@ -267,7 +301,10 @@ impl Run {
 }
 
 fn main() -> ExitCode {
-    let mut run = Run { lines: Vec::new(), failures: Vec::new() };
+    let mut run = Run {
+        lines: Vec::new(),
+        failures: Vec::new(),
+    };
     run.file(EXACT, "exact");
     run.file(F64, "f64");
     run.file(F32, "f32");
