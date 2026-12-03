@@ -13,9 +13,9 @@ use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Table;
 our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
 
-sub Error ()     { return 'Math::RiceMath::UnitsGlue::Error'; }
-sub Dimension () { return 'Math::RiceMath::UnitsGlue::Dimension'; }
-sub Rational ()  { return 'Math::RiceMath::UnitsGlue::Rational'; }
+sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
+sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
+sub Rational ()   { return 'Math::RiceMath::UnitsGlue::Rational'; }
 sub Unit ()       { return 'Math::RiceMath::UnitsGlue::Unit'; }
 sub Conversion () { return 'Math::RiceMath::UnitsGlue::Conversion'; }
 sub UnitDef ()    { return 'Math::RiceMath::UnitsGlue::UnitDef'; }
