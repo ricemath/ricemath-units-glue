@@ -469,10 +469,11 @@ mod tests {
 
     /// One scenario for both float types; `bits` gives the bits of a value of type `V`.
     fn check<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>, bits: impl Fn(V) -> u64) {
-        let call = |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
-            // SAFETY: each pointer is null or points to a live value of its type.
-            unsafe { f(a, b, o, d) }
-        };
+        let call =
+            |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
+                // SAFETY: each pointer is null or points to a live value of its type.
+                unsafe { f(a, b, o, d) }
+            };
         let (a, m) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1));
         let none = null_mut::<RmUnitsglueErrorDetail>();
         let (mut out, mut d) = (mk::<V>([0; 7], 5, 7), ZERO);
@@ -485,32 +486,42 @@ mod tests {
         assert_eq!(bits(out.value), bits(V::of(&core).unwrap()));
         assert_eq!(core.value(), 1.0);
 
-        let km = mk::<V>(METRE, 1000, 1);
-        assert_eq!(call(&km, &km, &mut out, none), 0);
+        let (km, one) = (mk::<V>(METRE, 1000, 1), mk::<V>([0; 7], 1, 1));
+        assert_eq!(call(&raw const km, &raw const km, po, none), 0);
         assert_eq!(out.factor_num.get(), 1_000_000);
         let big = mk::<V>([0; 7], 10_i128.pow(30), 1);
-        assert_eq!(call(&big, &mk::<V>([0; 7], 1, 1), &mut out, none), 0);
+        assert_eq!(call(&raw const big, &raw const one, po, none), 0);
         assert_eq!(out.factor_num.get(), 10_i128.pow(30));
 
-        let mut hot = m;
-        (hot.offset_num, hot.offset_den) = (RmUnitsglueI128::new(27315), RmUnitsglueI128::new(100));
+        check_errors(f);
+    }
+
+    /// The error cases: the code, `field`, `reason` and the unchanged output.
+    fn check_errors<V: Val + PartialEq + core::fmt::Debug>(f: Call<V>) {
+        let call =
+            |a: *const U<V>, b: *const U<V>, o: *mut U<V>, d: *mut RmUnitsglueErrorDetail| {
+                // SAFETY: each pointer is null or points to a live value of its type.
+                unsafe { f(a, b, o, d) }
+            };
+        let (a, m) = (mk::<V>(NEWTON, 1, 1), mk::<V>(METRE, 1, 1));
+        let none = null_mut::<RmUnitsglueErrorDetail>();
         let before = mk::<V>([0; 7], 5, 7);
-        out = before;
-        assert_eq!(call(&hot, &m, &mut out, &mut d), 257);
-        assert_eq!(
-            (d.code, text(&d.field).as_str(), text(&d.reason).as_str()),
-            (257, "a", AFFINE)
-        );
+        let (mut out, mut d, mut hot) = (before, ZERO, m);
+        let (pa, pm, po, pd) = (&raw const a, &raw const m, &raw mut out, &raw mut d);
+        hot.offset_num = RmUnitsglueI128::new(27315);
+        assert_eq!(call(&raw const hot, pm, po, pd), 257);
+        assert_eq!((d.code, text(&d.field)), (257, "a".into()));
+        assert_eq!(text(&d.reason), AFFINE);
         assert_eq!(out, before);
 
-        assert_eq!(call(&a, null(), &mut out, &mut d), 520);
+        assert_eq!(call(pa, null(), po, pd), 520);
         assert_eq!(
-            (text(&d.field).as_str(), text(&d.reason).as_str()),
-            ("b", NULL_TEXT)
+            (text(&d.field), text(&d.reason)),
+            ("b".into(), NULL_TEXT.into())
         );
-        assert_eq!(call(&a, &a, null_mut(), &mut d), 776);
+        assert_eq!(call(pa, pa, null_mut(), pd), 776);
         assert_eq!(text(&d.field), "out");
-        assert_eq!(call(&a, &a, null_mut(), null_mut()), 776);
+        assert_eq!(call(pa, pa, null_mut(), none), 776);
         assert_eq!(out, before);
     }
 
@@ -528,47 +539,19 @@ mod tests {
     fn layout() {
         assert_eq!(size_of::<RmUnitsglueI128>(), 16);
         assert_eq!(size_of::<RmUnitsglueErrorDetail>(), 208);
-        assert_eq!(
-            (
-                size_of::<RmUnitsglueUnit>(),
-                size_of::<RmUnitsglueUnitF32>()
-            ),
-            (104, 104)
-        );
-        type D = RmUnitsglueErrorDetail;
-        let o = [
-            offset_of!(D, code),
-            offset_of!(D, set),
-            offset_of!(D, expected),
-        ];
-        assert_eq!(o, [0, 4, 8]);
-        let o = [
-            offset_of!(D, found),
-            offset_of!(D, index),
-            offset_of!(D, expected_value),
-        ];
-        assert_eq!(o, [16, 24, 32]);
-        let o = [
-            offset_of!(D, found_value),
-            offset_of!(D, field),
-            offset_of!(D, reason),
-        ];
-        assert_eq!(o, [40, 48, 80]);
-        type W = RmUnitsglueUnit;
-        let o = [
-            offset_of!(W, exponents),
-            offset_of!(W, pi),
-            offset_of!(W, factor_num),
-        ];
-        assert_eq!(o, [0, 28, 32]);
-        let o = [
-            offset_of!(W, factor_den),
-            offset_of!(W, offset_num),
-            offset_of!(W, offset_den),
-        ];
-        assert_eq!(o, [48, 64, 80]);
-        assert_eq!(offset_of!(W, value), 96);
-        assert_eq!(offset_of!(RmUnitsglueUnitF32, value), 96);
+        assert_eq!(size_of::<RmUnitsglueUnit>(), 104);
+        assert_eq!(size_of::<RmUnitsglueUnitF32>(), 104);
+        macro_rules! offs {
+            ($t:ty: $($f:ident),*) => { [$(offset_of!($t, $f)),*] };
+        }
+        let d = offs!(RmUnitsglueErrorDetail: code, set, expected, found, index);
+        assert_eq!(d, [0, 4, 8, 16, 24]);
+        let d = offs!(RmUnitsglueErrorDetail: expected_value, found_value, field, reason);
+        assert_eq!(d, [32, 40, 48, 80]);
+        let u = offs!(RmUnitsglueUnit: exponents, pi, factor_num, factor_den, offset_num);
+        assert_eq!(u, [0, 28, 32, 48, 64]);
+        assert_eq!(offs!(RmUnitsglueUnit: offset_den, value), [80, 96]);
+        assert_eq!(offs!(RmUnitsglueUnitF32: offset_den, value), [80, 96]);
     }
 
     #[test]
