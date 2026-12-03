@@ -8,5 +8,5 @@ __version__ = LIB.rm_unitsglue_version().decode()
 __all__ = ["LibraryNotFoundError"]
 for _exports in (_errors.EXPORTS, _functions.EXPORTS):
     globals().update(_exports)
-    __all__.extend(_exports)
+    __all__ += list(_exports)
 __all__.sort()
