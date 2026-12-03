@@ -1,5 +1,6 @@
-"""The oracle of ricemath-units-glue: exact unit definitions, the unit algebra, the lookup and the
-parser of unit text, and the conversion map. Python `Fraction` only (route O and route S).
+"""Oracle of ricemath-units-glue (exact unit definitions, algebra, lookup, parser, conversion map).
+
+Python `Fraction` only (route O and route S).
 
 Route O: each unit is defined by its stated definition in SI base units (an exact decimal or
 rational number). Route S: the same unit is reached by a second chain of other units (for example
@@ -25,6 +26,12 @@ MAX_DEPTH = 8
 MAX_PI = 4
 I128 = 2**127 - 1
 I32 = 2**31 - 1
+NO_VALUE = "NoValue"
+INVALID_N = "InvalidInput:n"
+INVALID_U = "InvalidInput:u"
+UNKNOWN_UNIT = "UnknownUnit@0"
+PFX = True  # the table row accepts an SI prefix
+NOPFX = False  # the table row refuses an SI prefix
 
 
 class OracleError(Exception):
@@ -39,14 +46,14 @@ class OracleError(Exception):
 def check_i128(f: Fr) -> Fr:
     """Return `f` when its numerator and denominator fit in i128, else NoValue."""
     if abs(f.numerator) > I128 or f.denominator > I128:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return f
 
 
 def check_dim(d: tuple[int, ...]) -> tuple[int, ...]:
     """Return `d` when every exponent fits in i32, else NoValue."""
     if any(abs(e) > I32 or e < -I32 - 1 for e in d):
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return d
 
 
@@ -60,39 +67,47 @@ class U:
     offset: Fr = Fr(0)
 
     def affine(self) -> bool:
-        """True for an absolute temperature scale with an offset (degC, degF)."""
+        """Return True for an absolute temperature scale with an offset (degC, degF)."""
         return self.offset != 0
 
     def text(self) -> str:
-        """The exact text form of the fixtures: `dims;num/den;pi;onum/oden`."""
+        """Return the exact text form of the fixtures: `dims;num/den;pi;onum/oden`."""
         d = ",".join(str(e) for e in self.dim)
         f, o = self.factor, self.offset
         return f"{d};{f.numerator}/{f.denominator};{self.pi};{o.numerator}/{o.denominator}"
 
 
-def dim(m: int = 0, l: int = 0, t: int = 0, i: int = 0, th: int = 0, n: int = 0, j: int = 0):
-    """The dimension tuple."""
-    return (m, l, t, i, th, n, j)
+DIM_KEYS = ("m", "l", "t", "i", "th", "n", "j")
+
+
+def dim(**exps: int) -> tuple[int, ...]:
+    """Return the dimension tuple; the keywords are m, l, t, i, th, n, j (default 0)."""
+    unknown = set(exps) - set(DIM_KEYS)
+    if unknown:
+        msg = f"unknown dimension keyword: {sorted(unknown)}"
+        raise TypeError(msg)
+    return tuple(exps.get(k, 0) for k in DIM_KEYS)
 
 
 ONE = U(dim(), Fr(1))
 
 
 def checked_unit(d: tuple[int, ...], f: Fr, pi: int) -> U:
-    """A linear unit after the range checks of the crate (i32 exponents, i128 factor)."""
+    """Return a linear unit after the range checks of the crate (i32 exponents, i128 factor)."""
     if abs(pi) > MAX_PI:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return U(check_dim(d), check_i128(f), pi)
 
 
 def linear_operand(u: U, name: str) -> None:
-    """The algebra refuses an affine operand: InvalidInput with the argument name."""
+    """Refuse an affine operand: InvalidInput with the argument name."""
     if u.affine():
-        raise OracleError(f"InvalidInput:{name}")
+        code = f"InvalidInput:{name}"
+        raise OracleError(code)
 
 
 def product(a: U, b: U) -> U:
-    """The product unit."""
+    """Return the product unit."""
     linear_operand(a, "a")
     linear_operand(b, "b")
     d = tuple(x + y for x, y in zip(a.dim, b.dim, strict=True))
@@ -100,7 +115,7 @@ def product(a: U, b: U) -> U:
 
 
 def quotient(a: U, b: U) -> U:
-    """The quotient unit."""
+    """Return the quotient unit."""
     linear_operand(a, "a")
     linear_operand(b, "b")
     d = tuple(x - y for x, y in zip(a.dim, b.dim, strict=True))
@@ -108,18 +123,20 @@ def quotient(a: U, b: U) -> U:
 
 
 def power(u: U, k: int) -> U:
-    """The integer power; a negative k gives the reciprocal power. NoValue when the reduced
-    factor leaves i128 (a reduced fraction stays reduced under a power)."""
+    """Return the integer power; a negative k gives the reciprocal power.
+
+    NoValue when the reduced factor leaves i128 (a reduced fraction stays reduced under a power).
+    """
     linear_operand(u, "u")
     d = tuple(e * k for e in u.dim)
     bits = max(abs(u.factor.numerator).bit_length(), u.factor.denominator.bit_length())
     if abs(k) * (bits - 1) > 127:
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     return checked_unit(d, u.factor**k, u.pi * k)
 
 
 def iroot(x: int, n: int) -> int | None:
-    """The integer n-th root of x >= 0 when it is exact, else None (binary search)."""
+    """Return the integer n-th root of x >= 0 when it is exact, else None (binary search)."""
     lo, hi = 0, 1 << (x.bit_length() // n + 1)
     while lo < hi:
         mid = (lo + hi) // 2
@@ -131,17 +148,20 @@ def iroot(x: int, n: int) -> int | None:
 
 
 def root(u: U, n: int) -> U:
-    """The n-th root (n >= 1): every exponent, the pi power, the numerator and the denominator
-    must be exact n-th powers or multiples of n, else InvalidInput:u."""
+    """Return the n-th root (n >= 1).
+
+    Every exponent, the pi power, the numerator and the denominator must be exact n-th powers or
+    multiples of n, else InvalidInput:u.
+    """
     linear_operand(u, "u")
     if n < 1:
-        raise OracleError("InvalidInput:n")
+        raise OracleError(INVALID_N)
     if any(e % n for e in u.dim) or u.pi % n:
-        raise OracleError("InvalidInput:u")
+        raise OracleError(INVALID_U)
     num, den = u.factor.numerator, u.factor.denominator
     rn, rd = iroot(abs(num), n), iroot(den, n)
     if rn is None or rd is None or (num < 0 and n % 2 == 0):
-        raise OracleError("InvalidInput:u")
+        raise OracleError(INVALID_U)
     sign = -1 if num < 0 else 1
     return U(tuple(e // n for e in u.dim), Fr(sign * rn, rd), u.pi // n)
 
@@ -167,7 +187,7 @@ ATM = Fr(101325)
 
 
 def lin(d: tuple[int, ...], f: Fr | int | str, pi: int = 0) -> U:
-    """A linear unit."""
+    """Return a linear unit."""
     return U(d, Fr(f), pi)
 
 
@@ -186,71 +206,71 @@ def _o_table() -> list[Entry]:
     """Route O: the definitions in SI base units."""
     e = Entry
     return [
-        e("m", "metre", "si-base", True, M_),
-        e("kg", "kilogram", "si-base", False, KG),
-        e("g", "gram", "si-base", True, lin(dim(m=1), Fr(1, 1000))),
-        e("s", "second", "si-base", True, S_),
-        e("A", "ampere", "si-base", True, A_),
-        e("K", "kelvin", "si-base", True, K_),
-        e("mol", "mole", "si-base", True, MOL),
-        e("cd", "candela", "si-base", True, CD),
-        e("rad", "radian", "si-derived", True, lin(dim(), 1)),
-        e("sr", "steradian", "si-derived", True, lin(dim(), 1)),
-        e("Hz", "hertz", "si-derived", True, lin(dim(t=-1), 1)),
-        e("N", "newton", "si-derived", True, lin(dim(m=1, l=1, t=-2), 1)),
-        e("Pa", "pascal", "si-derived", True, lin(dim(m=1, l=-1, t=-2), 1)),
-        e("J", "joule", "si-derived", True, lin(dim(m=1, l=2, t=-2), 1)),
-        e("W", "watt", "si-derived", True, lin(dim(m=1, l=2, t=-3), 1)),
-        e("C", "coulomb", "si-derived", True, lin(dim(t=1, i=1), 1)),
-        e("V", "volt", "si-derived", True, lin(dim(m=1, l=2, t=-3, i=-1), 1)),
-        e("F", "farad", "si-derived", True, lin(dim(m=-1, l=-2, t=4, i=2), 1)),
-        e("ohm", "ohm", "si-derived", True, lin(dim(m=1, l=2, t=-3, i=-2), 1)),
-        e("S", "siemens", "si-derived", True, lin(dim(m=-1, l=-2, t=3, i=2), 1)),
-        e("Wb", "weber", "si-derived", True, lin(dim(m=1, l=2, t=-2, i=-1), 1)),
-        e("T", "tesla", "si-derived", True, lin(dim(m=1, t=-2, i=-1), 1)),
-        e("H", "henry", "si-derived", True, lin(dim(m=1, l=2, t=-2, i=-2), 1)),
-        e("degC", "degree Celsius", "si-derived", False, U(dim(th=1), Fr(1), 0, Fr("273.15"))),
-        e("lm", "lumen", "si-derived", True, lin(dim(j=1), 1)),
-        e("lx", "lux", "si-derived", True, lin(dim(l=-2, j=1), 1)),
-        e("Bq", "becquerel", "si-derived", True, lin(dim(t=-1), 1)),
-        e("Gy", "gray", "si-derived", True, lin(dim(l=2, t=-2), 1)),
-        e("Sv", "sievert", "si-derived", True, lin(dim(l=2, t=-2), 1)),
-        e("kat", "katal", "si-derived", True, lin(dim(t=-1, n=1), 1)),
-        e("L", "litre", "si-accepted", True, lin(dim(l=3), Fr(1, 1000))),
-        e("l", "litre", "si-accepted", True, lin(dim(l=3), Fr(1, 1000))),
-        e("bar", "bar", "si-accepted", True, lin(dim(m=1, l=-1, t=-2), 100000)),
-        e("min", "minute", "si-accepted", False, lin(dim(t=1), 60)),
-        e("h", "hour", "si-accepted", False, lin(dim(t=1), 3600)),
-        e("d", "day", "si-accepted", False, lin(dim(t=1), 86400)),
-        e("deg", "degree (angle)", "si-accepted", False, lin(dim(), Fr(1, 180), 1)),
-        e("in", "inch", "customary", False, lin(dim(l=1), INCH)),
-        e("ft", "foot", "customary", False, lin(dim(l=1), INCH * 12)),
-        e("mi", "mile (international)", "customary", False, lin(dim(l=1), INCH * 12 * 5280)),
-        e("lb", "pound (mass, avoirdupois)", "customary", False, lin(dim(m=1), LB)),
-        e("lbm", "pound (mass, avoirdupois)", "customary", False, lin(dim(m=1), LB)),
-        e("lbf", "pound-force", "customary", False, lin(dim(m=1, l=1, t=-2), LB * G_N)),
-        e("psi", "pound-force per square inch", "customary", False,
+        e("m", "metre", "si-base", PFX,M_),
+        e("kg", "kilogram", "si-base", NOPFX, KG),
+        e("g", "gram", "si-base", PFX,lin(dim(m=1), Fr(1, 1000))),
+        e("s", "second", "si-base", PFX,S_),
+        e("A", "ampere", "si-base", PFX,A_),
+        e("K", "kelvin", "si-base", PFX,K_),
+        e("mol", "mole", "si-base", PFX,MOL),
+        e("cd", "candela", "si-base", PFX,CD),
+        e("rad", "radian", "si-derived", PFX,lin(dim(), 1)),
+        e("sr", "steradian", "si-derived", PFX,lin(dim(), 1)),
+        e("Hz", "hertz", "si-derived", PFX,lin(dim(t=-1), 1)),
+        e("N", "newton", "si-derived", PFX,lin(dim(m=1, l=1, t=-2), 1)),
+        e("Pa", "pascal", "si-derived", PFX,lin(dim(m=1, l=-1, t=-2), 1)),
+        e("J", "joule", "si-derived", PFX,lin(dim(m=1, l=2, t=-2), 1)),
+        e("W", "watt", "si-derived", PFX,lin(dim(m=1, l=2, t=-3), 1)),
+        e("C", "coulomb", "si-derived", PFX,lin(dim(t=1, i=1), 1)),
+        e("V", "volt", "si-derived", PFX,lin(dim(m=1, l=2, t=-3, i=-1), 1)),
+        e("F", "farad", "si-derived", PFX,lin(dim(m=-1, l=-2, t=4, i=2), 1)),
+        e("ohm", "ohm", "si-derived", PFX,lin(dim(m=1, l=2, t=-3, i=-2), 1)),
+        e("S", "siemens", "si-derived", PFX,lin(dim(m=-1, l=-2, t=3, i=2), 1)),
+        e("Wb", "weber", "si-derived", PFX,lin(dim(m=1, l=2, t=-2, i=-1), 1)),
+        e("T", "tesla", "si-derived", PFX,lin(dim(m=1, t=-2, i=-1), 1)),
+        e("H", "henry", "si-derived", PFX,lin(dim(m=1, l=2, t=-2, i=-2), 1)),
+        e("degC", "degree Celsius", "si-derived", NOPFX, U(dim(th=1), Fr(1), 0, Fr("273.15"))),
+        e("lm", "lumen", "si-derived", PFX,lin(dim(j=1), 1)),
+        e("lx", "lux", "si-derived", PFX,lin(dim(l=-2, j=1), 1)),
+        e("Bq", "becquerel", "si-derived", PFX,lin(dim(t=-1), 1)),
+        e("Gy", "gray", "si-derived", PFX,lin(dim(l=2, t=-2), 1)),
+        e("Sv", "sievert", "si-derived", PFX,lin(dim(l=2, t=-2), 1)),
+        e("kat", "katal", "si-derived", PFX,lin(dim(t=-1, n=1), 1)),
+        e("L", "litre", "si-accepted", PFX,lin(dim(l=3), Fr(1, 1000))),
+        e("l", "litre", "si-accepted", PFX,lin(dim(l=3), Fr(1, 1000))),
+        e("bar", "bar", "si-accepted", PFX,lin(dim(m=1, l=-1, t=-2), 100000)),
+        e("min", "minute", "si-accepted", NOPFX, lin(dim(t=1), 60)),
+        e("h", "hour", "si-accepted", NOPFX, lin(dim(t=1), 3600)),
+        e("d", "day", "si-accepted", NOPFX, lin(dim(t=1), 86400)),
+        e("deg", "degree (angle)", "si-accepted", NOPFX, lin(dim(), Fr(1, 180), 1)),
+        e("in", "inch", "customary", NOPFX, lin(dim(l=1), INCH)),
+        e("ft", "foot", "customary", NOPFX, lin(dim(l=1), INCH * 12)),
+        e("mi", "mile (international)", "customary", NOPFX, lin(dim(l=1), INCH * 12 * 5280)),
+        e("lb", "pound (mass, avoirdupois)", "customary", NOPFX, lin(dim(m=1), LB)),
+        e("lbm", "pound (mass, avoirdupois)", "customary", NOPFX, lin(dim(m=1), LB)),
+        e("lbf", "pound-force", "customary", NOPFX, lin(dim(m=1, l=1, t=-2), LB * G_N)),
+        e("psi", "pound-force per square inch", "customary", NOPFX,
           lin(dim(m=1, l=-1, t=-2), LB * G_N / INCH**2)),
-        e("atm", "standard atmosphere", "customary", False, lin(dim(m=1, l=-1, t=-2), ATM)),
-        e("torr", "torr", "customary", False, lin(dim(m=1, l=-1, t=-2), ATM / 760)),
-        e("Torr", "torr", "customary", False, lin(dim(m=1, l=-1, t=-2), ATM / 760)),
-        e("mmHg", "millimetre of mercury (conventional)", "customary", False,
+        e("atm", "standard atmosphere", "customary", NOPFX, lin(dim(m=1, l=-1, t=-2), ATM)),
+        e("torr", "torr", "customary", NOPFX, lin(dim(m=1, l=-1, t=-2), ATM / 760)),
+        e("Torr", "torr", "customary", NOPFX, lin(dim(m=1, l=-1, t=-2), ATM / 760)),
+        e("mmHg", "millimetre of mercury (conventional)", "customary", NOPFX,
           lin(dim(m=1, l=-1, t=-2), Fr("13595.1") * Fr(1, 1000) * G_N)),
-        e("BTU_IT", "British thermal unit (IT)", "customary", False,
+        e("BTU_IT", "British thermal unit (IT)", "customary", NOPFX,
           lin(dim(m=1, l=2, t=-2), BTU_IT)),
-        e("Btu", "British thermal unit (IT)", "customary", False,
+        e("Btu", "British thermal unit (IT)", "customary", NOPFX,
           lin(dim(m=1, l=2, t=-2), BTU_IT)),
-        e("cal_IT", "calorie (IT)", "customary", False, lin(dim(m=1, l=2, t=-2), CAL_IT)),
-        e("kWh", "kilowatt hour", "customary", False, lin(dim(m=1, l=2, t=-2), 3600000)),
-        e("hp", "horsepower (mechanical)", "customary", False,
+        e("cal_IT", "calorie (IT)", "customary", NOPFX, lin(dim(m=1, l=2, t=-2), CAL_IT)),
+        e("kWh", "kilowatt hour", "customary", NOPFX, lin(dim(m=1, l=2, t=-2), 3600000)),
+        e("hp", "horsepower (mechanical)", "customary", NOPFX,
           lin(dim(m=1, l=2, t=-3), 550 * INCH * 12 * LB * G_N)),
-        e("gal", "gallon (US liquid)", "customary", False, lin(dim(l=3), 231 * INCH**3)),
-        e("degR", "degree Rankine", "temperature", False, lin(dim(th=1), Fr(5, 9))),
-        e("degF", "degree Fahrenheit", "temperature", False,
+        e("gal", "gallon (US liquid)", "customary", NOPFX, lin(dim(l=3), 231 * INCH**3)),
+        e("degR", "degree Rankine", "temperature", NOPFX, lin(dim(th=1), Fr(5, 9))),
+        e("degF", "degree Fahrenheit", "temperature", NOPFX,
           U(dim(th=1), Fr(5, 9), 0, Fr("459.67"))),
-        e("delta_degC", "kelvin (a difference in degree Celsius)", "temperature", False,
+        e("delta_degC", "kelvin (a difference in degree Celsius)", "temperature", NOPFX,
           lin(dim(th=1), 1)),
-        e("delta_degF", "a difference in degree Fahrenheit", "temperature", False,
+        e("delta_degF", "a difference in degree Fahrenheit", "temperature", NOPFX,
           lin(dim(th=1), Fr(5, 9))),
     ]
 
@@ -271,7 +291,7 @@ PREFIX_BY = {p[0]: p for p in PREFIXES}
 
 
 def u_of(symbol: str) -> U:
-    """The route O unit of a table symbol."""
+    """Return the route O unit of a table symbol."""
     return BY_SYMBOL[symbol].o
 
 
@@ -284,7 +304,7 @@ def chain(*items: tuple[str, int]) -> U:
 
 
 def scaled(f: Fr | int | str, u: U) -> U:
-    """A number times a linear unit."""
+    """Return a number times a linear unit."""
     return U(u.dim, Fr(f) * u.factor, u.pi)
 
 
@@ -365,8 +385,10 @@ FORMATS = {"f64": (53, -1022, 1023), "f32": (24, -126, 127)}
 
 
 def round_normal(f: Fr, fmt: str) -> Fr | None:
-    """The correctly rounded value (nearest, ties to even) of `f` in the format, or None when
-    |f| is below the smallest normal value or the rounded value overflows. 0 gives 0."""
+    """Return the correctly rounded value (nearest, ties to even) of `f` in the format.
+
+    None when |f| is below the smallest normal value or the rounded value overflows. 0 gives 0.
+    """
     p, emin, emax = FORMATS[fmt]
     if f == 0:
         return Fr(0)
@@ -397,7 +419,7 @@ def round_normal(f: Fr, fmt: str) -> Fr | None:
 
 
 def find_unit(symbol: str) -> U:
-    """Lookup rule of the crate (spec/lookup.yaml): exact symbol, else prefix + prefixable."""
+    """Apply the lookup rule of the crate (spec/lookup.yaml): exact symbol, else prefix + base."""
     if symbol in BY_SYMBOL:
         return BY_SYMBOL[symbol].o
     for plen in (2, 1):
@@ -405,17 +427,18 @@ def find_unit(symbol: str) -> U:
         if len(symbol) > plen and head in PREFIX_BY and rest in BY_SYMBOL:
             entry = BY_SYMBOL[rest]
             if not entry.prefixable:
-                raise OracleError("PrefixNotAllowed@0")
+                msg = "PrefixNotAllowed@0"
+                raise OracleError(msg)
             return U(entry.o.dim, check_i128(entry.o.factor * Fr(10) ** PREFIX_BY[head][2]),
                      entry.o.pi)
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
 
 
 def find_prefix(symbol: str) -> tuple[str, str, int]:
-    """The prefix of a symbol, exact match; UnknownUnit@0 when there is none."""
+    """Return the prefix of a symbol, exact match; UnknownUnit@0 when there is none."""
     if symbol in PREFIX_BY:
         return PREFIX_BY[symbol]
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
 
 
 class Parser:
@@ -433,11 +456,11 @@ class Parser:
             self.i += 1
 
     def peek(self) -> int | None:
-        """The next byte, or None at the end."""
+        """Return the next byte, or None at the end."""
         return self.b[self.i] if self.i < len(self.b) else None
 
     def expr(self) -> U:
-        """expr := term (op term)*."""
+        """Parse `expr := term (op term)*`."""
         left = self.term()
         while True:
             self.ws()
@@ -449,7 +472,7 @@ class Parser:
             left = product(left, right) if c == ord("*") else quotient(left, right)
 
     def term(self) -> U:
-        """term := atom ('^' int)?."""
+        """Parse `term := atom ('^' int)?`."""
         base = self.atom()
         self.ws()
         if self.peek() != ord("^"):
@@ -460,7 +483,7 @@ class Parser:
         return power(base, k)
 
     def integer(self) -> int:
-        """int := ['+'|'-'] digits, |value| <= 99."""
+        """Parse `int := ['+'|'-'] digits`, |value| <= 99."""
         start = self.i
         sign = 1
         if self.peek() in (ord("+"), ord("-")):
@@ -470,31 +493,45 @@ class Parser:
         while self.peek() is not None and ord("0") <= self.peek() <= ord("9"):
             self.i += 1
         if self.i == d0:
-            raise OracleError(f"Syntax@{self.i}")
+            raise self.syntax(self.i)
         v = int(self.b[d0:self.i].decode())
         if v > MAX_EXPONENT:
-            raise OracleError(f"Syntax@{start}")
+            raise self.syntax(start)
         return sign * v
 
+    @staticmethod
+    def error(kind: str, pos: int) -> OracleError:
+        """Return the oracle error `<kind>@<pos>`."""
+        return OracleError(f"{kind}@{pos}")
+
+    def syntax(self, pos: int) -> OracleError:
+        """Return the oracle error `Syntax@<pos>`."""
+        kind = "Syntax"
+        return self.error(kind, pos)
+
     def atom(self) -> U:
-        """atom := symbol | '1' | '(' expr ')'."""
+        """Parse `atom := symbol | '1' | '(' expr ')'`."""
         self.ws()
         c = self.peek()
         if c == ord("("):
             if self.depth == MAX_DEPTH:
-                raise OracleError(f"Syntax@{self.i}")
+                raise self.syntax(self.i)
             self.depth += 1
             self.i += 1
             inner = self.expr()
             self.ws()
             if self.peek() != ord(")"):
-                raise OracleError(f"Syntax@{self.i}")
+                raise self.syntax(self.i)
             self.i += 1
             self.depth -= 1
             return inner
         if c == ord("1"):
             self.i += 1
             return ONE
+        return self.symbol()
+
+    def symbol(self) -> U:
+        """Parse a unit symbol and look it up; an affine unit is refused in a compound."""
         start = self.i
         while True:
             c = self.peek()
@@ -508,19 +545,20 @@ class Parser:
                 continue
             break
         if self.i == start:
-            raise OracleError(f"Syntax@{start}")
+            raise self.syntax(start)
         sym = self.b[start:self.i].decode("utf-8")
         try:
             u = find_unit(sym)
         except OracleError as e:
             raise OracleError(e.code.replace("@0", f"@{start}")) from None
         if u.affine():
-            raise OracleError(f"AffineInCompound@{start}")
+            kind = "AffineInCompound"
+            raise self.error(kind, start)
         return u
 
 
 def parse_unit(text: str) -> U:
-    """The parser of spec/parse.yaml."""
+    """Parse unit text by the grammar of spec/parse.yaml."""
     trimmed = text.strip(" ")
     if trimmed in BY_SYMBOL and BY_SYMBOL[trimmed].o.affine():
         return BY_SYMBOL[trimmed].o
@@ -528,18 +566,19 @@ def parse_unit(text: str) -> U:
     u = p.expr()
     p.ws()
     if p.i != len(p.b):
-        raise OracleError(f"Syntax@{p.i}")
+        raise p.syntax(p.i)
     return u
 
 
 def conversion(a: U, b: U) -> tuple[Fr, int, Fr]:
-    """The exact map from unit a to unit b: v_b = (v_a - zero) * ratio * pi**pi."""
+    """Return the exact map from unit a to unit b: v_b = (v_a - zero) * ratio * pi**pi."""
     if a.dim != b.dim:
-        raise OracleError("DimensionMismatch")
+        msg = "DimensionMismatch"
+        raise OracleError(msg)
     ratio = check_i128(a.factor / b.factor)
     pi = a.pi - b.pi
     if abs(pi) > I32 or (pi != 0 and (a.affine() or b.affine())):
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     # v_b = (v_a + oa) fa / fb - ob, and v_b = 0 at v_a = ob fb / fa - oa (offsets need pi = 0).
     zero = check_i128(b.offset * b.factor / a.factor - a.offset)
     return ratio, pi, zero
@@ -549,7 +588,7 @@ BASE_ORDER = BASE_UNITS
 
 
 def format_base(d: tuple[int, ...]) -> str:
-    """The SI base form of a dimension: `kg*m^2*s^-3*A^-1`; `1` for a dimensionless one."""
+    """Return the SI base form of a dimension: `kg*m^2*s^-3*A^-1`; `1` for a dimensionless one."""
     parts = []
     for sym, e in zip(BASE_ORDER, d, strict=True):
         if e == 1:
@@ -560,8 +599,8 @@ def format_base(d: tuple[int, ...]) -> str:
 
 
 def symbol_of(u: U) -> str:
-    """The first table symbol whose unit equals u exactly; UnknownUnit@0 when none does."""
+    """Return the first table symbol whose unit equals u exactly; UnknownUnit@0 when none does."""
     for e in TABLE:
         if e.o == u:
             return e.symbol
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
