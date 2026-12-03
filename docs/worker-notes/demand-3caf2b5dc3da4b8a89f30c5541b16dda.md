@@ -14,3 +14,4 @@ Go race tests passed; cross-platform Go builds are running. Mutation sweep has r
 Fresh cargo-mutants 27.1.0 sweep passed: 74 tested in six minutes, 66 caught, eight unviable, no MISSED/TIMEOUT output. Both requested mutations are caught; updated the report with fresh evidence.
 Mutation verification is complete and git diff --check passes. Gate remains in Go cross builds; waiting for its required final GATE GREEN line.
 Go cross builds passed. Perl syntax, documentation, perlcritic, and formatting checks passed; final Perl tests are running.
+Complete: tools/gate.sh exited zero with final line GATE GREEN. Fresh mutation sweep caught both requested mutants; all 74 outcomes are 66 caught and eight unviable. Retained inherited tests and production code; changed only the mutation report and this required work record.
