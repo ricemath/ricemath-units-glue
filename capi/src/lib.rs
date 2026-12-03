@@ -113,14 +113,9 @@ fn copy_text<const N: usize>(s: &str) -> [c_char; N] {
     out
 }
 
+#[rustfmt::skip]
 fn fault(code: i32, field: &str, reason: &'static str, index: Option<usize>) -> Fault {
-    let field = copy_text(field);
-    Fault {
-        code,
-        field,
-        reason,
-        index,
-    }
+    Fault { code, field: copy_text(field), reason, index }
 }
 
 /// The fault of a core error.
@@ -143,15 +138,12 @@ pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
 impl Fault {
     /// The detail struct of this fault.
     #[must_use]
+    #[rustfmt::skip]
     pub fn detail(&self) -> RmUnitsglueErrorDetail {
         let index = self.index.and_then(|i| u64::try_from(i).ok());
         RmUnitsglueErrorDetail {
             code: self.code,
-            set: if index.is_some() {
-                RM_UNITSGLUE_DETAIL_INDEX
-            } else {
-                0
-            },
+            set: u32::from(index.is_some()) * RM_UNITSGLUE_DETAIL_INDEX,
             index: index.unwrap_or(0),
             field: self.field,
             reason: copy_text(self.reason),
@@ -181,6 +173,7 @@ fn guarded<F: FnOnce() -> Result<(), Error>>(f: F) -> Option<Result<(), Error>> 
 }
 
 /// Null checks (the first null wins), then the core call, then the detail.
+#[rustfmt::skip]
 fn run<F: FnOnce() -> Result<(), Error>>(
     params: &[&[&str]],
     nulls: &[bool],
@@ -188,17 +181,8 @@ fn run<F: FnOnce() -> Result<(), Error>>(
     f: F,
 ) -> i32 {
     let fault = if let Some(pos) = nulls.iter().position(|n| *n) {
-        let name = params
-            .get(pos)
-            .and_then(|p| p.first())
-            .copied()
-            .unwrap_or("");
-        Some(fault(
-            code_at(RM_UNITSGLUE_NULL_POINTER, pos),
-            name,
-            NULL_TEXT,
-            None,
-        ))
+        let name = params.get(pos).and_then(|p| p.first()).copied().unwrap_or("");
+        Some(fault(code_at(RM_UNITSGLUE_NULL_POINTER, pos), name, NULL_TEXT, None))
     } else {
         match guarded(f) {
             Some(Ok(())) => None,
@@ -226,12 +210,10 @@ pub struct RmUnitsglueI128 {
 }
 
 impl RmUnitsglueI128 {
+    #[rustfmt::skip]
     fn new(v: i128) -> Self {
         let lo = u64::try_from(v & i128::from(u64::MAX)).unwrap_or(0);
-        Self {
-            lo,
-            hi: i64::try_from(v >> 64).unwrap_or(0),
-        }
+        Self { lo, hi: i64::try_from(v >> 64).unwrap_or(0) }
     }
     fn get(self) -> i128 {
         (i128::from(self.hi) << 64) | i128::from(self.lo)
@@ -281,14 +263,12 @@ pub type RmUnitsglueUnitF32 = RmUnitsglueUnitOf<f32>;
 
 impl<V: Val> RmUnitsglueUnitOf<V> {
     /// The one input helper: rejects an affine unit, else builds the core unit.
+    #[rustfmt::skip]
     fn read(p: *const Self, name: &'static str) -> Result<Unit, Error> {
         // SAFETY: `run` checked that the pointer is not null; the caller passes a valid struct.
         let s = unsafe { &*p };
         if s.offset_num.get() != 0 {
-            return Err(Error::InvalidInput {
-                name,
-                reason: AFFINE,
-            });
+            return Err(Error::InvalidInput { name, reason: AFFINE });
         }
         let factor = Rational::new(s.factor_num.get(), s.factor_den.get())?;
         let [e0, e1, e2, e3, e4, e5, e6] = s.exponents;
