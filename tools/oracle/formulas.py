@@ -419,7 +419,7 @@ def round_normal(f: Fr, fmt: str) -> Fr | None:
 
 
 def find_unit(symbol: str) -> U:
-    """Lookup rule of the crate (spec/lookup.yaml): exact symbol, else prefix + prefixable."""
+    """Apply the lookup rule of the crate (spec/lookup.yaml): exact symbol, else prefix + base."""
     if symbol in BY_SYMBOL:
         return BY_SYMBOL[symbol].o
     for plen in (2, 1):
@@ -460,7 +460,7 @@ class Parser:
         return self.b[self.i] if self.i < len(self.b) else None
 
     def expr(self) -> U:
-        """expr := term (op term)*."""
+        """Parse `expr := term (op term)*`."""
         left = self.term()
         while True:
             self.ws()
@@ -472,7 +472,7 @@ class Parser:
             left = product(left, right) if c == ord("*") else quotient(left, right)
 
     def term(self) -> U:
-        """term := atom ('^' int)?."""
+        """Parse `term := atom ('^' int)?`."""
         base = self.atom()
         self.ws()
         if self.peek() != ord("^"):
@@ -483,7 +483,7 @@ class Parser:
         return power(base, k)
 
     def integer(self) -> int:
-        """int := ['+'|'-'] digits, |value| <= 99."""
+        """Parse `int := ['+'|'-'] digits`, |value| <= 99."""
         start = self.i
         sign = 1
         if self.peek() in (ord("+"), ord("-")):
@@ -493,31 +493,40 @@ class Parser:
         while self.peek() is not None and ord("0") <= self.peek() <= ord("9"):
             self.i += 1
         if self.i == d0:
-            raise OracleError(f"Syntax@{self.i}")
+            raise self.error("Syntax", self.i)
         v = int(self.b[d0:self.i].decode())
         if v > MAX_EXPONENT:
-            raise OracleError(f"Syntax@{start}")
+            raise self.error("Syntax", start)
         return sign * v
 
+    @staticmethod
+    def error(kind: str, pos: int) -> OracleError:
+        """Return the oracle error `<kind>@<pos>`."""
+        return OracleError(f"{kind}@{pos}")
+
     def atom(self) -> U:
-        """atom := symbol | '1' | '(' expr ')'."""
+        """Parse `atom := symbol | '1' | '(' expr ')'`."""
         self.ws()
         c = self.peek()
         if c == ord("("):
             if self.depth == MAX_DEPTH:
-                raise OracleError(f"Syntax@{self.i}")
+                raise self.error("Syntax", self.i)
             self.depth += 1
             self.i += 1
             inner = self.expr()
             self.ws()
             if self.peek() != ord(")"):
-                raise OracleError(f"Syntax@{self.i}")
+                raise self.error("Syntax", self.i)
             self.i += 1
             self.depth -= 1
             return inner
         if c == ord("1"):
             self.i += 1
             return ONE
+        return self.symbol()
+
+    def symbol(self) -> U:
+        """Parse a unit symbol and look it up; an affine unit is refused in a compound."""
         start = self.i
         while True:
             c = self.peek()
@@ -531,19 +540,19 @@ class Parser:
                 continue
             break
         if self.i == start:
-            raise OracleError(f"Syntax@{start}")
+            raise self.error("Syntax", start)
         sym = self.b[start:self.i].decode("utf-8")
         try:
             u = find_unit(sym)
         except OracleError as e:
             raise OracleError(e.code.replace("@0", f"@{start}")) from None
         if u.affine():
-            raise OracleError(f"AffineInCompound@{start}")
+            raise self.error("AffineInCompound", start)
         return u
 
 
 def parse_unit(text: str) -> U:
-    """The parser of spec/parse.yaml."""
+    """Parse unit text by the grammar of spec/parse.yaml."""
     trimmed = text.strip(" ")
     if trimmed in BY_SYMBOL and BY_SYMBOL[trimmed].o.affine():
         return BY_SYMBOL[trimmed].o
@@ -551,18 +560,19 @@ def parse_unit(text: str) -> U:
     u = p.expr()
     p.ws()
     if p.i != len(p.b):
-        raise OracleError(f"Syntax@{p.i}")
+        raise p.error("Syntax", p.i)
     return u
 
 
 def conversion(a: U, b: U) -> tuple[Fr, int, Fr]:
-    """The exact map from unit a to unit b: v_b = (v_a - zero) * ratio * pi**pi."""
+    """Return the exact map from unit a to unit b: v_b = (v_a - zero) * ratio * pi**pi."""
     if a.dim != b.dim:
-        raise OracleError("DimensionMismatch")
+        msg = "DimensionMismatch"
+        raise OracleError(msg)
     ratio = check_i128(a.factor / b.factor)
     pi = a.pi - b.pi
     if abs(pi) > I32 or (pi != 0 and (a.affine() or b.affine())):
-        raise OracleError("NoValue")
+        raise OracleError(NO_VALUE)
     # v_b = (v_a + oa) fa / fb - ob, and v_b = 0 at v_a = ob fb / fa - oa (offsets need pi = 0).
     zero = check_i128(b.offset * b.factor / a.factor - a.offset)
     return ratio, pi, zero
@@ -572,7 +582,7 @@ BASE_ORDER = BASE_UNITS
 
 
 def format_base(d: tuple[int, ...]) -> str:
-    """The SI base form of a dimension: `kg*m^2*s^-3*A^-1`; `1` for a dimensionless one."""
+    """Return the SI base form of a dimension: `kg*m^2*s^-3*A^-1`; `1` for a dimensionless one."""
     parts = []
     for sym, e in zip(BASE_ORDER, d, strict=True):
         if e == 1:
@@ -583,8 +593,8 @@ def format_base(d: tuple[int, ...]) -> str:
 
 
 def symbol_of(u: U) -> str:
-    """The first table symbol whose unit equals u exactly; UnknownUnit@0 when none does."""
+    """Return the first table symbol whose unit equals u exactly; UnknownUnit@0 when none does."""
     for e in TABLE:
         if e.o == u:
             return e.symbol
-    raise OracleError("UnknownUnit@0")
+    raise OracleError(UNKNOWN_UNIT)
