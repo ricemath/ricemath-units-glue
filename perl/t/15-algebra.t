@@ -25,8 +25,11 @@ sub slurp {
 # The unit and prefix tables are read from the generated Rust table (no value is typed here).
 my $table = slurp("$Bin/../../src/generated/units.rs");
 my ( %unit, %prefix );
-my $row_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\sRational::raw\(([-\d_]+),\s([\d_]+)\),
-    \s(-?\d+),\sRational::raw\(([-\d_]+),\s([\d_]+)\),\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
+my $raw_re = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
+my $head_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\s}xms;
+my $tail_re = qr{\s(-?\d+),\s}xms;
+my $bits_re = qr{f64::from_bits\(0x([0-9a-f_]+)\)}xms;
+my $row_re  = qr{$head_re$raw_re,$tail_re$raw_re,\s$bits_re}xms;
 for my $line ( split /\n/xms, $table ) {
     if ( my ( $sym, $dims, $n, $d, $pi, $on, $od, $hex ) = $line =~ $row_re ) {
         tr/_//d for $hex, $n, $d, $on, $od;
