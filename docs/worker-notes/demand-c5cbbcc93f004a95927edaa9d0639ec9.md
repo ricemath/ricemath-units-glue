@@ -7,3 +7,4 @@ Refactored annotations, docstrings, exception messages, signature helpers, and r
 Focused Ruff and fixture-integrity checks pass; 16 Ruff baseline pairs removed. Added Rust tests that isolate numeric helpers without importing oracle dependencies.
 Focused Rust tests pass and fail against the original generator. Review found eval strips leading spaces and tabs; preserved that behavior and added a regression case.
 Gate passed Rust, no_std, documentation and fixture replay checks, then staticcheck failed because its default cache is read-only. Rerun with writable target caches; arithmetic AST comparison confirms every original binary expression is preserved.
+Final Rust expression tests pass with whitespace coverage; both new tests fail against the original generator. The rerun has passed Rust, Ruff, Clippy, replay and no_std checks and is rebuilding Go caches inside target/.
