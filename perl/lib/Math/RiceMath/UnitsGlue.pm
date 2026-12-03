@@ -24,35 +24,12 @@ my $CNV = 'Math::RiceMath::UnitsGlue::Convert';
 my $FMT = 'Math::RiceMath::UnitsGlue::Format';
 my $LKP = 'Math::RiceMath::UnitsGlue::Lookup';
 
-sub convert {
-    my ( $value, $from, $to, $type ) = @_;
-    return $CNV->can('convert')->( $value, $from, $to, $type );
-}
-
-sub convert_exact {
-    my ( $value, $from, $to ) = @_;
-    return $CNV->can('convert_exact')->( $value, $from, $to );
-}
-
-sub format_base {
-    my ( $d, $buf ) = @_;
-    return $FMT->can('format_base')->( $d, $buf );
-}
-
-sub symbol_of {
-    my ($u) = @_;
-    return $FMT->can('symbol_of')->($u);
-}
-
-sub find_unit {
-    my ($symbol) = @_;
-    return $LKP->can('find_unit')->($symbol);
-}
-
-sub find_prefix {
-    my ($symbol) = @_;
-    return $LKP->can('find_prefix')->($symbol);
-}
+sub convert       { return $CNV->can('convert')->(@_); }
+sub convert_exact { return $CNV->can('convert_exact')->(@_); }
+sub format_base   { return $FMT->can('format_base')->(@_); }
+sub symbol_of     { return $FMT->can('symbol_of')->(@_); }
+sub find_unit     { return $LKP->can('find_unit')->(@_); }
+sub find_prefix   { return $LKP->can('find_prefix')->(@_); }
 
 sub product {
     my ( $x, $y ) = @_;
