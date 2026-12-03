@@ -1,18 +1,11 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from dataclasses import dataclass
+from dataclasses import dataclass as _dataclass
 
 from ._errors import ErrorKind as ErrorKind
 from ._errors import UnitsGlueError as UnitsGlueError
 
 __version__: str
-__all__ = ["AffineInCompoundError", "DimensionMismatchError", "ErrorKind", "InvalidInputError"]
-__all__ += ["Conversion", "Rational", "Unit"]
-__all__ += ["LibraryNotFoundError", "NoValueError", "NullPointerError", "PanicError"]
-__all__ += ["PrefixNotAllowedError", "UnitSyntaxError", "UnitsGlueError", "UnknownErrorError"]
-__all__ += ["UnknownUnitError", "conversion", "conversion_f32", "convert", "convert_exact"]
-__all__ += ["convert_exact_f32", "convert_f32", "factor_value", "factor_value_f32", "power"]
-__all__ += ["power_f32", "product", "product_f32", "quotient", "quotient_f32", "root", "root_f32"]
 
 class LibraryNotFoundError(OSError): ...
 class InvalidInputError(UnitsGlueError, ValueError): ...
@@ -26,12 +19,12 @@ class NullPointerError(UnitsGlueError, ValueError): ...
 class PanicError(UnitsGlueError, ValueError): ...
 class UnknownErrorError(UnitsGlueError, ValueError): ...
 
-@dataclass(frozen=True)
+@_dataclass(frozen=True)
 class Rational:
     num: int
     den: int
 
-@dataclass(frozen=True)
+@_dataclass(frozen=True)
 class Unit:
     exponents: tuple[int, ...]
     pi: int
@@ -41,7 +34,7 @@ class Unit:
     offset_den: int
     value: float
 
-@dataclass(frozen=True)
+@_dataclass(frozen=True)
 class Conversion:
     ratio: Rational
     pi: int
