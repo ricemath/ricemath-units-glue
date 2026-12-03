@@ -123,5 +123,3 @@ fails( sub { find_prefix(q{}) }, 'UnknownUnit@0', 'find_prefix empty' );
 note("Replayed convert rows: $total");
 ok( $total > 0, 'rows replayed' );
 done_testing;
-
-1;
