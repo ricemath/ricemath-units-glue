@@ -98,13 +98,16 @@ sub factor_value {
 
 sub conversion {
     my ( $from, $to ) = @_;
-    if ( join( q{,}, @{ $from->dimension->{exponents} } ) ne join q{,}, @{ $to->dimension->{exponents} } ) {
+    my $from_dim = join q{,}, @{ $from->dimension->{exponents} };
+    my $to_dim   = join q{,}, @{ $to->dimension->{exponents} };
+    if ( $from_dim ne $to_dim ) {
         "${ERR}::DimensionMismatch"->new( from => $from->dimension, to => $to->dimension )->throw;
     }
     my $ratio = $from->factor->checked_div( $to->factor );
     my $pi    = _pi_fit( $from->pi - $to->pi );
     if ( $pi != 0 && ( $from->is_affine || $to->is_affine ) ) {
-        "${ERR}::NoValue"->new( reason => 'the zero point of the conversion is not rational' )->throw;
+        "${ERR}::NoValue"->new( reason => 'the zero point of the conversion is not rational' )
+            ->throw;
     }
     my $zero
         = $to->offset->checked_mul( $to->factor )->checked_div( $from->factor )

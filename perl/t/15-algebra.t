@@ -129,7 +129,8 @@ my $ft = unit_of('ft');
 is( unit_text( root( power( $ft, 2 ), 2 ) ), unit_text($ft), 'root of a square' );
 fails( sub { root( unit_of('gal'), 3 ) }, 'InvalidInput:u', 'root not exact' );
 is( factor_value( unit_of('in') ), 0.0254, 'factor_value inch' );
-fails( sub { factor_value( power( unit_of('y|m'), 2 ), 'f32' ) }, 'NoValue', 'factor_value f32 tiny' );
+fails( sub { factor_value( power( unit_of('y|m'), 2 ), 'f32' ) },
+    'NoValue', 'factor_value f32 tiny' );
 my $map = conversion( unit_of('degF'), unit_of('degC') );
 is( [ $map->ratio->to_string, $map->zero->to_string ], [ '5/9', '32/1' ], 'conversion degF degC' );
 fails( sub { conversion( unit_of('m'), unit_of('s') ) }, 'DimensionMismatch', 'conversion dims' );
