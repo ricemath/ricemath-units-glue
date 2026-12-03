@@ -152,11 +152,9 @@ fn copy_text<const N: usize>(s: &str) -> [c_char; N] {
 #[must_use]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
     let (field, reason, index) = match *e {
-        Error::InvalidInput { name, reason } => (
-            position_of(e, params).map_or("", |_| name),
-            reason,
-            None,
-        ),
+        Error::InvalidInput { name, reason } => {
+            (position_of(e, params).map_or("", |_| name), reason, None)
+        }
         Error::Syntax { position, reason } => ("", reason, Some(position)),
         Error::UnknownUnit { position }
         | Error::PrefixNotAllowed { position }
@@ -179,7 +177,11 @@ impl Fault {
         let index = self.index.and_then(|i| u64::try_from(i).ok());
         RmUnitsglueErrorDetail {
             code: self.code,
-            set: if index.is_some() { RM_UNITSGLUE_DETAIL_INDEX } else { 0 },
+            set: if index.is_some() {
+                RM_UNITSGLUE_DETAIL_INDEX
+            } else {
+                0
+            },
             index: index.unwrap_or(0),
             field: self.field,
             reason: copy_text(self.reason),
@@ -190,7 +192,11 @@ impl Fault {
 
 fn special(kind: i32, field: &str, reason: &'static str, position: usize) -> Fault {
     Fault {
-        code: if kind == RM_UNITSGLUE_NULL_POINTER { code_at(kind, position) } else { kind },
+        code: if kind == RM_UNITSGLUE_NULL_POINTER {
+            code_at(kind, position)
+        } else {
+            kind
+        },
         field: copy_text(field),
         reason,
         index: None,
@@ -225,7 +231,11 @@ fn run<F: FnOnce() -> Result<(), Error>>(
     f: F,
 ) -> i32 {
     let fault = if let Some(pos) = nulls.iter().position(|n| *n) {
-        let name = params.get(pos).and_then(|p| p.first()).copied().unwrap_or("");
+        let name = params
+            .get(pos)
+            .and_then(|p| p.first())
+            .copied()
+            .unwrap_or("");
         Some(special(RM_UNITSGLUE_NULL_POINTER, name, NULL_TEXT, pos))
     } else {
         match guarded(f) {
@@ -319,11 +329,15 @@ macro_rules! wire {
 
 wire!(
     /// A unit as a fixed, caller-owned struct (size 104).
-    RmUnitsglueUnit, f64, |u: &Unit| Ok::<f64, Error>(u.value())
+    RmUnitsglueUnit,
+    f64,
+    |u: &Unit| Ok::<f64, Error>(u.value())
 );
 wire!(
     /// A unit with an `f32` value (size 104).
-    RmUnitsglueUnitF32, f32, |u: &Unit| factor_value::<f32>(u)
+    RmUnitsglueUnitF32,
+    f32,
+    |u: &Unit| factor_value::<f32>(u)
 );
 
 macro_rules! abi {
@@ -331,8 +345,12 @@ macro_rules! abi {
     (out_unit, $w:ty) => { *mut $w };
 }
 macro_rules! null {
-    (unit, $p:ident) => { $p.is_null() };
-    (out_unit, $p:ident) => { $p.is_null() };
+    (unit, $p:ident) => {
+        $p.is_null()
+    };
+    (out_unit, $p:ident) => {
+        $p.is_null()
+    };
 }
 macro_rules! names {
     ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*] };
@@ -483,11 +501,7 @@ mod tests {
                     assert_eq!(d, ZERO);
                     assert_eq!(out.exponents, [1, 2, -2, 0, 0, 0, 0]);
                     assert_eq!((out.factor_num.get(), out.factor_den.get()), (1, 1));
-                    let core = product(
-                        &a.read("a").unwrap(),
-                        &b.read("b").unwrap(),
-                    )
-                    .unwrap();
+                    let core = product(&a.read("a").unwrap(), &b.read("b").unwrap()).unwrap();
                     let want: $f = $val(&core);
                     assert_eq!(out.value.to_bits(), want.to_bits());
                     assert_eq!(out.value, 1.0);
@@ -540,16 +554,31 @@ mod tests {
                     let code = call(&a, &a, core::ptr::null_mut(), &mut d);
                     assert_eq!(code, 776);
                     assert_eq!(text(&d.field), "out");
-                    assert_eq!(call(&a, &a, core::ptr::null_mut(), core::ptr::null_mut()), 776);
+                    assert_eq!(
+                        call(&a, &a, core::ptr::null_mut(), core::ptr::null_mut()),
+                        776
+                    );
                 }
             }
         };
     }
 
-    suite!(f64s, RmUnitsglueUnit, unit64, f64, rm_unitsglue_product, |u: &Unit| u.value());
-    suite!(f32s, RmUnitsglueUnitF32, unit32, f32, rm_unitsglue_product_f32, |u: &Unit| {
-        factor_value::<f32>(u).unwrap()
-    });
+    suite!(
+        f64s,
+        RmUnitsglueUnit,
+        unit64,
+        f64,
+        rm_unitsglue_product,
+        |u: &Unit| u.value()
+    );
+    suite!(
+        f32s,
+        RmUnitsglueUnitF32,
+        unit32,
+        f32,
+        rm_unitsglue_product_f32,
+        |u: &Unit| { factor_value::<f32>(u).unwrap() }
+    );
 
     #[test]
     fn layout() {
