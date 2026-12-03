@@ -13,3 +13,4 @@ Second gate passed staticcheck, then Go temporary compilation failed with no spa
 Workspace has ample space while /tmp is full. Rerunning gate with TMPDIR, GOTMPDIR, GOCACHE and XDG_CACHE_HOME under target/; no source changes.
 Third gate has passed Rust, C, JavaScript, docs and no_std; Go is rebuilding its cache on workspace storage.
 Go build and linters pass with workspace caches; gate is running race tests and benchmarks before cross-builds.
+Go race tests passed; gate is compiling all configured cross-platform targets with no source failures.
