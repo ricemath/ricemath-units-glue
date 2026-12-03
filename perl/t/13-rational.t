@@ -12,7 +12,7 @@ my $R = Rational();
 my $e = Error();
 
 sub r { my ( $n, $d ) = @_; return $R->new( $n, $d ); }
-sub s { my ($x) = @_; return $x->to_string; }
+sub rational_text { my ($x) = @_; return $x->to_string; }
 
 sub fails {
     my ( $run, $kind, $name ) = @_;
@@ -26,11 +26,11 @@ sub fails {
 
 # Given signed inputs, when built, then the form is reduced with a positive denominator.
 is( [ r( 6, -4 )->numer, r( 6, -4 )->denom ], [ '-3', '2' ], 'reduced form' );
-is( s( r( 0, -5 ) ),                      '0/1',  'zero' );
-is( s( $R->from_int(-7) ),                '-7/1', 'from_int' );
-is( s( r( '-170141183460469231731687303715884105728', '-170141183460469231731687303715884105728' ) ),
+is( rational_text( r( 0, -5 ) ),                      '0/1',  'zero' );
+is( rational_text( $R->from_int(-7) ),                '-7/1', 'from_int' );
+is( rational_text( r( '-170141183460469231731687303715884105728', '-170141183460469231731687303715884105728' ) ),
     '1/1', 'min over min' );
-is( s( r( '170141183460469231731687303715884105727', '-170141183460469231731687303715884105727' ) ),
+is( rational_text( r( '170141183460469231731687303715884105727', '-170141183460469231731687303715884105727' ) ),
     '-1/1', 'max over negative max' );
 ok( $R->ZERO->is_zero && !$R->ONE->is_zero, 'is_zero' );
 ok( r( 1, 3 )->is_positive && !r( -1, 3 )->is_positive && !$R->ZERO->is_positive, 'is_positive' );
@@ -39,24 +39,24 @@ fails( sub { r( '-170141183460469231731687303715884105728', 1 ) }, 'NoValue' );
 
 # Given rationals, when combined, then the Rust results and errors follow.
 my ( $a, $b ) = ( r( 1, 2 ), r( -2, 3 ) );
-is( s( $a->checked_mul($b) ), '-1/3', 'mul' );
-is( s( $a->checked_div($b) ), '-3/4', 'div' );
-is( s( $a->checked_sub($b) ), '7/6',  'sub' );
-is( s( $b->recip ),           '-3/2', 'recip' );
-is( s( $a->checked_mul( $R->ZERO ) ), '0/1', 'mul by zero' );
+is( rational_text( $a->checked_mul($b) ), '-1/3', 'mul' );
+is( rational_text( $a->checked_div($b) ), '-3/4', 'div' );
+is( rational_text( $a->checked_sub($b) ), '7/6',  'sub' );
+is( rational_text( $b->recip ),           '-3/2', 'recip' );
+is( rational_text( $a->checked_mul( $R->ZERO ) ), '0/1', 'mul by zero' );
 fails( sub { $R->ZERO->recip },          'InvalidInput', 'divisor' );
 fails( sub { $a->checked_div( $R->ZERO ) }, 'InvalidInput', 'divisor' );
 my $big = r( '170141183460469231731687303715884105727', 1 );
 fails( sub { $big->checked_mul( r( 2, 1 ) ) }, 'NoValue' );
-is( s( $big->checked_mul( r( 1, '170141183460469231731687303715884105727' ) ) ), '1/1', 'cancel' );
+is( rational_text( $big->checked_mul( r( 1, '170141183460469231731687303715884105727' ) ) ), '1/1', 'cancel' );
 fails( sub { $big->checked_sub( r( -1, 1 ) ) }, 'NoValue' );
 
 # Given powers, when evaluated, then the square-and-multiply results follow.
-is( s( r( 2, 3 )->checked_powi(3) ),  '8/27', 'cube' );
-is( s( r( 2, 3 )->checked_powi(-2) ), '9/4',  'negative power' );
-is( s( r( -2, 1 )->checked_powi(3) ), '-8/1', 'odd power sign' );
-is( s( r( 5, 7 )->checked_powi(0) ),  '1/1',  'zero power' );
-is( s( $R->ONE->checked_powi(-2147483648) ), '1/1', 'one to i32 min' );
+is( rational_text( r( 2, 3 )->checked_powi(3) ),  '8/27', 'cube' );
+is( rational_text( r( 2, 3 )->checked_powi(-2) ), '9/4',  'negative power' );
+is( rational_text( r( -2, 1 )->checked_powi(3) ), '-8/1', 'odd power sign' );
+is( rational_text( r( 5, 7 )->checked_powi(0) ),  '1/1',  'zero power' );
+is( rational_text( $R->ONE->checked_powi(-2147483648) ), '1/1', 'one to i32 min' );
 is( r( 2, 1 )->checked_powi(126)->numer, '85070591730234615865843651857942052864', '2^126' );
 is( r( 10, 1 )->checked_powi(38)->numer, '1' . ( '0' x 38 ), '10^38' );
 fails( sub { r( 2, 1 )->checked_powi(127) },       'NoValue' );
@@ -73,8 +73,8 @@ is( $big->to_f64, 1.7014118346046923e38, 'largest to f64' );
 is( $big->to_f32, unpack( 'f', pack 'f', 1.7014118e38 ), 'largest to f32' );
 ok( defined r( 1, '170141183460469231731687303715884105727' )->to_f64, 'tiny is a normal f64' );
 ok( !defined r( 1, '170141183460469231731687303715884105727' )->to_f32, 'tiny is below f32' );
-is( s( r( -3, 6 ) ), '-1/2', 'display' );
-is( s( r( 8, 2 ) ),  '4/1',  'display whole' );
+is( rational_text( r( -3, 6 ) ), '-1/2', 'display' );
+is( rational_text( r( 8, 2 ) ),  '4/1',  'display whole' );
 
 # Given the fixtures, when read, then no row names a rational function (0 functions).
 my $total = 0;
