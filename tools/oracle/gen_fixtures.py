@@ -349,11 +349,8 @@ def lookup_rows() -> list[str]:
     """Rows of find_unit and find_prefix."""
     out = [exact_row("find_unit", s, lambda s=s: fo.find_unit(s).text(),
                      unit_x(x_symbol(s))) for s in FIND]
-    for s in [p[0] for p in fo.PREFIXES] + ["K", "mm", "", "deka", "D", "U"]:
-        def f(s: str = s) -> str:
-            p = fo.find_prefix(s)
-            return f"{p[0]}|{p[1]}|{p[2]}"
-        out.append(exact_row("find_prefix", s, f))
+    out.extend(exact_row("find_prefix", s, lambda s=s: "|".join(map(str, fo.find_prefix(s))))
+               for s in [p[0] for p in fo.PREFIXES] + ["K", "mm", "", "deka", "D", "U"])
     return out
 
 

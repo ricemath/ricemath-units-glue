@@ -99,28 +99,20 @@ else:
             raise AssertionError(expression)
 "#;
 
-fn check_expressions(mode: &str) {
-    let output = Command::new("python3")
-        .args(["-I", "-c", EXPRESSIONS, mode])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
 #[test]
-fn route_x_preserves_python_arithmetic_bits() {
-    // Given numeric unit expressions, when route X evaluates them, then Python's bits are preserved.
-    check_expressions("arithmetic");
-}
-
-#[test]
-fn route_x_rejects_executable_syntax() {
-    // Given executable or nonnumeric syntax, when evaluated, then route X rejects it.
-    check_expressions("reject");
+fn route_x_preserves_arithmetic_and_rejects_executable_syntax() {
+    // Given numeric or executable syntax, when route X evaluates it, then preserve bits or reject it.
+    for mode in ["arithmetic", "reject"] {
+        let output = Command::new("python3")
+            .args(["-I", "-c", EXPRESSIONS, mode])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }
