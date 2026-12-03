@@ -103,17 +103,14 @@ def test_exports() -> None:
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
-        if isinstance(node, ast.FunctionDef) and (
-            not symbol.__doc__
-            or symbol.__signature__ != inspect.signature(symbol)
-            or not symbol.__annotations__
-        ):
-            pytest.fail(name)
+        if isinstance(node, ast.FunctionDef):
+            if not symbol.__doc__ or not symbol.__annotations__:
+                pytest.fail(name)
+            if symbol.__signature__ != inspect.signature(symbol) or list(
+                symbol.__signature__.parameters,
+            ) != [arg.arg for arg in node.args.args]:
+                pytest.fail(name)
         if name in ("Unit", "Conversion", "Rational") and symbol.__module__ != glue.__name__:
-            pytest.fail(name)
-        if isinstance(node, ast.FunctionDef) and list(
-            inspect.signature(getattr(glue, name)).parameters,
-        ) != [arg.arg for arg in node.args.args]:
             pytest.fail(name)
     for name, args, result_type in native.PROTOTYPES:
         function = getattr(native.LIB, "rm_unitsglue_" + name)
