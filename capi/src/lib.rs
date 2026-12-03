@@ -680,21 +680,17 @@ mod tests {
     #[rustfmt::skip]
     impl Bits for f32 { fn bits(self) -> u64 { u64::from(self.to_bits()) } fn lit(x: f32) -> Self { x } }
 
-    fn cu(s: &str) -> Unit {
-        g::find_unit(s).unwrap()
-    }
-    fn uw<V: Val>(s: &str) -> U<V> {
-        U::write(&cu(s)).unwrap()
-    }
+    #[rustfmt::skip]
+    fn cu(s: &str) -> Unit { g::find_unit(s).unwrap() }
+    #[rustfmt::skip]
+    fn uw<V: Val>(s: &str) -> U<V> { U::write(&cu(s)).unwrap() }
+    #[rustfmt::skip]
     fn syn() -> &'static str {
-        match g::parse_unit("m/") {
-            Err(Error::Syntax { reason, .. }) => reason,
-            _ => panic!("the text must be a syntax error"),
-        }
+        let Err(Error::Syntax { reason, .. }) = g::parse_unit("m/") else { panic!("syntax error expected") };
+        reason
     }
-    fn row() -> &'static Argument {
-        g::ARGUMENTS.iter().find(|a| !a.unit.is_affine()).unwrap()
-    }
+    #[rustfmt::skip]
+    fn row() -> &'static Argument { g::ARGUMENTS.iter().find(|a| !a.unit.is_affine()).unwrap() }
 
     macro_rules! call {
         ($f:ident($($a:expr),*)) => {
@@ -864,18 +860,17 @@ mod tests {
     #[test]
     #[rustfmt::skip]
     fn layout_new() {
-        macro_rules! offs {
-            ($t:ty: $($f:ident),*) => { [$(offset_of!($t, $f)),*] };
+        macro_rules! lay {
+            ($t:ty: $s:expr, [$($o:expr),*], $($f:ident),*) => {
+                assert_eq!((size_of::<$t>(), [$(offset_of!($t, $f)),*]), ($s, [$($o),*]))
+            };
         }
-        assert_eq!((size_of::<T>(), offs!(T: ptr, len)), (16, [0, 8]));
-        assert_eq!((size_of::<RmUnitsglueRational>(), offs!(RmUnitsglueRational: num, den)), (32, [0, 16]));
-        assert_eq!((size_of::<RmUnitsglueConversion>(), offs!(RmUnitsglueConversion: ratio, pi, zero)), (72, [0, 32, 40]));
-        assert_eq!((size_of::<RmUnitsgluePrefix>(), offs!(RmUnitsgluePrefix: symbol, name, exponent)), (40, [0, 16, 32]));
-        let a = [0, 16, 32, 48, 64, 80, 96, 104];
-        assert_eq!(size_of::<A<f64>>(), 208);
-        assert_eq!(size_of::<A<f32>>(), 208);
-        assert_eq!(offs!(A<f64>: krate, function, variant, name, stated, expression, role, unit), a);
-        assert_eq!(offs!(A<f32>: krate, function, variant, name, stated, expression, role, unit), a);
+        lay!(T: 16, [0, 8], ptr, len);
+        lay!(RmUnitsglueRational: 32, [0, 16], num, den);
+        lay!(RmUnitsglueConversion: 72, [0, 32, 40], ratio, pi, zero);
+        lay!(RmUnitsgluePrefix: 40, [0, 16, 32], symbol, name, exponent);
+        lay!(A<f64>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
+        lay!(A<f32>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
     }
 
     #[test]
