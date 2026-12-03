@@ -102,10 +102,22 @@ def test_exports() -> None:
     tree = ast.parse(Path(glue.__file__).with_suffix(".pyi").read_text())
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
-        node = nodes[name]
+        node, symbol = nodes[name], getattr(glue, name)
+        if isinstance(node, ast.FunctionDef) and (
+            not symbol.__doc__
+            or symbol.__signature__ != inspect.signature(symbol)
+            or not symbol.__annotations__
+        ):
+            pytest.fail(name)
+        if name in ("Unit", "Conversion", "Rational") and symbol.__module__ != glue.__name__:
+            pytest.fail(name)
         if isinstance(node, ast.FunctionDef) and list(
             inspect.signature(getattr(glue, name)).parameters,
         ) != [arg.arg for arg in node.args.args]:
+            pytest.fail(name)
+    for name, args, result_type in native.PROTOTYPES:
+        function = getattr(native.LIB, "rm_unitsglue_" + name)
+        if function.restype is not result_type or function.argtypes != args:
             pytest.fail(name)
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
     if glue.__version__ != version:
