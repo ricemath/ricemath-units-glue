@@ -10,7 +10,7 @@ the C library `capi/` (see `c-api.md`).
 | --- | --- | --- |
 | 1 | The module `wasm/`, the calls of 17 functions, this document | done |
 | 2 | The JavaScript wrapper | done |
-| 3 | The gate step with the types check and the fixture replay | not yet |
+| 3 | The gate step with the types check and the fixture replay | done |
 | 4 | The document and the example of the wrapper | not yet |
 
 ## Module ABI
@@ -205,3 +205,23 @@ for (const source of [padded.subarray(11, 11 + bytes.length),
 console.log('all 17 functions, both precisions, source variants, memory growth, errors and 18 declared members: PASS');
 JS
 ```
+
+## Tests and proof of equal bits
+
+Run `nice -n 10 tools/gate.sh`. The WebAssembly step follows the C library checks and builds
+`target/wasm/units-glue.wasm`. Missing Node or the Rust target prints `SKIPPED:`.
+`wasm/tests/check-types.mjs` compares source exports, runtime exports and declarations in both
+directions, checks `Functions` against both precisions, and requires a private, dependency-free package.
+
+The native `wasm/examples/fixture_results.rs` includes all fixtures and calls the numbered ABI.
+It writes 708 exact, 1478 f64 and 1476 f32 rows to `target/wasm/fixture_results.tsv`, then `END 3662`.
+Each `R` line has type, function number, case, argument bits, result bits, status and detail field.
+Values use 16 hexadecimal digits, including widened f32 results. Unexpected errors fail the example.
+Offset inputs retain the ABI's rejection status and field, even where the core fixture expects
+success or another error. These rows are replayed too; no fixture changes.
+
+`wasm/tests/replay.mjs` requires no imports and compares every result bit (including NaN payloads
+and signed zero), status and field through `call`. It rejects malformed rows, count mismatches and
+missing functions, prints at most 20 differences, and checks `convertText`, `factorValue` and
+`formatBase` against raw calls in both precisions. Success: `wasm replay: 3662 fixture rows with equal bits`.
+Both scripts use Node's standard library and each takes less than a minute.
