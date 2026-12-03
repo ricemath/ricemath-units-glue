@@ -3,7 +3,10 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 use core::ffi::{CStr, c_char};
-use ricemath_units_glue::{Dimension, Error, Rational, Unit, algebra, factor_value};
+use ricemath_units_glue as g;
+use ricemath_units_glue::{
+    Argument, Conversion, Dimension, Error, Prefix, Rational, Role, Unit, algebra, factor_value,
+};
 
 #[cfg(feature = "std")]
 extern crate std;
@@ -257,7 +260,10 @@ impl<V: Val> RmUnitsglueUnitOf<V> {
     #[rustfmt::skip]
     fn read(p: *const Self, name: &'static str) -> Result<Unit, Error> {
         // SAFETY: `run` checked that the pointer is not null; the caller passes a valid struct.
-        let s = unsafe { &*p };
+        Self::get(unsafe { &*p }, name)
+    }
+    #[rustfmt::skip]
+    fn get(s: &Self, name: &'static str) -> Result<Unit, Error> {
         if s.offset_num.get() != 0 {
             return Err(Error::InvalidInput { name, reason: AFFINE });
         }
@@ -278,23 +284,178 @@ impl<V: Val> RmUnitsglueUnitOf<V> {
     }
 }
 
+/// Text of static data: pointer and byte length (not 0 ended).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsglueText {
+    /// First byte.
+    pub ptr: *const u8,
+    /// Number of bytes.
+    pub len: usize,
+}
+#[rustfmt::skip]
+impl From<&'static str> for RmUnitsglueText {
+    fn from(s: &'static str) -> Self { Self { ptr: s.as_ptr(), len: s.len() } }
+}
+
+/// An exact fraction.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsglueRational {
+    /// Numerator.
+    pub num: RmUnitsglueI128,
+    /// Denominator.
+    pub den: RmUnitsglueI128,
+}
+#[rustfmt::skip]
+impl From<Rational> for RmUnitsglueRational {
+    fn from(r: Rational) -> Self {
+        Self { num: RmUnitsglueI128::new(r.numer()), den: RmUnitsglueI128::new(r.denom()) }
+    }
+}
+
+/// A conversion map `(v - zero) * ratio * pi^pi`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsglueConversion {
+    /// The exact ratio of the factors.
+    pub ratio: RmUnitsglueRational,
+    /// Power of pi.
+    pub pi: i32,
+    /// The zero offset.
+    pub zero: RmUnitsglueRational,
+}
+#[rustfmt::skip]
+impl From<Conversion> for RmUnitsglueConversion {
+    fn from(c: Conversion) -> Self {
+        Self { ratio: c.ratio().into(), pi: c.pi(), zero: c.zero().into() }
+    }
+}
+
+/// A prefix of the table.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsgluePrefix {
+    /// The symbol.
+    pub symbol: RmUnitsglueText,
+    /// The name.
+    pub name: RmUnitsglueText,
+    /// The power of ten.
+    pub exponent: i32,
+}
+#[rustfmt::skip]
+impl From<&Prefix> for RmUnitsgluePrefix {
+    fn from(p: &Prefix) -> Self {
+        Self { symbol: p.symbol.into(), name: p.name.into(), exponent: p.exponent }
+    }
+}
+
+/// An argument row of the signature table (role 0 is input, 1 is output).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUnitsglueArgumentOf<V> {
+    /// The crate name.
+    pub krate: RmUnitsglueText,
+    /// The function name.
+    pub function: RmUnitsglueText,
+    /// The variant name.
+    pub variant: RmUnitsglueText,
+    /// The argument name.
+    pub name: RmUnitsglueText,
+    /// The unit as stated.
+    pub stated: RmUnitsglueText,
+    /// The unit expression.
+    pub expression: RmUnitsglueText,
+    /// Role code.
+    pub role: i32,
+    /// The unit.
+    pub unit: RmUnitsglueUnitOf<V>,
+}
+impl<V: Val> RmUnitsglueArgumentOf<V> {
+    #[rustfmt::skip]
+    fn of(a: &Argument) -> Result<Self, Error> {
+        let t = RmUnitsglueText::from;
+        Ok(Self {
+            krate: t(a.krate), function: t(a.function), variant: t(a.variant),
+            name: t(a.name), stated: t(a.stated), expression: t(a.expression),
+            role: i32::from(a.role == Role::Output),
+            unit: RmUnitsglueUnitOf::<V>::write(&a.unit)?,
+        })
+    }
+}
+
+/// Reads one C parameter: the null test and the core value.
+trait Rd: Sized {
+    type O;
+    fn miss(&self) -> bool;
+    fn rd(self, name: &'static str) -> Result<Self::O, Error>;
+}
+macro_rules! pass {
+    ($($t:ty),*) => { $(#[rustfmt::skip] impl Rd for $t {
+        type O = Self; fn miss(&self) -> bool { false }
+        fn rd(self, _: &'static str) -> Result<Self, Error> { Ok(self) }
+    })* };
+}
+pass!(f64, f32, i32, usize);
+macro_rules! rd {
+    ($(<$($g:ident: $b:ident)?> $t:ty => $o:ty, |$s:ident, $n:ident| $e:expr;)*) => {$(
+        #[rustfmt::skip]
+        impl<$($g: $b)?> Rd for $t {
+            type O = $o; fn miss(&self) -> bool { self.is_null() }
+            fn rd($s, $n: &'static str) -> Result<$o, Error> { $e }
+        }
+    )*};
+}
+rd! {
+    <T: Sized> *mut T => Self, |self, _n| Ok(self);
+    <> *const u8 => Self, |self, _n| Ok(self);
+    <V: Val> *const RmUnitsglueUnitOf<V> => Unit, |self, n| RmUnitsglueUnitOf::<V>::read(self, n);
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
+    <V: Val> *const RmUnitsglueArgumentOf<V> => Unit, |self, n| RmUnitsglueUnitOf::<V>::get(unsafe { &(*self).unit }, n);
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
+    <> *const RmUnitsglueRational => Rational, |self, _n| { let r = unsafe { self.read() }; Rational::new(r.num.get(), r.den.get()) };
+    // SAFETY: the pointer is not null (checked by `run`); the caller passes 7 integers.
+    <> *const [i32; 7] => Dimension, |self, _n| { let [a, b, c, d, e, f, g] = unsafe { self.read() }; Ok(Dimension::new(a, b, c, d, e, f, g)) };
+}
+
+/// The text of a pointer and a length.
+fn txt<'a>(p: *const u8, n: usize) -> Result<&'a str, Error> {
+    // SAFETY: `run` checked that `p` is not null; the caller passes `n` readable bytes.
+    let s = unsafe { core::slice::from_raw_parts(p, n) };
+    core::str::from_utf8(s).map_err(|_| Error::InvalidInput {
+        name: "text",
+        reason: "must be UTF-8",
+    })
+}
+/// The caller buffer of a pointer and a length.
+fn bytes<'a>(p: *mut u8, n: usize) -> &'a mut [u8] {
+    // SAFETY: `run` checked that `p` is not null; the caller passes `n` writable bytes.
+    unsafe { core::slice::from_raw_parts_mut(p, n) }
+}
+
+/// The argument rules of every C function (f64 is `double`, the `_f32` twin has `float`).
+/// Integers keep their width (`u64` is `uint64_t`, `i64` `int64_t`, `usize` `size_t`, `u32`
+/// `uint32_t`); `bool` is `int32_t` 0 or 1; an enum without data is an `int32_t` code.
+/// A slice is a pointer and a `size_t` length (an empty slice is a pointer that is not null
+/// with length 0); a text is a slice of UTF-8 bytes. A result struct is a `#[repr(C)]` mirror
+/// with a `From` of the core struct. An `Option` result is the value and an `int32_t` flag.
+/// A `Vec` result is a caller buffer, its capacity and a written count. A callback is a C
+/// function pointer with a `void *ctx`. Outputs come last, then `detail`.
 macro_rules! abi {
-    (unit, $w:ty) => { *const $w };
-}
-macro_rules! null {
-    (unit, $p:ident) => {
-        $p.is_null()
-    };
-}
-macro_rules! names {
-    ($($p:ident),*) => { &[$(&[stringify!($p)][..]),*, &["out"][..]] };
+    ($v:ty; unit) => { *const RmUnitsglueUnitOf<$v> };
+    ($v:ty; unit_out) => { *mut RmUnitsglueUnitOf<$v> };
+    ($v:ty; arg) => { *const RmUnitsglueArgumentOf<$v> };
+    ($v:ty; arg_out) => { *mut RmUnitsglueArgumentOf<$v> };
+    ($v:ty; val) => { $v };
+    ($v:ty; val_out) => { *mut $v };
+    ($v:ty; $($t:tt)*) => { $($t)* };
 }
 macro_rules! export {
-    ($doc:literal, $n64:ident, $n32:ident, $ps:tt, $body:expr) => {
-        export!(@one $doc, $n64, RmUnitsglueUnit, $ps, $body);
-        export!(@one $doc, $n32, RmUnitsglueUnitF32, $ps, $body);
+    ($doc:literal, $n64:ident, $n32:ident, $ps:tt, $body:block) => {
+        export!(@one $doc, $n64, f64, $ps, $body);
+        export!(@one $doc, $n32, f32, $ps, $body);
     };
-    (@one $doc:literal, $name:ident, $w:ty, ($($p:ident : $k:ident),*), $body:expr) => {
+    (@one $doc:literal, $name:ident, $v:ty, ($($p:ident : [$($k:tt)+]),*), $body:block) => {
         #[doc = $doc]
         ///
         /// # Safety
@@ -303,27 +464,85 @@ macro_rules! export {
         /// The return value is 0 or `kind + 256 * (position + 1)`.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
-            $($p: abi!($k, $w),)*
-            out: *mut $w,
+            $($p: abi!($v; $($k)+),)*
             detail: *mut RmUnitsglueErrorDetail,
         ) -> i32 {
-            let nulls = [$(null!($k, $p),)* out.is_null()];
-            run(names!($($p),*), &nulls, detail, || {
-                $(let $p = <$w>::read($p, stringify!($p))?;)*
-                put(out, <$w>::write(&$body)?);
+            type V = $v;
+            type W = RmUnitsglueUnitOf<V>;
+            let _: core::marker::PhantomData<(V, W)> = core::marker::PhantomData;
+            let nulls = [$($p.miss()),*];
+            run(&[$(&[stringify!($p)][..]),*], &nulls, detail, || {
+                $(let $p = $p.rd(stringify!($p))?;)*
+                $body
                 Ok(())
             })
         }
     };
 }
 
-export!(
-    "The product `a * b` of two linear units.",
-    rm_unitsglue_product,
-    rm_unitsglue_product_f32,
-    (a: unit, b: unit),
-    algebra::product(&a, &b)?
-);
+export!("The product `a * b` of two linear units.", rm_unitsglue_product, rm_unitsglue_product_f32,
+    (a: [unit], b: [unit], out: [unit_out]), { put(out, W::write(&algebra::product(&a, &b)?)?) });
+export!("The quotient `a / b` of two linear units.", rm_unitsglue_quotient, rm_unitsglue_quotient_f32,
+    (a: [unit], b: [unit], out: [unit_out]), { put(out, W::write(&algebra::quotient(&a, &b)?)?) });
+export!("The power `u ^ k` of a linear unit.", rm_unitsglue_power, rm_unitsglue_power_f32,
+    (u: [unit], k: [i32], out: [unit_out]), { put(out, W::write(&algebra::power(&u, k)?)?) });
+export!("The root of order `n` of a linear unit.", rm_unitsglue_root, rm_unitsglue_root_f32,
+    (u: [unit], n: [i32], out: [unit_out]), { put(out, W::write(&algebra::root(&u, n)?)?) });
+export!("The value of the factor of a unit.", rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32,
+    (u: [unit], out: [val_out]), { put(out, factor_value::<V>(&u)?) });
+export!("The conversion map from one unit to another.", rm_unitsglue_conversion, rm_unitsglue_conversion_f32,
+    (from: [unit], to: [unit], out: [*mut RmUnitsglueConversion]), { put(out, g::conversion(&from, &to)?.into()) });
+export!("Converts `value` from one unit to another.", rm_unitsglue_convert, rm_unitsglue_convert_f32,
+    (value: [val], from: [unit], to: [unit], out: [val_out]), { put(out, g::convert(value, &from, &to)?) });
+export!("Converts an exact fraction from one unit to another.", rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32,
+    (value: [*const RmUnitsglueRational], from: [unit], to: [unit], out: [*mut RmUnitsglueRational]),
+    { put(out, g::convert_exact(value, &from, &to)?.into()) });
+export!("The base form of 7 exponents, written into `buf`; `out` is the byte count.", rm_unitsglue_format_base, rm_unitsglue_format_base_f32,
+    (d: [*const [i32; 7]], buf: [*mut u8], buf_len: [usize], out: [*mut usize]),
+    { put(out, g::format_base(d, bytes(buf, buf_len))?.len()) });
+export!("The symbol of a unit of the table.", rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32,
+    (u: [unit], out: [*mut RmUnitsglueText]), { put(out, g::symbol_of(&u)?.into()) });
+export!("The unit of a symbol, with or without a prefix.", rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32,
+    (symbol: [*const u8], symbol_len: [usize], out: [unit_out]), { put(out, W::write(&g::find_unit(txt(symbol, symbol_len)?)?)?) });
+export!("The prefix of a symbol.", rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32,
+    (symbol: [*const u8], symbol_len: [usize], out: [*mut RmUnitsgluePrefix]), { put(out, g::find_prefix(txt(symbol, symbol_len)?)?.into()) });
+export!("The unit of a unit expression.", rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32,
+    (text: [*const u8], text_len: [usize], out: [unit_out]), { put(out, W::write(&g::parse_unit(txt(text, text_len)?)?)?) });
+export!("Converts `value` between two unit expressions.", rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32,
+    (value: [val], from: [*const u8], from_len: [usize], to: [*const u8], to_len: [usize], out: [val_out]),
+    { put(out, g::convert_text(value, txt(from, from_len)?, txt(to, to_len)?)?) });
+export!("Copies the argument rows of a function into `buf`; `count` is the row count; `buf_cap` must hold them all.",
+rm_unitsglue_arguments, rm_unitsglue_arguments_f32,
+(krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
+ variant: [*const u8], variant_len: [usize], buf: [arg_out], buf_cap: [usize], count: [*mut usize]),
+{
+    let rows = g::arguments(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?)?;
+    if rows.len() > buf_cap {
+        return Err(Error::InvalidInput { name: "buf_cap", reason: "is too small for the rows" });
+    }
+    for r in rows {
+        RmUnitsglueArgumentOf::<V>::of(r)?;
+    }
+    for (i, r) in rows.iter().enumerate() {
+        // SAFETY: `i < buf_cap` and the caller's buffer holds `buf_cap` rows.
+        let slot = unsafe { buf.add(i) };
+        put(slot, RmUnitsglueArgumentOf::<V>::of(r)?);
+    }
+    put(count, rows.len());
+});
+export!("One argument row of a function.", rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32,
+(krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
+ variant: [*const u8], variant_len: [usize], name: [*const u8], name_len: [usize], out: [arg_out]),
+{
+    let r = g::find_argument(txt(krate, krate_len)?, txt(function, function_len)?, txt(variant, variant_len)?, txt(name, name_len)?)?;
+    put(out, RmUnitsglueArgumentOf::<V>::of(r)?);
+});
+export!("The conversion map from a unit to the unit of an argument row.", rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32,
+(argument: [arg], unit: [unit], out: [*mut RmUnitsglueConversion]),
+{
+    let row = Argument { krate: "", function: "", variant: "", role: Role::Input, name: "", stated: "", expression: "", unit: argument };
+    put(out, g::check_argument(&row, &unit)?.into());
+});
 
 /// The kind of a code (`code & 255`).
 #[unsafe(no_mangle)]
@@ -420,6 +639,197 @@ mod tests {
     #[test]
     fn product_f32() {
         check::<f32>(rm_unitsglue_product_f32, |v| u64::from(v.to_bits()));
+    }
+
+    type T = RmUnitsglueText;
+    type A<V> = RmUnitsglueArgumentOf<V>;
+    trait Lit: Val {
+        fn lit(x: f32) -> Self;
+    }
+    #[rustfmt::skip]
+    impl Lit for f64 { fn lit(x: f32) -> Self { f64::from(x) } }
+    #[rustfmt::skip]
+    impl Lit for f32 { fn lit(x: f32) -> Self { x } }
+
+    #[rustfmt::skip]
+    fn cu(s: &str) -> Unit { g::find_unit(s).unwrap() }
+    #[rustfmt::skip]
+    fn uw<V: Val>(s: &str) -> U<V> { U::write(&cu(s)).unwrap() }
+    #[rustfmt::skip]
+    fn syn() -> &'static str {
+        let Err(Error::Syntax { reason, .. }) = g::parse_unit("m/") else { panic!("syntax error expected") };
+        reason
+    }
+    #[rustfmt::skip]
+    fn row() -> &'static Argument { g::ARGUMENTS.iter().find(|a| !a.unit.is_affine()).unwrap() }
+
+    macro_rules! call {
+        ($f:ident($($a:expr),*)) => {
+            // SAFETY: each pointer is null or points to a live value of its type.
+            |o, d| unsafe { $f($($a,)* o, d) }
+        };
+    }
+    macro_rules! twin {
+        ($t:ident, $f:ident, $n64:ident, $n32:ident, $body:block) => {
+            #[test]
+            fn $t() {
+                {
+                    type V = f64;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n64;
+                    $body
+                }
+                {
+                    type V = f32;
+                    let _ = core::marker::PhantomData::<V>;
+                    let $f = $n32;
+                    $body
+                }
+            }
+        };
+    }
+
+    /// The error, null `out` and null `detail` cases; `pos` is the position of `out`.
+    #[rustfmt::skip]
+    fn probe<O: Copy + PartialEq + core::fmt::Debug>(
+        ok: impl Fn(*mut O, *mut D) -> i32,
+        bad: impl Fn(*mut O, *mut D) -> i32,
+        (init, exp): (O, O),
+        pos: usize,
+        want: (i32, &str, &str),
+    ) {
+        let (mut o, mut d) = (init, ZERO);
+        assert_eq!(ok(&raw mut o, null_mut()), 0);
+        assert_eq!(std::format!("{o:?}"), std::format!("{exp:?}"));
+        o = init;
+        assert_eq!(bad(&raw mut o, &raw mut d), want.0);
+        assert_eq!((d.code, text(&d.field), text(&d.reason)), (want.0, want.1.into(), want.2.into()));
+        assert_eq!(o, init);
+        assert_eq!(bad(&raw mut o, null_mut()), want.0);
+        let null_out = code_at(RM_UNITSGLUE_NULL_POINTER, pos);
+        assert_eq!(ok(null_mut(), &raw mut d), null_out);
+        assert_eq!(d.code, null_out);
+        assert_eq!(ok(null_mut(), null_mut()), null_out);
+        assert_eq!(o, init);
+    }
+
+    #[rustfmt::skip]
+    mod fns {
+        use super::*;
+        twin!(quotient, f, rm_unitsglue_quotient, rm_unitsglue_quotient_f32, {
+            let (m, s, hot, i) = (uw::<V>("m"), uw::<V>("s"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::quotient(&cu("m"), &cu("s")).unwrap()).unwrap();
+            probe(call!(f(&raw const m, &raw const s)), call!(f(&raw const hot, &raw const s)), (i, exp), 2, (257, "a", AFFINE));
+        });
+        twin!(power, f, rm_unitsglue_power, rm_unitsglue_power_f32, {
+            let (m, hot, i) = (uw::<V>("m"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::power(&cu("m"), 3).unwrap()).unwrap();
+            probe(call!(f(&raw const m, 3)), call!(f(&raw const hot, 3)), (i, exp), 2, (257, "u", AFFINE));
+        });
+        twin!(root, f, rm_unitsglue_root, rm_unitsglue_root_f32, {
+            let sq0 = g::power(&cu("m"), 2).unwrap();
+            let (sq, hot, i) = (U::<V>::write(&sq0).unwrap(), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
+            let exp = U::write(&g::root(&sq0, 2).unwrap()).unwrap();
+            probe(call!(f(&raw const sq, 2)), call!(f(&raw const hot, 2)), (i, exp), 2, (257, "u", AFFINE));
+        });
+        twin!(factor_value, f, rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32, {
+            let (km, hot) = (uw::<V>("km"), uw::<V>("degC"));
+            let exp = g::factor_value::<V>(&cu("km")).unwrap();
+            probe(call!(f(&raw const km)), call!(f(&raw const hot)), (V::default(), exp), 1, (257, "u", AFFINE));
+        });
+        twin!(conversion, f, rm_unitsglue_conversion, rm_unitsglue_conversion_f32, {
+            let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
+            let i = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
+            let exp = g::conversion(&cu("km"), &cu("m")).unwrap().into();
+            probe(call!(f(&raw const km, &raw const m)), call!(f(&raw const m, &raw const s)), (i, exp), 2, (6, "", ""));
+        });
+        twin!(convert, f, rm_unitsglue_convert, rm_unitsglue_convert_f32, {
+            let (km, m, s, x) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), V::lit(2.5));
+            let exp = g::convert(x, &cu("km"), &cu("m")).unwrap();
+            probe(call!(f(x, &raw const km, &raw const m)), call!(f(x, &raw const m, &raw const s)), (V::default(), exp), 3, (6, "", ""));
+        });
+        twin!(convert_exact, f, rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32, {
+            let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
+            let (r, i) = (RmUnitsglueRational::from(Rational::new(3, 2).unwrap()), RmUnitsglueRational::from(Rational::from_int(0).unwrap()));
+            let exp = g::convert_exact(Rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into();
+            probe(call!(f(&raw const r, &raw const km, &raw const m)), call!(f(&raw const r, &raw const m, &raw const s)), (i, exp), 3, (6, "", ""));
+        });
+        twin!(format_base, f, rm_unitsglue_format_base, rm_unitsglue_format_base_f32, {
+            let (d, mut buf, mut want) = (METRE, [0_u8; 16], [0_u8; 16]);
+            let pb = buf.as_mut_ptr();
+            let [e0, e1, e2, e3, e4, e5, e6] = d;
+            let exp = g::format_base(Dimension::new(e0, e1, e2, e3, e4, e5, e6), &mut want).unwrap().len();
+            probe(call!(f(&raw const d, pb, 16_usize)), call!(f(&raw const d, pb, 0_usize)), (99, exp), 3, (513, "buf", "is too short for the text"));
+            assert_eq!(buf.get(..exp).unwrap(), want.get(..exp).unwrap());
+        });
+        twin!(symbol_of, f, rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32, {
+            let (m, km) = (uw::<V>("m"), uw::<V>("km"));
+            let exp = g::symbol_of(&cu("m")).unwrap().into();
+            probe(call!(f(&raw const m)), call!(f(&raw const km)), (T { ptr: null(), len: 0 }, exp), 1, (257, "u", "no unit of the table is equal"));
+        });
+        twin!(find_unit, f, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32, {
+            let (t, z) = ("km", "zzz");
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (mk::<V>([0; 7], 5, 7), uw::<V>("km")), 2, (3, "", ""));
+        });
+        twin!(find_prefix, f, rm_unitsglue_find_prefix, rm_unitsglue_find_prefix_f32, {
+            let (t, z) = ("k", "zz");
+            let i = RmUnitsgluePrefix::from(g::find_prefix("M").unwrap());
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (i, g::find_prefix("k").unwrap().into()), 2, (3, "", ""));
+        });
+        twin!(parse_unit, f, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32, {
+            let (t, z) = ("m/s", "m/");
+            let exp = U::write(&g::parse_unit("m/s").unwrap()).unwrap();
+            probe(call!(f(t.as_ptr(), t.len())), call!(f(z.as_ptr(), z.len())), (mk::<V>([0; 7], 5, 7), exp), 2, (2, "", syn()));
+        });
+        twin!(convert_text, f, rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32, {
+            let (a, b, bad, x) = ("km", "m", "m/", V::lit(2.5));
+            let exp = g::convert_text(x, "km", "m").unwrap();
+            probe(call!(f(x, a.as_ptr(), a.len(), b.as_ptr(), b.len())), call!(f(x, bad.as_ptr(), bad.len(), b.as_ptr(), b.len())), (V::default(), exp), 5, (2, "", syn()));
+        });
+        twin!(arguments, f, rm_unitsglue_arguments, rm_unitsglue_arguments_f32, {
+            let r = row();
+            let (k, fun, var) = (r.krate, r.function, r.variant);
+            let mut buf = [A::<V>::of(r).unwrap(); 64];
+            let pb = buf.as_mut_ptr();
+            let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize));
+            let rows = g::arguments(k, fun, var).unwrap();
+            let z = "zz";
+            probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize)), (99, rows.len()), 8, (257, "krate", "not in the signature table"));
+            assert!(buf.iter().zip(rows).all(|(got, want)| *got == A::<V>::of(want).unwrap()));
+            let mut small = 99_usize;
+            assert_eq!(call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 0_usize))(&raw mut small, null_mut()), code_at(RM_UNITSGLUE_INVALID_INPUT, 7));
+            assert_eq!(small, 99);
+        });
+        twin!(find_argument, f, rm_unitsglue_find_argument, rm_unitsglue_find_argument_f32, {
+            let r = row();
+            let (k, fun, var, nm, z) = (r.krate, r.function, r.variant, r.name, "zz");
+            let i = A::<V>::of(g::ARGUMENTS.last().unwrap()).unwrap();
+            let exp = A::<V>::of(g::find_argument(k, fun, var, nm).unwrap()).unwrap();
+            probe(call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), (i, exp), 8, (257, "krate", "not in the signature table"));
+        });
+        twin!(check_argument, f, rm_unitsglue_check_argument, rm_unitsglue_check_argument_f32, {
+            let r = row();
+            let (a, u, hot) = (A::<V>::of(r).unwrap(), U::<V>::write(&r.unit).unwrap(), uw::<V>("degC"));
+            let i = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
+            let exp = g::check_argument(r, &r.unit).unwrap().into();
+            probe(call!(f(&raw const a, &raw const u)), call!(f(&raw const a, &raw const hot)), (i, exp), 2, (513, "unit", AFFINE));
+        });
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn layout_new() {
+        macro_rules! lay {
+            ($t:ty: $s:expr, [$($o:expr),*], $($f:ident),*) => {
+                assert_eq!((size_of::<$t>(), [$(offset_of!($t, $f)),*]), ($s, [$($o),*]))
+            };
+        }
+        lay!(T: 16, [0, 8], ptr, len);
+        lay!(RmUnitsglueRational: 32, [0, 16], num, den);
+        lay!(RmUnitsglueConversion: 72, [0, 32, 40], ratio, pi, zero);
+        lay!(RmUnitsgluePrefix: 40, [0, 16, 32], symbol, name, exponent);
+        lay!(A<f64>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
+        lay!(A<f32>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
     }
 
     #[test]
