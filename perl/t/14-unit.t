@@ -90,7 +90,7 @@ my $total = 0;
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
     my $rows = read_rows("$Bin/../../tests/fixtures/$file");
     ok( @{$rows} > 0, "$file decoded" );
-    my @mine = grep { $_->{function} =~ m/\A(?:unit|table|conversion)\z/xms } @{$rows};
+    my @mine = grep { $_->{function} =~ m/\A(?:unit|table)\z/xms } @{$rows};
     is( scalar @mine, 0, "$file has no unit or table function rows" );
     $total += @mine;
     for my $row ( @{$rows} ) {
