@@ -6,21 +6,17 @@ use ricemath_units_glue::algebra::{power, product};
 use ricemath_units_glue::{Float, PREFIXES, Rational, UNITS, Unit};
 use ricemath_units_glue_wasm::{Fault, call};
 use std::io::{self, Write};
-
 const EXACT: &str = include_str!("../../tests/fixtures/exact.tsv");
 const F64: &str = include_str!("../../tests/fixtures/values.tsv");
 const F32: &str = include_str!("../../tests/fixtures/values_f32.tsv");
-
 fn num(s: &str) -> Result<f64, String> {
     s.parse().map_err(|e| format!("bad number {s:?}: {e}"))
 }
-
 fn table_unit(symbol: &str) -> Result<Unit, String> {
     let d = UNITS.iter().find(|d| d.symbol == symbol);
     d.map(|d| d.unit)
         .ok_or_else(|| format!("not a table symbol: {symbol:?}"))
 }
-
 fn prefix_unit(symbol: &str) -> Result<Unit, String> {
     let p = PREFIXES.iter().find(|p| p.symbol == symbol);
     let p = p.ok_or_else(|| format!("not a prefix: {symbol:?}"))?;
@@ -28,7 +24,6 @@ fn prefix_unit(symbol: &str) -> Result<Unit, String> {
     ten.and_then(|f| Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, f, 0))
         .map_err(|e| format!("prefix {symbol}: {e:?}"))
 }
-
 /// The unit of a fixture spec (the layout of `PLAN.md`, section "Fixture layout").
 fn unit_of(spec: &str) -> Result<Unit, String> {
     if spec == "1" {
@@ -55,7 +50,6 @@ fn unit_of(spec: &str) -> Result<Unit, String> {
     }
     Ok(out)
 }
-
 fn put_big(o: &mut Vec<f64>, v: i128) {
     for ch in v.to_le_bytes().chunks_exact(4) {
         if let Ok(b) = <[u8; 4]>::try_from(ch) {
@@ -63,7 +57,6 @@ fn put_big(o: &mut Vec<f64>, v: i128) {
         }
     }
 }
-
 fn put_unit(o: &mut Vec<f64>, u: &Unit) {
     o.extend(u.dimension().exponents.iter().map(|e| f64::from(*e)));
     o.push(f64::from(u.pi()));
@@ -73,21 +66,17 @@ fn put_unit(o: &mut Vec<f64>, u: &Unit) {
     }
     o.push(0.0);
 }
-
 fn put_spec(o: &mut Vec<f64>, spec: &str) -> Result<(), String> {
     put_unit(o, &unit_of(spec)?);
     Ok(())
 }
-
 fn put_text(o: &mut Vec<f64>, s: &str) {
     o.extend(s.bytes().map(f64::from));
 }
-
 fn put_lp(o: &mut Vec<f64>, s: &str) {
     o.push(f64::from(u32::try_from(s.len()).unwrap_or(u32::MAX)));
     put_text(o, s);
 }
-
 /// Encode fixture columns into the numbered ABI without the shared test decoder.
 fn arguments(name: &str, value: &str, text: &str) -> Result<(u32, Vec<f64>), String> {
     let name = match name {
@@ -148,7 +137,6 @@ fn arguments(name: &str, value: &str, text: &str) -> Result<(u32, Vec<f64>), Str
     }
     Ok((f, a))
 }
-
 fn hex(v: &[f64]) -> String {
     if v.is_empty() {
         return "-".into();
@@ -156,7 +144,6 @@ fn hex(v: &[f64]) -> String {
     let t: Vec<String> = v.iter().map(|x| format!("{:016x}", x.to_bits())).collect();
     t.join(",")
 }
-
 /// The kind of a core error code of the column `error` (`Syntax@3` is `Syntax`).
 fn kind_of(error: &str) -> Option<i32> {
     let word = error.split([':', '@']).next()?;
@@ -171,7 +158,6 @@ fn kind_of(error: &str) -> Option<i32> {
         _ => return None,
     })
 }
-
 // The ABI rejects the first offset-bearing input unit before the core operation.
 fn offset_error(f: u32, a: &[f64]) -> Option<(i32, &'static str)> {
     let inputs: &[(usize, i32, &str)] = match f {
@@ -189,12 +175,10 @@ fn offset_error(f: u32, a: &[f64]) -> Option<(i32, &'static str)> {
             .map(|_| (*code, *field))
     })
 }
-
 struct Run {
     lines: Vec<String>,
     failures: Vec<String>,
 }
-
 impl Run {
     fn row<T: Float>(&mut self, kind: &str, case: usize, (f, a): (u32, Vec<f64>), error: &str) {
         let mut out = Vec::new();
@@ -207,13 +191,12 @@ impl Run {
             }
             Err(Fault::Core(c)) => {
                 let d = c.detail();
-                let field: Vec<u8> = d
+                let text: String = d
                     .field
                     .iter()
                     .take_while(|b| **b != 0)
-                    .map(|b| b.to_ne_bytes()[0])
+                    .map(|b| char::from(b.to_ne_bytes()[0]))
                     .collect();
-                let text = String::from_utf8_lossy(&field).into_owned();
                 (d.code, if text.is_empty() { "-".into() } else { text })
             }
         };
@@ -236,32 +219,29 @@ impl Run {
             hex(&out)
         ));
     }
-
     fn file(&mut self, text: &str, kind: &str) {
         let mut rows = text.lines().filter(|l| !l.starts_with('#'));
         rows.next();
         for (i, l) in rows.enumerate() {
             let f: Vec<&str> = l.split('\t').collect();
             let case = i + 1;
-            if let [name, args, error, _, _] = f.as_slice() {
-                match arguments(name, "-", args) {
-                    Ok(x) => self.row::<f64>(kind, case, x, error),
-                    Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
+            let (name, value, args, error) = match f.as_slice() {
+                [n, a, e, _, _] => (*n, "-", *a, *e),
+                [n, v, a, e, _, _, _, _] => (*n, *v, *a, *e),
+                _ => {
+                    self.failures
+                        .push(format!("{kind} {case}: invalid columns"));
+                    continue;
                 }
-            } else if let [name, value, units, error, _, _, _, _] = f.as_slice() {
-                match arguments(name, value, units) {
-                    Ok(x) if kind == "f64" => self.row::<f64>(kind, case, x, error),
-                    Ok(x) => self.row::<f32>(kind, case, x, error),
-                    Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
-                }
-            } else {
-                self.failures
-                    .push(format!("{kind} {case}: invalid fixture columns"));
+            };
+            match arguments(name, value, args) {
+                Ok(x) if kind == "f32" => self.row::<f32>(kind, case, x, error),
+                Ok(x) => self.row::<f64>(kind, case, x, error),
+                Err(e) => self.failures.push(format!("{kind} {case}: {e}")),
             }
         }
     }
 }
-
 fn main() -> Result<(), String> {
     let mut run = Run {
         lines: Vec::new(),
