@@ -4,6 +4,9 @@ use strict;
 use warnings;
 use Math::RiceMath::UnitsGlue::Error;
 
+sub BASE_COUNT { return 7; }
+sub BASE_UNITS { return [qw(kg m s A K mol cd)]; }
+
 sub new {
     my ( $class, @exponents ) = @_;
     @exponents = (0) x 7 if !@exponents;
@@ -90,5 +93,6 @@ C<is_dimensionless> tests for zero exponents. C<mul(other)>, C<div(other)>,
 C<powi(p)> and C<pow_ratio(p,q)> return new dimensions. Intermediate results
 must fit i32; a rational power must be integral and q must not be zero.
 Failures throw the Rust-compatible InvalidInput or NoValue error object.
+C<BASE_COUNT> gives seven; C<BASE_UNITS> returns a fresh array of SI symbols.
 
 =cut
