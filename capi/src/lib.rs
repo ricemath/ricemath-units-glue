@@ -706,18 +706,8 @@ mod tests {
         ($t:ident, $f:ident, $n64:ident, $n32:ident, $body:block) => {
             #[test]
             fn $t() {
-                {
-                    type V = f64;
-                    let _ = core::marker::PhantomData::<V>;
-                    let $f = $n64;
-                    $body
-                }
-                {
-                    type V = f32;
-                    let _ = core::marker::PhantomData::<V>;
-                    let $f = $n32;
-                    $body
-                }
+                { type V = f64; let _ = core::marker::PhantomData::<V>; let $f = $n64; $body }
+                { type V = f32; let _ = core::marker::PhantomData::<V>; let $f = $n32; $body }
             }
         };
     }
@@ -748,44 +738,38 @@ mod tests {
         use super::*;
         twin!(quotient, f, rm_unitsglue_quotient, rm_unitsglue_quotient_f32, {
             let (m, s, hot, mut out) = (uw::<V>("m"), uw::<V>("s"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const m, &raw const s));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const m, &raw const s)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, U::write(&g::quotient(&cu("m"), &cu("s")).unwrap()).unwrap());
             probe(ok, call!(f(&raw const hot, &raw const s)), mk::<V>([0; 7], 5, 7), 2, (257, "a", AFFINE));
         });
         twin!(power, f, rm_unitsglue_power, rm_unitsglue_power_f32, {
             let (m, hot, mut out) = (uw::<V>("m"), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const m, 3));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const m, 3)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, U::write(&g::power(&cu("m"), 3).unwrap()).unwrap());
             probe(ok, call!(f(&raw const hot, 3)), mk::<V>([0; 7], 5, 7), 2, (257, "u", AFFINE));
         });
         twin!(root, f, rm_unitsglue_root, rm_unitsglue_root_f32, {
             let (sq, hot, mut out) = (U::<V>::write(&g::power(&cu("m"), 2).unwrap()).unwrap(), uw::<V>("degC"), mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(&raw const sq, 2));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const sq, 2)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, U::write(&g::root(&g::power(&cu("m"), 2).unwrap(), 2).unwrap()).unwrap());
             probe(ok, call!(f(&raw const hot, 2)), mk::<V>([0; 7], 5, 7), 2, (257, "u", AFFINE));
         });
         twin!(factor_value, f, rm_unitsglue_factor_value, rm_unitsglue_factor_value_f32, {
             let (km, hot, mut out) = (uw::<V>("km"), uw::<V>("degC"), V::default());
-            let ok = call!(f(&raw const km));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const km)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out.bits(), g::factor_value::<V>(&cu("km")).unwrap().bits());
             probe(ok, call!(f(&raw const hot)), V::default(), 1, (257, "u", AFFINE));
         });
         twin!(conversion, f, rm_unitsglue_conversion, rm_unitsglue_conversion_f32, {
             let (km, m, s, mut out) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap()));
             let init = out;
-            let ok = call!(f(&raw const km, &raw const m));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, g::conversion(&cu("km"), &cu("m")).unwrap().into());
             probe(ok, call!(f(&raw const m, &raw const s)), init, 2, (6, "", ""));
         });
         twin!(convert, f, rm_unitsglue_convert, rm_unitsglue_convert_f32, {
             let (km, m, s, mut out, x) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"), V::default(), V::lit(2.5));
-            let ok = call!(f(x, &raw const km, &raw const m));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(x, &raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out.bits(), g::convert(x, &cu("km"), &cu("m")).unwrap().bits());
             probe(ok, call!(f(x, &raw const m, &raw const s)), V::default(), 3, (6, "", ""));
         });
@@ -793,16 +777,14 @@ mod tests {
             let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
             let (r, init) = (RmUnitsglueRational::from(Rational::new(3, 2).unwrap()), RmUnitsglueRational::from(Rational::from_int(0).unwrap()));
             let mut out = init;
-            let ok = call!(f(&raw const r, &raw const km, &raw const m));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const r, &raw const km, &raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, g::convert_exact(Rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into());
             probe(ok, call!(f(&raw const r, &raw const m, &raw const s)), init, 3, (6, "", ""));
         });
         twin!(format_base, f, rm_unitsglue_format_base, rm_unitsglue_format_base_f32, {
             let (d, mut buf, mut n) = (METRE, [0_u8; 16], 0_usize);
             let pb = buf.as_mut_ptr();
-            let ok = call!(f(&raw const d, pb, 16_usize));
-            assert_eq!(ok(&raw mut n, null_mut()), 0);
+            let ok = call!(f(&raw const d, pb, 16_usize)); assert_eq!(ok(&raw mut n, null_mut()), 0);
             let mut want = [0_u8; 16];
             let [e0, e1, e2, e3, e4, e5, e6] = d;
             assert_eq!(buf.get(..n).unwrap(), g::format_base(Dimension::new(e0, e1, e2, e3, e4, e5, e6), &mut want).unwrap().as_bytes());
@@ -811,15 +793,13 @@ mod tests {
         twin!(symbol_of, f, rm_unitsglue_symbol_of, rm_unitsglue_symbol_of_f32, {
             let (m, km, mut out) = (uw::<V>("m"), uw::<V>("km"), T { ptr: null(), len: 0 });
             let init = out;
-            let ok = call!(f(&raw const m));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const m)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, g::symbol_of(&cu("m")).unwrap().into());
             probe(ok, call!(f(&raw const km)), init, 1, (257, "u", "no unit of the table is equal"));
         });
         twin!(find_unit, f, rm_unitsglue_find_unit, rm_unitsglue_find_unit_f32, {
             let (ok_text, bad_text, mut out) = ("km", "zzz", mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len()));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, uw::<V>("km"));
             probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), mk::<V>([0; 7], 5, 7), 2, (3, "", ""));
         });
@@ -827,22 +807,19 @@ mod tests {
             let (ok_text, bad_text) = ("k", "zz");
             let init = RmUnitsgluePrefix::from(g::find_prefix("M").unwrap());
             let mut out = init;
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len()));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, g::find_prefix("k").unwrap().into());
             probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), init, 2, (3, "", ""));
         });
         twin!(parse_unit, f, rm_unitsglue_parse_unit, rm_unitsglue_parse_unit_f32, {
             let (ok_text, bad_text, mut out) = ("m/s", "m/", mk::<V>([0; 7], 5, 7));
-            let ok = call!(f(ok_text.as_ptr(), ok_text.len()));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(ok_text.as_ptr(), ok_text.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, U::write(&g::parse_unit("m/s").unwrap()).unwrap());
             probe(ok, call!(f(bad_text.as_ptr(), bad_text.len())), mk::<V>([0; 7], 5, 7), 2, (2, "", syn()));
         });
         twin!(convert_text, f, rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32, {
             let (a, b, bad, x, mut out) = ("km", "m", "m/", V::lit(2.5), V::default());
-            let ok = call!(f(x, a.as_ptr(), a.len(), b.as_ptr(), b.len()));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(x, a.as_ptr(), a.len(), b.as_ptr(), b.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out.bits(), g::convert_text(x, "km", "m").unwrap().bits());
             probe(ok, call!(f(x, bad.as_ptr(), bad.len(), b.as_ptr(), b.len())), V::default(), 5, (2, "", syn()));
         });
@@ -852,8 +829,7 @@ mod tests {
             let mut buf = [A::<V>::of(r).unwrap(); 64];
             let pb = buf.as_mut_ptr();
             let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), pb, 64_usize));
-            let mut n = 0_usize;
-            assert_eq!(ok(&raw mut n, null_mut()), 0);
+            let mut n = 0_usize; assert_eq!(ok(&raw mut n, null_mut()), 0);
             let rows = g::arguments(k, fun, var).unwrap();
             assert_eq!(n, rows.len());
             for (got, want) in buf.iter().zip(rows) {
@@ -870,8 +846,7 @@ mod tests {
             let (k, fun, var, nm, z) = (r.krate, r.function, r.variant, r.name, "zz");
             let init = A::<V>::of(r).unwrap();
             let mut out = A::<V>::of(g::ARGUMENTS.last().unwrap()).unwrap();
-            let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len()));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(k.as_ptr(), k.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, A::<V>::of(g::find_argument(k, fun, var, nm).unwrap()).unwrap());
             probe(ok, call!(f(z.as_ptr(), z.len(), fun.as_ptr(), fun.len(), var.as_ptr(), var.len(), nm.as_ptr(), nm.len())), init, 8, (257, "krate", "not in the signature table"));
         });
@@ -880,8 +855,7 @@ mod tests {
             let (a, u, hot) = (A::<V>::of(r).unwrap(), U::<V>::write(&r.unit).unwrap(), uw::<V>("degC"));
             let init = RmUnitsglueConversion::from(g::conversion(&cu("m"), &cu("m")).unwrap());
             let mut out = init;
-            let ok = call!(f(&raw const a, &raw const u));
-            assert_eq!(ok(&raw mut out, null_mut()), 0);
+            let ok = call!(f(&raw const a, &raw const u)); assert_eq!(ok(&raw mut out, null_mut()), 0);
             assert_eq!(out, g::check_argument(r, &r.unit).unwrap().into());
             probe(ok, call!(f(&raw const a, &raw const hot)), init, 2, (513, "unit", AFFINE));
         });
