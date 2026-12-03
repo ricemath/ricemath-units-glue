@@ -29,7 +29,7 @@ sub new {
     return bless { name => $name }, $class;
 }
 sub name   { my ($self)  = @_; return $self->{name}; }
-sub Input { my ($class) = @_; return $class->new('Input'); }
+sub Input  { my ($class) = @_; return $class->new('Input'); }
 sub Output { my ($class) = @_; return $class->new('Output'); }
 
 package Math::RiceMath::UnitsGlue::UnitDef;    ## no critic (Modules::ProhibitMultiplePackages) -- Classes of one Rust module share the authorized file.
