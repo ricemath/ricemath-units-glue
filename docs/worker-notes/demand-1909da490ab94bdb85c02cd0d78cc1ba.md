@@ -2,3 +2,4 @@ I will clear the listed Python lint findings without changing generator output o
 I will remove only the matching Ruff baseline pairs and update hashes for changed generator sources.
 I will run focused Rust and lint checks, verify fixture integrity, and run tools/gate.sh.
 The initial Ruff run reports exactly ten findings; I added a Rust regression test that runs the three tools without baseline exemptions.
+The new Rust test failed on all ten original findings. Docstring fixes are written; Ruff still flags the dynamic subprocess argument list, so I am checking a fixed-argument invocation that preserves file selection.
