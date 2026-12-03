@@ -3,8 +3,8 @@
 
 import ctypes as ct
 import inspect
-from typing import cast
 from dataclasses import make_dataclass
+from typing import cast
 
 from . import _native as native
 from ._errors import check
@@ -13,7 +13,7 @@ _RECORDS = {}
 for _name in ("Rational", "Conversion", "Unit"):
     _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name)
     _RECORDS[_name] = make_dataclass(
-        _name, [(field[0], object) for field in _ctype._fields_], frozen=True
+        _name, [(field[0], object) for field in _ctype._fields_], frozen=True,
     )
     _RECORDS[_name].__module__ = __package__
 EXPORTS = _RECORDS.copy()
@@ -34,7 +34,7 @@ def _encode(value: object, kind: type) -> object:
 
 def _decode(value: object) -> object:
     if isinstance(value, native.I128):
-        return (getattr(value, "hi") << 64) + getattr(value, "lo")
+        return sum(getattr(value, n) << shift for n, shift in (("hi", 64), ("lo", 0)))
     if isinstance(value, ct.Structure):
         return _RECORDS[type(value).__name__.removesuffix("_f32")](
             *(_decode(getattr(value, f[0])) for f in value._fields_),
