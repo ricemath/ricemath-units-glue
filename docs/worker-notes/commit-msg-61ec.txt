@@ -1,3 +1,0 @@
-UNITSGLUE-PERL-4-UNIT-TABLE: fit perl/t/14-unit.t to the perltidy line limit
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
