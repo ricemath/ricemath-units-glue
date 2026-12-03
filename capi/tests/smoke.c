@@ -204,7 +204,7 @@ static void convert##suffix(void) \
     CHECK(rational_is(exact, 760, 1)); \
     PROBE(value_type, value, FN(convert_text, suffix)(100, TEXT("degC"), TEXT("degF"), out, detail), \
           FN(convert_text, suffix)(NAN, TEXT("atm"), TEXT("torr"), out, detail), \
-          5, 257, "value", "must be finite", 0, 0); \
+          5, "out", 257, "value", "must be finite", 0, 0); \
     CHECK(value == 212); \
 } \
 static void lookup##suffix(void) \
@@ -219,7 +219,7 @@ static void lookup##suffix(void) \
     CHECK(text_is(prefix.symbol, "k") && text_is(prefix.name, "kilo") && prefix.exponent == 3); \
     PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m/s/s"), out, detail), \
           FN(parse_unit, suffix)(TEXT("m/"), out, detail), \
-          2, 2, "", "a unit, '1' or '(' is expected", 4, 2); \
+          2, "out", 2, "", "a unit, '1' or '(' is expected", 4, 2); \
     CHECK(u.exponents[1] == 1 && u.exponents[2] == -2 && u.value == 1); \
 } \
 static void format##suffix(void) \
@@ -232,11 +232,11 @@ static void format##suffix(void) \
     RmUnitsglueText symbol = {0}; \
     PROBE(size_t, len, FN(format_base, suffix)(&dims, buf, sizeof(buf), out, detail), \
           FN(format_base, suffix)(&dims, buf, 0, out, detail), \
-          3, 513, "buf", "is too short for the text", 0, 0); \
+          3, "out", 513, "buf", "is too short for the text", 0, 0); \
     CHECK(len == 1 && buf[0] == 'm'); \
     PROBE(RmUnitsglueText, symbol, FN(symbol_of, suffix)(&m, out, detail), \
           FN(symbol_of, suffix)(&km, out, detail), \
-          1, 257, "u", "no unit of the table is equal", 0, 0); \
+          1, "out", 257, "u", "no unit of the table is equal", 0, 0); \
     CHECK(text_is(symbol, "m")); \
 } \
 static void signature##suffix(void) \
@@ -249,17 +249,17 @@ static void signature##suffix(void) \
     const unit_type hot = unit##suffix("degC"); \
     PROBE(size_t, count, FN(arguments, suffix)(KRATE, FUNCTION, VARIANT, rows, 10, out, detail), \
           FN(arguments, suffix)(TEXT("zz"), FUNCTION, VARIANT, rows, 10, out, detail), \
-          8, 257, "krate", "not in the signature table", 0, 0); \
+          8, "count", 257, "krate", "not in the signature table", 0, 0); \
     CHECK(count == 10 && text_is(rows[0].name, "t_dry_bulb") && rows[0].role == 0); \
     PROBE(arg_type, argument, \
           FN(find_argument, suffix)(KRATE, FUNCTION, VARIANT, TEXT("hum_ratio"), out, detail), \
           FN(find_argument, suffix)(TEXT("zz"), FUNCTION, VARIANT, TEXT("hum_ratio"), out, detail), \
-          8, 257, "krate", "not in the signature table", 0, 0); \
+          8, "out", 257, "krate", "not in the signature table", 0, 0); \
     CHECK(text_is(argument.krate, "ricemath-psychro") && text_is(argument.function, "calc_from_rel_hum")); \
     CHECK(text_is(argument.variant, "si") && text_is(argument.name, "hum_ratio") && argument.role == 1); \
     PROBE(RmUnitsglueConversion, map, FN(check_argument, suffix)(&argument, &one, out, detail), \
           FN(check_argument, suffix)(&argument, &hot, out, detail), \
-          2, 513, "unit", AFFINE, 0, 0); \
+          2, "out", 513, "unit", AFFINE, 0, 0); \
     CHECK(rational_is(map.ratio, 1, 1) && map.pi == 0 && rational_is(map.zero, 0, 1)); \
 }
 
