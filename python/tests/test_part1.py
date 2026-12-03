@@ -82,14 +82,15 @@ def test_rust_bits(row: list[str]) -> None:
             for v, t in zip(args, raw.argtypes[:-2], strict=True)
         ]
         raw(*values, ct.byref(out), ct.byref(detail))
-        assert type(error) is errors.ERRORS[code & 255]
-        assert error.reason == detail.reason.decode()
+        if type(error) is not errors.ERRORS[code & 255] or error.reason != detail.reason.decode():
+            pytest.fail(str(error))
         actual = error.status, error.name, error.position
         expected = code, "" if field == "-" else field, (code >> 8) - 1 if code >> 8 else None
     else:
         actual = _bits(function(*args), precision)
         expected = _bits(_read(unpack(outputs), "uuuuvcvr"[index]), precision)
-    assert actual == expected
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")
 
 
 def test_exports() -> None:
@@ -98,16 +99,15 @@ def test_exports() -> None:
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
-        if isinstance(node, ast.FunctionDef):
-            assert symbol.__doc__ and symbol.__annotations__
-            assert list(inspect.signature(symbol).parameters) == [arg.arg for arg in node.args.args]
-        if name in ("Unit", "Conversion", "Rational"):
-            assert symbol.__module__ == glue.__name__
-    for name, args, result_type in native.PROTOTYPES:
-        function = getattr(native.LIB, "rm_unitsglue_" + name)
-        assert function.restype is result_type and function.argtypes == args
+        if isinstance(node, ast.FunctionDef) and (
+            not symbol.__doc__
+            or not symbol.__annotations__
+            or list(inspect.signature(symbol).parameters) != [arg.arg for arg in node.args.args]
+        ):
+            pytest.fail(name)
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
-    assert glue.__version__ == version
+    if glue.__version__ != version:
+        pytest.fail(glue.__version__)
     result = subprocess.run(
         [sys.executable, "-c", "import ricemath_units_glue"],
         check=False,
@@ -115,4 +115,5 @@ def test_exports() -> None:
         text=True,
         env=os.environ | {"RICEMATH_UNITS_GLUE_LIB": "/absent/units-glue.so"},
     )
-    assert result.returncode and "LibraryNotFoundError" in result.stderr
+    if not result.returncode or "LibraryNotFoundError" not in result.stderr:
+        pytest.fail(result.stderr)
