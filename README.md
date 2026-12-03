@@ -155,6 +155,10 @@ Route X supplies 2,439 comparisons against `scipy.constants`; it is unavailable 
 The report's largest float `worst` is 1.299 in units of `eps * scale + tiny`, not relative error; conversion fixtures use `scale = |ratio| * (|value| + |zero|)` and bound multiplier 4 (8 with pi).
 Exact rows require text equality; error rows require the specified error. See [the specs](spec/) and [validation methods in PLAN.md](PLAN.md) for per-function rules and tolerances.
 
+## C library
+
+The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checked C99 example.
+
 ## Check citations and licence
 
 The recorded citations describe definitions and provenance; `read: none` means no source text was read.
