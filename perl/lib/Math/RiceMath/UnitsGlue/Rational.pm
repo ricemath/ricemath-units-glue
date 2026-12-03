@@ -32,7 +32,10 @@ sub _fit {
 sub _parts {
     my ( $class, $negative, $a, $b ) = @_;
     my $g = Math::BigInt::bgcd( $a, $b );
-    ( $a, $b ) = ( scalar $a->copy->bdiv($g), scalar $b->copy->bdiv($g) ) if $g > 1;
+    if ( $g > 1 ) {
+        $a->bdiv($g);
+        $b->bdiv($g);
+    }
     _too_large() if $a > $LIMIT || $b > $LIMIT;
     return bless { num => $negative ? $a->copy->bneg : $a, den => $b }, $class;
 }
@@ -78,10 +81,10 @@ sub checked_sub {
     my ( $self, $other ) = @_;
     my $g = Math::BigInt::bgcd( $self->{den}, $other->{den} );
     my ( $bg, $dg ) = ( scalar $self->{den}->copy->bdiv($g), scalar $other->{den}->copy->bdiv($g) );
-    my $left  = _fit( $self->{num}->copy->bmul($dg) );
-    my $right = _fit( $other->{num}->copy->bmul($bg) );
-    my $num   = _fit( $left->copy->bsub($right) );
-    my $den   = _fit( $bg->copy->bmul( $other->{den} ) );
+    my $scaled_num       = _fit( $self->{num}->copy->bmul($dg) );
+    my $scaled_other_num = _fit( $other->{num}->copy->bmul($bg) );
+    my $num              = _fit( $scaled_num->copy->bsub($scaled_other_num) );
+    my $den              = _fit( $bg->copy->bmul( $other->{den} ) );
     return ref($self)->new( $num, $den );
 }
 
