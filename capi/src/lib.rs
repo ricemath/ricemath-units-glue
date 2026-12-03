@@ -319,11 +319,11 @@ impl From<Rational> for RmUnitsglueRational {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RmUnitsglueConversion {
     /// The exact ratio of the factors.
-    pub ratio: RmUnitsglueRational,
+    pub zero: RmUnitsglueRational,
     /// Power of pi.
     pub pi: i32,
     /// The zero offset.
-    pub zero: RmUnitsglueRational,
+    pub ratio: RmUnitsglueRational,
 }
 #[rustfmt::skip]
 impl From<Conversion> for RmUnitsglueConversion {
