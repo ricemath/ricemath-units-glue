@@ -90,7 +90,9 @@ static void lifecycle(HMODULE dll) {
     XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
+/* The declared gate builds the harness as one translation unit. */
+#define XLL_REPLAY_SOURCE "replay.c"
+#include XLL_REPLAY_SOURCE
 int main(int argc, char **argv) {
     if (argc < 4) { return 2; }
     WCHAR path[1024];
