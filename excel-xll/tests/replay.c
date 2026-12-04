@@ -66,7 +66,7 @@ static XLOPER12 expected_result(unsigned f, const double *raw, size_t n) {
 static const XLOPER12 *invoke(HMODULE dll, unsigned f, const double *raw, size_t n) {
     char name[64]; (void)snprintf(name, sizeof(name), "xll_%s", operations[f]);
     union { FARPROC address; XLOPER12 *(WINAPI *one)(XLOPER12 *); XLOPER12 *(WINAPI *two)(XLOPER12 *, XLOPER12 *); XLOPER12 *(WINAPI *integer)(XLOPER12 *, double); XLOPER12 *(WINAPI *scalar)(double, XLOPER12 *, XLOPER12 *); XLOPER12 *(WINAPI *three)(XLOPER12 *, XLOPER12 *, XLOPER12 *); XLOPER12 *(WINAPI *four)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, name)};
-    if (fn.address == NULL) { return NULL; } const double *start = raw; XLOPER12 a = {0}; XLOPER12 b = {0}; XLOPER12 c = {0}; XLOPER12 d = {0}; double value = 0;
+    if (fn.address == NULL) { return NULL; } const double *start = raw; static XLOPER12 a; static XLOPER12 b; static XLOPER12 c; static XLOPER12 d; double value = 0;
     switch (f) {
     case 0: case 1: case 5: a = raw_unit(&raw); b = raw_unit(&raw); return fn.two(&a, &b);
     case 2: case 3: a = raw_unit(&raw); return fn.integer(&a, *raw);
