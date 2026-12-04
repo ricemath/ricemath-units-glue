@@ -73,6 +73,49 @@ def signature(header: str, name: str) -> str:
     return match.group(1)
 
 
+def buffer_call(header: str, name: str, suffix: str) -> list[str]:
+    """Bind the fixed dimension input and caller-owned byte or argument buffer."""
+    signature(header, name + suffix)
+    lines = [f"static mxArray *call_{name}{suffix}",
+             "(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;"]
+    if name == "format_base":
+        return [*lines,
+            "require(mxGetNumberOfDimensions(inputs[0]) == 2 &&",
+            " (mxGetM(inputs[0]) == 1 || mxGetN(inputs[0]) == 1) &&",
+            ' mxGetNumberOfElements(inputs[0]) == 7, "Expected seven exponents in a vector");',
+            "int32_t d[7];",
+            "for (mwIndex j = 0; j < 7; ++j) { d[j] = r_int32_t(ctx, inputs[0], j); }",
+            "/* Seven symbols (at most 3 bytes), ^, 11 signed digits, six separators. */",
+            "uint8_t buf[7 * (3 + 1 + 11) + 6]; size_t written;",
+            "RmUnitsglueErrorDetail detail;",
+            f"int32_t code = rm_unitsglue_{name}{suffix}",
+            "((const int32_t (*)[7])&d, buf, sizeof(buf), &written, &detail);",
+            "finish(ctx, code, &detail);",
+            "mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);",
+            "memcpy(mxGetData(result), buf, written); return result; }"]
+    typ = "RmUnitsglueArgument" + suffix
+    body = re.search(rf"typedef struct {typ} \{{ (.*?) \}}", header)
+    if body is None:
+        msg = f"Missing C buffer type: {typ}"
+        raise ValueError(msg)
+    members = [(t.strip(), n) for t, n, _ in fields(body.group(1))]
+    lines += [f"char *{arg} = read_text(ctx, inputs[{index}]);"
+              for index, arg in enumerate(("krate", "function", "variant"))]
+    lines += ["size_t cap = read_capacity(inputs[3]);",
+              f"{typ} *buf = mxCalloc(cap == 0 ? 1 : cap, sizeof(*buf));",
+              "size_t written; RmUnitsglueErrorDetail detail;",
+              f"int32_t code = rm_unitsglue_{name}{suffix}",
+              "((const uint8_t *)krate, strlen(krate), (const uint8_t *)function,",
+              " strlen(function), (const uint8_t *)variant, strlen(variant),",
+              " buf, cap, &written, &detail);",
+              "if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }",
+              "const char *names[] = {" + ", ".join(f'"{n}"' for _, n in members) + "};",
+              f"mxArray *result = mxCreateStructMatrix((mwSize)written, 1, {len(members)}, names);",
+              "for (mwIndex j = 0; (size_t)j < written; ++j) {"]
+    lines += [f'mxSetField(result, j, "{n}", w_{t}(buf[j].{n}));' for t, n in members]
+    return [*lines, "} mxFree(buf); finish(ctx, code, &detail); return result; }"]
+
+
 def generate() -> tuple[dict[str, str], list[str]]:
     """Build all outputs in memory from the approved operation names and header types."""
     header = (ROOT / "capi/include/ricemath_unitsglue.h").read_text()
@@ -81,12 +124,19 @@ def generate() -> tuple[dict[str, str], list[str]]:
     entries, skipped = [], []
     for name in NAMES:
         params = signature(header, name)
-        if "buf" in params or "(*" in params:
+        buffered = name in {"format_base", "arguments"}
+        if ("buf" in params or "(*" in params) and not buffered:
             skipped.append(name)
             continue
         names = [n for _, n, _ in fields(params.replace(", ", "; ") + ";")[:-2]
                  if not n.endswith("_len")]
+        if buffered:
+            names = (["d"] if name == "format_base" else
+                     ["krate", "function_name", "variant", "buf_cap"])
         for suffix in ("", "_f32"):
+            if buffered:
+                lines += buffer_call(header, name, suffix)
+                continue
             declarations = fields(signature(header, name + suffix).replace(", ", "; ") + ";")
             lines += [f"static mxArray *call_{name}{suffix}",
                       "(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;"]
@@ -109,13 +159,22 @@ def generate() -> tuple[dict[str, str], list[str]]:
                       f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
                       "finish(ctx, code, &detail);", f"return w_{out}(result); }}"]
-        entries.append(f'{{"{name}", {len(names)}, call_{name}, call_{name}_f32}}')
+        entries.append(f'{{"{name}", {len(names)}, {int(buffered)}, call_{name}, call_{name}_f32}}')
+        names = ["function_name" if n == "function" else n for n in names]
         usage = ", ".join(names)
+        help_text = (
+            "% Inputs: d is a real seven-element int32 exponent vector (row or column).\n"
+            "% Outputs: uint8 column of base-form bytes, without a trailing zero.\n"
+            if name == "format_base" else
+            "% Inputs: krate/function_name/variant are text; buf_cap is caller row capacity.\n"
+            "% Outputs: column of argument structs; buf_cap must hold the complete result.\n"
+            if name == "arguments" else
+            "% Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.\n"
+            "% Outputs: real arrays or C field structs; integer limbs retain their exact class.\n")
         files[f"+ricemath/+unitsglue/{name}.m"] = (
             f"function result = {name}({usage})\n% {name.upper()} Call the C {name} operation.\n"
             f"% result = ricemath.unitsglue.{name}({usage})\n"
-            "% Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.\n"
-            "% Outputs: real arrays or C field structs; integer limbs retain their exact class.\n"
+            f"{help_text}"
             "% Errors: ricemath:unitsglue:<C kind name>, with the C detail text.\n"
             f"% {COPY}\n\n    result = ricemath_unitsglue_call('{name}', {usage});\nend\n")
     lines += ["static const Entry entries[] = {" + ",\n".join(entries) + "};"]
@@ -136,7 +195,9 @@ def main() -> int:
     files, skipped = generate()
     if options.list or options.list_skipped:
         bound = [n for n in NAMES if n not in skipped]
-        print("\n".join(skipped if options.list_skipped else bound))
+        selected = skipped if options.list_skipped else bound
+        if selected:
+            print("\n".join(selected))
         return 0
     paths = {str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file()}
     changed = False
