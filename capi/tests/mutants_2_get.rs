@@ -4,6 +4,18 @@ use core::ffi::CStr;
 use ricemath_units_glue as g;
 use ricemath_units_glue_capi as c;
 
+const ZERO_DETAIL: c::RmUnitsglueErrorDetail = c::RmUnitsglueErrorDetail {
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
+};
+
 fn unit<V: Default>() -> c::RmUnitsglueUnitOf<V> {
     let one = c::RmUnitsglueI128 { lo: 1, hi: 0 };
     c::RmUnitsglueUnitOf {
@@ -100,20 +112,7 @@ fn split_integer_boundaries_match_core_exact_conversion() {
                 continue;
             }
             assert_eq!(out, c::RmUnitsglueRational::from(expected.unwrap()));
-            assert_eq!(
-                detail,
-                c::RmUnitsglueErrorDetail {
-                    code: 0,
-                    set: 0,
-                    expected: 0,
-                    found: 0,
-                    index: 0,
-                    expected_value: 0.0,
-                    found_value: 0.0,
-                    field: [0; 32],
-                    reason: [0; 128],
-                }
-            );
+            assert_eq!(detail, ZERO_DETAIL);
         }
     }
 }
