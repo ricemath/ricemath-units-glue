@@ -38,3 +38,20 @@ files were changed.
 The retained `size_t` findings are already resolved in this head:
 `excel-xll/src/xll.c` and `excel-xll/tests/harness.c` both directly include
 `<stddef.h>`.
+
+The full declared gate was repeated with writable cache storage:
+`XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh`.
+It passed all checks through XLL cross build and lint, including Go checks,
+8,305 Perl tests, C smoke/example checks, WebAssembly replay, 3,135 Python
+binding tests, MATLAB replay and 20 Excel Node tests. In particular, the retained
+`size_t` include errors did not recur.
+
+The gate exited 1 at the final XLL Wine harness:
+`wineserver: mkdir /run/user/1000/wine/server-…: Read-only file system`.
+Wine could not start its server, so XLL loading was not tested and the retained
+`LoadLibrary failed: 126` remains unverified. Earlier attempts also reported
+unsuccessful retries with writable `XDG_RUNTIME_DIR` and `TMPDIR` under `target/`.
+`GATE GREEN` still requires an environment where Wine can start and load the XLL.
+No check was disabled, no protected XLL file was changed, and no production
+fault was demonstrated. The only unbounded loop identified is the deliberately
+mutated `copy_text` loop at `capi/src/lib.rs:109`, described above.
