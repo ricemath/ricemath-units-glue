@@ -3,3 +3,4 @@
 Review failed because `tools/gate.sh` exits 1 on clang-tidy in `excel-xll/` (unused `corecrt.h`, concise `#ifndef`). Owner R5(e) allows lint-only fixes in those files, no behaviour change.
 
 Plan: read AGENTS.md and PLAN.md, confirm the excel add-in files are already in place, apply the include-cleaner and preprocessor lint fixes, then rerun `tools/gate.sh`.
+- 2026-12-04T14:39:52Z launcher: no commit for 60 s; 92 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md.
