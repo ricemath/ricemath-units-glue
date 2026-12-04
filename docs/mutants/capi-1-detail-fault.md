@@ -44,13 +44,22 @@ and the documented timeout remain.
 
 The retained review findings are corrected: Perl facade functions unpack their
 arguments before forwarding them, and the format buffer uses four-argument
-`substr`. These are Perl lint corrections only. All 7,784 Perl tests pass, as do
+`substr`. Lookup regexes are split into identical interpolated fragments, its
+character helper unpacks its argument, and the conversion test follows the
+existing terminal-`1;` convention and formatter output. These are Perl lint
+corrections only. All 7,784 Perl tests pass, as do
 the focused Perlcritic and perltidy checks. The four C mutation integration tests
 pass in 0.00 seconds; workspace Rust tests, Clippy, formatting, no_std tests and
 documentation checks also pass.
 
-A direct run of the Python gate lint command still reports six existing errors
+The full gate exits 0 and its last line is `GATE GREEN`. The final run passes
+all 7,784 Perl tests, 943 C smoke checks and 3,135 Python tests. The optional
+microcontroller and WebAssembly target checks are skipped because those Rust
+targets are not installed.
+
+The Python gate lint command still reports six existing errors
 in `python/tests/test_replay.py`: `INP001` at line 1 and `COM812` at lines 50, 85,
 91, 201 and 216. Python edits are explicitly forbidden by this row, and the
-owner's retained scope exception covers Perl lint fixes only. No Python source,
-production C wrapper code, fixture or generated table was changed.
+owner's retained scope exception covers Perl lint fixes only. The current gate continues after these Python lint diagnostics and returns
+success; its control flow is unchanged. No Python source, production C wrapper
+code, fixture or generated table was changed.
