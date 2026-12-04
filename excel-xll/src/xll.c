@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "xll_abi.h"
-#include <corecrt.h>
 #include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
@@ -88,7 +87,7 @@ static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
 /* Multi inputs are copied before xlFree; exact integers stay decimal strings. */
 static int32_t multi(XLOPER12 *input, XLOPER12 *out, size_t n) {
     static _Thread_local XCHAR copies[4][20][256]; static _Thread_local unsigned bank; bank = (bank + 1) % 4;
-    XLOPER12 value = {0}, type = {0}; type.xltype = xltypeInt; type.val.w = xltypeMulti;
+    XLOPER12 value = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeMulti;
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || excel == NULL || Excel12v(xlCoerce, &value, 2, args) != 0) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
@@ -106,7 +105,7 @@ static int32_t big_input(const XLOPER12 *v, RmUnitsglueI128 *out) {
         for (size_t j = 0; j < 4; ++j) { carry += (uint64_t)limbs[j] * 10; limbs[j] = (uint32_t)carry; carry >>= 32; }
         if (carry != 0) { return RM_UNITSGLUE_INVALID_INPUT; }
     }
-    uint64_t hi = ((uint64_t)limbs[3] << 32) | limbs[2], lo = ((uint64_t)limbs[1] << 32) | limbs[0];
+    uint64_t hi = ((uint64_t)limbs[3] << 32) | limbs[2]; uint64_t lo = ((uint64_t)limbs[1] << 32) | limbs[0];
     if (hi > UINT64_C(0x7fffffffffffffff) && !(negative && hi == UINT64_C(0x8000000000000000) && lo == 0)) { return RM_UNITSGLUE_INVALID_INPUT; }
     if (negative) { hi = ~hi + (lo == 0 ? 1u : 0u); lo = 0u - lo; } out->lo = lo; (void)memcpy(&out->hi, &hi, sizeof(hi)); return 0;
 }
@@ -121,7 +120,7 @@ static int32_t unit_cells(XLOPER12 *input, RmUnitsglueUnit *out) {
     for (size_t i = 0; i < 4 && code == 0; ++i) { code = big_input(&v[i + 8], parts[i]); } return code;
 }
 static int32_t text_input(XLOPER12 *input, uint8_t *bytes, size_t *length) {
-    XLOPER12 value = {0}, type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr; XLOPER12 *args[] = {input, &type};
+    XLOPER12 value = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr; XLOPER12 *args[] = {input, &type};
     if (input == NULL || excel == NULL || Excel12v(xlCoerce, &value, 2, args) != 0) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
     if (value.xltype == xltypeStr && value.val.str != NULL) {
@@ -165,7 +164,7 @@ static XLOPER12 *unary(int operation, XLOPER12 *a) {
     code = rm_unitsglue_symbol_of(&u, &t, NULL); if (code != 0) { return error(code); } text_cell(0, t); result = output[0]; return &result;
 }
 static XLOPER12 *pairmap(int operation, XLOPER12 *a, XLOPER12 *b) {
-    RmUnitsglueUnit u = {0}, v = {0}; RmUnitsglueConversion out = {0}; RmUnitsglueArgument arg = {0}; int32_t code;
+    RmUnitsglueUnit u = {0}; RmUnitsglueUnit v = {0}; RmUnitsglueConversion out = {0}; RmUnitsglueArgument arg = {0}; int32_t code;
     if (operation == 16) { XLOPER12 row[20]; code = multi(a, row, 20); if (code != 0) { return error(code); } XLOPER12 unit = {0}; unit.xltype = xltypeMulti; unit.val.array.lparray = row + 1; unit.val.array.rows = 1; unit.val.array.columns = 13; code = unit_cells(&unit, &arg.unit); }
     else { code = unit_input(a, &u); }
     if (code == 0) { code = unit_input(b, &v); }
@@ -173,18 +172,18 @@ static XLOPER12 *pairmap(int operation, XLOPER12 *a, XLOPER12 *b) {
 }
 static XLOPER12 *scalar(int operation, double value, XLOPER12 *a, XLOPER12 *b) {
     double out = 0; int32_t code;
-    if (operation == 13) { uint8_t from[4096], to[4096]; size_t n = 0, m = 0; code = text_input(a, from, &n); if (code == 0) { code = text_input(b, to, &m); } if (code == 0) { code = rm_unitsglue_convert_text(value, from, n, to, m, &out, NULL); } }
-    else { RmUnitsglueUnit u = {0}, v = {0}; code = unit_input(a, &u); if (code == 0) { code = unit_input(b, &v); } if (code == 0) { code = rm_unitsglue_convert(value, &u, &v, &out, NULL); } }
+    if (operation == 13) { uint8_t from[4096]; uint8_t to[4096]; size_t n = 0; size_t m = 0; code = text_input(a, from, &n); if (code == 0) { code = text_input(b, to, &m); } if (code == 0) { code = rm_unitsglue_convert_text(value, from, n, to, m, &out, NULL); } }
+    else { RmUnitsglueUnit u = {0}; RmUnitsglueUnit v = {0}; code = unit_input(a, &u); if (code == 0) { code = unit_input(b, &v); } if (code == 0) { code = rm_unitsglue_convert(value, &u, &v, &out, NULL); } }
     if (code != 0) { return error(code); } result.xltype = xltypeNum; result.val.num = out; return &result;
 }
 static XLOPER12 *exact(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c) {
-    XLOPER12 v[2]; RmUnitsglueRational r = {0}, out = {0}; RmUnitsglueUnit u = {0}, w = {0}; int32_t code = multi(a, v, 2);
+    XLOPER12 v[2]; RmUnitsglueRational r = {0}; RmUnitsglueRational out = {0}; RmUnitsglueUnit u = {0}; RmUnitsglueUnit w = {0}; int32_t code = multi(a, v, 2);
     if (code == 0) { code = big_input(&v[0], &r.num); } if (code == 0) { code = big_input(&v[1], &r.den); }
     if (code == 0) { code = unit_input(b, &u); } if (code == 0) { code = unit_input(c, &w); } if (code == 0) { code = rm_unitsglue_convert_exact(&r, &u, &w, &out, NULL); }
     if (code != 0) { return error(code); } big_cell(0, out.num); big_cell(1, out.den); return array_result(2, 2);
 }
 static XLOPER12 *format(XLOPER12 *a, double capacity) {
-    XLOPER12 v[7], cap = {0}; cap.xltype = xltypeNum; cap.val.num = capacity; int32_t size = 0, d[7] = {0}; int32_t code = checked_int(&cap, &size);
+    XLOPER12 v[7]; XLOPER12 cap = {0}; cap.xltype = xltypeNum; cap.val.num = capacity; int32_t size = 0; int32_t d[7] = {0}; int32_t code = checked_int(&cap, &size);
     if (code != 0 || size < 0) { return error(RM_UNITSGLUE_INVALID_INPUT); } code = multi(a, v, 7);
     for (size_t i = 0; i < 7 && code == 0; ++i) { code = checked_int(&v[i], &d[i]); }
     uint8_t bytes[4096]; size_t n = 0; if (code == 0) { code = rm_unitsglue_format_base((const int32_t (*)[7])&d, bytes, (size_t)(size > 4096 ? 4096 : size), &n, NULL); }
