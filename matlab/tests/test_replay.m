@@ -44,7 +44,7 @@ function test_replay()
         end
         expected = decoded{line, 2};
         if status ~= str2double(cols{7}) || ~strcmp(field, cols{8}) || ...
-                ~isequal(typecast(actual, 'uint64'), typecast(expected, 'uint64'))
+                ~isequal(typecast(actual(:), 'uint64'), typecast(expected(:), 'uint64'))
             differences = differences + 1;
             if differences <= 10
                 fprintf('Difference line %d, function %s: status %d/%s, field %s/%s\n', ...
