@@ -181,7 +181,8 @@ RmUnitsglueUnit b = r_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_product
 (&a, &b, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_product_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -190,7 +191,8 @@ RmUnitsglueUnit_f32 b = r_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_product_f32
 (&a, &b, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_quotient
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -199,7 +201,8 @@ RmUnitsglueUnit b = r_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_quotient
 (&a, &b, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_quotient_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -208,7 +211,8 @@ RmUnitsglueUnit_f32 b = r_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_quotient_f32
 (&a, &b, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_power
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -217,7 +221,8 @@ int32_t k = r_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_power
 (&u, k, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_power_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -226,7 +231,8 @@ int32_t k = r_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_power_f32
 (&u, k, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_root
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -235,7 +241,8 @@ int32_t n = r_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_root
 (&u, n, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_root_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -244,7 +251,8 @@ int32_t n = r_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_root_f32
 (&u, n, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_factor_value
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -252,7 +260,8 @@ RmUnitsglueUnit u = r_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_factor_value
 (&u, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_double(result); }
 static mxArray *call_factor_value_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -260,7 +269,8 @@ RmUnitsglueUnit_f32 u = r_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_factor_value_f32
 (&u, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_float(result); }
 static mxArray *call_conversion
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -269,7 +279,8 @@ RmUnitsglueUnit to = r_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_conversion
 (&from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueConversion(result); }
 static mxArray *call_conversion_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -278,7 +289,8 @@ RmUnitsglueUnit_f32 to = r_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_conversion_f32
 (&from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueConversion(result); }
 static mxArray *call_convert
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -288,7 +300,8 @@ RmUnitsglueUnit to = r_RmUnitsglueUnit(ctx, inputs[2], ix[2]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert
 (value, &from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_double(result); }
 static mxArray *call_convert_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -298,7 +311,8 @@ RmUnitsglueUnit_f32 to = r_RmUnitsglueUnit_f32(ctx, inputs[2], ix[2]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_f32
 (value, &from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_float(result); }
 static mxArray *call_convert_exact
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -308,7 +322,8 @@ RmUnitsglueUnit to = r_RmUnitsglueUnit(ctx, inputs[2], ix[2]);
 RmUnitsglueRational result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_exact
 (&value, &from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueRational(result); }
 static mxArray *call_convert_exact_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -318,7 +333,8 @@ RmUnitsglueUnit_f32 to = r_RmUnitsglueUnit_f32(ctx, inputs[2], ix[2]);
 RmUnitsglueRational result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_exact_f32
 (&value, &from, &to, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueRational(result); }
 static mxArray *call_format_base
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -333,7 +349,8 @@ size_t cap = read_capacity(inputs[1]); if (cap > sizeof(buf)) { cap = sizeof(buf
 RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_format_base
 ((const int32_t (*)[7])&d, buf, cap, &written, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);
 memcpy(mxGetData(result), buf, written); return result; }
 static mxArray *call_format_base_f32
@@ -349,7 +366,8 @@ size_t cap = read_capacity(inputs[1]); if (cap > sizeof(buf)) { cap = sizeof(buf
 RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_format_base_f32
 ((const int32_t (*)[7])&d, buf, cap, &written, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);
 memcpy(mxGetData(result), buf, written); return result; }
 static mxArray *call_symbol_of
@@ -358,7 +376,8 @@ RmUnitsglueUnit u = r_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
 RmUnitsglueText result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_symbol_of
 (&u, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueText(result); }
 static mxArray *call_symbol_of_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -366,7 +385,8 @@ RmUnitsglueUnit_f32 u = r_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
 RmUnitsglueText result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_symbol_of_f32
 (&u, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueText(result); }
 static mxArray *call_find_unit
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -374,7 +394,8 @@ char *symbol = read_text(ctx, inputs[0]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_unit
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_find_unit_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -382,7 +403,8 @@ char *symbol = read_text(ctx, inputs[0]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_unit_f32
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_find_prefix
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -390,7 +412,8 @@ char *symbol = read_text(ctx, inputs[0]);
 RmUnitsgluePrefix result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_prefix
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsgluePrefix(result); }
 static mxArray *call_find_prefix_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -398,7 +421,8 @@ char *symbol = read_text(ctx, inputs[0]);
 RmUnitsgluePrefix result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_prefix_f32
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsgluePrefix(result); }
 static mxArray *call_parse_unit
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -406,7 +430,8 @@ char *text = read_text(ctx, inputs[0]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_parse_unit
 ((const uint8_t *)text, strlen(text), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit(result); }
 static mxArray *call_parse_unit_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -414,7 +439,8 @@ char *text = read_text(ctx, inputs[0]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_parse_unit_f32
 ((const uint8_t *)text, strlen(text), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueUnit_f32(result); }
 static mxArray *call_convert_text
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -424,7 +450,8 @@ char *to = read_text(ctx, inputs[2]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_text
 (value, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_double(result); }
 static mxArray *call_convert_text_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -434,7 +461,8 @@ char *to = read_text(ctx, inputs[2]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_text_f32
 (value, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_float(result); }
 static mxArray *call_arguments
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -497,7 +525,8 @@ char *name = read_text(ctx, inputs[3]);
 RmUnitsglueArgument result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_argument
 ((const uint8_t *)krate, strlen(krate), (const uint8_t *)function, strlen(function), (const uint8_t *)variant, strlen(variant), (const uint8_t *)name, strlen(name), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueArgument(result); }
 static mxArray *call_find_argument_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -508,7 +537,8 @@ char *name = read_text(ctx, inputs[3]);
 RmUnitsglueArgument_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_argument_f32
 ((const uint8_t *)krate, strlen(krate), (const uint8_t *)function, strlen(function), (const uint8_t *)variant, strlen(variant), (const uint8_t *)name, strlen(name), &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueArgument_f32(result); }
 static mxArray *call_check_argument
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -517,7 +547,8 @@ RmUnitsglueUnit unit = r_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_check_argument
 (&argument, &unit, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueConversion(result); }
 static mxArray *call_check_argument_f32
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
@@ -526,7 +557,8 @@ RmUnitsglueUnit_f32 unit = r_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_check_argument_f32
 (&argument, &unit, &result, &detail);
-if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }
+if (finish(ctx, code, &detail)) {
+ return mxCreateDoubleMatrix(0, 0, mxREAL); }
 return w_RmUnitsglueConversion(result); }
 static const Entry entries[] = {{"product", 2, 0, call_product, call_product_f32},
 {"quotient", 2, 0, call_quotient, call_quotient_f32},
