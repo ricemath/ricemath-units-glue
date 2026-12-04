@@ -42,7 +42,9 @@ Retrying the harness with writable `XDG_RUNTIME_DIR` and `TMPDIR` under
 `GATE GREEN`; the XLL Wine harness still needs an environment with writable
 Wine runtime storage. No gate step was disabled or changed.
 
-Review follow-up: the gate and mutation scan are being repeated at the retained
-head to check the reported XLL loader failure; the results below will be updated
-when those checks finish. The equivalence and timeout classifications above
-remain unchanged.
+Review follow-up: cargo-mutants 27.1.0 repeated the 75-mutant scan with
+`CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-units-glue-capi
+-f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-5`.
+It again reported 62 caught, 11 unviable, the equivalent `get` MISSED and
+the `copy_text` TIMEOUT (exit 3), with a 20-second automatic test timeout.
+The focused C API suite again passed all 34 tests.
