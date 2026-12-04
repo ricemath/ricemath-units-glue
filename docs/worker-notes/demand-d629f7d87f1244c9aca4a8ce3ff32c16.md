@@ -11,3 +11,4 @@ I will run the declared project gate and record the results here.
 15:55:42 Wine could not create its server directory under read-only /run/user/1000. Retrying with XDG_RUNTIME_DIR in the task's target/xll/runtime; this changes only the test process environment.
 15:56:02 Restarted gate with XDG_CACHE_HOME under target/cache after staticcheck's read-only-cache failure. Wine still selected /run despite XDG_RUNTIME_DIR, so checking the installed launcher and direct loader.
 15:56:28 Wine uses the host's read-only /run/user path even with runtime and TMPDIR overrides; this is an execution-environment restriction, not a C failure. Gate retry continues with writable staticcheck cache.
+15:56:55 The namespace retry is also unavailable (unprivileged namespaces disabled). Wine harness and mutation probes cannot execute here; cross-build and direct clang-tidy succeeded. Waiting for the rest of the gate to finish.
