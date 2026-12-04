@@ -2,7 +2,7 @@
 // Each case runs a copy of the gate with a PATH that holds only stub tools.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
@@ -115,5 +115,16 @@ describe("workflow pin step", () => {
     const r = runGate();
     assert.ok(!r.out.includes("not pinned"), r.out);
     assert.equal(r.status, 73, r.out);
+  });
+});
+
+// Given the gate's cross targets, toolchain setup must install each before the offline gate runs.
+describe("toolchain prerequisites", () => {
+  it("declares every required Rust target", () => {
+    const toolchain = readFileSync(resolve(here, "..", "..", "rust-toolchain.toml"), "utf8");
+    const targets = toolchain.match(/^targets\s*=\s*\[([^\]]*)\]/m);
+    assert.ok(targets, "rust-toolchain.toml must declare the gate's required targets");
+    const declared = Array.from(targets[1].matchAll(/"([^"\n]+)"/g), (match) => match[1]);
+    for (const target of TARGETS) assert.ok(declared.includes(target), `missing toolchain target ${target}`);
   });
 });
