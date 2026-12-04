@@ -50,7 +50,7 @@ function values = argument_values(row)
         hi = typecast(part.hi, 'uint64');
         mask = uint64(2^32 - 1);
         values = [values, double([bitand(part.lo, mask), bitshift(part.lo, -32), ...
-                                 bitand(hi, mask), bitshift(hi, -32)])];
+                                  bitand(hi, mask), bitshift(hi, -32)])];
     end
     values(end + 1) = double(unit.value);
     for name = {'krate', 'function', 'variant', 'name', 'stated', 'expression'}
