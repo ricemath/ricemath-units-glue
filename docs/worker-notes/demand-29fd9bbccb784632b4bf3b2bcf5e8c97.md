@@ -12,3 +12,4 @@ Go race tests passed; the gate is building its cross-platform variants. No sourc
 Go cross-builds passed and the gate reached Perl syntax and lint checks. I am waiting for the XLL harness outcome before changing the validation account.
 Perl syntax, lint, and formatting passed; Perl tests are running. The task test and equivalent-mutant proof remain unchanged because no fault has been found in them.
 - 2026-12-04T19:05:14Z launcher: no commit for 60 s; 560 s elapsed. Files changed so far: docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
+All 8,305 Perl tests and 943 C smoke checks passed; static/shared C examples matched the document. The gate is checking WebAssembly and the remaining wrappers next.
