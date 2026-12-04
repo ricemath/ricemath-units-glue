@@ -9,9 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "matlab/generated"
 COPY = "Copyright (c) 2026 Kevin J. Rice"
-NAMES = ("product quotient power root factor_value conversion convert convert_exact format_base "
-         "symbol_of find_unit find_prefix parse_unit convert_text arguments find_argument "
-         "check_argument").split()
+NAMES = ["product", "quotient", "power", "root", "factor_value", "conversion", "convert",
+         "convert_exact", "format_base", "symbol_of", "find_unit", "find_prefix", "parse_unit",
+         "convert_text", "arguments", "find_argument", "check_argument"]
 
 
 def fields(text: str) -> list[tuple[str, str, str]]:
@@ -37,8 +37,8 @@ def marshal(header: str) -> list[str]:
         if typ == "RmUnitsglueText":
             lines += [f"static inline {typ} read_{typ}",
                       "(Context *ctx, const mxArray *a, mwIndex i) {",
-                      f"(void)i; char *s = read_text(ctx, a); {typ} v = {{(const uint8_t *)s, strlen(s)}};",
-                      "return v; }",
+                      "(void)i; char *s = read_text(ctx, a);",
+                      f"{typ} v = {{(const uint8_t *)s, strlen(s)}}; return v; }}",
                       f"static inline mxArray *write_{typ}({typ} v) {{",
                       " return string(v.ptr, v.len); }"]
             continue
