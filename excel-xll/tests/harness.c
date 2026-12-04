@@ -30,7 +30,7 @@ int WINAPI MdCallBack12(int function, int count, XLOPER12 **args, XLOPER12 *resu
     if (function == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
     if (function == xlFree) { return xlretSuccess; }
     if (function == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (function == xlfRegister && count == 12) {
+    if (function == xlfRegister && count >= 11 && count <= 14) {
         ++registrations; unsigned row = 0;
 #define UDF(name, id, shape, help) \
         if (same(args[1], "xll_" #name)) { ++seen[row]; check(same(args[2], TYPE_##shape)); check(same(args[3], "UNITSGLUE." #id)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], help)); } \

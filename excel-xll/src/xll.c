@@ -222,21 +222,17 @@ __declspec(dllexport) int WINAPI xlAutoOpen(void);
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
-    XCHAR storage[10][256]; XLOPER12 values[11] = {0};
-    const int is_pair = strcmp(type, TYPE_pair) == 0;
-    const int is_root = strcmp(procedure, "xll_root") == 0;
-    const char *unit_help = "Linear unit expression; exponents i32, factor i128, pi in -4..4.";
-    const char *integer_help = is_root ? "Dimensionless integer in 1..2147483647." : "Dimensionless integer in -2147483648..2147483647; zero gives the unit one.";
-    const char *integer_names = is_root ? "u,n" : "u,k";
-    const char *texts[] = {procedure, type, name, is_pair ? "a,b" : integer_names, "", "ricemath unitsglue", "", "", help, unit_help, is_pair ? unit_help : integer_help};
-    XLOPER12 *args[12] = {module};
-    for (size_t i = 0; i < 11; ++i) {
+    XCHAR storage[12][256]; XLOPER12 values[13] = {0};
+    const size_t count = strlen(type) - 2;
+    const char *texts[] = {procedure, type, name, "value,from,to,name", "", "ricemath unitsglue", "", "", help};
+    XLOPER12 *args[14] = {module};
+    for (size_t i = 0; i < 9 + count; ++i) {
         if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
-        else { const size_t j = i < 4 ? i : i - 1; values[i] = string(storage[j], texts[i]); }
+        else { const size_t j = i < 4 ? i : i - 1; values[i] = string(storage[j], i < 9 ? texts[i] : "Unit expression or row; SI units; exact integers as decimal text."); }
         args[i + 1] = &values[i];
     }
     XLOPER12 registration = {0};
-    return Excel12v(xlfRegister, &registration, 12, args) == xlretSuccess && registration.xltype == xltypeNum;
+    return Excel12v(xlfRegister, &registration, (int)(10 + count), args) == xlretSuccess && registration.xltype == xltypeNum;
 }
 int WINAPI xlAutoOpen(void) {
     union { FARPROC address; ExcelCallback call; } callback = {GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
