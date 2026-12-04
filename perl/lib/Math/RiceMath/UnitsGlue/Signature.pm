@@ -105,14 +105,10 @@ Math::RiceMath::UnitsGlue::Signature - the units that other specs state for func
 
 =head1 DESCRIPTION
 
-A port of the Rust module C<signature>. C<arguments(krate, function, variant)>
-returns an array reference of the C<Argument> rows of that run, in table order.
-It throws C<InvalidInput> with the name C<krate>, then C<function>, then
-C<variant>. C<find_argument(krate, function, variant, name)> returns the first
-row with that name, or throws the errors of C<arguments> and then
-C<InvalidInput> (C<name>). C<check_argument(argument, unit)> returns the
-C<Conversion> from C<unit> to the stated unit of the argument, or throws
-C<DimensionMismatch> or C<NoValue>. C<table()> returns all rows read from
-C<src/generated/signatures.rs>; C<load_table(path)> reads another copy.
+A port of the Rust module C<signature>. C<arguments> returns the rows of a
+run or throws C<InvalidInput> (C<krate>, C<function>, C<variant>).
+C<find_argument> returns the first row of that name or throws C<InvalidInput>
+(C<name>). C<check_argument> returns the C<Conversion> to the stated unit.
+C<table()> reads C<src/generated/signatures.rs>.
 
 =cut

@@ -72,7 +72,6 @@ sub run_exact {
 my %mine  = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
 my $total = 0;
 
-# Given an exact fixture row, when the function runs, then the text or the error code equals Rust.
 for my $row ( grep { $mine{ $_->{function} } } @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } ) {
     $total++;
     my $label = "$row->{function} $row->{args}";
@@ -104,8 +103,7 @@ is( unit_text( parse_unit('kg*m/s^2') ), '1,1,-2,0,0,0,0;1/1;0;0/1', 'parse_unit
 fails( sub { parse_unit('m2') },               'Syntax@1',          'parse_unit m2' );
 fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8',       'parse_unit 9 parentheses' );
 fails( sub { parse_unit("\xC2\xB5x") },        'UnknownUnit@0',     'parse_unit micro prefix of unknown' );
-my $km = convert_text( 1000, 'm', 'km' );
-ok( abs( $km - 1 ) < 1e-12, 'convert_text m to km' );
+ok( abs( convert_text( 1000, 'm', 'km' ) - 1 ) < 1e-12, 'convert_text m to km' );
 fails( sub { convert_text( 9**9**9, 'm', 'km' ) }, 'InvalidInput:value', 'convert_text inf' );
 fails( sub { convert_text( 1, 'zz', 'qq' ) }, 'UnknownUnit@0', 'convert_text parses from first' );
 my $first = Math::RiceMath::UnitsGlue::Signature::table()->[0];
@@ -114,7 +112,5 @@ is( find_argument( $first->krate, $first->function, $first->variant, $first->nam
     $first->name, 'find_argument first row' );
 my $map = check_argument( $first, $first->unit );
 is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ], [ '1/1', 0, '0/1' ], 'check_argument same unit' );
-
-note("Replayed parse rows: $total");
 ok( $total > 0, 'rows replayed' );
 done_testing;
