@@ -10,6 +10,8 @@ lib/Math/RiceMath/UnitsGlue/Algebra.pm
 lib/Math/RiceMath/UnitsGlue/Convert.pm
 lib/Math/RiceMath/UnitsGlue/Format.pm
 lib/Math/RiceMath/UnitsGlue/Lookup.pm
+lib/Math/RiceMath/UnitsGlue/Parse.pm
+lib/Math/RiceMath/UnitsGlue/Signature.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
@@ -18,4 +20,5 @@ t/13-rational.t
 t/14-unit.t
 t/15-algebra.t
 t/16-convert.t
+t/17-parse.t
 t/lib/Fixture.pm
