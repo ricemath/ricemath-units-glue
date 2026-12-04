@@ -139,3 +139,41 @@ def test_error_details(module: str, suffix: str) -> None:
 
     if actual != expected:
         pytest.fail(f"{actual!r} != {expected!r}")
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_buffer_boundaries_and_keywords(suffix: str) -> None:
+    """Given a buffer boundary, when formatted by keyword, then only written bytes change."""
+    format_base = getattr(glue, "format_base" + suffix)
+    d = (1, -1, -2, 0, 0, 0, 0)
+    large = bytearray(b"?" * 128)
+    text = format_base(buf=large, d=d)
+    exact = bytearray(len(text))
+    if format_base(d, exact) != text or exact.decode() != text:
+        pytest.fail("exact buffer did not hold the base form")
+    if large[len(text):] != b"?" * (len(large) - len(text)):
+        pytest.fail("format_base overwrote its unwritten buffer tail")
+    short = bytearray(b"?" * (len(text) - 1))
+    with pytest.raises(glue.InvalidInputError):
+        format_base(d, short)
+    if short != b"?" * len(short):
+        pytest.fail("format_base changed the buffer on failure")
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_unicode_and_records(suffix: str) -> None:
+    """Given UTF-8 and argument records, when reused, then text and nested units survive."""
+    find_unit = getattr(glue, "find_unit" + suffix)
+    parse_unit = getattr(glue, "parse_unit" + suffix)
+    prefix = getattr(glue, "find_prefix" + suffix)(symbol="µ")
+    if prefix.symbol != "µ" or find_unit("µm") != parse_unit(text="um"):
+        pytest.fail("UTF-8 byte lengths or prefix text were lost")
+    krate = "ricemath-psychro"
+    rows = getattr(glue, "arguments" + suffix)(krate=krate, function="p_ws", variant="si")
+    for row in rows:
+        found = getattr(glue, "find_argument" + suffix)(
+            name=row.name, variant=row.variant, function=row.function, krate=row.krate,
+        )
+        conversion = getattr(glue, "check_argument" + suffix)(unit=row.unit, argument=row)
+        if found != row or conversion != glue.Conversion(glue.Rational(1, 1), 0, glue.Rational(0, 1)):
+            pytest.fail("argument text, nested unit, or identity conversion was lost")
