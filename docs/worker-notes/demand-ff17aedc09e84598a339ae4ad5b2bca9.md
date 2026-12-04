@@ -6,3 +6,4 @@ Workspace tests and documentation tests passed in the gate. Started the full 75-
 Focused C API tests passed: 33 tests, slowest binary 0.21 seconds. Updated the mutation report to correct its prior test count and record current evidence; gate passed no_std and microcontroller checks.
 The scan reproduced the copy_text deletion timeout at line 109. Gate continues through Go lint; no source or test changes were made because existing tests already cover the equivalent mutant and UTF-8 boundaries.
 The mutation scan reproduced the single equivalent MISSED result at RmUnitsglueI128::get:219; Go lint passed with zero issues. Waiting for scan summary and full gate result before finalizing evidence.
+Full mutation scan completed in three minutes: 75 tested, 62 caught, 11 unviable, one equivalent MISSED and one TIMEOUT, exit 3. Updated report with current results; Go race tests passed and gate cross builds continue.
