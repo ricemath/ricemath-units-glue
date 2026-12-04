@@ -163,15 +163,11 @@ Math::RiceMath::UnitsGlue::Parse - parse unit text and convert a value between t
 
 =head1 DESCRIPTION
 
-A port of the Rust module C<parse>. C<parse_unit(text)> reads the grammar
-C<expr := term (('*' | '/') term)*>, C<term := atom ('^' int)?>,
-C<atom := symbol | '1' | '(' expr ')'> with only U+0020 as space, at most 8
-open parentheses and an exponent of at most 99 in absolute value. Positions
-are byte offsets. An exact affine symbol (C<degC>, C<degF>) is returned as it
-is; elsewhere it throws C<AffineInCompound>. Other errors: C<Syntax>,
-C<UnknownUnit>, C<PrefixNotAllowed> and C<NoValue>.
-C<convert_text(value, from, to, type)> throws C<InvalidInput> (C<value>) for
-NaN or infinity, parses C<from> and then C<to>, and calls
-C<Convert::convert> in the type C<f64> (default) or C<f32>.
+A port of the Rust module C<parse>. C<parse_unit(text)> reads products,
+quotients, powers (exponent at most 99) and at most 8 open parentheses.
+Positions are byte offsets. It throws C<Syntax>, C<UnknownUnit>,
+C<PrefixNotAllowed>, C<AffineInCompound> or C<NoValue>.
+C<convert_text(value, from, to, type)> throws C<InvalidInput> for NaN or
+infinity, then converts in the type C<f64> (default) or C<f32>.
 
 =cut
