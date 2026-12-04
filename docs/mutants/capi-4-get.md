@@ -32,7 +32,19 @@ The runs use `-j 2` to honor the repository CPU limit.
 
 `cargo test --offline --locked -j 2 --workspace` passed. The new test
 finishes in 0.00 seconds; its focused Clippy check passed without exceptions.
-`tools/gate.sh` exited 0 and ended with `GATE GREEN`. Its XLL stages
-were skipped because the `x86_64-pc-windows-gnu` Rust target is not installed.
+A fresh cargo-mutants 27.1.0 sweep reproduced all 75 classifications:
+62 caught, 11 unviable, the equivalent `get` survivor and the `copy_text`
+timeout (exit status 3). The focused boundary test passed in 0.00 seconds.
+
+The fresh `tools/gate.sh` run passed workspace tests, host `no_std` tests,
+documentation, the microcontroller build, Go, Perl, C API, WebAssembly,
+Python, MATLAB, Excel, and the Windows XLL cross-build and lint checks.
+It exited 1 at Wine startup, before the harness could load the XLL:
+`wineserver: mkdir /run/user/1000/wine/server-802-1520eb0: Read-only file system`.
+Setting `XDG_RUNTIME_DIR` to a writable directory under `target/` for a
+focused harness retry produced the same error. The retained review's
+`LoadLibrary failed: 126` could therefore not be rechecked in this sandbox;
+this run did not reach `GATE GREEN`.
+
 The gate ran with `XDG_CACHE_HOME` under `target/` to keep cache writes
 inside the checkout. Production code and generated fixtures are unchanged.
