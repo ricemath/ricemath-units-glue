@@ -5,7 +5,6 @@ import { load } from "../../wasm/js/units-glue.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { bits, fixture, numbers, Reader, results } from "./lib/fixtures.ts";
-
 const transcript = results();
 const path = process.env.RICEMATH_UNITS_GLUE_WASM;
 assert.ok(path, "RICEMATH_UNITS_GLUE_WASM must name the wasm module");
@@ -21,23 +20,12 @@ await test("Given f64 members, when binding coverage is checked, then every memb
   }
 });
 function inputs(name: string, r: Reader): unknown[] {
-  const codecs: Record<string, string> = {
-    product: "uu",
-    quotient: "uu",
-    conversion: "uu",
-    power: "un",
-    root: "un",
-    factor_value: "u",
-    symbol_of: "u",
-    convert: "nuu",
-    convert_exact: "ruu",
-    format_base: "dn",
-    convert_text: "nlt",
-    arguments: "llt",
-    find_argument: "lllt",
-    check_argument: "au",
-  };
-  return Array.from(codecs[name] ?? "t", (c): unknown => {
+  const codecs =
+    "product:uu quotient:uu conversion:uu power:un root:un factor_value:u symbol_of:u convert:nuu convert_exact:ruu format_base:dn convert_text:nlt arguments:llt find_argument:lllt check_argument:au"
+      .split(" ")
+      .find((pair): boolean => pair.startsWith(`${name}:`))
+      ?.split(":")[1];
+  return Array.from(codecs ?? "t", (c): unknown => {
     if (c === "u") return r.unit();
     if (c === "n") return r.number();
     if (c === "l") return r.lp();
