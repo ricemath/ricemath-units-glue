@@ -1,13 +1,13 @@
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
+#include "xll_abi.h"
+#include <corecrt.h>
+#include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
 #include <winnt.h>
 #include <winnls.h>
 #include <libloaderapi.h>
-#include <errhandlingapi.h>
-#include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <limits.h>
 #include <string.h>
@@ -31,7 +31,7 @@ static void decimal(RmUnitsglueI128 value, XCHAR *out) {
     uint64_t high; (void)memcpy(&high, &value.hi, sizeof(high));
     uint64_t low = value.lo;
     const int negative = value.hi < 0;
-    if (negative) { low = ~low + 1; high = ~high + (low == 0 ? 1u : 0u); }
+    if (negative) { high = ~high + (low == 0 ? 1u : 0u); low = 0u - low; }
     uint32_t limbs[4] = {(uint32_t)(high >> 32), (uint32_t)high, (uint32_t)(low >> 32), (uint32_t)low};
     XCHAR reverse[40]; size_t n = 0;
     do {
@@ -58,8 +58,9 @@ static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
     if (excel == NULL || input == NULL || excel(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
     if ((coerced.xltype & 0xfffU) == xltypeStr && coerced.val.str != NULL) {
-        char bytes[4096]; const int n = coerced.val.str[0];
+        const int n = coerced.val.str[0];
         if (n > 0 && n <= 2048) {
+            char bytes[4096];
             const int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const WCHAR *)(coerced.val.str + 1), n, bytes, (int)sizeof(bytes), NULL, NULL);
             if (length > 0) { code = rm_unitsglue_parse_unit((const uint8_t *)bytes, (size_t)length, unit, NULL); }
         }
@@ -85,7 +86,7 @@ static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
 #undef UDF
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 __declspec(dllexport) int WINAPI xlAutoClose(void);
-__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
     XCHAR storage[10][256]; XLOPER12 values[11] = {0};
     const char *texts[] = {procedure, type, name, "a,b", "", "ricemath unitsglue", "", "", help, "Linear unit expression (SI)", "Unit expression or dimensionless integer"};
@@ -109,7 +110,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
 }
 int WINAPI xlAutoClose(void) { return 1; }
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static XCHAR label[] = {18, 'r','i','c','e','m','a','t','h',' ','u','n','i','t','s','g','l','u','e'};
     if (action != NULL && action->xltype == xltypeNum && action->val.num == 1) { result.xltype = xltypeStr; result.val.str = label; return &result; }
     return error(RM_UNITSGLUE_UNKNOWN_ERROR);

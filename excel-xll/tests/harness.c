@@ -1,14 +1,15 @@
 /* Given an Excel callback host, registration and UDF results match the C ABI. */
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
+#include "xll_abi.h"
+#include <corecrt.h>
+#include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
 #include <winnt.h>
 #include <winnls.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
-#include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
 #include <string.h>
@@ -34,7 +35,7 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
         ++row;
 #include "udf_list.h"
 #undef UDF
-        result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
+        check(row == 4); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
     }
     return 1;
 }
@@ -61,14 +62,14 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, "xll_" #name)}; \
     check(fn.address != NULL); if (fn.address != NULL) { \
         check(rm_unitsglue_##name(u, v, expected, NULL) == 0); compare(fn.call(a, b), expected); \
-        XCHAR bad_text[16]; XLOPER12 bad = text(bad_text, "degC"); XLOPER12 *error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        XCHAR bad_text[16]; XLOPER12 bad = text(bad_text, "degC"); const XLOPER12 *error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
     } }
     TEST_PAIR(product) TEST_PAIR(quotient)
 #define TEST_INTEGER(name) static void test_##name(HMODULE dll, XLOPER12 *a, const RmUnitsglueUnit *u, RmUnitsglueUnit *expected) { \
     union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, double); } fn = {GetProcAddress(dll, "xll_" #name)}; \
     check(fn.address != NULL); if (fn.address != NULL) { \
         check(rm_unitsglue_##name(u, 2, expected, NULL) == 0); compare(fn.call(a, 2), expected); \
-        XLOPER12 *error = fn.call(a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        const XLOPER12 *error = fn.call(a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
         error = fn.call(a, 2147483648.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
     } }
     TEST_INTEGER(power) TEST_INTEGER(root)
