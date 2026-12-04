@@ -157,8 +157,8 @@ Exact rows require text equality; error rows require the specified error. See [t
 
 ## C library
 
+The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checke <<cut 14 chars by kit>>
 - [Excel XLL](docs/excel-xll.md)
-The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checked C99 example.
 
 ## JavaScript and WebAssembly
 
@@ -177,11 +177,5 @@ The recorded citations describe definitions and provenance; `read: none` means n
 
 | Source | Recorded read state | Recorded locator |
 |---|---|---|
-| SI Brochure (BIPM): SI base and derived units, symbols and prefixes | `none` | `missing` |
-| NIST Special Publication 811, Guide for the Use of the International System of Units: non-SI factors and temperature scales | `none` | `missing` |
-| Engineering unit-text conventions: the stated `* / ^` grammar | `none` | `missing` |
-| Spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx | `direct` (signature generator) | `spec/**/*.yaml` of each crate; commits in [src/generated/signatures.rs](src/generated/signatures.rs) |
-
-See [spec/](spec/) for individual citations and [PROVENANCE.md](PROVENANCE.md) for source permissions and oracle dependencies.
-
-Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
+| SI Brochure (BIPM): SI base and der
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 696 bytes)
