@@ -50,7 +50,7 @@ def marshal(header: str) -> list[str]:
             if arr:
                 lines += [f'const mxArray *d = field(a, i, "{name}");',
                           'require(mxGetNumberOfElements(d) == 7, "Expected seven exponents");',
-                          f"for (mwIndex j = 0; j < 7; ++j) {{",
+                          "for (mwIndex j = 0; j < 7; ++j) {",
                           f" v.{name}[j] = read_{t}(ctx, d, j); }}"]
             else:
                 lines += [f'v.{name} = read_{t}(ctx, field(a, i, "{name}"), 0);']
