@@ -4,6 +4,19 @@ use core::ffi::CStr;
 use ricemath_units_glue as g;
 use ricemath_units_glue_capi as c;
 
+fn unit<V: Default>() -> c::RmUnitsglueUnitOf<V> {
+    let one = c::RmUnitsglueI128 { lo: 1, hi: 0 };
+    c::RmUnitsglueUnitOf {
+        exponents: [0; 7],
+        pi: 0,
+        factor_num: one,
+        factor_den: one,
+        offset_num: c::RmUnitsglueI128 { lo: 0, hi: 0 },
+        offset_den: one,
+        value: V::default(),
+    }
+}
+
 #[test]
 fn split_integer_boundaries_match_core_exact_conversion() {
     // Given both signed extremes and values crossing the 64-bit split, when
@@ -11,24 +24,8 @@ fn split_integer_boundaries_match_core_exact_conversion() {
     let core_unit = g::parse_unit("1").unwrap();
     let one = c::RmUnitsglueI128 { lo: 1, hi: 0 };
     let zero = c::RmUnitsglueI128 { lo: 0, hi: 0 };
-    let unit = c::RmUnitsglueUnitOf {
-        exponents: [0; 7],
-        pi: 0,
-        factor_num: one,
-        factor_den: one,
-        offset_num: zero,
-        offset_den: one,
-        value: 1.0_f64,
-    };
-    let unit_f32 = c::RmUnitsglueUnitOf {
-        exponents: unit.exponents,
-        pi: unit.pi,
-        factor_num: one,
-        factor_den: one,
-        offset_num: zero,
-        offset_den: one,
-        value: 1.0_f32,
-    };
+    let unit = unit::<f64>();
+    let unit_f32 = self::unit::<f32>();
     let cases = [
         i128::MIN,
         i128::MIN + 1,
@@ -58,9 +55,9 @@ fn split_integer_boundaries_match_core_exact_conversion() {
                 den: one,
             };
             let mut detail = c::fault_of(&g::Error::UnknownUnit { position: 3 }, &[]).detail();
-            // SAFETY: inputs and separate writable outputs live for each call.
-            let code = unsafe {
-                if single_precision {
+            let code = if single_precision {
+                // SAFETY: inputs and separate writable outputs live for the call.
+                unsafe {
                     c::rm_unitsglue_convert_exact_f32(
                         &raw const input,
                         &raw const unit_f32,
@@ -68,7 +65,10 @@ fn split_integer_boundaries_match_core_exact_conversion() {
                         &raw mut out,
                         &raw mut detail,
                     )
-                } else {
+                }
+            } else {
+                // SAFETY: inputs and separate writable outputs live for the call.
+                unsafe {
                     c::rm_unitsglue_convert_exact(
                         &raw const input,
                         &raw const unit,
