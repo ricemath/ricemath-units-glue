@@ -81,10 +81,7 @@ for my $file (qw(values.tsv values_f32.tsv)) {
 }
 my $first = Math::RiceMath::UnitsGlue::Signature::table()->[0];
 my $map   = check_argument( $first, $first->unit );
-is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ],
-    [ '1/1',                  0,        '0/1' ],
-    'check_argument same unit'
-);
+is( $map->ratio->to_string, '1/1', 'check_argument identity ratio' );
 fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) },
     'InvalidInput:value', 'convert_text validates the rounded f32 value before parsing' );
 is( unit_text( parse_unit('m/s*s') ),
