@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Standard-library ctypes bindings over the ricemath units C library."""
+"""Unit algebra, conversion, text, and signature operations over the C library."""
 
 from . import _errors, _functions
 from ._native import LIB, LibraryNotFoundError
