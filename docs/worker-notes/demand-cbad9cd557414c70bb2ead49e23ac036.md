@@ -9,3 +9,5 @@ All 15 Rust documentation tests now pass. Octave package installation exposed th
 Focused Rust documentation tests: 15 passed. Octave documentation and isolated package install/load: passed in 1.910 seconds. Full gate running; output-mutation check must reject the changed line.
 Output-mutation check passed: changing the first expected-output line makes test_docs fail at docs/matlab.md line 182. Restored the document immediately; README remains unchanged from the retained implementation.
 Gate has passed lint, workspace Rust tests, documentation links and validation-report comparison; it is now running the no_std checks. No shared files or README lines were changed in this repair.
+Gate now passed workspace Rust tests, no_std host tests, rustdoc and microcontroller build; language-binding checks are in progress. The deliberate document mutation was rejected at the correct line.
+Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the same gate with XDG_CACHE_HOME set to a writable temporary directory; no gate or Go source changes.
