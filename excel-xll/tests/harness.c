@@ -74,6 +74,10 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
         check(rm_unitsglue_##name(u, 2, expected, NULL) == 0); compare(fn.call(a, 2), expected); \
         const XLOPER12 *error = fn.call(a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
         error = fn.call(a, 2147483648.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        error = fn.call(a, -2147483649.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        uint64_t nan_bits = UINT64_C(0x7ff8000000000000); double not_finite; (void)memcpy(&not_finite, &nan_bits, sizeof(not_finite)); \
+        error = fn.call(a, not_finite); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        error = fn.call(a, 2147483647.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
     } }
     TEST_INTEGER(power) TEST_INTEGER(root)
 int main(int argc, char **argv) {
