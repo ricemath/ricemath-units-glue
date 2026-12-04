@@ -13,3 +13,4 @@ The retained review fix is confined to harness path normalization and its direct
 Focused XLL cross-compilation, clang-tidy, and cppcheck now all exit zero. The cache-adjusted full gate is still in Go cross-builds; wine execution remains blocked by the protected runtime directory.
 Go cross-builds completed; the full gate has advanced to Perl checks. Focused XLL lint remains green, and the only source edit in this attempt is the harness path resolution fix plus fileapi.h.
 The gate continues through Perl lint; no further implementation changes are needed for the path fix. Runtime replay must still be checked where Wine can create its runtime directory.
+- 2026-12-04T14:23:03Z launcher: no commit for 60 s; 456 s elapsed. Files changed so far: docs/worker-notes/demand-fed61241a93d4e0586ea7cdb4b6b6a15.md, excel-xll/tests/harness.c.
