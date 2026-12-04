@@ -29,3 +29,15 @@ The focused C API suite passed all 34 tests; each test finished within five
 seconds. No production code or test files were changed.
 The required repeat scan also tested 75 mutants in three minutes with the same
 counts and the same MISSED and TIMEOUT locations (exit 3).
+
+The declared gate was run with writable cache storage:
+`XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh`.
+Workspace tests, host `no_std` tests, documentation, the microcontroller build,
+Go checks, Perl tests, C checks, WebAssembly replay, Python binding tests,
+MATLAB replay, Excel checks, and XLL cross build and lint passed.
+The gate exited 1 at the XLL Wine harness: Wine attempted to create
+`/run/user/1000/wine/server-fc02-13250f22` on a read-only filesystem.
+Retrying the harness with writable `XDG_RUNTIME_DIR` and `TMPDIR` under
+`target/` produced the same failure. Consequently this run did not reach
+`GATE GREEN`; the XLL Wine harness still needs an environment with writable
+Wine runtime storage. No gate step was disabled or changed.
