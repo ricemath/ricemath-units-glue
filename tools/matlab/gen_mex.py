@@ -79,7 +79,7 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
     lines = [f"static mxArray *call_{name}{suffix}",
              "(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;"]
     if name == "format_base":
-        return lines + [
+        return [*lines,
             "require(mxGetNumberOfDimensions(inputs[0]) == 2 &&",
             " (mxGetM(inputs[0]) == 1 || mxGetN(inputs[0]) == 1) &&",
             ' mxGetNumberOfElements(inputs[0]) == 7, "Expected seven exponents in a vector");',
@@ -113,7 +113,7 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
               f"mxArray *result = mxCreateStructMatrix((mwSize)written, 1, {len(members)}, names);",
               "for (mwIndex j = 0; (size_t)j < written; ++j) {"]
     lines += [f'mxSetField(result, j, "{n}", w_{t}(buf[j].{n}));' for t, n in members]
-    return lines + ["} mxFree(buf); finish(ctx, code, &detail); return result; }"]
+    return [*lines, "} mxFree(buf); finish(ctx, code, &detail); return result; }"]
 
 
 def generate() -> tuple[dict[str, str], list[str]]:
@@ -131,7 +131,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
         names = [n for _, n, _ in fields(params.replace(", ", "; ") + ";")[:-2]
                  if not n.endswith("_len")]
         if buffered:
-            names = ["d"] if name == "format_base" else ["krate", "function_name", "variant", "buf_cap"]
+            names = (["d"] if name == "format_base" else
+                     ["krate", "function_name", "variant", "buf_cap"])
         for suffix in ("", "_f32"):
             if buffered:
                 lines += buffer_call(header, name, suffix)
