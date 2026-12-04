@@ -92,7 +92,7 @@ static void lifecycle(HMODULE dll) {
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
-#include <../tests/docs.c>
+#include "docs.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
 int main(int argc, char **argv) {
     if (argc < 4) { return 2; }
     WCHAR path[1024];
