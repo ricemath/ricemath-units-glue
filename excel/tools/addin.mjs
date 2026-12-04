@@ -163,8 +163,10 @@ function build(out) {
   }
   copy(join(root, "wasm/js/units-glue.js"), "wasm/js/units-glue.js");
   copy(join(excel, "manifest.xml"), "manifest.xml");
-  const wasm = join(root, "target/wasm/ricemath_units_glue_wasm.wasm");
-  if (existsSync(wasm)) copy(wasm, "excel/src/ricemath_units_glue_wasm.wasm");
+  const wasm = ["target/wasm", "target/wasm32-unknown-unknown/release"]
+    .map((dir) => join(root, dir, "ricemath_units_glue_wasm.wasm"))
+    .find(existsSync);
+  if (wasm) copy(wasm, "excel/src/ricemath_units_glue_wasm.wasm");
   else console.log("SKIPPED: WebAssembly module is not built");
 }
 try {
