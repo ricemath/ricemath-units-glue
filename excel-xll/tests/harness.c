@@ -95,7 +95,11 @@ int main(int argc, char **argv) {
     if (argc < 4) { return 2; }
     WCHAR path[1024];
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
-    HMODULE dll = LoadLibraryW(path);
+    /* Resolve the shell path before loading: the DLL loader requires backslashes. */
+    WCHAR full_path[1024];
+    const DWORD length = GetFullPathNameW(path, 1024, full_path, NULL);
+    if (length == 0 || length >= 1024) { return 2; }
+    HMODULE dll = LoadLibraryW(full_path);
     if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     typedef int (WINAPI *Lifecycle)(void);
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
