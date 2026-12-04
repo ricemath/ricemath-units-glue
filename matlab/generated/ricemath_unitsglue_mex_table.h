@@ -320,6 +320,36 @@ int32_t code = rm_unitsglue_convert_exact_f32
 (&value, &from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return w_RmUnitsglueRational(result); }
+static mxArray *call_format_base
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+require(mxGetNumberOfDimensions(inputs[0]) == 2 &&
+ (mxGetM(inputs[0]) == 1 || mxGetN(inputs[0]) == 1) &&
+ mxGetNumberOfElements(inputs[0]) == 7, "Expected seven exponents in a vector");
+int32_t d[7];
+for (mwIndex j = 0; j < 7; ++j) { d[j] = r_int32_t(ctx, inputs[0], j); }
+/* Seven symbols (at most 3 bytes), ^, 11 signed digits, six separators. */
+uint8_t buf[7 * (3 + 1 + 11) + 6]; size_t written;
+RmUnitsglueErrorDetail detail;
+int32_t code = rm_unitsglue_format_base
+((const int32_t (*)[7])&d, buf, sizeof(buf), &written, &detail);
+finish(ctx, code, &detail);
+mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);
+memcpy(mxGetData(result), buf, written); return result; }
+static mxArray *call_format_base_f32
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+require(mxGetNumberOfDimensions(inputs[0]) == 2 &&
+ (mxGetM(inputs[0]) == 1 || mxGetN(inputs[0]) == 1) &&
+ mxGetNumberOfElements(inputs[0]) == 7, "Expected seven exponents in a vector");
+int32_t d[7];
+for (mwIndex j = 0; j < 7; ++j) { d[j] = r_int32_t(ctx, inputs[0], j); }
+/* Seven symbols (at most 3 bytes), ^, 11 signed digits, six separators. */
+uint8_t buf[7 * (3 + 1 + 11) + 6]; size_t written;
+RmUnitsglueErrorDetail detail;
+int32_t code = rm_unitsglue_format_base_f32
+((const int32_t (*)[7])&d, buf, sizeof(buf), &written, &detail);
+finish(ctx, code, &detail);
+mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);
+memcpy(mxGetData(result), buf, written); return result; }
 static mxArray *call_symbol_of
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
 RmUnitsglueUnit u = r_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
@@ -404,6 +434,56 @@ int32_t code = rm_unitsglue_convert_text_f32
 (value, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &result, &detail);
 finish(ctx, code, &detail);
 return w_float(result); }
+static mxArray *call_arguments
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *krate = read_text(ctx, inputs[0]);
+char *function = read_text(ctx, inputs[1]);
+char *variant = read_text(ctx, inputs[2]);
+size_t cap = read_capacity(inputs[3]);
+RmUnitsglueArgument *buf = mxCalloc(cap == 0 ? 1 : cap, sizeof(*buf));
+size_t written; RmUnitsglueErrorDetail detail;
+int32_t code = rm_unitsglue_arguments
+((const uint8_t *)krate, strlen(krate), (const uint8_t *)function,
+ strlen(function), (const uint8_t *)variant, strlen(variant),
+ buf, cap, &written, &detail);
+if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }
+const char *names[] = {"krate", "function", "variant", "name", "stated", "expression", "role", "unit"};
+mxArray *result = mxCreateStructMatrix((mwSize)written, 1, 8, names);
+for (mwIndex j = 0; j < written; ++j) {
+mxSetField(result, j, "krate", w_RmUnitsglueText(buf[j].krate));
+mxSetField(result, j, "function", w_RmUnitsglueText(buf[j].function));
+mxSetField(result, j, "variant", w_RmUnitsglueText(buf[j].variant));
+mxSetField(result, j, "name", w_RmUnitsglueText(buf[j].name));
+mxSetField(result, j, "stated", w_RmUnitsglueText(buf[j].stated));
+mxSetField(result, j, "expression", w_RmUnitsglueText(buf[j].expression));
+mxSetField(result, j, "role", w_int32_t(buf[j].role));
+mxSetField(result, j, "unit", w_RmUnitsglueUnit(buf[j].unit));
+} mxFree(buf); finish(ctx, code, &detail); return result; }
+static mxArray *call_arguments_f32
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *krate = read_text(ctx, inputs[0]);
+char *function = read_text(ctx, inputs[1]);
+char *variant = read_text(ctx, inputs[2]);
+size_t cap = read_capacity(inputs[3]);
+RmUnitsglueArgument_f32 *buf = mxCalloc(cap == 0 ? 1 : cap, sizeof(*buf));
+size_t written; RmUnitsglueErrorDetail detail;
+int32_t code = rm_unitsglue_arguments_f32
+((const uint8_t *)krate, strlen(krate), (const uint8_t *)function,
+ strlen(function), (const uint8_t *)variant, strlen(variant),
+ buf, cap, &written, &detail);
+if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }
+const char *names[] = {"krate", "function", "variant", "name", "stated", "expression", "role", "unit"};
+mxArray *result = mxCreateStructMatrix((mwSize)written, 1, 8, names);
+for (mwIndex j = 0; j < written; ++j) {
+mxSetField(result, j, "krate", w_RmUnitsglueText(buf[j].krate));
+mxSetField(result, j, "function", w_RmUnitsglueText(buf[j].function));
+mxSetField(result, j, "variant", w_RmUnitsglueText(buf[j].variant));
+mxSetField(result, j, "name", w_RmUnitsglueText(buf[j].name));
+mxSetField(result, j, "stated", w_RmUnitsglueText(buf[j].stated));
+mxSetField(result, j, "expression", w_RmUnitsglueText(buf[j].expression));
+mxSetField(result, j, "role", w_int32_t(buf[j].role));
+mxSetField(result, j, "unit", w_RmUnitsglueUnit_f32(buf[j].unit));
+} mxFree(buf); finish(ctx, code, &detail); return result; }
 static mxArray *call_find_argument
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
 char *krate = read_text(ctx, inputs[0]);
@@ -444,18 +524,20 @@ int32_t code = rm_unitsglue_check_argument_f32
 (&argument, &unit, &result, &detail);
 finish(ctx, code, &detail);
 return w_RmUnitsglueConversion(result); }
-static const Entry entries[] = {{"product", 2, call_product, call_product_f32},
-{"quotient", 2, call_quotient, call_quotient_f32},
-{"power", 2, call_power, call_power_f32},
-{"root", 2, call_root, call_root_f32},
-{"factor_value", 1, call_factor_value, call_factor_value_f32},
-{"conversion", 2, call_conversion, call_conversion_f32},
-{"convert", 3, call_convert, call_convert_f32},
-{"convert_exact", 3, call_convert_exact, call_convert_exact_f32},
-{"symbol_of", 1, call_symbol_of, call_symbol_of_f32},
-{"find_unit", 1, call_find_unit, call_find_unit_f32},
-{"find_prefix", 1, call_find_prefix, call_find_prefix_f32},
-{"parse_unit", 1, call_parse_unit, call_parse_unit_f32},
-{"convert_text", 3, call_convert_text, call_convert_text_f32},
-{"find_argument", 4, call_find_argument, call_find_argument_f32},
-{"check_argument", 2, call_check_argument, call_check_argument_f32}};
+static const Entry entries[] = {{"product", 2, 0, call_product, call_product_f32},
+{"quotient", 2, 0, call_quotient, call_quotient_f32},
+{"power", 2, 0, call_power, call_power_f32},
+{"root", 2, 0, call_root, call_root_f32},
+{"factor_value", 1, 0, call_factor_value, call_factor_value_f32},
+{"conversion", 2, 0, call_conversion, call_conversion_f32},
+{"convert", 3, 0, call_convert, call_convert_f32},
+{"convert_exact", 3, 0, call_convert_exact, call_convert_exact_f32},
+{"format_base", 1, 1, call_format_base, call_format_base_f32},
+{"symbol_of", 1, 0, call_symbol_of, call_symbol_of_f32},
+{"find_unit", 1, 0, call_find_unit, call_find_unit_f32},
+{"find_prefix", 1, 0, call_find_prefix, call_find_prefix_f32},
+{"parse_unit", 1, 0, call_parse_unit, call_parse_unit_f32},
+{"convert_text", 3, 0, call_convert_text, call_convert_text_f32},
+{"arguments", 4, 1, call_arguments, call_arguments_f32},
+{"find_argument", 4, 0, call_find_argument, call_find_argument_f32},
+{"check_argument", 2, 0, call_check_argument, call_check_argument_f32}};

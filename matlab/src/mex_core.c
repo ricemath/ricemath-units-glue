@@ -6,7 +6,7 @@
 #include "ricemath_unitsglue.h"
 typedef struct { char *texts[32]; size_t count; } Context;
 typedef mxArray *(*Caller)(Context *, const mxArray **, const mwIndex *);
-typedef struct { const char *name; int nargs; Caller wide; Caller narrow; } Entry;
+typedef struct { const char *name; int nargs; int whole; Caller wide; Caller narrow; } Entry;
 static void require(int yes, const char *message) { if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); } }
 static char *read_text(Context *ctx, const mxArray *a) { require(mxIsChar(a) && mxGetM(a) <= 1, "Expected a text row");
     require(ctx->count < 32, "Too many text fields");
@@ -45,6 +45,14 @@ static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *det
         (void)snprintf(id, sizeof(id), "ricemath:unitsglue:%s", rm_unitsglue_error_kind_name(code));
         mexErrMsgIdAndTxt(id, "%s: %s (index %llu)", detail->field, detail->reason,
                          (unsigned long long)detail->index); } }
+static size_t read_capacity(const mxArray *a) {
+    require(mxIsDouble(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
+            mxGetNumberOfElements(a) == 1, "Expected a scalar double capacity");
+    double d = mxGetScalar(a);
+    require(isfinite(d) && d >= 0 && d < (double)SIZE_MAX && trunc(d) == d,
+            "Expected a nonnegative integral capacity");
+    return (size_t)d;
+}
 #include "ricemath_unitsglue_mex_table.h"
 static int narrow(const mxArray *a) { if (mxIsSingle(a)) { return 1; }
     if (mxIsStruct(a) && mxGetNumberOfElements(a) > 0) {
@@ -62,6 +70,10 @@ static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mw
         stride *= size; index /= shape[d]; }
     return result; }
 static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; int single = 0;
+    if (entry->whole) {
+        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0};
+        return (narrow(a[0]) ? entry->narrow : entry->wide)(&ctx, a, ix);
+    }
     for (int j = 0; j < entry->nargs; ++j) {
         if (mxGetNumberOfDimensions(a[j]) > nd) { nd = mxGetNumberOfDimensions(a[j]); }
         single = single || narrow(a[j]); }
