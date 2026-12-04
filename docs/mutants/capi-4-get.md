@@ -32,4 +32,7 @@ The runs use `-j 2` to honor the repository CPU limit.
 
 `cargo test --offline --locked -j 2 --workspace` passed. The new test
 finishes in 0.00 seconds; its focused Clippy check passed without exceptions.
-The project gate remains to be run.
+`tools/gate.sh` exited 0 and ended with `GATE GREEN`. Its XLL stages
+were skipped because the `x86_64-pc-windows-gnu` Rust target is not installed.
+The gate ran with `XDG_CACHE_HOME` under `target/` to keep cache writes
+inside the checkout. Production code and generated fixtures are unchanged.
