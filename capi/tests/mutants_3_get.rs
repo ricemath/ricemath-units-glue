@@ -5,11 +5,27 @@ use ricemath_units_glue as g;
 use ricemath_units_glue_capi as c;
 
 fn split(value: i128) -> c::RmUnitsglueI128 {
-    let bytes = value.to_le_bytes();
-    let mut halves = bytes.chunks_exact(8);
+    let [
+        l0,
+        l1,
+        l2,
+        l3,
+        l4,
+        l5,
+        l6,
+        l7,
+        h0,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        h7,
+    ] = value.to_le_bytes();
     c::RmUnitsglueI128 {
-        lo: u64::from_le_bytes(halves.next().unwrap().try_into().unwrap()),
-        hi: i64::from_le_bytes(halves.next().unwrap().try_into().unwrap()),
+        lo: u64::from_le_bytes([l0, l1, l2, l3, l4, l5, l6, l7]),
+        hi: i64::from_le_bytes([h0, h1, h2, h3, h4, h5, h6, h7]),
     }
 }
 
@@ -91,43 +107,54 @@ fn signed_halves_and_denominator_boundaries_match_core() {
                     )
                 }
             };
-            let (expected_code, name) = match expected {
-                Ok(value) => {
-                    assert_eq!(out, c::RmUnitsglueRational::from(value));
-                    assert_eq!(
-                        detail,
-                        c::RmUnitsglueErrorDetail {
-                            code: 0,
-                            set: 0,
-                            expected: 0,
-                            found: 0,
-                            index: 0,
-                            expected_value: 0.0,
-                            found_value: 0.0,
-                            field: [0; 32],
-                            reason: [0; 128],
-                        }
-                    );
-                    (0, b"ok\0".as_slice())
-                }
-                Err(error) => {
-                    assert_eq!(out, sentinel);
-                    assert_eq!(detail, c::fault_of(&error, &[]).detail());
-                    match error {
-                        g::Error::InvalidInput { .. } => (1, b"invalid_input\0".as_slice()),
-                        g::Error::NoValue { .. } => (7, b"no_value\0".as_slice()),
-                        other => panic!("unexpected core error: {other:?}"),
-                    }
-                }
-            };
-            assert_eq!(
-                code, expected_code,
-                "num={num}, den={den}, f32={single_precision}"
-            );
-            assert_eq!(c::rm_unitsglue_error_kind(code), expected_code);
-            // SAFETY: the helper returns a static zero-terminated string.
-            let actual_name = unsafe { CStr::from_ptr(c::rm_unitsglue_error_kind_name(code)) };
-            assert_eq!(actual_name.to_bytes_with_nul(), name);
+            check_result(expected, sentinel, out, code, detail);
         }
     }
+}
+
+fn check_result(
+    expected: Result<g::Rational, g::Error>,
+    sentinel: c::RmUnitsglueRational,
+    out: c::RmUnitsglueRational,
+    code: i32,
+    detail: c::RmUnitsglueErrorDetail,
+) {
+    let (expected_code, name) = match expected {
+        Ok(value) => {
+            assert_eq!(out, c::RmUnitsglueRational::from(value));
+            assert_eq!(
+                detail,
+                c::RmUnitsglueErrorDetail {
+                    code: 0,
+                    set: 0,
+                    expected: 0,
+                    found: 0,
+                    index: 0,
+                    expected_value: 0.0,
+                    found_value: 0.0,
+                    field: [0; 32],
+                    reason: [0; 128],
+                }
+            );
+            (0, b"ok\0".as_slice())
+        }
+        Err(error) => {
+            assert_eq!(out, sentinel);
+            assert_eq!(detail, c::fault_of(&error, &[]).detail());
+            assert!(matches!(
+                error,
+                g::Error::InvalidInput { .. } | g::Error::NoValue { .. }
+            ));
+            if matches!(error, g::Error::InvalidInput { .. }) {
+                (1, b"invalid_input\0".as_slice())
+            } else {
+                (7, b"no_value\0".as_slice())
+            }
+        }
+    };
+    assert_eq!(code, expected_code);
+    assert_eq!(c::rm_unitsglue_error_kind(code), expected_code);
+    // SAFETY: the helper returns a static zero-terminated string.
+    let actual_name = unsafe { CStr::from_ptr(c::rm_unitsglue_error_kind_name(code)) };
+    assert_eq!(actual_name.to_bytes_with_nul(), name);
 }
