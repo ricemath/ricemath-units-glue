@@ -23,6 +23,13 @@ in the original loop.
 
 Current review verification:
 
+With cargo-mutants 27.1.0, `CARGO_NET_OFFLINE=true nice -n 10 cargo mutants
+-p ricemath-units-glue-capi -f capi/src/lib.rs --no-shuffle -j 2
+-o target/mutants-capi-5` tested 75 mutants in three minutes: 62 caught,
+11 unviable, one MISSED (the equivalent `get` mutation above), and one
+TIMEOUT (`copy_text` above), exiting 3. Two workers honor the repository CPU
+limit. The automatic test timeout was 20 seconds.
+
 `nice -n 10 cargo test --offline --locked -j 2
 -p ricemath-units-glue-capi` passed all 33 tests; the slowest test binary
 finished in 0.21 seconds. The declared gate passed workspace tests, host
