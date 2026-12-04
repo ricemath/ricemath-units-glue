@@ -4,6 +4,10 @@ function result = ricemath_unitsglue_call(name, varargin)
 
     result = ricemath_unitsglue_mex(name, varargin{:});
     if iscell(result) && ~strcmp(name, 'functions')
-        result = reshape([result{:}], size(result));
+        if numel(result) == 1
+            result = result{1};
+        elseif ~isempty(result) && ~ischar(result{1})
+            result = reshape([result{:}], size(result));
+        end
     end
 end

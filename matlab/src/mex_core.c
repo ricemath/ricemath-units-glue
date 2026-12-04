@@ -15,8 +15,9 @@ static char *text(Context *ctx, const mxArray *a) {
     require(ctx->count < 32, "Too many text fields");
     char *s = mxArrayToString(a);
     require(s != NULL, "Cannot encode text");
-    require(strlen(s) == mxGetNumberOfElements(a) || mxGetNumberOfElements(a) > 0,
-            "Invalid text");
+    for (mwIndex j = 0; j < mxGetNumberOfElements(a); ++j) {
+        require(mxGetChars(a)[j] != 0, "Text must not contain NUL");
+    }
     ctx->texts[ctx->count++] = s;
     return s;
 }
@@ -101,6 +102,10 @@ static mxArray *batch(const Entry *entry, const mxArray **a) {
             if (size != 1) { shape[d] = size; }
         }
         count *= shape[d];
+    }
+    if (count == 0) {
+        mxArray *empty = mxCreateNumericArray(nd, shape, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+        mxFree(shape); return empty;
     }
     mxArray *cells = mxCreateCellArray(nd, shape); mxFree(shape);
     for (mwIndex i = 0; i < count; ++i) {
