@@ -45,8 +45,8 @@ export class Reader {
   }
   number(): number {
     const n = this.values[this.i++];
-    assert.notEqual(n, undefined);
-    return n as number;
+    assert.ok(n !== undefined);
+    return n;
   }
   big(): string {
     let n = 0n;
@@ -54,16 +54,9 @@ export class Reader {
     return String(BigInt.asIntN(128, n));
   }
   unit(): Row {
-    return [
-      [
-        ...Array.from({ length: 8 }, (): number => this.number()),
-        this.big(),
-        this.big(),
-        this.big(),
-        this.big(),
-        this.number(),
-      ],
-    ];
+    const dims = Array.from({ length: 8 }, (): number => this.number());
+    const fields = Array.from({ length: 4 }, (): string => this.big());
+    return [[...dims, ...fields, this.number()]];
   }
   rational(): Row {
     return [[this.big(), this.big()]];

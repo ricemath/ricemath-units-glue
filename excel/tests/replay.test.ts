@@ -24,67 +24,47 @@ await test("Given f64 members, when binding coverage is checked, then every memb
   }
 });
 function inputs(name: string, r: Reader): unknown[] {
-  switch (name) {
-    case "product":
-    case "quotient":
-    case "conversion":
-      return [r.unit(), r.unit()];
-    case "power":
-    case "root":
-      return [r.unit(), r.number()];
-    case "factor_value":
-    case "symbol_of":
-      return [r.unit()];
-    case "convert":
-      return [r.number(), r.unit(), r.unit()];
-    case "convert_exact":
-      return [r.rational().flat().join("/"), r.unit(), r.unit()];
-    case "format_base":
-      return [Array.from({ length: 7 }, (): number[] => [r.number()]), r.number()];
-    case "convert_text":
-      return [r.number(), r.lp(), r.text()];
-    case "arguments":
-      return [r.lp(), r.lp(), r.text()];
-    case "find_argument":
-      return [r.lp(), r.lp(), r.lp(), r.text()];
-    case "check_argument":
-      return [[["", "", "", "", "", "", 0, ...r.unit().flat()]], r.unit()];
-    default:
-      return [r.text()];
-  }
+  const codecs: Record<string, string> = {
+    product: "uu",
+    quotient: "uu",
+    conversion: "uu",
+    power: "un",
+    root: "un",
+    factor_value: "u",
+    symbol_of: "u",
+    convert: "nuu",
+    convert_exact: "ruu",
+    format_base: "dn",
+    convert_text: "nlt",
+    arguments: "llt",
+    find_argument: "lllt",
+    check_argument: "au",
+  };
+  return Array.from(codecs[name] ?? "t", (c): unknown => {
+    if (c === "u") return r.unit();
+    if (c === "n") return r.number();
+    if (c === "l") return r.lp();
+    if (c === "r") return r.rational().flat().join("/");
+    if (c === "d") return [Array.from({ length: 7 }, (): number => r.number())];
+    if (c === "a") return [["", "", "", "", "", "", 0, ...r.unit().flat()]];
+    return r.text();
+  });
 }
 function expected(name: string, r: Reader): unknown {
-  switch (name) {
-    case "product":
-    case "quotient":
-    case "power":
-    case "root":
-    case "find_unit":
-    case "parse_unit":
-      return r.unit();
-    case "conversion":
-    case "check_argument":
-      return r.conversion();
-    case "convert_exact":
-      return r.rational();
-    case "find_prefix": {
-      const exponent = r.number(),
-        symbol = r.lp();
-      return [[symbol, r.text(), exponent]];
-    }
-    case "find_argument":
-      return r.argument();
-    case "arguments":
-      return Array.from({ length: r.number() }, (): string[] => [
-        JSON.stringify(r.argument().flat()),
-      ]);
-    case "factor_value":
-    case "convert":
-    case "convert_text":
-      return r.number();
-    default:
-      return r.text();
-  }
+  if (["product", "quotient", "power", "root", "find_unit", "parse_unit"].includes(name))
+    return r.unit();
+  if (["conversion", "check_argument"].includes(name)) return r.conversion();
+  if (["factor_value", "convert", "convert_text"].includes(name)) return r.number();
+  if (name === "convert_exact") return r.rational();
+  if (name === "find_argument") return r.argument();
+  if (name === "arguments")
+    return Array.from({ length: r.number() }, (): string[] => [
+      JSON.stringify(r.argument().flat()),
+    ]);
+  if (name !== "find_prefix") return r.text();
+  const exponent = r.number(),
+    symbol = r.lp();
+  return [[symbol, r.text(), exponent]];
 }
 function normalize(value: unknown): unknown {
   if (typeof value === "number") return bits(value);
