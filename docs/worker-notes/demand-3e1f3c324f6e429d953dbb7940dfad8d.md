@@ -4,7 +4,9 @@ Review failed because `tools/gate.sh` exits 1 on clang-tidy in `excel-xll/` (unu
 
 Plan: read AGENTS.md and PLAN.md, confirm the excel add-in files are already in place, apply the include-cleaner and preprocessor lint fixes, then rerun `tools/gate.sh`.
 
-Removed unused `#include <corecrt.h>` from `excel-xll/src/xll.c` and `excel-xll/tests/harness.c`. Rewrote `#if !defined(_WIN64)` as `#ifndef _WIN64` in `excel-xll/src/xll_abi.h`. Local clang-tidy exits 0. Next: compile check, cppcheck, then `tools/gate.sh`.
+Removed unused `#include <corecrt.h>` from `excel-xll/src/xll.c` and `excel-xll/tests/harness.c`. Rewrote `#if !defined(_WIN64)` as `#ifndef _WIN64` in `excel-xll/src/xll_abi.h`. Local clang-tidy exits 0. Mingw compile and cppcheck pass.
+
+`tools/gate.sh` reached Go staticcheck and exited 1: it cannot create files in `~/.cache/staticcheck` (permission denied). Retrying with `XDG_CACHE_HOME=/tmp/unitsglue-xdg` so the rest of the gate can run. The windows rust target is not installed here, so the XLL clang-tidy step skips; that step was checked directly and exits 0.
 - 2026-12-04T14:39:52Z launcher: no commit for 60 s; 92 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md.
 - 2026-12-04T14:41:54Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
 - 2026-12-04T14:44:01Z launcher: no commit for 65 s; 341 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
