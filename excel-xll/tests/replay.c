@@ -15,10 +15,10 @@ static XLOPER12 integer_text(const double **raw) {
     char reverse[40], bytes[42]; size_t n = 0, at = 0;
     do { uint64_t carry = 0; for (size_t j = 4; j > 0; --j) { const uint64_t v = (carry << 32) | limbs[j - 1]; limbs[j - 1] = (uint32_t)(v / 10); carry = v % 10; } reverse[n++] = (char)('0' + carry); } while ((limbs[0] | limbs[1] | limbs[2] | limbs[3]) != 0);
     if (negative) { bytes[at++] = '-'; } while (n > 0) { bytes[at++] = reverse[--n]; } bytes[at] = 0;
-    XLOPER12 *slot = new_cells(1); if (slot == NULL) { return number(0); } return text(characters[(size_t)(slot - arena)], bytes);
+    const XLOPER12 *slot = new_cells(1); if (slot == NULL) { return number(0); } return text(characters[(size_t)(slot - arena)], bytes);
 }
 static XLOPER12 raw_text(const double **raw, size_t n) {
-    char bytes[4096]; XLOPER12 *slot = new_cells(1); if (n > sizeof(bytes) || slot == NULL) { return number(0); }
+    char bytes[4096]; const XLOPER12 *slot = new_cells(1); if (n > sizeof(bytes) || slot == NULL) { return number(0); }
     for (size_t i = 0; i < n; ++i) { bytes[i] = (char)(uint8_t)*(*raw)++; }
     XCHAR *s = characters[(size_t)(slot - arena)]; const int count = n == 0 ? 0 : MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, (int)n, (WCHAR *)(s + 1), 255);
     s[0] = (XCHAR)count; XLOPER12 v = {0}; v.xltype = xltypeStr; v.val.str = s; return v;
@@ -48,7 +48,7 @@ static int equal(const XLOPER12 *a, const XLOPER12 *b) {
 }
 static size_t hex_numbers(char *text_value, double *out) {
     if (strcmp(text_value, "-") == 0) { return 0; } size_t n = 0; char *context = NULL;
-    for (char *p = strtok_s(text_value, ",", &context); p != NULL && n < 8192; p = strtok_s(NULL, ",", &context)) { char *end = NULL; const uint64_t bits = strtoull(p, &end, 16); if (strlen(p) != 16 || end == NULL || *end != 0) { return SIZE_MAX; } (void)memcpy(&out[n++], &bits, 8); } return n;
+    for (const char *p = strtok_s(text_value, ",", &context); p != NULL && n < 8192; p = strtok_s(NULL, ",", &context)) { char *end = NULL; const uint64_t bits = strtoull(p, &end, 16); if (strlen(p) != 16 || end == NULL || *end != 0) { return SIZE_MAX; } (void)memcpy(&out[n++], &bits, 8); } return n;
 }
 static XLOPER12 expected_result(unsigned f, const double *raw, size_t n) {
     if (f < 4 || f == 10 || f == 12) { return raw_unit(&raw); }
