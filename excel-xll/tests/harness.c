@@ -2,7 +2,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "xll_abi.h"
-#include <corecrt.h>
 #include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
