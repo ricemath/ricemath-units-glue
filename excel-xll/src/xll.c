@@ -97,7 +97,8 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *typ
     const int is_root = strcmp(procedure, "xll_root") == 0;
     const char *unit_help = "Linear unit expression; exponents i32, factor i128, pi in -4..4.";
     const char *integer_help = is_root ? "Dimensionless integer in 1..2147483647." : "Dimensionless integer in -2147483648..2147483647; zero gives the unit one.";
-    const char *texts[] = {procedure, type, name, is_pair ? "a,b" : (is_root ? "u,n" : "u,k"), "", "ricemath unitsglue", "", "", help, unit_help, is_pair ? unit_help : integer_help};
+    const char *integer_names = is_root ? "u,n" : "u,k";
+    const char *texts[] = {procedure, type, name, is_pair ? "a,b" : integer_names, "", "ricemath unitsglue", "", "", help, unit_help, is_pair ? unit_help : integer_help};
     XLOPER12 *args[12] = {module};
     for (size_t i = 0; i < 11; ++i) {
         if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
