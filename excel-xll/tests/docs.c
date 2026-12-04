@@ -54,7 +54,9 @@ static int doc_line(FILE *file, char *line, size_t capacity, size_t *number) {
 static int doc_example(FILE *file, size_t *number, char expected[4][128]) {
     char line[2048];
     for (size_t i = 0; i < 6; ++i) {
-        const char *wanted = i == 0 ? "```text" : i == 5 ? "```" : expected[i - 1];
+        const char *wanted = "```";
+        if (i == 0) { wanted = "```text"; }
+        else if (i < 5) { wanted = expected[i - 1]; }
         if (doc_line(file, line, sizeof(line), number) == 0) {
             (void)printf("FAIL: docs/excel-xll.md after line %llu: expected %s\n",
                          (unsigned long long)*number, wanted); return 1;
