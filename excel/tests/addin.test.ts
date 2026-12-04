@@ -75,7 +75,7 @@ await test("Given manifest, when validated, then bad namespace, XML, and resourc
   ]) {
     assert.match(
       changed("excel/manifest.xml", before ?? "", after ?? "", "check-manifest"),
-      new RegExp(expected),
+      new RegExp(expected ?? ""),
     );
   }
 });

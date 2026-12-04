@@ -29,7 +29,7 @@ export const registrations = {
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("ricemath_units_glue_wasm.wasm", import.meta.url));
-  if (!response.ok) throw new Error(`Module fetch failed: ${response.status}`);
+  if (!response.ok) throw new Error(`Module fetch failed: ${String(response.status)}`);
   setEngine(await load(await response.arrayBuffer()));
   const codes = {
     "#NUM!": CustomFunctions.ErrorCode.invalidNumber,
