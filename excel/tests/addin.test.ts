@@ -82,7 +82,10 @@ await test("Given tsc, when built, then the repository layout and browser resour
   const result = run(`build ${out}`);
   assert.equal(result.status, 0, String(result.stderr));
   if (process.env.RICEMATH_UNITS_GLUE_WASM)
-    assert.deepEqual(readFileSync(join(root, out, "excel/src/ricemath_units_glue_wasm.wasm")), readFileSync(process.env.RICEMATH_UNITS_GLUE_WASM));
+    assert.deepEqual(
+      readFileSync(join(root, out, "excel/src/ricemath_units_glue_wasm.wasm")),
+      readFileSync(process.env.RICEMATH_UNITS_GLUE_WASM),
+    );
   for (const file of [
     "excel/src/register.js",
     "excel/src/functions.js",
