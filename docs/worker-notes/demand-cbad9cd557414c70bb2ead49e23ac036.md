@@ -17,3 +17,4 @@ Go race tests passed; gate is running its cross-platform Go builds before the re
 Go cross builds passed; gate reached Perl syntax and lint checks. Waiting for the remaining binding checks and final GATE GREEN.
 Perl syntax, critic and formatting checks passed; Perl tests are in progress with no failures so far. Continuing the gate without source changes.
 Perl tests passed (8305 checks); C smoke passed (943 checks); WebAssembly replay passed (3662 equal-bit fixture rows). Gate is running Python tests before MATLAB.
+Gate MATLAB checks passed: generated check, all miss_hit tools, gateway C lint, documentation/package tests, and 3662 replay rows with 0 differences. Final Excel checks are in progress.
