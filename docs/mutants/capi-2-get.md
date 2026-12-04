@@ -33,4 +33,3 @@ A scan filtered to `copied_text_truncates_inside_first_multibyte_character`
 caught the delete-`!` mutation without a timeout; its five detail-field survivors
 reflect the restricted test selection and are caught by the full suite.
 Both new tests pass in 0.00 seconds in the unmutated workspace suite.
-
