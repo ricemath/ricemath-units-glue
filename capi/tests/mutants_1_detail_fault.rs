@@ -66,9 +66,9 @@ fn all_exported_kind_codes_and_names_are_exact() {
 fn no_value_preserves_core_reason_and_output_bits() {
     // Given an overflowing exact factor, when converted through both C twins,
     // then the core reason survives and all numeric detail bits remain clear.
-    let core = g::convert_text::<f64>(1.0, "Qm", "qm");
-    let Err(Error::NoValue { reason }) = core else {
-        assert!(matches!(core, Err(Error::NoValue { .. })));
+    let reference = g::convert_text::<f64>(1.0, "Qm", "qm");
+    let Err(Error::NoValue { reason }) = reference else {
+        assert!(matches!(reference, Err(Error::NoValue { .. })));
         return;
     };
     let mut d = detail();
@@ -93,8 +93,8 @@ fn no_value_preserves_core_reason_and_output_bits() {
     numeric_slots(&d, 0, 0);
     assert_eq!(out.to_bits(), before);
 
-    let core32 = g::convert_text::<f32>(1.0, "Qm", "qm");
-    assert_eq!(core32, Err(Error::NoValue { reason }));
+    let reference32 = g::convert_text::<f32>(1.0, "Qm", "qm");
+    assert_eq!(reference32, Err(Error::NoValue { reason }));
     let mut out32 = f32::from_bits(0x7fc0_1234);
     let before32 = out32.to_bits();
     // SAFETY: strings and output storage are valid and disjoint.
@@ -120,9 +120,9 @@ fn syntax_index_bit_is_exact_even_at_byte_zero() {
     // Given syntax errors at zero and a later byte, when called through C,
     // then only INDEX is set, matching the core byte position and reason.
     for input in ["/m", "m/"] {
-        let core = g::convert_text::<f64>(1.0, input, "m");
-        let Err(Error::Syntax { position, reason }) = core else {
-            assert!(matches!(core, Err(Error::Syntax { .. })));
+        let reference = g::convert_text::<f64>(1.0, input, "m");
+        let Err(Error::Syntax { position, reason }) = reference else {
+            assert!(matches!(reference, Err(Error::Syntax { .. })));
             continue;
         };
         let mut d = detail();
