@@ -1,0 +1,62 @@
+function test_shapes()
+    % Given native Rust results, when formatting vectors, then bytes match exactly.
+    % Copyright (c) 2026 Kevin J. Rice
+    % Expected bits come from one Rust fixture_results run made by the gate.
+    pattern = '(?m)^R\tf64\t8\t[^\t]*\t([^\t]*)\t([^\t]*)\t0\t[^\n]*';
+    rows = regexp(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), pattern, 'tokens');
+    assert(~isempty(rows));
+    for row = rows
+        args = hex_values(row{1}{1});
+        expected = uint8(hex_values(row{1}{2}));
+        for dims = {int32(args(1:7)), args(1:7)', single(args(1:7))}
+            actual = ricemath.unitsglue.format_base(dims{1});
+            assert(isa(actual, 'uint8'));
+            assert(actual, expected(:));
+            assert(size(actual), [numel(expected), 1]);
+        end
+    end
+end
+
+function values = hex_values(text)
+    % Decode the native Rust run's bits without decimal conversion.
+    % Copyright (c) 2026 Kevin J. Rice
+    parts = strsplit(text, ',');
+    bits = cellfun(@(p) bitor(bitshift(uint64(hex2dec(p(1:8))), 32), ...
+                              uint64(hex2dec(p(9:16)))), parts);
+    values = typecast(bits, 'double');
+end
+
+%!test
+%! test_shapes();
+
+%!test
+%! % Given malformed vectors, when formatting, then the input identifier is thrown.
+%! bad = {[], zeros(1, 6), zeros(8, 1), zeros(1, 1, 7), ...
+%!        sparse(ones(1, 7)), complex(ones(1, 7), ones(1, 7)), ...
+%!        [Inf, zeros(1, 6)], [0.5, zeros(1, 6)], [2^31, zeros(1, 6)]};
+%! for value = bad
+%!     try
+%!         ricemath.unitsglue.format_base(value{1});
+%!         error('test:missing', 'Expected an input error');
+%!     catch err
+%!         assert(strcmp(err.identifier, 'ricemath:unitsglue:invalid_input'));
+%!     end
+%! end
+
+%!test
+%! % Given caller capacity, when copying signature rows, then results form a column.
+%! rows = ricemath.unitsglue.arguments('ricemath-psychro', 'humidity_ratio', 'si', 32);
+%! assert(isstruct(rows));
+%! assert(size(rows, 2), 1);
+%! assert(~isempty(rows));
+%! for row = rows'
+%!     expected = ricemath.unitsglue.find_argument(row.krate, row.function, ...
+%!                                                row.variant, row.name);
+%!     assert(row, expected);
+%! end
+%! try
+%!     ricemath.unitsglue.arguments('ricemath-psychro', 'humidity_ratio', 'si', 0);
+%!     error('test:missing', 'Expected a capacity error');
+%! catch err
+%!     assert(strcmp(err.identifier, 'ricemath:unitsglue:invalid_input'));
+%! end
