@@ -4,3 +4,4 @@ I will preserve production code and task scope, and record any environment limit
 Focused C API boundary test passed in 0.00s; full gate is running with the Windows target installed to reproduce the XLL review failure.
 Mutation sweep started with two workers per repository CPU rule; retained copy_text tests cover truncation and the equivalent get mutation is documented. Gate is progressing through lint checks.
 Gate passed fixture/spec checks, Clippy, C lint, JavaScript lint, Python lint, and shell checks; workspace tests are building. Mutation baseline passed.
+Mutation sweep reproduced the copy_text delete-! timeout (20s test limit); original loop reaches a UTF-8 boundary, mutated loop stalls at zero. Waiting for workspace and mutation builds.
