@@ -18,7 +18,7 @@ for _line in Path(os.environ["RICEMATH_UNITS_GLUE_RESULTS"]).read_text().splitli
     _row = _line.split("\t")
     if _row[0] != "R" or not 8 <= int(_row[2]) <= 16 or _row[6] != "0":
         continue
-    for _precision in (("exact", "f32") if _row[1] == "exact" else (_row[1],)):
+    for _precision in ("exact", "f32") if _row[1] == "exact" else (_row[1],):
         _key = (_precision, _row[2])
         if _seen[_key] < 2:
             _ROWS.append([_row[0], _precision, *_row[2:]])
@@ -44,7 +44,9 @@ def _read(data: list[float], codec: str) -> object:
         values, data[:size] = data[:size], []
         return bytes(int(v) for v in values).decode()
     if codec == "u":
-        return glue.Unit(tuple(data.pop(0) for _ in range(7)), *(_read(data, c) for c in "nbbbbv"))
+        return glue.Unit(
+            tuple(int(data.pop(0)) for _ in range(7)), *(_read(data, c) for c in "nbbbbv")
+        )
     if codec == "r":
         return glue.Rational(_read(data, "b"), _read(data, "b"))
     if codec == "c":
@@ -87,7 +89,8 @@ def test_rust_bits(row: list[str]) -> None:
 
 def test_case_coverage() -> None:
     """Given the Rust run, when selected, then every function has two cases per twin."""
-    assert {(kind, str(n)) for n in range(8, 17) for kind in ("exact", "f32")} <= _seen.keys()
+    assert {number for _, number in _seen} == {str(n) for n in range(8, 17)}
+    assert len(_seen) == 18
     assert all(count == 2 for count in _seen.values())
 
 
@@ -118,5 +121,8 @@ def test_error_details(module: str, suffix: str) -> None:
     error = caught.value
     assert type(error) is error_class
     assert (error.status, error.name, error.reason, error.position) == (
-        code, detail.field.decode(), detail.reason.decode(), (code >> 8) - 1 if code >> 8 else None,
+        code,
+        detail.field.decode(),
+        detail.reason.decode(),
+        (code >> 8) - 1 if code >> 8 else None,
     )
