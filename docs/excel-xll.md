@@ -184,6 +184,6 @@ The harness also prints replay and contract summaries outside this block.
 ```text
 3 ft in m: 0.9144
 foot factor: 0.3048
-force base: kg*m/s^2
+force base: kg*m*s^-2
 root(m, 0): #NUM!
 ```
