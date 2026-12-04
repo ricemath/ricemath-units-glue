@@ -12,3 +12,4 @@ I will run the declared project gate and record the results here.
 15:56:02 Restarted gate with XDG_CACHE_HOME under target/cache after staticcheck's read-only-cache failure. Wine still selected /run despite XDG_RUNTIME_DIR, so checking the installed launcher and direct loader.
 15:56:28 Wine uses the host's read-only /run/user path even with runtime and TMPDIR overrides; this is an execution-environment restriction, not a C failure. Gate retry continues with writable staticcheck cache.
 15:56:55 The namespace retry is also unavailable (unprivileged namespaces disabled). Wine harness and mutation probes cannot execute here; cross-build and direct clang-tidy succeeded. Waiting for the rest of the gate to finish.
+15:57:13 Final source review: only the named XLL work, approved baseline exceptions, approved formatter fix, and required worker notes differ from the merged dependency; whitespace check passes.
