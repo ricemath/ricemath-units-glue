@@ -9,3 +9,4 @@ The mutation scan reproduced the single equivalent MISSED result at RmUnitsglueI
 Full mutation scan completed in three minutes: 75 tested, 62 caught, 11 unviable, one equivalent MISSED and one TIMEOUT, exit 3. Updated report with current results; Go race tests passed and gate cross builds continue.
 Gate passed all Go cross builds and Perl syntax/style checks. Perl tests are running; mutation work is complete and only final gate verification remains.
 Gate passed 8,305 Perl tests, C smoke tests (943 checks), wasm replay, binding tests, Excel tests and XLL cross build. XLL lint is running; final Wine harness remains.
+Gate exited 1 at XLL clang-tidy: size_t include-cleaner errors recur in xll.c:21 and harness.c:22 despite existing stddef.h includes. Wine was not reached. Updated report; protected XLL and lint paths block further fixes within this task.

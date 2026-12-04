@@ -35,6 +35,21 @@ limit. The automatic test timeout was 20 seconds.
 finished in 0.21 seconds. The declared gate passed workspace tests, host
 `no_std` tests, rustdoc, and the microcontroller build.
 
-The retained `size_t` findings are already resolved in this head:
-`excel-xll/src/xll.c` and `excel-xll/tests/harness.c` both directly include
-`<stddef.h>`.
+The declared gate was run with writable cache storage:
+`XDG_CACHE_HOME=/tmp/unitsglue-task-cache nice -n 10 tools/gate.sh`.
+It passed checks through the XLL cross build, including Go checks, 8,305 Perl
+tests, C smoke tests (943 checks), WebAssembly replay, binding tests, MATLAB
+checks, and all 20 Excel Node tests.
+
+The gate exited 1 at XLL clang-tidy. Both `excel-xll/src/xll.c:21` and
+`excel-xll/tests/harness.c:22` report `misc-include-cleaner` errors for `size_t`:
+`no header providing "size_t" is directly included`. Both files already directly
+include `<stddef.h>` (`xll.c:1` and `harness.c:2`), so the presence of those
+includes does not resolve this toolchain's finding. The earlier claim that the
+retained include findings were resolved was not supported by this run.
+
+The final Wine harness was not reached; the retained `LoadLibrary failed: 126`
+finding remains unverified. No check was disabled, and no production or protected
+XLL file was changed. Fixing or diagnosing the XLL lint failure requires an
+owner decision because the task permits only mutation tests and this report,
+not XLL sources, lint configuration, or the gate. `GATE GREEN` was not obtained.
