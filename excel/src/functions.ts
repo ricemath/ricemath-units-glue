@@ -6,7 +6,12 @@ type UnitRow = (number | string)[][];
 type UnitInput = string | UnitRow;
 
 function invalid(name: string): never {
-  throw new UnitsGlueError(STATUS.INVALID_INPUT, "invalid_input", name, "invalid record or integer");
+  throw new UnitsGlueError(
+    STATUS.INVALID_INPUT,
+    "invalid_input",
+    name,
+    "invalid record or integer",
+  );
 }
 function exact(value: string, name: string): bigint {
   if (!/^-?\d+$/.test(value)) invalid(name);
@@ -20,16 +25,26 @@ function unit(input: UnitInput): Unit {
   if (cells.length !== 13) invalid("u");
   const number = (i: number): number => Number(cells[i]);
   const big = (i: number): bigint => exact(String(cells[i]), "u");
-  return { exponents: cells.slice(0, 7).map((n): number => integer(Number(n), "u", -2147483648)),
-    pi: integer(number(7), "u", -4), factor_num: big(8), factor_den: big(9),
-    offset_num: big(10), offset_den: big(11), value: number(12) };
+  return {
+    exponents: cells.slice(0, 7).map((n): number => integer(Number(n), "u", -2147483648)),
+    pi: integer(number(7), "u", -4),
+    factor_num: big(8),
+    factor_den: big(9),
+    offset_num: big(10),
+    offset_den: big(11),
+    value: number(12),
+  };
 }
-function rationalRow(r: Rational): UnitRow { return [[String(r.num), String(r.den)]]; }
+function rationalRow(r: Rational): UnitRow {
+  return [[String(r.num), String(r.den)]];
+}
 function conversionRow(c: Conversion): UnitRow {
   return [[...rationalRow(c.ratio).flat(), c.pi, ...rationalRow(c.zero).flat()]];
 }
 function argumentRow(a: Argument): UnitRow {
-  return [[a.krate, a.function, a.variant, a.name, a.stated, a.expression, a.role, ...row(a.unit).flat()]];
+  return [
+    [a.krate, a.function, a.variant, a.name, a.stated, a.expression, a.role, ...row(a.unit).flat()],
+  ];
 }
 
 function row(u: Unit): UnitRow {
@@ -66,9 +81,7 @@ function integer(value: number, name: string, min: number): number {
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
 export function product(a: UnitInput, b: UnitInput): UnitRow {
-  return call(() =>
-    row(engine().f64.product(unit(a), unit(b))),
-  );
+  return call(() => row(engine().f64.product(unit(a), unit(b))));
 }
 
 /**
@@ -79,9 +92,7 @@ export function product(a: UnitInput, b: UnitInput): UnitRow {
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
 export function quotient(a: UnitInput, b: UnitInput): UnitRow {
-  return call(() =>
-    row(engine().f64.quotient(unit(a), unit(b))),
-  );
+  return call(() => row(engine().f64.quotient(unit(a), unit(b))));
 }
 
 /**
@@ -92,9 +103,7 @@ export function quotient(a: UnitInput, b: UnitInput): UnitRow {
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
 export function power(u: UnitInput, k: number): UnitRow {
-  return call(() =>
-    row(engine().f64.power(unit(u), integer(k, "k", -2147483648))),
-  );
+  return call(() => row(engine().f64.power(unit(u), integer(k, "k", -2147483648))));
 }
 
 /**
@@ -120,8 +129,16 @@ function prefixRow(symbol: string): UnitRow {
 function argumentInput(input: UnitRow): Argument {
   const a = input.flat();
   if (a.length !== 20) invalid("argument");
-  return { krate: String(a[0]), function: String(a[1]), variant: String(a[2]), name: String(a[3]),
-    stated: String(a[4]), expression: String(a[5]), role: integer(Number(a[6]), "role", 0), unit: unit([a.slice(7)]) };
+  return {
+    krate: String(a[0]),
+    function: String(a[1]),
+    variant: String(a[2]),
+    name: String(a[3]),
+    stated: String(a[4]),
+    expression: String(a[5]),
+    role: integer(Number(a[6]), "role", 0),
+    unit: unit([a.slice(7)]),
+  };
 }
 
 /**
@@ -177,7 +194,12 @@ export function convert_exact(value: string, from: UnitInput, to: UnitInput): Un
  * @returns SI base unit expression.
  */
 export function format_base(d: number[][], buf: number): string {
-  return call(() => engine().f64.formatBase(d.flat().map((n): number => integer(n, "d", -2147483648)), integer(buf, "buf", 0)));
+  return call(() =>
+    engine().f64.formatBase(
+      d.flat().map((n): number => integer(n, "d", -2147483648)),
+      integer(buf, "buf", 0),
+    ),
+  );
 }
 
 /**
@@ -240,8 +262,16 @@ export function convert_text(value: number, from: string, to: string): number {
  * @param variant Exact variant name in the function.
  * @returns Column of JSON argument rows: krate,function,variant,name,stated,expression,role (0 input,1 output), then unit row fields.
  */
-export function signatureArguments(krate: string, functionName: string, variant: string): string[][] {
-  return call(() => engine().f64.arguments(krate, functionName, variant).map((a): string[] => [JSON.stringify(argumentRow(a).flat())]));
+export function signatureArguments(
+  krate: string,
+  functionName: string,
+  variant: string,
+): string[][] {
+  return call(() =>
+    engine()
+      .f64.arguments(krate, functionName, variant)
+      .map((a): string[] => [JSON.stringify(argumentRow(a).flat())]),
+  );
 }
 
 /**
@@ -253,7 +283,12 @@ export function signatureArguments(krate: string, functionName: string, variant:
  * @param name Exact argument name in the variant.
  * @returns Row: krate,function,variant,name,stated,expression,role (0 input,1 output), then unit row fields (SI).
  */
-export function find_argument(krate: string, functionName: string, variant: string, name: string): UnitRow {
+export function find_argument(
+  krate: string,
+  functionName: string,
+  variant: string,
+  name: string,
+): UnitRow {
   return call(() => argumentRow(engine().f64.findArgument(krate, functionName, variant, name)));
 }
 
@@ -265,7 +300,9 @@ export function find_argument(krate: string, functionName: string, variant: stri
  * @returns Row: ratio numerator, denominator, pi, zero numerator, denominator; exact integers as digit text.
  */
 export function check_argument(argument: UnitRow, unitInput: UnitInput): UnitRow {
-  return call(() => conversionRow(engine().f64.checkArgument(argumentInput(argument), unit(unitInput))));
+  return call(() =>
+    conversionRow(engine().f64.checkArgument(argumentInput(argument), unit(unitInput))),
+  );
 }
 
 export { signatureArguments as arguments };
