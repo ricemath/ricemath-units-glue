@@ -24,7 +24,6 @@ sub _peek {
     return $p->{pos} < length $p->{text} ? substr( $p->{text}, $p->{pos}, 1 ) : q{};
 }
 sub _skip_ws { my ($p) = @_; $p->{pos}++ while _peek($p) eq q{ }; return; }
-sub _symbol_byte { my ($c) = @_; return $c =~ m/\A[A-Za-z_\xC2]\z/xms; }
 
 sub _symbol_end {
     my ($p) = @_;
@@ -58,7 +57,7 @@ sub _atom {
     my $c = _peek($p);
     if ( $c eq '1' ) { $p->{pos}++; return Math::RiceMath::UnitsGlue::Unit->ONE; }
     return _group($p)  if $c eq '(';
-    return _symbol($p) if $c ne q{} && _symbol_byte($c) && _symbol_end($p) > $p->{pos};
+    return _symbol($p) if $c ne q{} && _symbol_end($p) > $p->{pos};
     return _syntax( $p->{pos}, q{a unit, '1' or '(' is expected} );
 }
 
@@ -145,10 +144,6 @@ __END__
 =head1 NAME
 
 Math::RiceMath::UnitsGlue::Parse - parse unit text and convert a value between two unit texts
-
-=head1 SYNOPSIS
-
-    my $km = Math::RiceMath::UnitsGlue::Parse::convert_text( 1000, 'm', 'km' );
 
 =head1 DESCRIPTION
 

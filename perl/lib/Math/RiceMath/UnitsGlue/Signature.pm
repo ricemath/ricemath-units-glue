@@ -15,7 +15,6 @@ my $RAT  = 'Math::RiceMath::UnitsGlue::Rational';
 my $UNIT = 'Math::RiceMath::UnitsGlue::Unit';
 my $DIM  = 'Math::RiceMath::UnitsGlue::Dimension';
 
-# The generated Rust table is the one source of the rows; no row is typed in this file.
 my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
     'src', 'generated', 'signatures.rs' );
 my @ROWS;
@@ -99,11 +98,6 @@ __END__
 =head1 NAME
 
 Math::RiceMath::UnitsGlue::Signature - the units that other specs state for function arguments
-
-=head1 SYNOPSIS
-
-    my $row = Math::RiceMath::UnitsGlue::Signature::find_argument(
-        'ricemath-psychro', 'sat_vap_pres', 'si', 't_dry_bulb' );
 
 =head1 DESCRIPTION
 
