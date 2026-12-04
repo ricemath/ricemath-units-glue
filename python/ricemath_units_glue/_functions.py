@@ -11,7 +11,7 @@ from ._errors import check
 
 EXPORTS = {}
 for _name in ("Rational", "Conversion", "Unit", "Prefix", "Argument"):
-    _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name, None)
+    _ctype = native.PROTOTYPES[0][1][0]._type_ if _name == "Unit" else getattr(native, _name)
     if _name in {"Prefix", "Argument"}:
         _index = 22 if _name == "Prefix" else 30
         _ctype = native.PROTOTYPES[_index][1][-2]._type_
@@ -42,7 +42,7 @@ def _decode(value: object) -> object:
     if isinstance(value, native.I128):
         return sum(getattr(value, n) << shift for n, shift in (("hi", 64), ("lo", 0)))
     if type(value).__name__ == "Text":
-        return ct.string_at(value.ptr, value.len).decode()
+        return ct.string_at(getattr(value, "ptr"), getattr(value, "len")).decode()
     if isinstance(value, ct.Structure):
         return EXPORTS[type(value).__name__.removesuffix("_f32")](
             *(_decode(getattr(value, f[0])) for f in value._fields_),

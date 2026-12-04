@@ -6,7 +6,10 @@ import ctypes as ct
 import os
 import struct
 from collections import Counter
+from collections.abc import Callable
+from dataclasses import fields, is_dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 import ricemath_units_glue as glue
@@ -55,13 +58,32 @@ def _record(data: list[float], codec: str) -> object:
     if codec in constructors:
         constructor, fields = constructors[codec]
         prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
-        return constructor(*prefix, *(_read(data, c) for c in fields))
+        return cast("Callable[..., object]", constructor)(
+            *prefix,
+            *(_read(data, c) for c in fields),
+        )
     if codec == "p":
         exponent = _read(data, "n")
-        return glue.Prefix(_read(data, "l"), _read(data, "t"), exponent)
+        return glue.Prefix(
+            cast("str", _read(data, "l")),
+            cast("str", _read(data, "t")),
+            cast("int", exponent),
+        )
     if codec == "a":
         role, unit = _read(data, "n"), _read(data, "u")
-        return glue.Argument(*(_read(data, "l") for _ in range(6)), role, unit)
+        krate, function, variant, name, stated, expression = (
+            cast("str", _read(data, "l")) for _ in range(6)
+        )
+        return glue.Argument(
+            krate,
+            function,
+            variant,
+            name,
+            stated,
+            expression,
+            cast("int", role),
+            cast("glue.Unit", unit),
+        )
     return tuple(_read(data, "a") for _ in range(int(data.pop(0))))
 
 
@@ -73,9 +95,9 @@ def test_rust_bits(row: list[str]) -> None:
     codecs = ("nnnnnnnn", "u", "t", "t", "t", "vlt", "llt", "lllt", "uu")
     args = [_read(data, c) for c in codecs[index]]
     if index == 0:
-        args = [tuple(args[:7]), bytearray(args[7])]
+        args = [tuple(args[:7]), bytearray(cast("int", args[7]))]
     if index == len(_NAMES) - 1:
-        args[0] = glue.Argument("", "", "", "", "", "", 0, args[0])
+        args[0] = glue.Argument("", "", "", "", "", "", 0, cast("glue.Unit", args[0]))
     function = getattr(glue, _NAMES[index] + ("_f32" if precision == "f32" else ""))
     actual, expected = function(*args), _read(_hex(outputs), "ttupuvAac"[index])
 
@@ -83,13 +105,13 @@ def test_rust_bits(row: list[str]) -> None:
         if isinstance(value, float):
             # f32 comparisons use struct.pack('<f', v), including nested unit values.
             return struct.pack("<f" if precision == "f32" else "<d", value)
-        if hasattr(value, "__dataclass_fields__"):
-            return tuple(bits(getattr(value, n)) for n in value.__dataclass_fields__)
+        if is_dataclass(value) and not isinstance(value, type):
+            return tuple(bits(getattr(value, field.name)) for field in fields(value))
         return tuple(bits(v) for v in value) if isinstance(value, tuple) else value
 
     if bits(actual) != bits(expected):
         pytest.fail(f"{actual!r} != {expected!r}")
-    if index == 0 and args[1][: len(actual.encode())] != actual.encode():
+    if index == 0 and cast("bytearray", args[1])[: len(actual.encode())] != actual.encode():
         pytest.fail("format_base did not write the caller buffer")
 
 
