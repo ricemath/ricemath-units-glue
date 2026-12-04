@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { formatCell } from "../examples/example.ts";
 
 const documentUrl = new URL("../../docs/excel.md", import.meta.url);
@@ -60,7 +61,7 @@ await test("Given the example, when run over wasm, then the documented output ma
     process.execPath,
     [
       "--experimental-strip-types",
-      new URL("../examples/example.ts", import.meta.url).pathname,
+      fileURLToPath(new URL("../examples/example.ts", import.meta.url)),
       wasm,
     ],
     { encoding: "utf8", timeout: 10000 },
@@ -73,13 +74,22 @@ await test("Given one changed output line, when compared, then the document line
   const document = readFileSync(documentUrl, "utf8");
   const output = block(document, "text", marker);
   const line = document.slice(0, document.indexOf(output)).split("\n").length;
-  const changed = document.replace(output, `changed${output}`);
-  assert.throws(
-    (): void => {
-      compareOutput(changed, output);
-    },
-    new RegExp(`docs/excel.md line ${String(line)}`),
-  );
+  const lines = output.split("\n");
+  for (let i = 0; i < lines.length - 1; i++) {
+    const changed = [...lines];
+    changed[i] = `changed${changed[i] ?? ""}`;
+    assert.throws(
+      (): void => {
+        compareOutput(document.replace(output, changed.join("\n")), output);
+      },
+      new RegExp(`docs/excel.md line ${String(line + i)}`),
+    );
+  }
+  for (const changed of [output.trimEnd(), `${output}unexpected\n`]) {
+    assert.throws((): void => {
+      compareOutput(document, changed);
+    }, /docs\/excel.md line/);
+  }
 });
 
 await test("Given the example source, when read, then the guide contains it verbatim", (): void => {
