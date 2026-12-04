@@ -34,15 +34,20 @@ was 20 seconds. The fresh scan completed in four minutes and reproduced the reta
 finished in 0.10 seconds. The gate also passed `cargo test --offline --locked
 -j 2 --workspace`. No production code or test files were changed.
 
-The declared gate was repeated with writable cache storage:
+The declared gate was repeated for this review with writable cache storage:
 `XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh`.
 Workspace tests, host `no_std` tests, documentation, the microcontroller build,
 Go checks, Perl tests, C checks, WebAssembly replay, Python binding tests,
 MATLAB replay, Excel checks, and XLL cross build and lint passed.
-The gate exited 1 at the XLL Wine harness: Wine could not create
-its server directory under the read-only `/run/user/1000/wine`.
-Retrying the harness with writable `XDG_RUNTIME_DIR` and `TMPDIR` under
-`target/` produced the same failure. This prevents reproducing the review's
-later `LoadLibrary failed: 126` result here.
-Consequently `GATE GREEN` remains unverified and requires an environment
-where Wine can start and load the XLL. No gate step was disabled or changed.
+The retained review's `size_t` include errors did not recur: both XLL source
+files already directly include `<stddef.h>` at this head.
+
+The gate exited 1 at the XLL Wine harness with
+`wineserver: mkdir /run/user/1000/wine/server-…: Read-only file system`.
+Wine could not start its server, so the harness could not test loading the XLL;
+the earlier review's `LoadLibrary failed: 126` remains unverified here.
+The retained report also records unsuccessful retries with writable
+`XDG_RUNTIME_DIR` and `TMPDIR` under `target/`.
+Consequently `GATE GREEN` requires an environment where Wine can start
+and load the XLL. No gate step was disabled or changed, and no production
+code or test files were changed by this review.
