@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Print the same unit operations and error details as the C99 example."""
 
@@ -19,7 +20,7 @@ try:
 except glue.InvalidInputError as error:
     sys.stdout.write(
         f"root error: code={error.status} kind={int(error.kind)} name={error.kind_name} "
-        f"position={error.position} field={error.name} reason={error.reason}\n"
+        f"position={error.position} field={error.name} reason={error.reason}\n",
     )
 else:
     sys.exit("root unexpectedly succeeded")
