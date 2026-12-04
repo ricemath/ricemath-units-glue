@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the Rust fixture results, replay every row through the Python package with equal bits."""
 
@@ -47,7 +46,9 @@ def results_path() -> Path:
     """Return the results file of the pytest step, or fail and name the variable."""
     value = os.environ.get(RESULTS_VARIABLE)
     if not value:
-        pytest.fail(f"{RESULTS_VARIABLE} is not set: it names the file fixture_results.tsv")
+        pytest.fail(
+            f"{RESULTS_VARIABLE} is not set: it names the file fixture_results.tsv"
+        )
     return Path(value)
 
 
@@ -80,15 +81,30 @@ def _record(data: list[float], codec: str) -> object:
     if codec in constructors:
         constructor, layout = constructors[codec]
         prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
-        return cast("type", constructor)(*prefix, *(read_value(data, c) for c in layout))
+        return cast("type", constructor)(
+            *prefix, *(read_value(data, c) for c in layout)
+        )
     if codec == "p":
         exponent = read_value(data, "n")
         symbol, name = read_value(data, "l"), read_value(data, "t")
-        return glue.Prefix(cast("str", symbol), cast("str", name), cast("int", exponent))
+        return glue.Prefix(
+            cast("str", symbol), cast("str", name), cast("int", exponent)
+        )
     if codec == "a":
         role, unit = read_value(data, "n"), read_value(data, "u")
-        texts = [cast("str", read_value(data, "l")) for _ in range(6)]
-        return glue.Argument(*texts, cast("int", role), cast("glue.Unit", unit))
+        krate, function, variant, name, stated, expression = (
+            cast("str", read_value(data, "l")) for _ in range(6)
+        )
+        return glue.Argument(
+            krate,
+            function,
+            variant,
+            name,
+            stated,
+            expression,
+            cast("int", role),
+            cast("glue.Unit", unit),
+        )
     return tuple(read_value(data, "a") for _ in range(int(data.pop(0))))
 
 
@@ -181,7 +197,9 @@ def test_fixture_rows_replay() -> None:
     differences = [d for d in map(replay_line, rows) if d is not None]
     if differences:
         shown = "\n".join(differences[:MAX_REPORTED])
-        pytest.fail(f"{len(differences)} of {len(rows)} lines differ; first ones:\n{shown}")
+        pytest.fail(
+            f"{len(differences)} of {len(rows)} lines differ; first ones:\n{shown}"
+        )
 
 
 def test_every_function_covered() -> None:
@@ -194,4 +212,6 @@ def test_every_function_covered() -> None:
         pytest.fail(f"R lines {len(rows)} != END {end}")
     seen = {int(row[2]) for row in rows}
     if seen != set(TABLE):
-        pytest.fail(f"function numbers in the file {sorted(seen)} != table {sorted(TABLE)}")
+        pytest.fail(
+            f"function numbers in the file {sorted(seen)} != table {sorted(TABLE)}"
+        )
