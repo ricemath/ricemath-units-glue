@@ -1,13 +1,14 @@
 function test_part1()
-% Check the first MATLAB gateway against the native Rust run.
-% Copyright (c) 2026 Kevin J. Rice
+    % Check the first MATLAB gateway against the native Rust run.
+    % Copyright (c) 2026 Kevin J. Rice
 
     % Expected bits come from one Rust fixture_results run made by the gate.
     rows = strsplit(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), '\n');
     seen = [];
     for row = rows
         cols = strsplit(row{1}, '\t');
-        if numel(cols) < 8 || ~strcmp(cols{1}, 'R') || ~strcmp(cols{7}, '0')
+        if numel(cols) < 8 || ~strcmp(cols{1}, 'R') || ~strcmp(cols{7}, '0') ...
+                || ~strcmp(cols{2}, 'f64')
             continue
         end
         number = str2double(cols{3});
@@ -17,13 +18,10 @@ function test_part1()
         args = hex_values(cols{5});
         expected = hex_values(cols{6});
         if number == 4
-            u = ricemath.unitsglue.find_unit('m');
-            actual = ricemath.unitsglue.factor_value(u);
-            if args(25) ~= 0 || expected ~= 1
-                continue
-            end
+            actual = ricemath.unitsglue.factor_value(unit_arg(args));
         elseif number == 6
-            continue % Unit-struct packing is exercised below; text replay is independent.
+            actual = ricemath.unitsglue.convert(args(1), unit_arg(args(2:26)), ...
+                                                unit_arg(args(27:51)));
         else
             count = args(2);
             from = char(args(3:2 + count));
@@ -33,7 +31,7 @@ function test_part1()
         assert(typecast(double(actual), 'uint64'), typecast(expected, 'uint64'));
         seen(end + 1) = number;
     end
-    assert(ismember(13, seen));
+    assert(sort(seen), [4, 6, 13]);
     m = ricemath.unitsglue.find_unit('m');
     assert(ricemath.unitsglue.convert([1, 2; 3, 4], m, m), [1, 2; 3, 4]);
     assert(ricemath.unitsglue.convert_text(single([1; 2]), 'm', 'm'), single([1; 2]));
@@ -54,13 +52,26 @@ function test_part1()
 end
 
 function values = hex_values(text)
-% Decode Rust hexadecimal double bits without rounding through decimal text.
-% Copyright (c) 2026 Kevin J. Rice
+    % Decode Rust hexadecimal double bits without rounding through decimal text.
+    % Copyright (c) 2026 Kevin J. Rice
 
     parts = strsplit(text, ',');
     bits = cellfun(@(p) bitor(bitshift(uint64(hex2dec(p(1:8))), 32), ...
-                             uint64(hex2dec(p(9:16)))), parts);
+                              uint64(hex2dec(p(9:16)))), parts);
     values = typecast(bits, 'double');
+end
+
+function u = unit_arg(args)
+    % Decode the native run's exact unit limbs into C field structs.
+    % Copyright (c) 2026 Kevin J. Rice
+
+    u = struct('exponents', int32(args(1:7)), 'pi', int32(args(8)), 'value', 0);
+    names = {'factor_num', 'factor_den', 'offset_num', 'offset_den'};
+    for j = 1:4
+        limbs = uint64(args(9 + (j - 1) * 4:12 + (j - 1) * 4));
+        u.(names{j}) = struct('lo', bitor(limbs(1), bitshift(limbs(2), 32)), ...
+                              'hi', typecast(bitor(limbs(3), bitshift(limbs(4), 32)), 'int64'));
+    end
 end
 
 %!test
