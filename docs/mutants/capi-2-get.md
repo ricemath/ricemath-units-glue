@@ -21,4 +21,16 @@ comparison rather than hanging. Existing ASCII tests can still time out under
 the mutation. Production code is unchanged; the unbounded loop exists only in
 the mutated version.
 
-Validation results will be recorded after the mutation runs and project gate.
+With cargo-mutants 27.1.0, the final full scan used the requested command:
+
+```sh
+CARGO_NET_OFFLINE=true cargo mutants -p ricemath-units-glue-capi -f capi/src/lib.rs --no-shuffle -j 4 -o target/mutants-capi-2
+```
+
+It tested 75 mutants: 62 caught, 11 unviable, one missed (the equivalent OR/XOR
+entry above), and one timeout (the loop entry above), exiting with status 3.
+A scan filtered to `copied_text_truncates_inside_first_multibyte_character`
+caught the delete-`!` mutation without a timeout; its five detail-field survivors
+reflect the restricted test selection and are caught by the full suite.
+Both new tests pass in 0.00 seconds in the unmutated workspace suite.
+
