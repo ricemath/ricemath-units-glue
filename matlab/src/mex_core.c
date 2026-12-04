@@ -12,7 +12,7 @@ static char *read_text(Context *ctx, const mxArray *a) { require(mxIsChar(a) && 
     require(ctx->count < 32, "Too many text fields");
     char *s = mxArrayToString(a);
     require(s != NULL, "Cannot encode text");
-    for (mwIndex j = 0; j < mxGetNumberOfElements(a); ++j) {
+    for (size_t j = 0; j < mxGetNumberOfElements(a); ++j) {
         require(mxGetChars(a)[j] != 0, "Text must not contain NUL"); }
     ctx->texts[ctx->count++] = s;
     return s; }
@@ -24,7 +24,7 @@ static mxArray *string(const uint8_t *ptr, size_t len) { char *s = mxMalloc(len 
     memcpy(s, ptr, len); s[len] = '\0';
     mxArray *a = mxCreateString(s); mxFree(s); return a; }
 static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) { require(mxIsNumeric(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
-            i < mxGetNumberOfElements(a), "Expected a full real numeric array");
+            (size_t)i < mxGetNumberOfElements(a), "Expected a full real numeric array");
     if (mxGetClassID(a) == cls) {
         memcpy(v, (const char *)mxGetData(a) + (size_t)i * mxGetElementSize(a), mxGetElementSize(a)); } else {
         require(mxIsDouble(a) || mxIsSingle(a), "Integer fields require their exact C class");
