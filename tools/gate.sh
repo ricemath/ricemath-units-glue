@@ -321,4 +321,49 @@ else
   echo "SKIPPED: excel/tools/addin.mjs is not present"
 fi
 
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  have "$XLL_CC" || return 1
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || {
+    echo "SKIPPED: rust target $XLL_TARGET is not installed"; return 1;
+  }
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+xll_start=$SECONDS
+if xll_ready; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-units-glue-capi
+fi
+printf 'XLL static library: %ss\n' "$((SECONDS - xll_start))"
+step "XLL: cross build with -Werror"
+xll_start=$SECONDS
+if xll_ready; then
+  mkdir -p target/xll
+  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-units-glue-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+  XLL_LIB="target/$XLL_TARGET/release/libricemath_units_glue_capi.a"
+  $XLL_CC $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_unitsglue.xll
+  $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+fi
+printf 'XLL cross build: %ss\n' "$((SECONDS - xll_start))"
+step "XLL: clang-tidy and cppcheck"
+xll_start=$SECONDS
+if xll_ready; then
+  XLL_SYS=$($XLL_CC -print-file-name=include)
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- $XLL_FLAGS --target=x86_64-w64-mingw32 -isystem "$XLL_SYS" -isystem /usr/x86_64-w64-mingw32/include
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src --suppress=missingIncludeSystem excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+fi
+printf 'XLL lint: %ss\n' "$((SECONDS - xll_start))"
+step "XLL: UDF harness under wine"
+xll_start=$SECONDS
+if xll_ready && have wine; then
+  cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/xll/fixture_results.tsv
+  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures
+fi
+printf 'XLL harness: %ss\n' "$((SECONDS - xll_start))"
 printf '\nGATE GREEN\n'
