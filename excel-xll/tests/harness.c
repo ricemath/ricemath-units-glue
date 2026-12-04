@@ -1,8 +1,8 @@
 /* Given an Excel callback host, registration and UDF results match the C ABI. */
-#include "xll_abi.h"
-#include <windows.h>
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
+#include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +46,9 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     const XLOPER12 *cells = actual->val.array.lparray;
     for (size_t i = 0; i < 7; ++i) { check(cells[i].xltype == xltypeNum && cells[i].val.num == expected->exponents[i]); }
     check(cells[7].val.num == expected->pi);
-    check(memcmp(&cells[12].val.num, &expected->value, sizeof(double)) == 0);
+    uint64_t actual_bits; uint64_t expected_bits;
+    (void)memcpy(&actual_bits, &cells[12].val.num, sizeof(actual_bits));
+    (void)memcpy(&expected_bits, &expected->value, sizeof(expected_bits)); check(actual_bits == expected_bits);
     check(same(&cells[8], "1") && same(&cells[9], "1") && same(&cells[10], "0") && same(&cells[11], "1"));
 }
 #define TEST_PAIR(name) static void test_##name(HMODULE dll, XLOPER12 *a, XLOPER12 *b, const RmUnitsglueUnit *u, const RmUnitsglueUnit *v, RmUnitsglueUnit *expected) { \
