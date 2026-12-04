@@ -6,14 +6,16 @@ import ctypes as ct
 import os
 import struct
 from collections import Counter
-from collections.abc import Callable
 from dataclasses import fields, is_dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import ricemath_units_glue as glue
 from ricemath_units_glue import _native as native
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _NAMES = [row[0] for row in native.PROTOTYPES[16:34:2]]
 _FIRST, _LAST, _CASES = 8, 16, 2
