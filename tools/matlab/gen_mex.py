@@ -147,7 +147,8 @@ def main() -> int:
         if options.check:
             if name not in files or not path.exists() or actual != expected:
                 changed = True
-                diff = difflib.unified_diff(actual.splitlines(keepends=True), expected.splitlines(keepends=True),
+                diff = difflib.unified_diff(actual.splitlines(keepends=True),
+                                            expected.splitlines(keepends=True),
                                             fromfile=name, tofile=name + " (generated)")
                 print("".join(diff) or f"--- {name}\n+++ {name} (stale file)")
         elif name in files:
