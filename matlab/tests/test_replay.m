@@ -12,6 +12,9 @@ function test_replay()
     counts = struct('exact', 0, 'f64', 0, 'f32', 0);
     differences = 0;
     for line = 1:numel(lines) - 1
+        if mod(line, 500) == 0
+            fprintf('Replay progress: %d rows\n', line);
+        end
         cols = strsplit(lines{line}, '\t');
         assert(numel(cols), 8);
         assert(strcmp(cols{1}, 'R') && isfield(counts, cols{2}));
