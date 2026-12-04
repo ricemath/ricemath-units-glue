@@ -3,7 +3,8 @@ function failures = run_tests()
     % Copyright (c) 2026 Kevin J. Rice
     failures = 0;
     files = dir(fullfile(fileparts(mfilename('fullpath')), 'test_*.m'));
-    for entry = files'
+    for index = 1:numel(files)
+        entry = files(index);
         [passed, total] = test(fullfile(entry.folder, entry.name), 'quiet');
         failures = failures + total - passed;
     end
