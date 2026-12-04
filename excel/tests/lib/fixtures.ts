@@ -42,9 +42,7 @@ export class Reader {
     this.values = values;
   }
   number(): number {
-    const n = this.values[this.i++];
-    assert.ok(n !== undefined);
-    return n;
+    return this.values[this.i++] ?? assert.fail("missing ABI value");
   }
   big(): string {
     let n = 0n;
