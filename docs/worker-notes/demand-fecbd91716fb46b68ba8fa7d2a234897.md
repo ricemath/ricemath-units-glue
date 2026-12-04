@@ -16,3 +16,4 @@ Workspace tests, validation-report comparison, host no_std tests, docs and the m
 Go formatting, static analysis (0 issues), race tests and benchmark checks passed. Gate is now running Go cross builds before the remaining binding checks.
 Go cross builds are still running without diagnostics. Waiting for the existing gate rather than starting duplicate builds.
 Go cross builds passed. Perl syntax and static analysis passed; the gate continues through Perl formatting and tests.
+Perl passed all 8,305 checks. C header generation/ABI checks, 943 smoke checks and both linkage examples passed; WebAssembly build and type checks passed, with remaining binding checks running.
