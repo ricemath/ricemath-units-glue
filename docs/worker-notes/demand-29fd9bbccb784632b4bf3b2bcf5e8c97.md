@@ -10,3 +10,4 @@ All workspace tests and doctests passed, including the new C API test at 0.00 se
 The no_std tests, documentation, microcontroller build, and Go lint passed. golangci-lint reported 0 issues, so the retained parallel-lock failure did not reproduce; the gate continues toward Wine.
 Go race tests passed; the gate is building its cross-platform variants. No source changes are warranted by the checks so far.
 Go cross-builds passed and the gate reached Perl syntax and lint checks. I am waiting for the XLL harness outcome before changing the validation account.
+Perl syntax, lint, and formatting passed; Perl tests are running. The task test and equivalent-mutant proof remain unchanged because no fault has been found in them.
