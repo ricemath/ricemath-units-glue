@@ -25,9 +25,9 @@ multibyte text, exact capacity, zero capacity, empty input and final nul bytes.
 
 ## Validation
 
-The first cargo-mutants 27.1.0 sweep tested 75 mutations: 62 caught,
+Both cargo-mutants 27.1.0 sweeps each tested 75 mutations: 62 caught,
 11 unviable, one equivalent `get` survivor listed above, and one `copy_text`
-timeout listed above (exit status 3). The repeat sweep is in progress.
+timeout listed above (exit status 3).
 The runs use `-j 2` to honor the repository CPU limit.
 
 `cargo test --offline --locked -j 2 --workspace` passed. The new test
