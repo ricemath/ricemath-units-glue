@@ -11,18 +11,18 @@ function test_replay()
     seen = false(size(names));
     counts = struct('exact', 0, 'f64', 0, 'f32', 0);
     differences = 0;
-    rows = cellfun(@(line) strsplit(line, '\t'), lines(1:end - 1), 'UniformOutput', false);
-    assert(all(cellfun(@numel, rows) == 8));
-    rows = vertcat(rows{:});
+    rows = textscan(strjoin(lines(1:end - 1), '\n'), '%s%s%s%s%s%s%s%s', ...
+                    'Delimiter', '\t', 'Whitespace', '');
+    rows = [rows{:}];
+    assert(size(rows), [numel(lines) - 1, 8]);
     decoded = hex_values(rows(:, 5:6));
     for line = 1:numel(lines) - 1
         cols = rows(line, :);
-        assert(numel(cols), 8);
-        assert(strcmp(cols{1}, 'R') && isfield(counts, cols{2}));
+        check(strcmp(cols{1}, 'R') && isfield(counts, cols{2}));
         counts.(cols{2}) = counts.(cols{2}) + 1;
-        assert(str2double(cols{4}), counts.(cols{2}));
+        check(str2double(cols{4}) == counts.(cols{2}));
         number = str2double(cols{3}) + 1;
-        assert(number >= 1 && number <= numel(names));
+        check(number >= 1 && number <= numel(names));
         seen(number) = true;
         args = decode_inputs(number, decoded{line, 1}, strcmp(cols{2}, 'f32'));
         fun = str2func(['ricemath.unitsglue.', names{number}]);
@@ -53,6 +53,14 @@ function test_replay()
     assert(all(seen), 'Every bound function must have a transcript line');
     assert(all(structfun(@(x) x > 0, counts)));
     assert(differences, 0);
+end
+
+function check(condition)
+    % Reject malformed rows without formatting assertions on the success path.
+    % Copyright (c) 2026 Kevin J. Rice
+    if ~condition
+        error('test:transcript', 'Malformed Rust transcript row');
+    end
 end
 
 function values = hex_values(text)
@@ -107,7 +115,7 @@ function args = decode_inputs(number, values, narrow)
         end
         args{end + 1} = item;
     end
-    assert(isempty(values));
+    check(isempty(values));
     if number == 15
         args{end + 1} = 1024;
     end
