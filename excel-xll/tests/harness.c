@@ -8,6 +8,7 @@
 #include <winnt.h>
 #include <winnls.h>
 #include <libloaderapi.h>
+#include <fileapi.h>
 #include <errhandlingapi.h>
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
