@@ -13,7 +13,7 @@ function test_errors()
         [result, err] = fun(args{2:end});
         assert(isempty(result));
         assert(strcmp(err.kind_name, kinds{index}));
-        assert(bitand(err.status, 255), index);
+        assert(double(bitand(err.status, 255)), index);
         assert(~isempty(err.message));
         assert(isfield(err, 'field') && isfield(err, 'reason'));
         assert(err.position, floor(double(err.status) / 256) - 1);
