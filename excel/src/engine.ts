@@ -2,7 +2,7 @@ import { STATUS, UnitsGlueError } from "../../wasm/js/units-glue.js";
 import type { Loaded } from "../../wasm/js/units-glue.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
-type ErrorFactory = (code: ExcelErrorCode, message: string) => Error;
+type ErrorFactory = (code: ExcelErrorCode, message: string) => unknown;
 let current: Loaded | undefined;
 let errorFactory: ErrorFactory = (code, message): Error => new Error(`${code}: ${message}`);
 
