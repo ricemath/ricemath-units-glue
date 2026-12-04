@@ -34,3 +34,10 @@ rather than an assertion failure.
 Cargo-mutants 27.1.0 is available. The initial full-file run reproduced the three
 listed survivors and the `copy_text` timeout. Mutation runs use two jobserver tasks
 to keep CPU use within the project limit. The new tests take under 5 seconds each.
+
+The final full-file run reports 75 mutants: 62 caught, 11 unviable, one missed
+(the equivalent `RmUnitsglueI128::get` OR-to-XOR mutation), and one timeout
+(`copy_text`, delete `!`). Both newly covered survivors are caught. The command
+uses `-j 4 --jobserver-tasks 2` with the package, file, order and output directory
+specified by the task. Cargo-mutants exits 3 because the equivalent survivor
+and the documented timeout remain.
