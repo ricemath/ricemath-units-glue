@@ -8,3 +8,4 @@ Created the missing guide; reproduced the Rust link failure before editing. Buil
 All 15 Rust documentation tests now pass. Octave package installation exposed the same relative-path issue during unpack; the package test now adds absolute gateway paths before installation.
 Focused Rust documentation tests: 15 passed. Octave documentation and isolated package install/load: passed in 1.910 seconds. Full gate running; output-mutation check must reject the changed line.
 Output-mutation check passed: changing the first expected-output line makes test_docs fail at docs/matlab.md line 182. Restored the document immediately; README remains unchanged from the retained implementation.
+Gate has passed lint, workspace Rust tests, documentation links and validation-report comparison; it is now running the no_std checks. No shared files or README lines were changed in this repair.
