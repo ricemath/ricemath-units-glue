@@ -10,7 +10,7 @@ typedef struct { const char *name; int nargs; Caller wide; Caller narrow; } Entr
 static void require(int yes, const char *message) {
     if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); }
 }
-static char *text(Context *ctx, const mxArray *a) {
+static char *read_text(Context *ctx, const mxArray *a) {
     require(mxIsChar(a) && mxGetM(a) <= 1, "Expected a text row");
     require(ctx->count < 32, "Too many text fields");
     char *s = mxArrayToString(a);
@@ -120,7 +120,7 @@ static mxArray *batch(const Entry *entry, const mxArray **a) {
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
-    Context ctx = {{NULL}, 0}; char *name = text(&ctx, prhs[0]); mxArray *out = NULL;
+    Context ctx = {{NULL}, 0}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version());
     } else if (strcmp(name, "functions") == 0) {
