@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+
+const root = resolve(import.meta.dirname, "../..");
+function run(command: string, cwd = root): ReturnType<typeof spawnSync> {
+  return spawnSync(process.execPath, ["excel/tools/addin.mjs", ...command.split(" ")], {
+    cwd,
+    encoding: "utf8",
+  });
+}
+function changed(file: string, before: string, after: string, command: string): string {
+  mkdirSync(join(root, "target"), { recursive: true });
+  const cwd = mkdtempSync(join(root, "target/addin-test-"));
+  try {
+    cpSync(join(root, "excel"), join(cwd, "excel"), { recursive: true });
+    const path = join(cwd, file);
+    writeFileSync(path, readFileSync(path, "utf8").replace(before, after));
+    const result = run(command, cwd);
+    assert.notEqual(result.status, 0);
+    return String(result.stderr);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+await test("Given JSDoc, when checked, then metadata has exactly 17 matching registrations", (): void => {
+  assert.equal(run("functions-json --check").status, 0);
+  const metadata = JSON.parse(readFileSync(join(root, "excel/generated/functions.json"), "utf8")) as {
+    functions: { id: string; parameters: { type: string; dimensionality: string }[] }[];
+  };
+  const register = readFileSync(join(root, "excel/src/register.ts"), "utf8");
+  const ids = [...register.matchAll(/^  ([A-Z_]+): functions\./gm)].map((m) => m[1]);
+  assert.equal(metadata.functions.length, 17);
+  assert.deepEqual(ids.sort(), metadata.functions.map((f) => f.id).sort());
+  assert.deepEqual(metadata.functions.find((f) => f.id === "FORMAT_BASE")?.parameters[0], {
+    name: "d",
+    description: "Seven dimensionless i32 exponents, kg,m,s,A,K,mol,cd; range read row by row.",
+    type: "number",
+    dimensionality: "matrix",
+  });
+});
+await test("Given changed param text, when checked, then the function and line are reported", (): void => {
+  assert.match(changed("excel/src/functions.ts", "@param a Linear", "@param a Changed", "functions-json --check"), /PRODUCT.*line/);
+});
+await test("Given missing documentation, when generated, then the function is reported", (): void => {
+  for (const [before, after] of [["Multiply two linear units.", ""], ["@param a Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.", "@param a"]]) {
+    assert.match(changed("excel/src/functions.ts", before ?? "", after ?? "", "functions-json"), /product/i);
+  }
+});
+await test("Given manifest, when validated, then bad namespace, XML, and resources fail", (): void => {
+  assert.equal(run("check-manifest").status, 0);
+  for (const [before, after, expected] of [
+    ["UNITSGLUE", "WRONG", "namespace"],
+    ["excel/src/functions.html", "missing.html", "resource"],
+    ["</Host>", "</Wrong>", "XML"],
+    ["0.1.0.0", "0.2.0.0", "Version"],
+  ]) {
+    assert.match(changed("excel/manifest.xml", before ?? "", after ?? "", "check-manifest"), new RegExp(expected));
+  }
+});
+await test("Given tsc, when built, then the repository layout and browser resources exist", (): void => {
+  const out = "target/excel/test-dist";
+  const result = run(`build ${out}`);
+  assert.equal(result.status, 0, String(result.stderr));
+  for (const file of ["excel/src/register.js", "excel/src/functions.js", "wasm/js/units-glue.js", "excel/src/functions.html", "excel/generated/functions.json", "manifest.xml"]) {
+    assert.ok(readFileSync(join(root, out, file)).length);
+  }
+});
