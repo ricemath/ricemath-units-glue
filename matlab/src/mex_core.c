@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ricemath_unitsglue.h"
-typedef struct { char *texts[32]; size_t count; } Context;
+typedef struct { char *texts[32]; size_t count; mxArray **error; } Context;
 typedef mxArray *(*Caller)(Context *, const mxArray **, const mwIndex *);
 typedef struct { const char *name; int nargs; int whole; Caller wide; Caller narrow; } Entry;
 static void require(int yes, const char *message) { if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); } }
@@ -38,13 +38,33 @@ static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) { require(
             require(cls == mxDOUBLE_CLASS, "Integer limbs require int64 or uint64");
             memcpy(v, &d, sizeof(d));
         } } }
-static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *detail) { for (size_t j = 0; j < ctx->count; ++j) { mxFree(ctx->texts[j]); }
+static int finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *detail) {
+    for (size_t j = 0; j < ctx->count; ++j) { mxFree(ctx->texts[j]); }
     ctx->count = 0;
-    if (code != 0) {
-        char id[96];
-        (void)snprintf(id, sizeof(id), "ricemath:unitsglue:%s", rm_unitsglue_error_kind_name(code));
-        mexErrMsgIdAndTxt(id, "%s: %s (index %llu)", detail->field, detail->reason,
-                         (unsigned long long)detail->index); } }
+    if (code == 0) { return 0; }
+    const char *names[] = {"status", "kind_name", "position", "field", "reason"};
+    mxArray *err = mxCreateStructMatrix(1, 1, 5, names);
+    mxSetField(err, 0, "status", mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL));
+    memcpy(mxGetData(mxGetField(err, 0, "status")), &code, sizeof(code));
+    mxSetField(err, 0, "kind_name", mxCreateString(rm_unitsglue_error_kind_name(code)));
+    int32_t position = code / 256 - 1;
+    mxSetField(err, 0, "position", mxCreateDoubleScalar((double)position));
+    mxSetField(err, 0, "field", mxCreateString(detail->field));
+    mxSetField(err, 0, "reason", mxCreateString(detail->reason));
+    const char *numeric[] = {"expected", "found", "index", "expected_value", "found_value"};
+    const uint64_t integers[] = {detail->expected, detail->found, detail->index};
+    const double floats[] = {detail->expected_value, detail->found_value};
+    for (unsigned j = 0; j < 5; ++j) {
+        if ((detail->set & (1u << j)) != 0) {
+            mxAddField(err, numeric[j]);
+            mxArray *v = mxCreateNumericMatrix(1, 1, j < 3 ? mxUINT64_CLASS : mxDOUBLE_CLASS, mxREAL);
+            if (j < 3) { memcpy(mxGetData(v), &integers[j], sizeof(uint64_t)); }
+            else { memcpy(mxGetData(v), &floats[j - 3], sizeof(double)); }
+            mxSetField(err, 0, numeric[j], v);
+        }
+    }
+    *ctx->error = err; return 1;
+}
 static size_t read_capacity(const mxArray *a) {
     require(mxIsDouble(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
             mxGetNumberOfElements(a) == 1, "Expected a scalar double capacity");
@@ -69,7 +89,7 @@ static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mw
         result += (size == 1 ? 0 : index % shape[d]) * stride;
         stride *= size; index /= shape[d]; }
     return result; }
-static mxArray *broadcast(const Entry *entry, const mxArray **a) { mwSize nd = 2; int single = 0;
+static mxArray *broadcast(const Entry *entry, const mxArray **a, mxArray **error) { mwSize nd = 2; int single = 0;
     for (int j = 0; j < entry->nargs; ++j) {
         if (mxGetNumberOfDimensions(a[j]) > nd) { nd = mxGetNumberOfDimensions(a[j]); }
         single = single || narrow(a[j]); }
@@ -85,20 +105,23 @@ static mxArray *broadcast(const Entry *entry, const mxArray **a) { mwSize nd = 2
         mxArray *empty = mxCreateNumericArray(nd, shape, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
         mxFree(shape); return empty; }
     mxArray *cells = mxCreateCellArray(nd, shape); mxFree(shape);
+    Caller caller = single ? entry->narrow : entry->wide;
     for (mwIndex i = 0; i < count; ++i) {
-        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0};
+        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0, error};
         for (int j = 0; j < entry->nargs; ++j) {
             ix[j] = index_of(a[j], i, mxGetDimensions(cells), nd); }
-        mxSetCell(cells, i, (single ? entry->narrow : entry->wide)(&ctx, a, ix)); }
+        mxSetCell(cells, i, caller(&ctx, a, ix));
+        if (*error != NULL) { mxDestroyArray(cells); return mxCreateDoubleMatrix(0, 0, mxREAL); } }
     return cells; }
-static mxArray *batch(const Entry *entry, const mxArray **a) {
+static mxArray *batch(const Entry *entry, const mxArray **a, mxArray **error) {
     if (entry->whole) {
-        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0};
+        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0, error};
         return (narrow(a[0]) ? entry->narrow : entry->wide)(&ctx, a, ix);
     }
-    return broadcast(entry, a); }
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
-    Context ctx = {{NULL}, 0}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
+    return broadcast(entry, a, error); }
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 2 && nrhs >= 1, "Expected a command and at most two outputs");
+    mxArray *err = NULL; mxArray **error = &err;
+    Context ctx = {{NULL}, 0, error}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "functions") == 0) {
         require(nrhs == 1, "functions takes no inputs");
@@ -108,8 +131,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { r
         for (size_t j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
             if (strcmp(name, entries[j].name) == 0) {
                 require(nrhs - 1 == entries[j].nargs, "Wrong argument count");
-                out = batch(&entries[j], prhs + 1); break;
+                out = batch(&entries[j], prhs + 1, error); break;
             } }
         require(out != NULL, "Unknown gateway command"); }
     mxFree(name);
-    if (nlhs == 1) { plhs[0] = out; } else { mxDestroyArray(out); } }
+    if (nlhs >= 1) { plhs[0] = out; } else { mxDestroyArray(out); }
+    if (nlhs == 2) { plhs[1] = err != NULL ? err : mxCreateDoubleMatrix(0, 0, mxREAL); }
+    else if (err != NULL) { mxDestroyArray(err); mexErrMsgIdAndTxt("ricemath:unitsglue:status", "Use the public call helper"); } }
