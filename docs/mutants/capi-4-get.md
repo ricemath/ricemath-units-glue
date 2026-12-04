@@ -25,26 +25,23 @@ multibyte text, exact capacity, zero capacity, empty input and final nul bytes.
 
 ## Validation
 
-Both cargo-mutants 27.1.0 sweeps each tested 75 mutations: 62 caught,
+The recorded cargo-mutants 27.1.0 sweeps each tested 75 mutations: 62 caught,
 11 unviable, one equivalent `get` survivor listed above, and one `copy_text`
 timeout listed above (exit status 3).
 The runs use `-j 2` to honor the repository CPU limit.
 
-`cargo test --offline --locked -j 2 --workspace` passed. The new test
-finishes in 0.00 seconds; its focused Clippy check passed without exceptions.
-A fresh cargo-mutants 27.1.0 sweep reproduced all 75 classifications:
-62 caught, 11 unviable, the equivalent `get` survivor and the `copy_text`
-timeout (exit status 3). The focused boundary test passed in 0.00 seconds.
+The current `cargo test --offline --locked -j 2 -p ricemath-units-glue-capi
+--test mutants_4_get` run passed; `independent_integer_halves_match_core`
+finished in 0.00 seconds. Workspace tests, host `no_std` tests, documentation,
+and all available language-port checks passed in the current gate run.
 
-The fresh `tools/gate.sh` run passed workspace tests, host `no_std` tests,
-documentation, the microcontroller build, Go, Perl, C API, WebAssembly,
-Python, MATLAB, Excel, and the Windows XLL cross-build and lint checks.
-It exited 1 at Wine startup, before the harness could load the XLL:
-`wineserver: mkdir /run/user/1000/wine/server-802-1520eb0: Read-only file system`.
-Setting `XDG_RUNTIME_DIR` to a writable directory under `target/` for a
-focused harness retry produced the same error. The retained review's
-`LoadLibrary failed: 126` could therefore not be rechecked in this sandbox;
-this run did not reach `GATE GREEN`.
+The current `XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh`
+run exited 0 and ended with `GATE GREEN`. Go lint reported `0 issues`, so the
+retained parallel golangci-lint lock failure did not reproduce. The gate
+skipped the XLL build, lint and Wine harness because the Rust target
+`x86_64-pc-windows-gnu` is not installed. Consequently, this green run does
+not recheck the retained Wine `LoadLibrary failed: 126` finding or the earlier
+sandbox failure to create Wine runtime storage.
 
-The gate ran with `XDG_CACHE_HOME` under `target/` to keep cache writes
-inside the checkout. Production code and generated fixtures are unchanged.
+Production code and generated fixtures are unchanged. No test or gate step
+was disabled or modified.
