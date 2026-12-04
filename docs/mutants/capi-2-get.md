@@ -33,3 +33,8 @@ A scan filtered to `copied_text_truncates_inside_first_multibyte_character`
 caught the delete-`!` mutation without a timeout; its five detail-field survivors
 reflect the restricted test selection and are caught by the full suite.
 Both new tests pass in 0.00 seconds in the unmutated workspace suite.
+
+The project gate exited 0 with final line `GATE GREEN`, run as
+`XDG_CACHE_HOME="$PWD/target/cache" nice -n 10 tools/gate.sh` so staticcheck uses
+writable cache storage. The gate ran the workspace Rust tests and all available
+port checks; unavailable targets and optional tools were skipped by the gate.
