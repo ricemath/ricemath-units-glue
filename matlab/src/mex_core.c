@@ -83,7 +83,6 @@ static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; in
             ix[j] = index_of(a[j], i, mxGetDimensions(cells), nd); }
         mxSetCell(cells, i, (single ? entry->narrow : entry->wide)(&ctx, a, ix)); }
     return cells; }
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
     Context ctx = {{NULL}, 0}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
