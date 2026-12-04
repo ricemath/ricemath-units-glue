@@ -14,3 +14,5 @@ I will run the declared project gate and record the results here.
 15:56:55 The namespace retry is also unavailable (unprivileged namespaces disabled). Wine harness and mutation probes cannot execute here; cross-build and direct clang-tidy succeeded. Waiting for the rest of the gate to finish.
 15:57:13 Final source review: only the named XLL work, approved baseline exceptions, approved formatter fix, and required worker notes differ from the merged dependency; whitespace check passes.
 15:58:18 Gate retry cleared Go lint with writable cache and moved into Go race tests. No further source changes are needed; Wine execution remains blocked by the host filesystem.
+15:58:34 Gate retry is still running remaining binding checks; no source edits since the include cleanup and formatting fix.
+15:59:05 Gate retry is still running remaining binding checks; no source edits since the include cleanup and formatting fix.
