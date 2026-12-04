@@ -4,3 +4,4 @@ Verify the example against the C documentation and run focused Python checks fol
 Leave git writes and publication to the launcher.
 Added tests first; collection needs the local C library, so building it before checking the expected missing-document failure.
 - 2026-12-04T00:37:28Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-8a6b15ebdbb24fd891244e6d53ec4b82.md, python/tests/test_example.py, python/tests/test_threads.py.
+Confirmed both documentation tests fail before the guide exists; added the example and guide, capturing expected output from a real run. Added only the requested release-document lines.
