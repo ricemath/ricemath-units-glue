@@ -4,3 +4,4 @@ I will correct the loader cause, preserve the fixture replay criteria, and run f
 The retained implementation has all 17 registrations and transcript replay; the gate is running. I am checking whether Windows path resolution, rather than an absent export, causes error 126.
 Added GetFullPathNameW before LoadLibraryW and built the cross-target library. Comparing the original and corrected harnesses against the same XLL to establish a regression result.
 The first manual link used the fallback libraries and failed on Rust synchronization symbols; rebuilt using the actual native-static-libs list. Core std and no_std tests in the full gate pass.
+Wine still tries the protected /run/user/1000/wine path despite temporary runtime variables. The DLL import list includes libgcc_s_seh-1.dll; checking this dependency while finding a sandbox-compatible test invocation.
