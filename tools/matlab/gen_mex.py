@@ -160,7 +160,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
             lines += [f"{out} result; RmUnitsglueErrorDetail detail;",
                       f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
-                      "if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }", f"return w_{out}(result); }}"]
+                      "if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }",
+                      f"return w_{out}(result); }}"]
         entries.append(f'{{"{name}", {len(names)}, {int(buffered)}, call_{name}, call_{name}_f32}}')
         names = ["function_name" if n == "function" else n for n in names]
         usage = ", ".join(names)
@@ -174,7 +175,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
             "% Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.\n"
             "% Outputs: real arrays or C field structs; integer limbs retain their exact class.\n")
         files[f"+ricemath/+unitsglue/{name}.m"] = (
-            f"function [result, err] = {name}({usage})\n% {name.upper()} Call the C {name} operation.\n"
+            f"function [result, err] = {name}({usage})\n"
+            f"% {name.upper()} Call the C {name} operation.\n"
             f"% result = ricemath.unitsglue.{name}({usage})\n"
             f"{help_text}"
             "% Errors: ricemath:unitsglue:<C kind name>, with the C detail text.\n"
