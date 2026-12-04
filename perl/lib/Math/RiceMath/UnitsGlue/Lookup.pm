@@ -21,17 +21,6 @@ my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
     'src', 'generated', 'units.rs' );
 my ( @UNITS, @PREFIXES );
 
-<<<<<<< HEAD
-my $RAW         = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
-my $LABELS      = qr{symbol:\s"([^"]+)",\sname:\s"([^"]*)",}xms;
-my $HEAD        = qr{$LABELS\skind:\sKind::(\w+),\sprefixable:\s(true|false),}xms;
-my $DIMENSION   = qr{\sunit:\sUnit::from_parts\(Dimension::new\(([^)]*)\),}xms;
-my $BODY        = qr{$DIMENSION\s$RAW,\s(-?\d+),\s$RAW,}xms;
-my $BITS        = qr{\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
-my $UNITRE      = qr{$HEAD$BODY$BITS}xms;
-my $PREFIX_HEAD = qr{Prefix\s\{\ssymbol:\s"([^"]+)",}xms;
-my $PREFRE      = qr{$PREFIX_HEAD\sname:\s"([^"]+)",\sexponent:\s(-?\d+)}xms;
-=======
 my $RAW    = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
 my $NAMES  = qr{symbol:\s"([^"]+)",\sname:\s"([^"]*)",}xms;
 my $KIND   = qr{\skind:\sKind::(\w+),\sprefixable:\s(true|false),}xms;
@@ -42,7 +31,6 @@ my $BITS   = qr{\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
 my $UNITRE = qr{$HEAD$BODY$BITS}xms;
 my $PNAMES = qr{Prefix\s\{\ssymbol:\s"([^"]+)",\sname:\s"([^"]+)",}xms;
 my $PREFRE = qr{$PNAMES\sexponent:\s(-?\d+)}xms;
->>>>>>> origin/dev-001
 
 sub _unit_row {
     my @m = @_;
