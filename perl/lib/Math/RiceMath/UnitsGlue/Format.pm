@@ -26,7 +26,11 @@ sub format_base {
     }
     my $text = @parts ? join( q{*}, @parts ) : '1';
     _invalid( 'buf', 'is too short for the text' ) if length( ${$buf} ) < length $text;
+<<<<<<< HEAD
     substr ${$buf}, 0, length $text, $text;
+=======
+    substr( ${$buf}, 0, length $text, $text );
+>>>>>>> origin/dev-001
     return $text;
 }
 
