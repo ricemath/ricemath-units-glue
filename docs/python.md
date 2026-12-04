@@ -78,10 +78,10 @@ The remaining public names are records, error types and the error-kind enum:
 | Python name | Fields or meaning | C counterpart |
 |---|---|---|
 | `Rational` | `num`, `den`: signed integers fitting i128 | `RmUnitsglueRational` |
-| `Unit` | `exponents`: seven integers in kg, m, s, A, K, mol, cd order; `pi`; `factor_num`, `factor_den`, `offset_num`, `offset_den`: i128 integers; `value`: float | `RmUnitsglueUnit`, `RmUnitsglueUnitF32` |
+| `Unit` | `exponents`: seven integers in kg, m, s, A, K, mol, cd order; `pi`; `factor_num`, `factor_den`, `offset_num`, `offset_den`: i128 integers; `value`: float | `RmUnitsglueUnit`, `RmUnitsglueUnit_f32` |
 | `Conversion` | `ratio`: Rational, `pi`: integer, `zero`: Rational | `RmUnitsglueConversion` |
 | `Prefix` | `symbol`, `name`: str; `exponent`: integer | `RmUnitsgluePrefix` |
-| `Argument` | `krate`, `function`, `variant`, `name`, `stated`, `expression`: str; `role`: integer; `unit`: Unit | `RmUnitsglueArgument`, `RmUnitsglueArgumentF32` |
+| `Argument` | `krate`, `function`, `variant`, `name`, `stated`, `expression`: str; `role`: integer; `unit`: Unit | `RmUnitsglueArgument`, `RmUnitsglueArgument_f32` |
 | `ErrorKind` | integer enum: Ok=0 through UnknownError=10 | C error-kind constants |
 | `UnitsGlueError` | base exception for nonzero C status | C status and detail |
 | `InvalidInputError` | invalid input; kind 1 | `INVALID_INPUT` |
