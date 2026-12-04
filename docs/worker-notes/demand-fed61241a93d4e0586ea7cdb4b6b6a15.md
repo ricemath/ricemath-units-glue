@@ -14,3 +14,4 @@ Focused XLL cross-compilation, clang-tidy, and cppcheck now all exit zero. The c
 Go cross-builds completed; the full gate has advanced to Perl checks. Focused XLL lint remains green, and the only source edit in this attempt is the harness path resolution fix plus fileapi.h.
 The gate continues through Perl lint; no further implementation changes are needed for the path fix. Runtime replay must still be checked where Wine can create its runtime directory.
 - 2026-12-04T14:23:03Z launcher: no commit for 60 s; 456 s elapsed. Files changed so far: docs/worker-notes/demand-fed61241a93d4e0586ea7cdb4b6b6a15.md, excel-xll/tests/harness.c.
+The gate passed all 8305 Perl tests, 943 C smoke checks, WebAssembly replay of 3662 rows with equal bits, and 3135 Python binding tests. MATLAB validation is now running; the XLL runtime restriction remains unchanged.
