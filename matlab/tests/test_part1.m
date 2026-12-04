@@ -1,7 +1,6 @@
 function test_part1()
     % Check the first MATLAB gateway against the native Rust run.
     % Copyright (c) 2026 Kevin J. Rice
-
     % Expected bits come from one Rust fixture_results run made by the gate.
     rows = strsplit(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), '\n');
     seen = [];
@@ -51,21 +50,17 @@ function test_part1()
         assert(exist(path, 'file'), 2);
     end
 end
-
 function values = hex_values(text)
     % Decode Rust hexadecimal double bits without rounding through decimal text.
     % Copyright (c) 2026 Kevin J. Rice
-
     parts = strsplit(text, ',');
     bits = cellfun(@(p) bitor(bitshift(uint64(hex2dec(p(1:8))), 32), ...
                               uint64(hex2dec(p(9:16)))), parts);
     values = typecast(bits, 'double');
 end
-
 function u = unit_arg(args)
     % Decode the native run's exact unit limbs into C field structs.
     % Copyright (c) 2026 Kevin J. Rice
-
     u = struct('exponents', int32(args(1:7)), 'pi', int32(args(8)), 'value', 0);
     names = {'factor_num', 'factor_den', 'offset_num', 'offset_den'};
     for j = 1:4
@@ -74,6 +69,5 @@ function u = unit_arg(args)
                               'hi', typecast(bitor(limbs(3), bitshift(limbs(4), 32)), 'int64'));
     end
 end
-
 %!test
 %! test_part1();
