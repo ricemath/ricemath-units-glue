@@ -9,3 +9,5 @@ I will run the declared project gate and record the results here.
 15:54:52 Harness clang-tidy now exits zero after removing the unused include. README comparison against the merged dependency is exactly the one XLL bullet. Windows cross-library built; focused harness build/run started.
 15:55:21 Core tests, no_std tests and microcontroller build pass. The focused Windows harness is compiling/running; next are isolated document mutation checks and the remaining language gate steps.
 15:55:42 Wine could not create its server directory under read-only /run/user/1000. Retrying with XDG_RUNTIME_DIR in the task's target/xll/runtime; this changes only the test process environment.
+15:56:02 Restarted gate with XDG_CACHE_HOME under target/cache after staticcheck's read-only-cache failure. Wine still selected /run despite XDG_RUNTIME_DIR, so checking the installed launcher and direct loader.
+15:56:28 Wine uses the host's read-only /run/user path even with runtime and TMPDIR overrides; this is an execution-environment restriction, not a C failure. Gate retry continues with writable staticcheck cache.
