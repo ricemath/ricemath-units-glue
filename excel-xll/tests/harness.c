@@ -2,7 +2,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "xll_abi.h"
-#include <corecrt.h>
 #include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
@@ -31,13 +30,16 @@ int WINAPI MdCallBack12(int function, int count, XLOPER12 **args, XLOPER12 *resu
     if (function == xlFree) { return xlretSuccess; }
     if (function == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
     if (function == xlfRegister && count >= 11 && count <= 14) {
-        ++registrations; unsigned row = 0;
-#define UDF(name, id, shape, help) \
-        if (same(args[1], "xll_" #name)) { ++seen[row]; check(same(args[2], TYPE_##shape)); check(same(args[3], "UNITSGLUE." #id)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], help)); } \
-        ++row;
+        static const struct { const char *procedure; const char *type; const char *name; const char *help; } rows[] = {
+#define UDF(name, id, shape, help) {"xll_" #name, TYPE_##shape, "UNITSGLUE." #id, help},
 #include "udf_list.h"
 #undef UDF
-        (void)row; result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
+        };
+        ++registrations;
+        for (size_t row = 0; row < sizeof(rows) / sizeof(*rows); ++row) {
+            if (same(args[1], rows[row].procedure)) { ++seen[row]; check(same(args[2], rows[row].type)); check(same(args[3], rows[row].name)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], rows[row].help)); }
+        }
+        result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
     }
     return 1;
 }
@@ -88,7 +90,7 @@ static void lifecycle(HMODULE dll) {
     XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
-#include "replay.c"
+#include "replay.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
 int main(int argc, char **argv) {
     if (argc < 4) { return 2; }
     WCHAR path[1024];
