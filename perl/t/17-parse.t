@@ -68,10 +68,10 @@ sub run_exact {
 }
 
 my %mine  = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
-my $total = 0;
+my %counts;
 
 for my $row ( grep { $mine{ $_->{function} } } @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } ) {
-    $total++;
+    $counts{ $row->{function} }++;
     my $label = "$row->{function} $row->{args}";
     if ( defined $row->{error} ) {
         fails( sub { run_exact($row) }, $row->{error}, $label );
@@ -85,7 +85,7 @@ for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
     my $rows = read_rows("$Bin/../../tests/fixtures/$file");
     for my $row ( grep { $_->{function} eq 'convert_text' } @{$rows} ) {
-        $total++;
+        $counts{$file}++;
         my ( $from, $to ) = split /,/xms, $row->{units}, 2;
         my $label = "$file convert_text $row->{value} $row->{units}";
         my $run   = sub { convert_text( $row->{value}, $from, $to, $f32 ? 'f32' : 'f64' ) };
@@ -108,5 +108,19 @@ is( find_argument( $first->krate, $first->function, $first->variant, $first->nam
     $first->name, 'find_argument first row' );
 my $map = check_argument( $first, $first->unit );
 is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ], [ '1/1', 0, '0/1' ], 'check_argument same unit' );
-ok( $total > 0, 'rows replayed' );
+fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) }, 'InvalidInput:value',
+    'convert_text validates the rounded f32 value before parsing' );
+fails( sub { parse_unit("\x{b5}m*?") }, 'Syntax@4', 'parse_unit Unicode byte offset' );
+is( unit_text( parse_unit('m/s*s') ), unit_text( parse_unit('(m/s)*s') ), 'operators go left to right' );
+for my $missing ( q{}, 'not_in_signature_table', q{ }, "\x{3bb}" ) {
+    fails( sub { arguments( $missing, $missing, $missing ) }, 'InvalidInput:krate', 'arguments crate first' );
+    fails( sub { arguments( $first->krate, $missing, $missing ) }, 'InvalidInput:function', 'arguments function next' );
+    fails( sub { find_argument( $first->krate, $first->function, $missing, $missing ) },
+        'InvalidInput:variant', 'find_argument variant before name' );
+    fails( sub { find_argument( $first->krate, $first->function, $first->variant, $missing ) },
+        'InvalidInput:name', 'find_argument missing name' );
+}
+fails( sub { check_argument( $first, parse_unit('A') ) }, 'DimensionMismatch', 'check_argument wrong dimension' );
+is( \%counts, { parse_unit => 112, arguments => 33, find_argument => 89,
+    check_argument => 33, 'values.tsv' => 28, 'values_f32.tsv' => 28 }, 'all 323 fixture rows replayed' );
 done_testing;
