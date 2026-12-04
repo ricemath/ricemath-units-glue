@@ -118,7 +118,7 @@ describe("workflow pin step", () => {
   });
 });
 
-// Given the gate's cross targets, toolchain setup must install each before the offline gate runs.
+// Given the gate's cross targets, when toolchain setup runs, then each must be requested for installation.
 describe("toolchain prerequisites", () => {
   it("declares every required Rust target", () => {
     const toolchain = readFileSync(resolve(here, "..", "..", "rust-toolchain.toml"), "utf8");
