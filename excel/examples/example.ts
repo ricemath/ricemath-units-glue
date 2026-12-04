@@ -25,28 +25,19 @@ async function main(): Promise<void> {
   if (!path) throw new Error("Usage: example.ts <wasm module>");
   setEngine(await load(readFileSync(path)));
   console.log(`${"Formula".padEnd(64)} | Value / hover message`);
-  print('=UNITSGLUE.CONVERT_TEXT(3,"ft","m")', (): number =>
-    functions.convert_text(3, "ft", "m"),
-  );
+  print('=UNITSGLUE.CONVERT_TEXT(3,"ft","m")', (): number => functions.convert_text(3, "ft", "m"));
   print('=UNITSGLUE.FACTOR_VALUE(UNITSGLUE.POWER("ft",2))', (): number =>
     functions.factor_value(functions.power("ft", 2)),
   );
-  print('=UNITSGLUE.SYMBOL_OF("kg*m/s^2")', (): string =>
-    functions.symbol_of("kg*m/s^2"),
-  );
+  print('=UNITSGLUE.SYMBOL_OF("kg*m/s^2")', (): string => functions.symbol_of("kg*m/s^2"));
   print("=UNITSGLUE.FORMAT_BASE({1,1,-2,0,0,0,0},64)", (): string =>
     functions.format_base([[1, 1, -2, 0, 0, 0, 0]], 64),
   );
   print('=UNITSGLUE.CONVERT_TEXT(32,"degF","degC")', (): number =>
     functions.convert_text(32, "degF", "degC"),
   );
-  print('=UNITSGLUE.ROOT("m",0)', (): unknown extends never ? never : number => {
-    functions.root("m", 0);
-    throw new Error("Expected an invalid root");
-  });
-  print('=UNITSGLUE.CONVERT_TEXT(1,"m","s")', (): number =>
-    functions.convert_text(1, "m", "s"),
-  );
+  print('=UNITSGLUE.ROOT("m",0)', (): string => functions.root("m", 0).flat().join(","));
+  print('=UNITSGLUE.CONVERT_TEXT(1,"m","s")', (): number => functions.convert_text(1, "m", "s"));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
