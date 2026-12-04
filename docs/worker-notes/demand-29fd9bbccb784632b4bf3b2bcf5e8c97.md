@@ -14,3 +14,4 @@ Perl syntax, lint, and formatting passed; Perl tests are running. The task test 
 - 2026-12-04T19:05:14Z launcher: no commit for 60 s; 560 s elapsed. Files changed so far: docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
 All 8,305 Perl tests and 943 C smoke checks passed; static/shared C examples matched the document. The gate is checking WebAssembly and the remaining wrappers next.
 WebAssembly replay, 3,135 Python tests, and MATLAB replay passed. The gate reached Excel checks; the XLL build and Wine harness are next.
+The full tools/gate.sh run exited 0 and ended GATE GREEN. XLL checks used the gate's declared skip because the Windows Rust target is absent; Go lint passed. I will record this limit and rerun the mutation sweep with two jobs.
