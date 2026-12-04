@@ -168,6 +168,7 @@ See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node ex
 
 The unpublished `ricemath_units_glue` package in `python/` uses standard-library ctypes over the C library; no wheel is published.
 See [docs/python.md](docs/python.md) for setup, the API, thread checks and a checked example.
+The unpublished pure-Perl port in `perl/` needs no compiler; see [docs/perl.md](docs/perl.md) for setup, the API and a checked example.
 
 ## Check citations and licence
 
