@@ -2,3 +2,4 @@ I will inspect the existing XLL implementation and reproduce the retained LoadLi
 I will keep changes within the authorized XLL files, apart from this required work record.
 I will correct the loader cause, preserve the fixture replay criteria, and run focused checks and the declared gate.
 The retained implementation has all 17 registrations and transcript replay; the gate is running. I am checking whether Windows path resolution, rather than an absent export, causes error 126.
+Added GetFullPathNameW before LoadLibraryW and built the cross-target library. Comparing the original and corrected harnesses against the same XLL to establish a regression result.
