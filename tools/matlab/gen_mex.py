@@ -9,8 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "matlab/generated"
 COPY = "Copyright (c) 2026 Kevin J. Rice"
-BASE = "product quotient power root factor_value conversion convert convert_exact format_base "
-NAMES = (BASE + "symbol_of find_unit find_prefix parse_unit convert_text arguments find_argument "
+NAMES = ("product quotient power root factor_value conversion convert convert_exact format_base "
+         "symbol_of find_unit find_prefix parse_unit convert_text arguments find_argument "
          "check_argument").split()
 
 
@@ -27,7 +27,7 @@ def marshal(header: str) -> list[str]:
     for typ, cls in leaves.items():
         lines += [f"static inline {typ} read_{typ}",
                       "(Context *ctx, const mxArray *a, mwIndex i) {",
-                  "(void)ctx;", f"{typ} v; leaf(a, i, &v, {cls}); return v; }}",
+                  f"(void)ctx; {typ} v; leaf(a, i, &v, {cls}); return v; }}",
                   f"static inline mxArray *write_{typ}({typ} v) {{",
                   f"mxArray *a = mxCreateNumericMatrix(1, 1, {cls}, mxREAL);",
                   "memcpy(mxGetData(a), &v, sizeof(v)); return a; }"]
@@ -37,8 +37,8 @@ def marshal(header: str) -> list[str]:
         if typ == "RmUnitsglueText":
             lines += [f"static inline {typ} read_{typ}",
                       "(Context *ctx, const mxArray *a, mwIndex i) {",
-                      "(void)i; char *s = read_text(ctx, a);",
-                      f"{typ} v = {{(const uint8_t *)s, strlen(s)}}; return v; }}",
+                      f"(void)i; char *s = read_text(ctx, a); {typ} v = {{(const uint8_t *)s, strlen(s)}};",
+                      "return v; }",
                       f"static inline mxArray *write_{typ}({typ} v) {{",
                       " return string(v.ptr, v.len); }"]
             continue
@@ -149,7 +149,7 @@ def main() -> int:
         actual = path.read_text() if path.exists() else ""
         expected = files.get(name, "")
         if options.check:
-            if actual != expected:
+            if name not in files or not path.exists() or actual != expected:
                 changed = True
                 print("".join(difflib.unified_diff(actual.splitlines(keepends=True),
                                                  expected.splitlines(keepends=True),
