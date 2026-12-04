@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 _Static_assert(xlFree == 0x4000 && xlGetName == 0x4009 && xlCoerce == 0x4002, "Special callback numbers");
-static unsigned seen[4];
+static unsigned seen[17];
 static int failures;
 static unsigned registrations;
 static void check(int ok) { if (!ok) { ++failures; (void)puts("FAIL: XLL contract"); } }
@@ -88,8 +88,9 @@ static void lifecycle(HMODULE dll) {
     XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
+#include "replay.c"
 int main(int argc, char **argv) {
-    if (argc < 2) { return 2; }
+    if (argc < 4) { return 2; }
     WCHAR path[1024];
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
     HMODULE dll = LoadLibraryW(path);
@@ -98,8 +99,9 @@ int main(int argc, char **argv) {
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
     check(open_fn.address != NULL);
     if (open_fn.address == NULL) { return 1; }
-    check(open_fn.call() == 1); check(registrations == 4);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    check(open_fn.call() == 1); check(registrations == 17);
+    for (size_t i = 0; i < 17; ++i) { check(seen[i] == 1); }
+    failures += replay(dll, argv[2]);
     XCHAR a_text[16]; XCHAR b_text[16];
     XLOPER12 a = text(a_text, "m^2"); XLOPER12 b = text(b_text, "s");
     RmUnitsglueUnit u; RmUnitsglueUnit v; RmUnitsglueUnit expected;
@@ -109,6 +111,6 @@ int main(int argc, char **argv) {
     test_quotient(dll, &a, &b, &u, &v, &expected);
     test_power(dll, &a, &u, &expected);
     test_root(dll, &a, &u, &expected); lifecycle(dll);
-    (void)printf("XLL harness: %d failures; 4 registrations, 4 UDFs\n", failures);
+    (void)printf("XLL harness: %d failures; 17 registrations, 17 UDFs\n", failures);
     return failures == 0 ? 0 : 1;
 }
