@@ -1,5 +1,6 @@
 /* Given an Excel callback host, registration and UDF results match the C ABI. */
 #include <stddef.h>
+#include <corecrt.h>
 #include <stdint.h>
 #include "xll_abi.h"
 #include <stringapiset.h>
