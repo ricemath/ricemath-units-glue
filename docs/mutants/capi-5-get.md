@@ -41,3 +41,8 @@ Retrying the harness with writable `XDG_RUNTIME_DIR` and `TMPDIR` under
 `target/` produced the same failure. Consequently this run did not reach
 `GATE GREEN`; the XLL Wine harness still needs an environment with writable
 Wine runtime storage. No gate step was disabled or changed.
+
+Review follow-up: the gate and mutation scan are being repeated at the retained
+head to check the reported XLL loader failure; the results below will be updated
+when those checks finish. The equivalence and timeout classifications above
+remain unchanged.
