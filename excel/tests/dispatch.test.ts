@@ -11,8 +11,17 @@ assert.ok(path, "RICEMATH_UNITS_GLUE_WASM must name the wasm module");
 const loaded = await load(await readFile(path));
 
 function row(u: Unit): (number | string)[][] {
-  return [[...u.exponents, u.pi, String(u.factor_num), String(u.factor_den),
-    String(u.offset_num), String(u.offset_den), u.value]];
+  return [
+    [
+      ...u.exponents,
+      u.pi,
+      String(u.factor_num),
+      String(u.factor_den),
+      String(u.offset_num),
+      String(u.offset_den),
+      u.value,
+    ],
+  ];
 }
 
 await test("Given no engine, when accessed, then initialization fails", (): void => {
@@ -30,8 +39,14 @@ await test("Given linear units, when dispatched, then all fields equal f64 bits"
     assert.deepEqual(power("ft", k), row(loaded.f64.power(a, k)));
   }
   assert.deepEqual(root("ft^2", 2), row(loaded.f64.root(loaded.f64.parseUnit("ft^2"), 2)));
-  assert.deepEqual(power("1", -2147483648), row(loaded.f64.power(loaded.f64.parseUnit("1"), -2147483648)));
-  assert.deepEqual(root("1", 2147483647), row(loaded.f64.root(loaded.f64.parseUnit("1"), 2147483647)));
+  assert.deepEqual(
+    power("1", -2147483648),
+    row(loaded.f64.power(loaded.f64.parseUnit("1"), -2147483648)),
+  );
+  assert.deepEqual(
+    root("1", 2147483647),
+    row(loaded.f64.root(loaded.f64.parseUnit("1"), 2147483647)),
+  );
   assert.ok(product("Qm", "1").flat().includes("1000000000000000000000000000000"));
 });
 
@@ -52,9 +67,20 @@ await test("Given a factory, when wrapper errors occur, then codes and messages 
   setErrorFactory((code: string, message: string): Error => new Error(`${code}: ${message}`));
   for (const status of [STATUS.INVALID_INPUT, STATUS.NO_VALUE, STATUS.SYNTAX]) {
     const error = new UnitsGlueError(status, "test", "u", "reason");
-    assert.throws((): unknown => call((): never => { throw error; }),
-      status === STATUS.SYNTAX ? /#VALUE!.*u.*reason/ : /#NUM!.*u.*reason/);
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          throw error;
+        }),
+      status === STATUS.SYNTAX ? /#VALUE!.*u.*reason/ : /#NUM!.*u.*reason/,
+    );
   }
   const other = new Error("unchanged");
-  assert.throws((): unknown => call((): never => { throw other; }), (error: unknown): boolean => error === other);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw other;
+      }),
+    (error: unknown): boolean => error === other,
+  );
 });
