@@ -1,4 +1,7 @@
 /* Given the registered XLL, its documented names and example must agree. */
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 static int example_number(char *line, size_t capacity, const char *label,
                           const XLOPER12 *value) {
     if (value == NULL || value->xltype != xltypeNum) { return 1; }
@@ -43,47 +46,47 @@ static int example_lines(HMODULE dll, char lines[4][128]) {
     return 0;
 }
 
-static int doc_line(FILE *file, char *line, size_t capacity, size_t *number) {
+static int doc_line(FILE *file, char *line, size_t capacity, size_t *line_number) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
-    ++*number;
+    ++*line_number;
     const size_t n = strcspn(line, "\r\n");
     if (n == capacity - 1) { return 0; }
     line[n] = '\0'; return 1;
 }
 
-static int doc_example(FILE *file, size_t *number, char expected[4][128]) {
+static int doc_example(FILE *file, size_t *line_number, const char *const expected[4]) {
     char line[2048];
     for (size_t i = 0; i < 6; ++i) {
         const char *wanted = "```";
         if (i == 0) { wanted = "```text"; }
         else if (i < 5) { wanted = expected[i - 1]; }
-        if (doc_line(file, line, sizeof(line), number) == 0) {
+        if (doc_line(file, line, sizeof(line), line_number) == 0) {
             (void)printf("FAIL: docs/excel-xll.md after line %llu: expected %s\n",
-                         (unsigned long long)*number, wanted); return 1;
+                         (unsigned long long)*line_number, wanted); return 1;
         }
         if (strcmp(line, wanted) != 0) {
             (void)printf("FAIL: docs/excel-xll.md:%llu\n  document: %s\n  harness:  %s\n",
-                         (unsigned long long)*number, line, wanted); return 1;
+                         (unsigned long long)*line_number, line, wanted); return 1;
         }
     }
     return 0;
 }
 
-static int doc_contents(FILE *file, char expected[4][128]) {
+static int doc_contents(FILE *file, const char *const expected[4]) {
     static const char *const names[] = {
 #define UDF(name, id, shape, help) "| `UNITSGLUE." #id "` |",
 #include "udf_list.h"
 #undef UDF
     };
     unsigned found[sizeof(names) / sizeof(*names)] = {0};
-    char line[2048]; size_t number = 0; unsigned examples = 0;
-    while (doc_line(file, line, sizeof(line), &number) != 0) {
+    char line[2048]; size_t line_number = 0; unsigned examples = 0;
+    while (doc_line(file, line, sizeof(line), &line_number) != 0) {
         for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
             if (strncmp(line, names[i], strlen(names[i])) == 0) { ++found[i]; }
         }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             ++examples;
-            if (doc_example(file, &number, expected) != 0) { return 1; }
+            if (doc_example(file, &line_number, expected) != 0) { return 1; }
         }
     }
     if (ferror(file) != 0 || feof(file) == 0 || examples != 1) {
@@ -103,7 +106,8 @@ static int documentation(HMODULE dll) {
     for (size_t i = 0; i < 4; ++i) { (void)puts(lines[i]); }
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)puts("FAIL: missing docs/excel-xll.md"); return 1; }
-    const int failed = doc_contents(file, lines);
+    const char *const expected[] = {lines[0], lines[1], lines[2], lines[3]};
+    const int failed = doc_contents(file, expected);
     (void)fclose(file);
     return failed;
 }
