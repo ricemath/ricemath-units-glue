@@ -6,3 +6,4 @@ Mutation sweep started with two workers per repository CPU rule; retained copy_t
 Gate passed fixture/spec checks, Clippy, C lint, JavaScript lint, Python lint, and shell checks; workspace tests are building. Mutation baseline passed.
 Mutation sweep reproduced the copy_text delete-! timeout (20s test limit); original loop reaches a UTF-8 boundary, mutated loop stalls at zero. Waiting for workspace and mutation builds.
 All workspace tests and validation-report checks passed. Gate is now testing no_std mode; no production source change is needed for the documented equivalent mutation.
+Mutation sweep reproduced the sole get survivor (OR to XOR), matching the documented equivalence. Gate passed no_std host tests, documentation checks, and microcontroller build; Go checks are running.
