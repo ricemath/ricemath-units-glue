@@ -13,3 +13,4 @@ Gate remains in Go cross-builds with no reported failure; waiting for the XLL st
 Go cross-builds passed. Perl syntax, POD, critic, and formatting checks passed; Perl tests are running.
 Perl suite passed 8305 tests; C API header/export checks, 943-check C smoke test, and static/shared documentation examples passed. Gate is building WebAssembly.
 WebAssembly replay passed 3662 equal-bit rows; Python package passed 3135 tests; MATLAB replay passed 3662 rows with zero differences. Gate is continuing toward XLL.
+Excel checks passed all 20 Node tests; Windows C API and XLL cross-builds passed. XLL lint is running before the Wine harness.
