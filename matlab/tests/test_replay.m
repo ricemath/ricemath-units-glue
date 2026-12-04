@@ -15,11 +15,7 @@ function test_replay()
     assert(all(cellfun(@numel, rows) == 8));
     rows = vertcat(rows{:});
     decoded = hex_values(rows(:, 5:6));
-    clock = tic;
     for line = 1:numel(lines) - 1
-        if mod(line, 500) == 0
-            fprintf('Replay progress: %d rows, %.2f seconds\n', line, toc(clock));
-        end
         cols = rows(line, :);
         assert(numel(cols), 8);
         assert(strcmp(cols{1}, 'R') && isfield(counts, cols{2}));
