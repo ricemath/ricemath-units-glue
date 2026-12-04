@@ -42,15 +42,15 @@ uses `-j 4 --jobserver-tasks 2` with the package, file, order and output directo
 specified by the task. Cargo-mutants exits 3 because the equivalent survivor
 and the documented timeout remain.
 
-Workspace Rust tests, Clippy, formatting, no_std tests, documentation and the
-microcontroller build pass. The full gate cannot reach `GATE GREEN`: after
-redirecting read-only lint caches to writable `target/` storage, it stops at
-pre-existing Perl `Subroutines::RequireArgUnpacking` violations in
-`perl/lib/Math/RiceMath/UnitsGlue.pm`, lines 27–32 and 34–39. The same violations
-are reproduced from the task's base commit; that file is outside this test row's
-scope and is unchanged.
-Running the subsequent steps separately also finds an existing perltidy difference
-in untouched `perl/lib/Math/RiceMath/UnitsGlue/Algebra.pm` near line 110.
-Perl runtime tests, C header/export checks, C smoke tests and WebAssembly replay
-pass when run separately after those blockers. Python lint also reports existing
-`INP001` and `COM812` violations in untouched `python/tests/test_replay.py`.
+The retained review findings are corrected: Perl facade functions unpack their
+arguments before forwarding them, and the format buffer uses four-argument
+`substr`. These are Perl lint corrections only. All 7,784 Perl tests pass, as do
+the focused Perlcritic and perltidy checks. The four C mutation integration tests
+pass in 0.00 seconds; workspace Rust tests, Clippy, formatting, no_std tests and
+documentation checks also pass.
+
+A direct run of the Python gate lint command still reports six existing errors
+in `python/tests/test_replay.py`: `INP001` at line 1 and `COM812` at lines 50, 85,
+91, 201 and 216. Python edits are explicitly forbidden by this row, and the
+owner's retained scope exception covers Perl lint fixes only. No Python source,
+production C wrapper code, fixture or generated table was changed.
