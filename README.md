@@ -164,6 +164,8 @@ The unpublished `capi/` library exports 37 C functions, including `double` and `
 The unpublished `wasm/` module and private JavaScript package expose 17 functions in `f64` and `f32` for Node and browsers.
 See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node example whose output the gate checks.
 
+- [Excel add-in](docs/excel.md)
+
 ## Python
 
 The unpublished `ricemath_units_glue` package in `python/` uses standard-library ctypes over the C library; no wheel is published.
