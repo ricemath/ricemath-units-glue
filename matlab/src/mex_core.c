@@ -7,11 +7,9 @@
 typedef struct { char *texts[32]; size_t count; } Context;
 typedef mxArray *(*Caller)(Context *, const mxArray **, const mwIndex *);
 typedef struct { const char *name; int nargs; Caller wide; Caller narrow; } Entry;
-static void require(int yes, const char *message) {
-    if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); }
+static void require(int yes, const char *message) { if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); }
 }
-static char *read_text(Context *ctx, const mxArray *a) {
-    require(mxIsChar(a) && mxGetM(a) <= 1, "Expected a text row");
+static char *read_text(Context *ctx, const mxArray *a) { require(mxIsChar(a) && mxGetM(a) <= 1, "Expected a text row");
     require(ctx->count < 32, "Too many text fields");
     char *s = mxArrayToString(a);
     require(s != NULL, "Cannot encode text");
@@ -19,17 +17,14 @@ static char *read_text(Context *ctx, const mxArray *a) {
         require(mxGetChars(a)[j] != 0, "Text must not contain NUL"); }
     ctx->texts[ctx->count++] = s;
     return s; }
-static const mxArray *field(const mxArray *a, mwIndex i, const char *name) {
-    require(mxIsStruct(a), "Expected a C field struct");
+static const mxArray *field(const mxArray *a, mwIndex i, const char *name) { require(mxIsStruct(a), "Expected a C field struct");
     const mxArray *v = mxGetField(a, i, name);
     require(v != NULL, "Missing C struct field");
     return v; }
-static mxArray *string(const uint8_t *ptr, size_t len) {
-    char *s = mxMalloc(len + 1);
+static mxArray *string(const uint8_t *ptr, size_t len) { char *s = mxMalloc(len + 1);
     memcpy(s, ptr, len); s[len] = '\0';
     mxArray *a = mxCreateString(s); mxFree(s); return a; }
-static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) {
-    require(mxIsNumeric(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
+static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) { require(mxIsNumeric(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
             i < mxGetNumberOfElements(a), "Expected a full real numeric array");
     if (mxGetClassID(a) == cls) {
         memcpy(v, (const char *)mxGetData(a) + i * mxGetElementSize(a), mxGetElementSize(a)); } else {
@@ -45,8 +40,7 @@ static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) {
             memcpy(v, &d, sizeof(d));
         } }
 }
-static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *detail) {
-    for (size_t j = 0; j < ctx->count; ++j) { mxFree(ctx->texts[j]); }
+static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *detail) { for (size_t j = 0; j < ctx->count; ++j) { mxFree(ctx->texts[j]); }
     ctx->count = 0;
     if (code != 0) {
         char id[96];
@@ -55,27 +49,23 @@ static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *det
                          (unsigned long long)detail->index); }
 }
 #include "ricemath_unitsglue_mex_table.h"
-static int narrow(const mxArray *a) {
-    if (mxIsSingle(a)) { return 1; }
+static int narrow(const mxArray *a) { if (mxIsSingle(a)) { return 1; }
     if (mxIsStruct(a) && mxGetNumberOfElements(a) > 0) {
         for (int j = 0; j < mxGetNumberOfFields(a); ++j) {
             const mxArray *v = mxGetFieldByNumber(a, 0, j);
             if (v != NULL && narrow(v)) { return 1; }
         } }
     return 0; }
-static mwSize extent(const mxArray *a, mwSize d) {
-    if (mxIsChar(a)) { return 1; }
+static mwSize extent(const mxArray *a, mwSize d) { if (mxIsChar(a)) { return 1; }
     return d < mxGetNumberOfDimensions(a) ? mxGetDimensions(a)[d] : 1;
 }
-static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mwSize nd) {
-    mwIndex result = 0; mwSize stride = 1;
+static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mwSize nd) { mwIndex result = 0; mwSize stride = 1;
     for (mwSize d = 0; d < nd; ++d) {
         mwSize size = extent(a, d);
         result += (size == 1 ? 0 : index % shape[d]) * stride;
         stride *= size; index /= shape[d]; }
     return result; }
-static mxArray *batch(const Entry *entry, const mxArray **a) {
-    mwSize nd = 2; int single = 0;
+static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; int single = 0;
     for (int j = 0; j < entry->nargs; ++j) {
         if (mxGetNumberOfDimensions(a[j]) > nd) { nd = mxGetNumberOfDimensions(a[j]); }
         single = single || narrow(a[j]); }
@@ -98,8 +88,7 @@ static mxArray *batch(const Entry *entry, const mxArray **a) {
         mxSetCell(cells, i, (single ? entry->narrow : entry->wide)(&ctx, a, ix)); }
     return cells; }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
-    require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
     Context ctx = {{NULL}, 0}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "functions") == 0) {

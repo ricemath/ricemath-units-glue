@@ -2,20 +2,16 @@ function test_part1()
     % Check the first MATLAB gateway against the native Rust run.
     % Copyright (c) 2026 Kevin J. Rice
     % Expected bits come from one Rust fixture_results run made by the gate.
-    rows = strsplit(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), '\n');
+    pattern = '(?m)^R\tf64\t(4|6|13)\t[^\t]*\t([^\t]*)\t([^\t]*)\t0\t[^\n]*';
+    rows = regexp(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), pattern, 'tokens');
     seen = [];
     for row = rows
-        cols = strsplit(row{1}, '\t');
-        if numel(cols) < 8 || ~strcmp(cols{1}, 'R') || ~strcmp(cols{7}, '0') || ...
-                 ~strcmp(cols{2}, 'f64')
-            continue
-        end
-        number = str2double(cols{3});
+        number = str2double(row{1}{1});
         if ~ismember(number, [4, 6, 13]) || ismember(number, seen)
             continue
         end
-        args = hex_values(cols{5});
-        expected = hex_values(cols{6});
+        args = hex_values(row{1}{2});
+        expected = hex_values(row{1}{3});
         if number == 4
             actual = ricemath.unitsglue.factor_value(unit_arg(args));
         elseif number == 6
