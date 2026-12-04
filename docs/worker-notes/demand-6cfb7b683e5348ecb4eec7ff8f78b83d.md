@@ -3,3 +3,4 @@
 I will write docs/matlab.md from the MATLAB API and the C document, an example.m whose printed output the docs test keeps equal to the text block, and an Octave package built by build_pkg.m into a temp folder. Tests are test_docs.m and test_pkg.m; README gets one MATLAB bullet. No other files change, and the gate stays green.
 
 - 09:47 start: reading AGENTS.md, PLAN.md, matlab sources, docs/python.md, docs/c-api.md, README, and the gate MATLAB steps.
+- 2026-12-04T15:49:16Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-6cfb7b683e5348ecb4eec7ff8f78b83d.md.
