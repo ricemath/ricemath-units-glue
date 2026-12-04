@@ -87,10 +87,12 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
             "for (mwIndex j = 0; j < 7; ++j) { d[j] = r_int32_t(ctx, inputs[0], j); }",
             "/* Seven symbols (at most 3 bytes), ^, 11 signed digits, six separators. */",
             "uint8_t buf[7 * (3 + 1 + 11) + 6]; size_t written;",
+            "size_t cap = read_capacity(inputs[1]); if (cap > sizeof(buf)) { cap = sizeof(buf); }",
             "RmUnitsglueErrorDetail detail;",
             f"int32_t code = rm_unitsglue_{name}{suffix}",
-            "((const int32_t (*)[7])&d, buf, sizeof(buf), &written, &detail);",
-            "finish(ctx, code, &detail);",
+            "((const int32_t (*)[7])&d, buf, cap, &written, &detail);",
+            "if (finish(ctx, code, &detail)) {",
+                      " return mxCreateDoubleMatrix(0, 0, mxREAL); }",
             "mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);",
             "memcpy(mxGetData(result), buf, written); return result; }"]
     typ = "RmUnitsglueArgument" + suffix
@@ -108,7 +110,8 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
               "((const uint8_t *)krate, strlen(krate), (const uint8_t *)function,",
               " strlen(function), (const uint8_t *)variant, strlen(variant),",
               " buf, cap, &written, &detail);",
-              "if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }",
+              "if (code != 0) { mxFree(buf); finish(ctx, code, &detail);",
+              " return mxCreateDoubleMatrix(0, 0, mxREAL); }",
               "const char *names[] = {" + ", ".join(f'"{n}"' for _, n in members) + "};",
               f"mxArray *result = mxCreateStructMatrix((mwSize)written, 1, {len(members)}, names);",
               "for (mwIndex j = 0; (size_t)j < written; ++j) {"]
@@ -131,7 +134,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
         names = [n for _, n, _ in fields(params.replace(", ", "; ") + ";")[:-2]
                  if not n.endswith("_len")]
         if buffered:
-            names = (["d"] if name == "format_base" else
+            names = (["d", "buf_cap"] if name == "format_base" else
                      ["krate", "function_name", "variant", "buf_cap"])
         for suffix in ("", "_f32"):
             if buffered:
@@ -158,12 +161,14 @@ def generate() -> tuple[dict[str, str], list[str]]:
             lines += [f"{out} result; RmUnitsglueErrorDetail detail;",
                       f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
-                      "finish(ctx, code, &detail);", f"return w_{out}(result); }}"]
+                      "if (finish(ctx, code, &detail)) {",
+                      " return mxCreateDoubleMatrix(0, 0, mxREAL); }",
+                      f"return w_{out}(result); }}"]
         entries.append(f'{{"{name}", {len(names)}, {int(buffered)}, call_{name}, call_{name}_f32}}')
         names = ["function_name" if n == "function" else n for n in names]
         usage = ", ".join(names)
         help_text = (
-            "% Inputs: d is a real seven-element int32 exponent vector (row or column).\n"
+            "% Inputs: d is a real seven-element int32 vector; optional buf_cap defaults to 111.\n"
             "% Outputs: uint8 column of base-form bytes, without a trailing zero.\n"
             if name == "format_base" else
             "% Inputs: krate/function_name/variant are text; buf_cap is caller row capacity.\n"
@@ -172,17 +177,24 @@ def generate() -> tuple[dict[str, str], list[str]]:
             "% Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.\n"
             "% Outputs: real arrays or C field structs; integer limbs retain their exact class.\n")
         files[f"+ricemath/+unitsglue/{name}.m"] = (
-            f"function result = {name}({usage})\n% {name.upper()} Call the C {name} operation.\n"
+            f"function [result, err] = {name}({usage})\n"
+            f"% {name.upper()} Call the C {name} operation.\n"
             f"% result = ricemath.unitsglue.{name}({usage})\n"
             f"{help_text}"
-            "% Errors: ricemath:unitsglue:<C kind name>, with the C detail text.\n"
-            f"% {COPY}\n\n    result = ricemath_unitsglue_call('{name}', {usage});\nend\n")
+            "% [result, err] returns C status details without throwing; err is empty on success.\n"
+            "% Errors: ricemath:unitsglue:<C kind name>, with Rust Display text.\n"
+            f"% {COPY}\n\n"
+            + ("    if nargin < 2; buf_cap = 111; end\n" if name == "format_base" else "")
+            + f"    [result, err] = ricemath_unitsglue_call('{name}', {usage});\n"
+            "    if nargout < 2 && ~isempty(err)\n"
+            "        error(['ricemath:unitsglue:', err.kind_name], '%s', err.message);\n"
+            "    end\nend\n")
     lines += ["static const Entry entries[] = {" + ",\n".join(entries) + "};"]
     files["ricemath_unitsglue_mex_table.h"] = "\n".join(lines) + "\n"
     files["+ricemath/+unitsglue/version.m"] = (
-        "function result = version()\n% VERSION Return the C library version.\n"
+        "function [result, err] = version()\n% VERSION Return the C library version.\n"
         "% result = ricemath.unitsglue.version(); no inputs, output is version text.\n"
-        f"% {COPY}\n\n    result = ricemath_unitsglue_call('version');\nend\n")
+        f"% {COPY}\n\n    [result, err] = ricemath_unitsglue_call('version');\nend\n")
     return files, skipped
 
 
