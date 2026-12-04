@@ -24,7 +24,8 @@ def test_threads_equal_serial_bits() -> None:
     """Given eight threads, when all rows run four times, then serial bits/errors agree in 20 s."""
     started = monotonic()
     rows, end = read_lines()
-    assert rows and end == len(rows)
+    assert rows
+    assert end == len(rows)
     assert {int(row[2]) for row in rows} == set(TABLE)
     serial = [_call(row) for row in rows]
     # The C library has no state; each call makes its own detail struct,
