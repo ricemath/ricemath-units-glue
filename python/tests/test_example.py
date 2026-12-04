@@ -57,5 +57,5 @@ def test_python_doc_sections_and_exports() -> None:
     api = document.split("## API\n", 1)[1].split("\n## ", 1)[0]
     table = "\n".join(line for line in api.splitlines() if line.startswith("|"))
     names = set(re.findall(r"`(\w+)`", table))
-    if missing := set(glue.__all__) - names:
+    if missing := set(vars(glue)["__all__"]) - names:
         pytest.fail(f"missing API table exports: {sorted(missing)}")
