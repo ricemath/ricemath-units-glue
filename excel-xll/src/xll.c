@@ -1,4 +1,4 @@
-#include <crtdefs.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "xll_abi.h"
 #include <stringapiset.h>
