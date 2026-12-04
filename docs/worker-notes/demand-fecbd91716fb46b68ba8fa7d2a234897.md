@@ -6,3 +6,4 @@ Focused C API tests passed (34 tests, including existing split-integer and UTF-8
 Existing mutants_4_get already exercises independently varied limbs against the core through the export, so duplicating it adds no coverage. The report cites that test and classifies the sole survivor as equivalent; the full scan continues.
 The scan reproduced TIMEOUT at copy_text line 109 (delete !), with its automatic 20-second test limit. The report explains why the mutated loop can stall at zero; production code remains unchanged.
 The scan reproduced MISSED at RmUnitsglueI128::get line 219 (OR to XOR), matching the documented equivalence proof. Waiting for the remaining classifications before the required repeat scan and gate.
+Initial scan completed in three minutes: 62 caught, 11 unviable, one equivalent MISSED and one documented TIMEOUT (exit 3). Starting the requested repeat scan before the gate.

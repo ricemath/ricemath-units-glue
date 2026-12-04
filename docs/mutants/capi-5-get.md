@@ -20,3 +20,10 @@ and `copied_text_respects_exact_capacity_and_utf8_boundaries` cover zero capacit
 short capacity, exact capacity, a final nul, and cuts inside UTF-8 characters.
 The timeout mutation is left unchanged as required; it does not indicate a fault
 in the original loop.
+
+Validation: cargo-mutants 27.1.0 tested 75 mutants in the initial scan:
+62 caught, 11 unviable, one MISSED (the equivalent `get` mutation above),
+and one TIMEOUT (`copy_text` above), exiting 3. The scan used `-j 2`
+instead of `-j 4` to honor the repository CPU limit.
+The focused C API suite passed all 34 tests; each test finished within five
+seconds. No production code or test files were changed.
