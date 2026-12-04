@@ -22,3 +22,10 @@ Production code is unchanged. Existing private tests
 `copied_text_truncates_inside_first_multibyte_character` and
 `copied_text_respects_exact_capacity_and_utf8_boundaries` already cover empty,
 zero-capacity, short, exact-fit and multibyte text copies.
+
+## Validation
+
+Both full cargo-mutants 27.1.0 runs tested 75 mutations: 62 caught,
+11 unviable, the one equivalent `get` survivor above, and the one
+`copy_text` timeout above. The rerun included the new C ABI test.
+The new test passes in 0.00 seconds.
