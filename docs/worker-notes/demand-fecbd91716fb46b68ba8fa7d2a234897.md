@@ -19,3 +19,4 @@ Go cross builds passed. Perl syntax and static analysis passed; the gate continu
 Perl passed all 8,305 checks. C header generation/ABI checks, 943 smoke checks and both linkage examples passed; WebAssembly build and type checks passed, with remaining binding checks running.
 - 2026-12-04T22:11:36Z launcher: no commit for 60 s; 881 s elapsed. Files changed so far: docs/mutants/capi-5-get.md, docs/worker-notes/demand-fecbd91716fb46b68ba8fa7d2a234897.md.
 WebAssembly replay matched 3,662 rows, Python binding tests passed 3,135 cases, and MATLAB replay matched 3,662 rows with zero differences. Gate has reached Excel checks.
+Gate passed Excel and XLL build/lint but Wine failed creating runtime storage under read-only /run/user/1000. I will use a writable XDG_RUNTIME_DIR under target, check the harness, and rerun the unchanged gate; no protected files will be modified.
