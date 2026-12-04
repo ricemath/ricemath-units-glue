@@ -29,7 +29,7 @@ enum { xltypeNum = 1, xltypeStr = 2, xltypeInt = 0x800, xltypeErr = 0x10,
        xltypeMulti = 0x40, xlerrValue = 15, xlerrNum = 36, xlretSuccess = 0,
        xlSpecial = 0x4000, xlFree = xlSpecial, xlCoerce = 2 | xlSpecial,
        xlGetName = 9 | xlSpecial, xlfRegister = 149 };
-typedef int (WINAPI *ExcelCallback)(int, XLOPER12 *, int, XLOPER12 **);
+typedef int (WINAPI *ExcelCallback)(int, int, XLOPER12 **, XLOPER12 *);
 #define TYPE_pair "QQQ$"
 #define TYPE_integer "QQB$"
 #endif

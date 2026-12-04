@@ -12,6 +12,10 @@
 #include <limits.h>
 #include <string.h>
 static ExcelCallback excel;
+/* MdCallBack12 takes count/arguments before the result, unlike Excel12v. */
+static int Excel12v(int function, XLOPER12 *out, int count, XLOPER12 **args) {
+    return excel(function, count, args, out);
+}
 static _Thread_local XLOPER12 result, cells[13];
 static _Thread_local XCHAR digits[4][42];
 static XLOPER12 string(XCHAR *buffer, const char *value) {
@@ -55,7 +59,7 @@ static XLOPER12 *unit_result(int32_t code, const RmUnitsglueUnit *unit) {
 static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
     XLOPER12 coerced = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr;
     XLOPER12 *args[] = {input, &type};
-    if (excel == NULL || input == NULL || excel(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_UNITSGLUE_INVALID_INPUT; }
+    if (excel == NULL || input == NULL || Excel12v(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
     if ((coerced.xltype & 0xfffU) == xltypeStr && coerced.val.str != NULL) {
         const int n = coerced.val.str[0];
@@ -65,7 +69,7 @@ static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
             if (length > 0) { code = rm_unitsglue_parse_unit((const uint8_t *)bytes, (size_t)length, unit, NULL); }
         }
     }
-    XLOPER12 *release[] = {&coerced}; (void)excel(xlFree, NULL, 1, release); return code;
+    XLOPER12 *release[] = {&coerced}; (void)Excel12v(xlFree, NULL, 1, release); return code;
 }
 typedef int32_t (*Pair)(const RmUnitsglueUnit *, const RmUnitsglueUnit *, RmUnitsglueUnit *, RmUnitsglueErrorDetail *);
 typedef int32_t (*Integer)(const RmUnitsglueUnit *, int32_t, RmUnitsglueUnit *, RmUnitsglueErrorDetail *);
@@ -97,17 +101,17 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *typ
         args[i + 1] = &values[i];
     }
     XLOPER12 registration = {0};
-    return excel(xlfRegister, &registration, 12, args) == xlretSuccess && registration.xltype == xltypeNum;
+    return Excel12v(xlfRegister, &registration, 12, args) == xlretSuccess && registration.xltype == xltypeNum;
 }
 int WINAPI xlAutoOpen(void) {
     union { FARPROC address; ExcelCallback call; } callback = {GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
     excel = callback.call; if (excel == NULL) { return 0; }
-    XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
+    XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
 #define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, TYPE_##shape, "UNITSGLUE." #id, help);
 #include "udf_list.h"
 #undef UDF
-    XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
+    XLOPER12 *release[] = {&module}; (void)Excel12v(xlFree, NULL, 1, release); return ok;
 }
 int WINAPI xlAutoClose(void) { return 1; }
 XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
