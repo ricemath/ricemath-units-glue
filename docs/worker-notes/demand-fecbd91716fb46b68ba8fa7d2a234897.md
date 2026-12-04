@@ -10,3 +10,4 @@ Initial scan completed in three minutes: 62 caught, 11 unviable, one equivalent 
 The repeat scan baseline passed. The report records the initial counts and why no additional test can distinguish the surviving mutation; next is the project gate after the repeat scan finishes.
 The repeat scan reproduced the same copy_text TIMEOUT and is continuing through the remaining mutations. Only the mutation report and required worker notes are new files.
 Repeat scan finished with identical counts and locations (exit 3). Starting the declared tools/gate.sh with cache storage inside target, following the existing repository validation practice.
+Gate passed fixture integrity, specs, rustdoc checks, formatting, Rust clippy, C lint and the available script lints; workspace tests are running. Diff checks are clean and only the report and required notes changed.
