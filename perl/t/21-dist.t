@@ -4,7 +4,6 @@ use strict;
 use warnings;
 use Test2::V0;
 use Carp qw(croak);
-use Config;
 use Cwd qw(getcwd);
 use File::Copy qw(copy);
 use File::Path qw(make_path);
@@ -13,6 +12,7 @@ use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin qw($Bin);
 use Archive::Tar;
+use Math::RiceMath::UnitsGlue ();
 
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
