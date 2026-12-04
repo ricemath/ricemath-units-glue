@@ -1,4 +1,4 @@
-function result = power(u, k)
+function [result, err] = power(u, k)
 % POWER Call the C power operation.
 % result = ricemath.unitsglue.power(u, k)
 % Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.
@@ -6,5 +6,8 @@ function result = power(u, k)
 % Errors: ricemath:unitsglue:<C kind name>, with the C detail text.
 % Copyright (c) 2026 Kevin J. Rice
 
-    result = ricemath_unitsglue_call('power', u, k);
+    [result, err] = ricemath_unitsglue_call('power', u, k);
+    if nargout < 2 && ~isempty(err)
+        error(['ricemath:unitsglue:', err.kind_name], '%s', err.message);
+    end
 end

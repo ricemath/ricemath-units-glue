@@ -1,4 +1,4 @@
-function result = parse_unit(text)
+function [result, err] = parse_unit(text)
 % PARSE_UNIT Call the C parse_unit operation.
 % result = ricemath.unitsglue.parse_unit(text)
 % Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.
@@ -6,5 +6,8 @@ function result = parse_unit(text)
 % Errors: ricemath:unitsglue:<C kind name>, with the C detail text.
 % Copyright (c) 2026 Kevin J. Rice
 
-    result = ricemath_unitsglue_call('parse_unit', text);
+    [result, err] = ricemath_unitsglue_call('parse_unit', text);
+    if nargout < 2 && ~isempty(err)
+        error(['ricemath:unitsglue:', err.kind_name], '%s', err.message);
+    end
 end
