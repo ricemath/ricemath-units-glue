@@ -7,8 +7,8 @@ function test_part1()
     seen = [];
     for row = rows
         cols = strsplit(row{1}, '\t');
-        if numel(cols) < 8 || ~strcmp(cols{1}, 'R') || ~strcmp(cols{7}, '0') ...
-                || ~strcmp(cols{2}, 'f64')
+        if numel(cols) < 8 || ~strcmp(cols{1}, 'R') || ~strcmp(cols{7}, '0') || ...
+                 ~strcmp(cols{2}, 'f64')
             continue
         end
         number = str2double(cols{3});
@@ -47,7 +47,8 @@ function test_part1()
     [status, names] = system('python3 -I tools/matlab/gen_mex.py --list');
     assert(status, 0);
     for name = strsplit(strtrim(names), '\n')
-        assert(exist(fullfile('matlab/generated/+ricemath/+unitsglue', [name{1}, '.m']), 'file'), 2);
+        path = fullfile('matlab/generated/+ricemath/+unitsglue', [name{1}, '.m']);
+        assert(exist(path, 'file'), 2);
     end
 end
 

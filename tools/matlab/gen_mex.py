@@ -25,7 +25,8 @@ def marshal(header: str) -> list[str]:
     leaves = {"int32_t": "mxINT32_CLASS", "uint64_t": "mxUINT64_CLASS",
               "int64_t": "mxINT64_CLASS", "double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS"}
     for typ, cls in leaves.items():
-        lines += [f"static inline {typ} read_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
+        lines += [f"static inline {typ} read_{typ}",
+                      "(Context *ctx, const mxArray *a, mwIndex i) {",
                   "(void)ctx;", f"{typ} v; leaf(a, i, &v, {cls}); return v; }}",
                   f"static inline mxArray *write_{typ}({typ} v) {{",
                   f"mxArray *a = mxCreateNumericMatrix(1, 1, {cls}, mxREAL);",
@@ -34,19 +35,22 @@ def marshal(header: str) -> list[str]:
         if typ == "RmUnitsglueErrorDetail":
             continue
         if typ == "RmUnitsglueText":
-            lines += [f"static inline {typ} read_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
+            lines += [f"static inline {typ} read_{typ}",
+                      "(Context *ctx, const mxArray *a, mwIndex i) {",
                       "(void)i; char *s = text(ctx, a);",
                       f"{typ} v = {{(const uint8_t *)s, strlen(s)}}; return v; }}",
-                      f"static inline mxArray *write_{typ}({typ} v) {{ return string(v.ptr, v.len); }}"]
+                      f"static inline mxArray *write_{typ}({typ} v) {{",
+                      " return string(v.ptr, v.len); }"]
             continue
         members = [(t.strip(), n, arr) for t, n, arr in fields(body)]
-        lines += [f"static inline {typ} read_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
+        lines += [f"static inline {typ} read_{typ}",
+                      "(Context *ctx, const mxArray *a, mwIndex i) {",
                   f"{typ} v;"]
         for t, name, arr in members:
             if arr:
                 lines += [f'const mxArray *d = field(a, i, "{name}");',
                           'require(mxGetNumberOfElements(d) == 7, "Expected seven exponents");',
-                          f"for (mwIndex j = 0; j < 7; ++j) {{"
+                          f"for (mwIndex j = 0; j < 7; ++j) {{",
                           f" v.{name}[j] = read_{t}(ctx, d, j); }}"]
             else:
                 lines += [f'v.{name} = read_{t}(ctx, field(a, i, "{name}"), 0);']
@@ -87,7 +91,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
                 msg = f"Missing precision twin: {name}{suffix}"
                 raise ValueError(msg)
             declarations = fields(sig.group(1).replace(", ", "; ") + ";")
-            lines += [f"static mxArray *call_{name}{suffix}"
+            lines += [f"static mxArray *call_{name}{suffix}",
                       "(Context *ctx, const mxArray **a, const mwIndex *ix) {"]
             call, index = [], 0
             for raw, arg, _ in declarations[:-2]:
@@ -105,7 +109,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
                 index += 1
             out = declarations[-2][0].replace("*", "").strip()
             lines += [f"{out} result; RmUnitsglueErrorDetail detail;",
-                      f"int32_t code = rm_unitsglue_{name}{suffix}"
+                      f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
                       "finish(ctx, code, &detail);", f"return write_{out}(result); }}"]
         entries.append(f'{{"{name}", {len(names)}, call_{name}, call_{name}_f32}}')
