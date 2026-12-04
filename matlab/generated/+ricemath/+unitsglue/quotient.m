@@ -1,4 +1,4 @@
-function result = quotient(a, b)
+function [result, err] = quotient(a, b)
 % QUOTIENT Call the C quotient operation.
 % result = ricemath.unitsglue.quotient(a, b)
 % Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.
@@ -6,5 +6,8 @@ function result = quotient(a, b)
 % Errors: ricemath:unitsglue:<C kind name>, with the C detail text.
 % Copyright (c) 2026 Kevin J. Rice
 
-    result = ricemath_unitsglue_call('quotient', a, b);
+    [result, err] = ricemath_unitsglue_call('quotient', a, b);
+    if nargout < 2 && ~isempty(err)
+        error(['ricemath:unitsglue:', err.kind_name], '%s', err.message);
+    end
 end
