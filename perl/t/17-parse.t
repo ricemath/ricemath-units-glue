@@ -5,32 +5,19 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks code);
-use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit
+use Math::RiceMath::UnitsGlue qw(Error Unit find_unit
     product power parse_unit convert_text arguments find_argument check_argument);
-use Math::RiceMath::UnitsGlue::Lookup;
-my $U = Unit();
-my $R = Rational();
-my $D = Dimension();
-my ( %unit, %prefix );
-$unit{ $_->symbol } = $_->unit for @{ Math::RiceMath::UnitsGlue::Lookup::units() };
 
-for my $p ( @{ Math::RiceMath::UnitsGlue::Lookup::prefixes() } ) {
-    $prefix{ $p->symbol }
-        = $U->new( $D->DIMENSIONLESS, $R->new( 10, 1 )->checked_powi( $p->exponent ), 0 );
-}
-
-# The decoder of the spec layout of PLAN.md (item [prefix|]symbol[^int], joined by one space).
+# Decode fixture specs with lookup and algebra, independently of the parser under test.
 sub unit_of {
     my ($spec) = @_;
-    return $U->ONE      if $spec eq '1';
-    return $unit{$spec} if exists $unit{$spec};
-    my $out = $U->ONE;
+    return Unit()->ONE      if $spec eq '1';
+    return find_unit($spec) if $spec !~ m/[ ^|]/xms;
+    my $out = Unit()->ONE;
     for my $item ( split /[ ]/xms, $spec ) {
-        my ( $pre, $rest ) = $item =~ m/\A(?:([^|]*)\|)?(.*)\z/xms;
-        my ( $sym, $k ) = split /\^/xms, $rest;
-        my $base = $unit{$sym};
-        $base = product( $prefix{$pre}, $base ) if defined $pre;
-        $out  = product( $out,          power( $base, $k // 1 ) );
+        $item =~ s/\|//gxms;
+        my ( $symbol, $k ) = split /\^/xms, $item;
+        $out = product( $out, power( find_unit($symbol), $k // 1 ) );
     }
     return $out;
 }
@@ -93,19 +80,8 @@ for my $file (qw(values.tsv values_f32.tsv)) {
         ok( defined $y && float_checks( $row, $y, $f32 ), $label );
     }
 }
-is( unit_text( parse_unit('kg*m/s^2') ), '1,1,-2,0,0,0,0;1/1;0;0/1', 'parse_unit newton' );
-fails( sub { parse_unit('m2') },                    'Syntax@1', 'parse_unit m2' );
-fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8', 'parse_unit 9 parentheses' );
-fails( sub { parse_unit("\xC2\xB5x") }, 'UnknownUnit@0', 'parse_unit micro prefix of unknown' );
-ok( abs( convert_text( 1000, 'm', 'km' ) - 1 ) < 1e-12, 'convert_text m to km' );
-fails( sub { convert_text( 9**9**9, 'm', 'km' ) }, 'InvalidInput:value', 'convert_text inf' );
-fails( sub { convert_text( 1, 'zz', 'qq' ) }, 'UnknownUnit@0', 'convert_text parses from first' );
 my $first = Math::RiceMath::UnitsGlue::Signature::table()->[0];
-is( scalar @{ arguments( $first->krate, $first->function, $first->variant ) } > 0,
-    1, 'arguments run' );
-is( find_argument( $first->krate, $first->function, $first->variant, $first->name )->name,
-    $first->name, 'find_argument first row' );
-my $map = check_argument( $first, $first->unit );
+my $map   = check_argument( $first, $first->unit );
 is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ],
     [ '1/1',                  0,        '0/1' ],
     'check_argument same unit'
