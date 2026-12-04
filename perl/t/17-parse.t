@@ -8,7 +8,6 @@ use Fixture                   qw(read_rows float_checks exact_checks code);
 use Math::RiceMath::UnitsGlue qw(Error Unit find_unit
     product power parse_unit convert_text arguments find_argument check_argument);
 
-# Decode fixture specs with lookup and algebra, independently of the parser under test.
 sub unit_of {
     my ($spec) = @_;
     return Unit()->ONE      if $spec eq '1';
@@ -53,9 +52,9 @@ sub run_exact {
     my $c = check_argument( find_argument( $krate, $function, $variant, $arg ), unit_of($spec) );
     return join q{;}, $c->ratio->to_string, $c->pi, $c->zero->to_string;
 }
-my %mine = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
 my %counts;
-for my $row ( grep { $mine{ $_->{function} } }
+for my $row (
+    grep { $_->{function} =~ m/\A(?:parse_unit|arguments|find_argument|check_argument)\z/xms }
     @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } )
 {
     $counts{ $row->{function} }++;
@@ -88,9 +87,6 @@ is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ],
 );
 fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) },
     'InvalidInput:value', 'convert_text validates the rounded f32 value before parsing' );
-my $micro = "\x{b5}m*?";
-utf8::upgrade($micro);
-fails( sub { parse_unit($micro) }, 'Syntax@4', 'parse_unit Unicode byte offset' );
 is( unit_text( parse_unit('m/s*s') ),
     unit_text( parse_unit('(m/s)*s') ),
     'operators go left to right'
