@@ -11,3 +11,5 @@ The cache-adjusted gate passes Go static analysis with zero issues. Wine cannot 
 Added fileapi.h as required by include-cleaner for GetFullPathNameW; rerunning focused cross-build and lint. Native transcript generation succeeds with 3662 rows, of which 2186 are XLL replay candidates (not a claim of replay success).
 The retained review fix is confined to harness path normalization and its direct Windows header. No gate, fixture, runtime registration, or API behavior changes were made in this attempt; waiting for the full gate to reach XLL validation.
 Focused XLL cross-compilation, clang-tidy, and cppcheck now all exit zero. The cache-adjusted full gate is still in Go cross-builds; wine execution remains blocked by the protected runtime directory.
+Go cross-builds completed; the full gate has advanced to Perl checks. Focused XLL lint remains green, and the only source edit in this attempt is the harness path resolution fix plus fileapi.h.
+The gate continues through Perl lint; no further implementation changes are needed for the path fix. Runtime replay must still be checked where Wine can create its runtime directory.
