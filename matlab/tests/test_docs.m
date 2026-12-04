@@ -9,7 +9,7 @@ function test_docs()
     assert(strcmp(fenced_block(document, 'matlab'), script), ...
            'docs/matlab.md matlab block differs from example.m');
     [expected, start] = expected_output(document);
-    actual = evalc(sprintf('run("%s")', script_path));
+    actual = evalc(script);
     compare_lines(expected, actual, start);
     names = listed_functions(root);
     for index = 1:numel(names)
