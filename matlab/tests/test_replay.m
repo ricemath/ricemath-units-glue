@@ -11,9 +11,10 @@ function test_replay()
     seen = false(size(names));
     counts = struct('exact', 0, 'f64', 0, 'f32', 0);
     differences = 0;
+    clock = tic;
     for line = 1:numel(lines) - 1
         if mod(line, 500) == 0
-            fprintf('Replay progress: %d rows\n', line);
+            fprintf('Replay progress: %d rows, %.2f seconds\n', line, toc(clock));
         end
         cols = strsplit(lines{line}, '\t');
         assert(numel(cols), 8);
