@@ -24,7 +24,7 @@ function integer(value: number, name: string, min: number): number {
       STATUS.INVALID_INPUT,
       "invalid_input",
       name,
-      `integer in ${min}..2147483647 required`,
+      `integer in ${String(min)}..2147483647 required`,
     );
   }
   return value;
