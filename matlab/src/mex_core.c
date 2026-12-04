@@ -69,11 +69,7 @@ static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mw
         result += (size == 1 ? 0 : index % shape[d]) * stride;
         stride *= size; index /= shape[d]; }
     return result; }
-static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; int single = 0;
-    if (entry->whole) {
-        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0};
-        return (narrow(a[0]) ? entry->narrow : entry->wide)(&ctx, a, ix);
-    }
+static mxArray *broadcast(const Entry *entry, const mxArray **a) { mwSize nd = 2; int single = 0;
     for (int j = 0; j < entry->nargs; ++j) {
         if (mxGetNumberOfDimensions(a[j]) > nd) { nd = mxGetNumberOfDimensions(a[j]); }
         single = single || narrow(a[j]); }
@@ -95,6 +91,12 @@ static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; in
             ix[j] = index_of(a[j], i, mxGetDimensions(cells), nd); }
         mxSetCell(cells, i, (single ? entry->narrow : entry->wide)(&ctx, a, ix)); }
     return cells; }
+static mxArray *batch(const Entry *entry, const mxArray **a) {
+    if (entry->whole) {
+        mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0};
+        return (narrow(a[0]) ? entry->narrow : entry->wide)(&ctx, a, ix);
+    }
+    return broadcast(entry, a); }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 1 && nrhs >= 1, "Expected a command and at most one output");
     Context ctx = {{NULL}, 0}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
