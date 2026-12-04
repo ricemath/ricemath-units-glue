@@ -8,3 +8,4 @@ The scan reproduced the copy_text deletion timeout at line 109. Gate continues t
 The mutation scan reproduced the single equivalent MISSED result at RmUnitsglueI128::get:219; Go lint passed with zero issues. Waiting for scan summary and full gate result before finalizing evidence.
 Full mutation scan completed in three minutes: 75 tested, 62 caught, 11 unviable, one equivalent MISSED and one TIMEOUT, exit 3. Updated report with current results; Go race tests passed and gate cross builds continue.
 Gate passed all Go cross builds and Perl syntax/style checks. Perl tests are running; mutation work is complete and only final gate verification remains.
+Gate passed 8,305 Perl tests, C smoke tests (943 checks), wasm replay, binding tests, Excel tests and XLL cross build. XLL lint is running; final Wine harness remains.
