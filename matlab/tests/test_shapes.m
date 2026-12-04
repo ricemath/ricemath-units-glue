@@ -19,6 +19,44 @@ function test_shapes()
             assert(size(actual), [numel(expected), 1]);
         end
     end
+    % Given the Rust signature run, when copying rows, then every output bit matches.
+    pattern = '(?m)^R\texact\t14\t[^\t]*\t([^\t]*)\t([^\t]*)\t0\t[^\n]*';
+    rows = regexp(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), pattern, 'tokens');
+    assert(~isempty(rows));
+    for row = rows
+        args = hex_values(row{1}{1});
+        expected = hex_values(row{1}{2});
+        klen = args(1);
+        flen = args(klen + 2);
+        krate = char(args(2:klen + 1));
+        name = char(args(klen + 3:klen + flen + 2));
+        variant = char(args(klen + flen + 3:end));
+        actual = ricemath.unitsglue.arguments(krate, name, variant, expected(1));
+        values = numel(actual);
+        for index = 1:numel(actual)
+            values = [values, argument_values(actual(index))];
+        end
+        assert(typecast(values, 'uint64'), typecast(expected, 'uint64'));
+    end
+end
+
+function values = argument_values(row)
+    % Encode the C argument struct in the native Rust run's public result layout.
+    % Copyright (c) 2026 Kevin J. Rice
+    unit = row.unit;
+    values = [double(row.role), double(unit.exponents), double(unit.pi)];
+    for name = {'factor_num', 'factor_den', 'offset_num', 'offset_den'}
+        part = unit.(name{1});
+        hi = typecast(part.hi, 'uint64');
+        mask = uint64(2^32 - 1);
+        values = [values, double([bitand(part.lo, mask), bitshift(part.lo, -32), ...
+                                 bitand(hi, mask), bitshift(hi, -32)])];
+    end
+    values(end + 1) = double(unit.value);
+    for name = {'krate', 'function', 'variant', 'name', 'stated', 'expression'}
+        text = row.(name{1});
+        values = [values, numel(text), double(text)];
+    end
 end
 
 function values = hex_values(text)
