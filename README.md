@@ -165,7 +165,6 @@ The unpublished `wasm/` module and private JavaScript package expose 17 function
 See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node example whose output the gate checks.
 
 - [Excel add-in](docs/excel.md)
-
 ## Python
 
 The unpublished `ricemath_units_glue` package in `python/` uses standard-library ctypes over the C library; no wheel is published.
