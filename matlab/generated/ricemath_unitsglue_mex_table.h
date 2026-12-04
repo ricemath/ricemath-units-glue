@@ -102,7 +102,7 @@ mxSetField(a, 0, "value", write_float(v.value));
 return a; }
 static inline RmUnitsglueText read_RmUnitsglueText
 (Context *ctx, const mxArray *a, mwIndex i) {
-(void)i; char *s = text(ctx, a);
+(void)i; char *s = read_text(ctx, a);
 RmUnitsglueText v = {(const uint8_t *)s, strlen(s)}; return v; }
 static inline mxArray *write_RmUnitsglueText(RmUnitsglueText v) {
  return string(v.ptr, v.len); }
@@ -195,270 +195,270 @@ mxSetField(a, 0, "role", write_int32_t(v.role));
 mxSetField(a, 0, "unit", write_RmUnitsglueUnit_f32(v.unit));
 return a; }
 static mxArray *call_product
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit a = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
-RmUnitsglueUnit b = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit a = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit b = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_product
 (&a, &b, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_product_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 a = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 b = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 a = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 b = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_product_f32
 (&a, &b, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_quotient
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit a = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
-RmUnitsglueUnit b = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit a = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit b = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_quotient
 (&a, &b, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_quotient_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 a = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 b = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 a = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 b = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_quotient_f32
 (&a, &b, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_power
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
-int32_t k = read_int32_t(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
+int32_t k = read_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_power
 (&u, k, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_power_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
-int32_t k = read_int32_t(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
+int32_t k = read_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_power_f32
 (&u, k, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_root
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
-int32_t n = read_int32_t(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
+int32_t n = read_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_root
 (&u, n, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_root_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
-int32_t n = read_int32_t(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
+int32_t n = read_int32_t(ctx, inputs[1], ix[1]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_root_f32
 (&u, n, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_factor_value
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_factor_value
 (&u, &result, &detail);
 finish(ctx, code, &detail);
 return write_double(result); }
 static mxArray *call_factor_value_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_factor_value_f32
 (&u, &result, &detail);
 finish(ctx, code, &detail);
 return write_float(result); }
 static mxArray *call_conversion
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
-RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_conversion
 (&from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueConversion(result); }
 static mxArray *call_conversion_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_conversion_f32
 (&from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueConversion(result); }
 static mxArray *call_convert
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-double value = read_double(ctx, a[0], ix[0]);
-RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
-RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, a[2], ix[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+double value = read_double(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
+RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, inputs[2], ix[2]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert
 (value, &from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_double(result); }
 static mxArray *call_convert_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-float value = read_float(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
-RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, a[2], ix[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+float value = read_float(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
+RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, inputs[2], ix[2]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_f32
 (value, &from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_float(result); }
 static mxArray *call_convert_exact
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueRational value = read_RmUnitsglueRational(ctx, a[0], ix[0]);
-RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
-RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, a[2], ix[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueRational value = read_RmUnitsglueRational(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit from = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
+RmUnitsglueUnit to = read_RmUnitsglueUnit(ctx, inputs[2], ix[2]);
 RmUnitsglueRational result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_exact
 (&value, &from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueRational(result); }
 static mxArray *call_convert_exact_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueRational value = read_RmUnitsglueRational(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
-RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, a[2], ix[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueRational value = read_RmUnitsglueRational(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 from = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
+RmUnitsglueUnit_f32 to = read_RmUnitsglueUnit_f32(ctx, inputs[2], ix[2]);
 RmUnitsglueRational result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_exact_f32
 (&value, &from, &to, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueRational(result); }
 static mxArray *call_symbol_of
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, a[0], ix[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit u = read_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
 RmUnitsglueText result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_symbol_of
 (&u, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueText(result); }
 static mxArray *call_symbol_of_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, a[0], ix[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueUnit_f32 u = read_RmUnitsglueUnit_f32(ctx, inputs[0], ix[0]);
 RmUnitsglueText result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_symbol_of_f32
 (&u, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueText(result); }
 static mxArray *call_find_unit
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *symbol = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *symbol = read_text(ctx, inputs[0]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_unit
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_find_unit_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *symbol = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *symbol = read_text(ctx, inputs[0]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_unit_f32
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_find_prefix
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *symbol = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *symbol = read_text(ctx, inputs[0]);
 RmUnitsgluePrefix result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_prefix
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsgluePrefix(result); }
 static mxArray *call_find_prefix_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *symbol = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *symbol = read_text(ctx, inputs[0]);
 RmUnitsgluePrefix result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_prefix_f32
 ((const uint8_t *)symbol, strlen(symbol), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsgluePrefix(result); }
 static mxArray *call_parse_unit
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *text = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *text = read_text(ctx, inputs[0]);
 RmUnitsglueUnit result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_parse_unit
 ((const uint8_t *)text, strlen(text), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit(result); }
 static mxArray *call_parse_unit_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *text = text(ctx, a[0]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *text = read_text(ctx, inputs[0]);
 RmUnitsglueUnit_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_parse_unit_f32
 ((const uint8_t *)text, strlen(text), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueUnit_f32(result); }
 static mxArray *call_convert_text
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-double value = read_double(ctx, a[0], ix[0]);
-char *from = text(ctx, a[1]);
-char *to = text(ctx, a[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+double value = read_double(ctx, inputs[0], ix[0]);
+char *from = read_text(ctx, inputs[1]);
+char *to = read_text(ctx, inputs[2]);
 double result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_text
 (value, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &result, &detail);
 finish(ctx, code, &detail);
 return write_double(result); }
 static mxArray *call_convert_text_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-float value = read_float(ctx, a[0], ix[0]);
-char *from = text(ctx, a[1]);
-char *to = text(ctx, a[2]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+float value = read_float(ctx, inputs[0], ix[0]);
+char *from = read_text(ctx, inputs[1]);
+char *to = read_text(ctx, inputs[2]);
 float result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_convert_text_f32
 (value, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &result, &detail);
 finish(ctx, code, &detail);
 return write_float(result); }
 static mxArray *call_find_argument
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *krate = text(ctx, a[0]);
-char *function = text(ctx, a[1]);
-char *variant = text(ctx, a[2]);
-char *name = text(ctx, a[3]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *krate = read_text(ctx, inputs[0]);
+char *function = read_text(ctx, inputs[1]);
+char *variant = read_text(ctx, inputs[2]);
+char *name = read_text(ctx, inputs[3]);
 RmUnitsglueArgument result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_argument
 ((const uint8_t *)krate, strlen(krate), (const uint8_t *)function, strlen(function), (const uint8_t *)variant, strlen(variant), (const uint8_t *)name, strlen(name), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueArgument(result); }
 static mxArray *call_find_argument_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-char *krate = text(ctx, a[0]);
-char *function = text(ctx, a[1]);
-char *variant = text(ctx, a[2]);
-char *name = text(ctx, a[3]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+char *krate = read_text(ctx, inputs[0]);
+char *function = read_text(ctx, inputs[1]);
+char *variant = read_text(ctx, inputs[2]);
+char *name = read_text(ctx, inputs[3]);
 RmUnitsglueArgument_f32 result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_find_argument_f32
 ((const uint8_t *)krate, strlen(krate), (const uint8_t *)function, strlen(function), (const uint8_t *)variant, strlen(variant), (const uint8_t *)name, strlen(name), &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueArgument_f32(result); }
 static mxArray *call_check_argument
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueArgument argument = read_RmUnitsglueArgument(ctx, a[0], ix[0]);
-RmUnitsglueUnit unit = read_RmUnitsglueUnit(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueArgument argument = read_RmUnitsglueArgument(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit unit = read_RmUnitsglueUnit(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_check_argument
 (&argument, &unit, &result, &detail);
 finish(ctx, code, &detail);
 return write_RmUnitsglueConversion(result); }
 static mxArray *call_check_argument_f32
-(Context *ctx, const mxArray **a, const mwIndex *ix) {
-RmUnitsglueArgument_f32 argument = read_RmUnitsglueArgument_f32(ctx, a[0], ix[0]);
-RmUnitsglueUnit_f32 unit = read_RmUnitsglueUnit_f32(ctx, a[1], ix[1]);
+(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
+RmUnitsglueArgument_f32 argument = read_RmUnitsglueArgument_f32(ctx, inputs[0], ix[0]);
+RmUnitsglueUnit_f32 unit = read_RmUnitsglueUnit_f32(ctx, inputs[1], ix[1]);
 RmUnitsglueConversion result; RmUnitsglueErrorDetail detail;
 int32_t code = rm_unitsglue_check_argument_f32
 (&argument, &unit, &result, &detail);

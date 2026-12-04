@@ -37,7 +37,7 @@ def marshal(header: str) -> list[str]:
         if typ == "RmUnitsglueText":
             lines += [f"static inline {typ} read_{typ}",
                       "(Context *ctx, const mxArray *a, mwIndex i) {",
-                      "(void)i; char *s = text(ctx, a);",
+                      "(void)i; char *s = read_text(ctx, a);",
                       f"{typ} v = {{(const uint8_t *)s, strlen(s)}}; return v; }}",
                       f"static inline mxArray *write_{typ}({typ} v) {{",
                       " return string(v.ptr, v.len); }"]
@@ -92,7 +92,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
                 raise ValueError(msg)
             declarations = fields(sig.group(1).replace(", ", "; ") + ";")
             lines += [f"static mxArray *call_{name}{suffix}",
-                      "(Context *ctx, const mxArray **a, const mwIndex *ix) {"]
+                      "(Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;"]
             call, index = [], 0
             for raw, arg, _ in declarations[:-2]:
                 typ = raw.strip()
@@ -101,10 +101,10 @@ def generate() -> tuple[dict[str, str], list[str]]:
                     continue
                 base = typ.replace("const ", "").replace("*", "").strip()
                 if base == "uint8_t":
-                    lines += [f"char *{arg} = text(ctx, a[{index}]);"]
+                    lines += [f"char *{arg} = read_text(ctx, inputs[{index}]);"]
                     call.append(f"(const uint8_t *){arg}")
                 else:
-                    lines += [f"{base} {arg} = read_{base}(ctx, a[{index}], ix[{index}]);"]
+                    lines += [f"{base} {arg} = read_{base}(ctx, inputs[{index}], ix[{index}]);"]
                     call.append(("&" if "*" in typ else "") + arg)
                 index += 1
             out = declarations[-2][0].replace("*", "").strip()
