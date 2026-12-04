@@ -51,3 +51,6 @@ are reproduced from the task's base commit; that file is outside this test row's
 scope and is unchanged.
 Running the subsequent steps separately also finds an existing perltidy difference
 in untouched `perl/lib/Math/RiceMath/UnitsGlue/Algebra.pm` near line 110.
+Perl runtime tests, C header/export checks, C smoke tests and WebAssembly replay
+pass when run separately after those blockers. Python lint also reports existing
+`INP001` and `COM812` violations in untouched `python/tests/test_replay.py`.
