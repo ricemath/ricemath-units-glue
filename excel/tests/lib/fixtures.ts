@@ -9,15 +9,20 @@ export function bits(value: number): string {
   return view.getBigUint64(0, true).toString(16).padStart(16, "0");
 }
 export function numbers(text: string): number[] {
-  return text === "-" ? [] : text.split(",").map((hex): number => {
-    assert.match(hex, /^[0-9a-f]{16}$/);
-    view.setBigUint64(0, BigInt(`0x${hex}`), true);
-    return view.getFloat64(0, true);
-  });
+  return text === "-"
+    ? []
+    : text.split(",").map((hex): number => {
+        assert.match(hex, /^[0-9a-f]{16}$/);
+        view.setBigUint64(0, BigInt(`0x${hex}`), true);
+        return view.getFloat64(0, true);
+      });
 }
 export function fixture(name: string): string[][] {
   return readFileSync(new URL(`../../../tests/fixtures/${name}`, import.meta.url), "utf8")
-    .trimEnd().split("\n").filter((line): boolean => !line.startsWith("#")).slice(1)
+    .trimEnd()
+    .split("\n")
+    .filter((line): boolean => !line.startsWith("#"))
+    .slice(1)
     .map((line): string[] => line.split("\t"));
 }
 export function results(): string[][] {
@@ -35,22 +40,48 @@ export function results(): string[][] {
 export class Reader {
   private i = 0;
   private readonly values: number[];
-  constructor(values: number[]) { this.values = values; }
-  number(): number { const n = this.values[this.i++]; assert.notEqual(n, undefined); return n as number; }
+  constructor(values: number[]) {
+    this.values = values;
+  }
+  number(): number {
+    const n = this.values[this.i++];
+    assert.notEqual(n, undefined);
+    return n as number;
+  }
   big(): string {
     let n = 0n;
     for (const shift of [0n, 32n, 64n, 96n]) n |= BigInt(this.number()) << shift;
     return String(BigInt.asIntN(128, n));
   }
-  unit(): Row { return [[...Array.from({length: 8}, (): number => this.number()), this.big(), this.big(), this.big(), this.big(), this.number()]]; }
-  rational(): Row { return [[this.big(), this.big()]]; }
-  conversion(): Row { return [[...this.rational().flat(), this.number(), ...this.rational().flat()]]; }
-  text(count = this.values.length - this.i): string {
-    return new TextDecoder().decode(Uint8Array.from(Array.from({length: count}, (): number => this.number())));
+  unit(): Row {
+    return [
+      [
+        ...Array.from({ length: 8 }, (): number => this.number()),
+        this.big(),
+        this.big(),
+        this.big(),
+        this.big(),
+        this.number(),
+      ],
+    ];
   }
-  lp(): string { return this.text(this.number()); }
+  rational(): Row {
+    return [[this.big(), this.big()]];
+  }
+  conversion(): Row {
+    return [[...this.rational().flat(), this.number(), ...this.rational().flat()]];
+  }
+  text(count = this.values.length - this.i): string {
+    return new TextDecoder().decode(
+      Uint8Array.from(Array.from({ length: count }, (): number => this.number())),
+    );
+  }
+  lp(): string {
+    return this.text(this.number());
+  }
   argument(): Row {
-    const role = this.number(), unit = this.unit();
-    return [[...Array.from({length: 6}, (): string => this.lp()), role, ...unit.flat()]];
+    const role = this.number(),
+      unit = this.unit();
+    return [[...Array.from({ length: 6 }, (): string => this.lp()), role, ...unit.flat()]];
   }
 }
