@@ -14,3 +14,4 @@ Gate passed fixture integrity, specs, rustdoc checks, formatting, Rust clippy, C
 - 2026-12-04T22:06:01Z launcher: no commit for 60 s; 546 s elapsed. Files changed so far: docs/mutants/capi-5-get.md, docs/worker-notes/demand-fecbd91716fb46b68ba8fa7d2a234897.md.
 Workspace tests, validation-report comparison, host no_std tests, docs and the microcontroller build passed. Gate has advanced to the language-port checks; no implementation changes are required.
 Go formatting, static analysis (0 issues), race tests and benchmark checks passed. Gate is now running Go cross builds before the remaining binding checks.
+Go cross builds are still running without diagnostics. Waiting for the existing gate rather than starting duplicate builds.
