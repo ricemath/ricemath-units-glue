@@ -2,19 +2,19 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "xll_abi.h"
-#include <corecrt.h>
 #include <stringapiset.h>
 #include <_mingw.h>
 #include <minwindef.h>
 #include <winnt.h>
 #include <winnls.h>
 #include <libloaderapi.h>
+#include <fileapi.h>
 #include <errhandlingapi.h>
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
 #include <string.h>
 _Static_assert(xlFree == 0x4000 && xlGetName == 0x4009 && xlCoerce == 0x4002, "Special callback numbers");
-static unsigned seen[4];
+static unsigned seen[17];
 static int failures;
 static unsigned registrations;
 static void check(int ok) { if (!ok) { ++failures; (void)puts("FAIL: XLL contract"); } }
@@ -30,14 +30,17 @@ int WINAPI MdCallBack12(int function, int count, XLOPER12 **args, XLOPER12 *resu
     if (function == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
     if (function == xlFree) { return xlretSuccess; }
     if (function == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (function == xlfRegister && count == 12) {
-        ++registrations; unsigned row = 0;
-#define UDF(name, id, shape, help) \
-        if (same(args[1], "xll_" #name)) { ++seen[row]; check(same(args[2], TYPE_##shape)); check(same(args[3], "UNITSGLUE." #id)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], help)); } \
-        ++row;
+    if (function == xlfRegister && count >= 11 && count <= 14) {
+        static const struct { const char *procedure; const char *type; const char *name; const char *help; } rows[] = {
+#define UDF(name, id, shape, help) {"xll_" #name, TYPE_##shape, "UNITSGLUE." #id, help},
 #include "udf_list.h"
 #undef UDF
-        (void)row; result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
+        };
+        ++registrations;
+        for (size_t row = 0; row < sizeof(rows) / sizeof(*rows); ++row) {
+            if (same(args[1], rows[row].procedure)) { ++seen[row]; check(same(args[2], rows[row].type)); check(same(args[3], rows[row].name)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], rows[row].help)); }
+        }
+        result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
     }
     return 1;
 }
@@ -88,18 +91,24 @@ static void lifecycle(HMODULE dll) {
     XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
+#include "replay.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
 int main(int argc, char **argv) {
-    if (argc < 2) { return 2; }
+    if (argc < 4) { return 2; }
     WCHAR path[1024];
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
-    HMODULE dll = LoadLibraryW(path);
+    /* Resolve the shell path before loading: the DLL loader requires backslashes. */
+    WCHAR full_path[1024];
+    const DWORD length = GetFullPathNameW(path, 1024, full_path, NULL);
+    if (length == 0 || length >= 1024) { return 2; }
+    HMODULE dll = LoadLibraryW(full_path);
     if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     typedef int (WINAPI *Lifecycle)(void);
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
     check(open_fn.address != NULL);
     if (open_fn.address == NULL) { return 1; }
-    check(open_fn.call() == 1); check(registrations == 4);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    check(open_fn.call() == 1); check(registrations == 17);
+    for (size_t i = 0; i < 17; ++i) { check(seen[i] == 1); }
+    failures += replay(dll, argv[2]);
     XCHAR a_text[16]; XCHAR b_text[16];
     XLOPER12 a = text(a_text, "m^2"); XLOPER12 b = text(b_text, "s");
     RmUnitsglueUnit u; RmUnitsglueUnit v; RmUnitsglueUnit expected;
@@ -109,6 +118,6 @@ int main(int argc, char **argv) {
     test_quotient(dll, &a, &b, &u, &v, &expected);
     test_power(dll, &a, &u, &expected);
     test_root(dll, &a, &u, &expected); lifecycle(dll);
-    (void)printf("XLL harness: %d failures; 4 registrations, 4 UDFs\n", failures);
+    (void)printf("XLL harness: %d failures; 17 registrations, 17 UDFs\n", failures);
     return failures == 0 ? 0 : 1;
 }
