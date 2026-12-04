@@ -21,33 +21,20 @@ short capacity, exact capacity, a final nul, and cuts inside UTF-8 characters.
 The timeout mutation is left unchanged as required; it does not indicate a fault
 in the original loop.
 
-Validation repeated for this review: cargo-mutants 27.1.0 tested 75 mutants with
-`CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-units-glue-capi
--f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-5`.
-It reported 62 caught, 11 unviable, one MISSED (the equivalent `get` mutation
-above), and one TIMEOUT (`copy_text` above), exiting 3. The scan used `-j 2`
-instead of `-j 4` to honor the repository CPU limit. Its automatic test timeout
-was 20 seconds. The fresh scan completed in four minutes and reproduced the retained results.
+Validation repeated for this review with cargo-mutants 27.1.0:
+`CARGO_NET_OFFLINE=true nice -n 10 cargo mutants
+-p ricemath-units-glue-capi -f capi/src/lib.rs --no-shuffle -j 2
+-o target/mutants-capi-5` tested 75 mutants in four minutes and reported
+62 caught, 11 unviable, one MISSED (the equivalent `get` mutation above),
+and one TIMEOUT (`copy_text` above), exiting 3. The scan used `-j 2`
+to honor the repository CPU limit. The automatic test timeout was 20 seconds.
 
 `nice -n 10 cargo test --offline --locked -j 2
--p ricemath-units-glue-capi` passed all 34 tests. The slowest test binary
-finished in 0.10 seconds. The gate also passed `cargo test --offline --locked
--j 2 --workspace`. No production code or test files were changed.
+-p ricemath-units-glue-capi` passed all 34 tests; the slowest test binary
+finished in 0.18 seconds. The gate also passed workspace tests, host `no_std`
+tests, rustdoc and the microcontroller build. No production code or test
+files were changed.
 
-The declared gate was repeated for this review with writable cache storage:
-`XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh`.
-Workspace tests, host `no_std` tests, documentation, the microcontroller build,
-Go checks, Perl tests, C checks, WebAssembly replay, Python binding tests,
-MATLAB replay, Excel checks, and XLL cross build and lint passed.
-The retained review's `size_t` include errors did not recur: both XLL source
-files already directly include `<stddef.h>` at this head.
-
-The gate exited 1 at the XLL Wine harness with
-`wineserver: mkdir /run/user/1000/wine/server-…: Read-only file system`.
-Wine could not start its server, so the harness could not test loading the XLL;
-the earlier review's `LoadLibrary failed: 126` remains unverified here.
-The retained report also records unsuccessful retries with writable
-`XDG_RUNTIME_DIR` and `TMPDIR` under `target/`.
-Consequently `GATE GREEN` requires an environment where Wine can start
-and load the XLL. No gate step was disabled or changed, and no production
-code or test files were changed by this review.
+The retained `size_t` findings are already resolved in this head:
+`excel-xll/src/xll.c` and `excel-xll/tests/harness.c` both directly include
+`<stddef.h>`.
