@@ -19,7 +19,8 @@ CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/
 These are the gate's Linux build commands. In Octave, from the same directory:
 
 ```octave
-addpath('matlab/src', 'matlab/generated', 'target/matlab');
+addpath(fullfile(pwd(), 'matlab', 'src'), ...
+        fullfile(pwd(), 'matlab', 'generated'), fullfile(pwd(), 'target', 'matlab'));
 run('matlab/examples/example.m');
 addpath('matlab/pkg');
 archive = build_pkg(tempname(), fullfile(pwd(), 'target', 'matlab', 'ricemath_unitsglue_mex.mex'));
@@ -44,7 +45,8 @@ mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
     'matlab/src/mex_core.c', 'target/release/libricemath_units_glue_capi.a', ...
     '-ldl', '-lpthread', '-lm', '-outdir', 'target/matlab', ...
     '-output', 'ricemath_unitsglue_mex');
-addpath('matlab/src', 'matlab/generated', 'target/matlab');
+addpath(fullfile(pwd(), 'matlab', 'src'), ...
+        fullfile(pwd(), 'matlab', 'generated'), fullfile(pwd(), 'target', 'matlab'));
 ```
 
 Use the platform's archive name and system link flags elsewhere. The gate does
@@ -84,7 +86,7 @@ A Unit has `exponents`, `factor_num`, `factor_den`, `offset_num`,
 `offset_den`, `pi`, `value`. Exponents are seven
 `int32` values in order kg, m, s, A, K, mol, cd. A Rational has `num` and `den`;
 each is a signed 128-bit integer represented by `lo` (`uint64`) and `hi`
-(`int64`), with value `hi * 2^64 + lo`. A Conversion has `ratio_num`, `ratio_den`, `pi`, `zero_num`, `zero_den`:
+(`int64`), with value `hi * 2^64 + lo`. A Conversion has `ratio`, `pi`, `zero` (ratio and zero are Rationals):
 `target = (source - zero) * ratio * pi^pi`. An Argument has `krate`,
 `function`, `variant`, `name`, `role`, `stated`, `expression`, `unit`.
 Role 0 means input, 1 means output. `value` in a Unit is output-only.
@@ -177,4 +179,10 @@ fprintf(['root error: status=%.12g kind_name=%s position=%.12g ', ...
 
 <!-- expected output of matlab/examples/example.m -->
 ```text
+foot factor: 0.3048
+square foot factor: 0.09290304
+3 ft in m: 0.9144
+foot base: m
+32 degF in degC (single): 0
+root error: status=513 kind_name=invalid_input position=1 field=n reason=must be 1 or greater
 ```
