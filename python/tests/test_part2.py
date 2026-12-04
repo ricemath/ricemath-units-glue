@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given Rust core hex results, verify format, lookup, parse, and signature twins."""
 
@@ -12,15 +13,16 @@ import ricemath_units_glue as glue
 from ricemath_units_glue import _native as native
 
 _NAMES = [row[0] for row in native.PROTOTYPES[16:34:2]]
+_FIRST, _LAST, _CASES = 8, 16, 2
 _ROWS = []
 _seen = Counter()
 for _line in Path(os.environ["RICEMATH_UNITS_GLUE_RESULTS"]).read_text().splitlines():
     _row = _line.split("\t")
-    if _row[0] != "R" or not 8 <= int(_row[2]) <= 16 or _row[6] != "0":
+    if _row[0] != "R" or not _FIRST <= int(_row[2]) <= _LAST or _row[6] != "0":
         continue
     for _precision in ("exact", "f32") if _row[1] == "exact" else (_row[1],):
         _key = (_precision, _row[2])
-        if _seen[_key] < 2:
+        if _seen[_key] < _CASES:
             _ROWS.append([_row[0], _precision, *_row[2:]])
             _seen[_key] += 1
 
@@ -31,10 +33,8 @@ def _hex(text: str) -> list[float]:
 
 
 def _read(data: list[float], codec: str) -> object:
-    if codec == "n":
-        return int(data.pop(0))
-    if codec == "v":
-        return data.pop(0)
+    if codec in "nv":
+        return int(data.pop(0)) if codec == "n" else data.pop(0)
     if codec == "b":
         limbs, data[:4] = data[:4], []
         number = sum(int(v) << (32 * i) for i, v in enumerate(limbs))
@@ -43,14 +43,19 @@ def _read(data: list[float], codec: str) -> object:
         size = int(data.pop(0)) if codec == "l" else len(data)
         values, data[:size] = data[:size], []
         return bytes(int(v) for v in values).decode()
-    if codec == "u":
-        return glue.Unit(
-            tuple(int(data.pop(0)) for _ in range(7)), *(_read(data, c) for c in "nbbbbv")
-        )
-    if codec == "r":
-        return glue.Rational(_read(data, "b"), _read(data, "b"))
-    if codec == "c":
-        return glue.Conversion(*(_read(data, c) for c in "rnr"))
+    return _record(data, codec)
+
+
+def _record(data: list[float], codec: str) -> object:
+    constructors = {
+        "u": (glue.Unit, "nbbbbv"),
+        "r": (glue.Rational, "bb"),
+        "c": (glue.Conversion, "rnr"),
+    }
+    if codec in constructors:
+        constructor, fields = constructors[codec]
+        prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
+        return constructor(*prefix, *(_read(data, c) for c in fields))
     if codec == "p":
         exponent = _read(data, "n")
         return glue.Prefix(_read(data, "l"), _read(data, "t"), exponent)
@@ -69,7 +74,7 @@ def test_rust_bits(row: list[str]) -> None:
     args = [_read(data, c) for c in codecs[index]]
     if index == 0:
         args = [tuple(args[:7]), bytearray(args[7])]
-    if index == 8:
+    if index == len(_NAMES) - 1:
         args[0] = glue.Argument("", "", "", "", "", "", 0, args[0])
     function = getattr(glue, _NAMES[index] + ("_f32" if precision == "f32" else ""))
     actual, expected = function(*args), _read(_hex(outputs), "ttupuvAac"[index])
@@ -82,16 +87,19 @@ def test_rust_bits(row: list[str]) -> None:
             return tuple(bits(getattr(value, n)) for n in value.__dataclass_fields__)
         return tuple(bits(v) for v in value) if isinstance(value, tuple) else value
 
-    assert bits(actual) == bits(expected)
-    if index == 0:
-        assert args[1][: len(actual.encode())] == actual.encode()
+    if bits(actual) != bits(expected):
+        pytest.fail(f"{actual!r} != {expected!r}")
+    if index == 0 and args[1][: len(actual.encode())] != actual.encode():
+        pytest.fail("format_base did not write the caller buffer")
 
 
 def test_case_coverage() -> None:
     """Given the Rust run, when selected, then every function has two cases per twin."""
-    assert {number for _, number in _seen} == {str(n) for n in range(8, 17)}
-    assert len(_seen) == 18
-    assert all(count == 2 for count in _seen.values())
+    expected = {(kind, str(n)) for n in range(_FIRST, _LAST + 1) for kind in ("exact", "f32")}
+    expected.remove(("exact", "13"))
+    expected.add(("f64", "13"))
+    if _seen.keys() != expected or any(count != _CASES for count in _seen.values()):
+        pytest.fail(str(_seen))
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -119,10 +127,15 @@ def test_error_details(module: str, suffix: str) -> None:
     with pytest.raises(error_class) as caught:
         getattr(glue, name + suffix)(*args)
     error = caught.value
-    assert type(error) is error_class
-    assert (error.status, error.name, error.reason, error.position) == (
+    if type(error) is not error_class:
+        pytest.fail(str(type(error)))
+    actual = error.status, error.name, error.reason, error.position
+    expected = (
         code,
         detail.field.decode(),
         detail.reason.decode(),
         (code >> 8) - 1 if code >> 8 else None,
     )
+
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")

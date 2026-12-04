@@ -78,7 +78,7 @@ def _factory(name: str, parameters: str) -> object:
                     )
         out, detail = function.argtypes[-2]._type_(), native.Detail()
         if name.removesuffix("_f32") == "arguments":
-            capacity = 8
+            capacity = 1
             while True:
                 buffer = (function.argtypes[-4]._type_ * capacity)()
                 code = function(*inputs, buffer, capacity, ct.byref(out), ct.byref(detail))
