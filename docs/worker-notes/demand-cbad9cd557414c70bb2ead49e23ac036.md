@@ -11,3 +11,4 @@ Output-mutation check passed: changing the first expected-output line makes test
 Gate has passed lint, workspace Rust tests, documentation links and validation-report comparison; it is now running the no_std checks. No shared files or README lines were changed in this repair.
 Gate now passed workspace Rust tests, no_std host tests, rustdoc and microcontroller build; language-binding checks are in progress. The deliberate document mutation was rejected at the correct line.
 Gate stopped at Go staticcheck because its default cache is read-only. Rerunning the same gate with XDG_CACHE_HOME set to a writable temporary directory; no gate or Go source changes.
+- 2026-12-04T16:23:30Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/matlab.md, docs/worker-notes/demand-cbad9cd557414c70bb2ead49e23ac036.md, matlab/tests/test_docs.m, matlab/tests/test_pkg.m.
