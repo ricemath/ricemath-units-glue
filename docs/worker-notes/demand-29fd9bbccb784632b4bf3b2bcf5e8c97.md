@@ -17,3 +17,4 @@ WebAssembly replay, 3,135 Python tests, and MATLAB replay passed. The gate reach
 The full tools/gate.sh run exited 0 and ended GATE GREEN. XLL checks used the gate's declared skip because the Windows Rust target is absent; Go lint passed. I will record this limit and rerun the mutation sweep with two jobs.
 Updated the mutation document with the successful gate and explicit XLL skip. The fresh mutation sweep found 75 mutants and its unmutated baseline passed; mutation classifications are next.
 The fresh sweep reproduced the copy_text delete-! timeout with its automatic 20-second test limit. Its loop can remain at zero forever; production code stays unchanged as required.
+- 2026-12-04T19:09:55Z launcher: no commit for 60 s; 842 s elapsed. Files changed so far: docs/mutants/capi-4-get.md, docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
