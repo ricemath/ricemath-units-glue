@@ -58,7 +58,7 @@ static XLOPER12 *unit_result(int32_t code, const RmUnitsglueUnit *unit) {
 }
 static int32_t unit_cells(XLOPER12 *input, RmUnitsglueUnit *out);
 static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
-    if (input != NULL && input->xltype == xltypeMulti) { return unit_cells(input, unit); }
+    if (input != NULL) { const int32_t code = unit_cells(input, unit); if (code == 0 || input->xltype == xltypeMulti) { return code; } }
     XLOPER12 coerced = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr;
     XLOPER12 *args[] = {input, &type};
     if (excel == NULL || input == NULL || Excel12v(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_UNITSGLUE_INVALID_INPUT; }
@@ -87,11 +87,13 @@ static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
 }
 /* Multi inputs are copied before xlFree; exact integers stay decimal strings. */
 static int32_t multi(XLOPER12 *input, XLOPER12 *out, size_t n) {
+    static _Thread_local XCHAR copies[4][20][256]; static _Thread_local unsigned bank; bank = (bank + 1) % 4;
     XLOPER12 value = {0}, type = {0}; type.xltype = xltypeInt; type.val.w = xltypeMulti;
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || excel == NULL || Excel12v(xlCoerce, &value, 2, args) != 0) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
     if (value.xltype == xltypeMulti && value.val.array.rows > 0 && value.val.array.columns > 0 && (size_t)value.val.array.rows * (size_t)value.val.array.columns == n && value.val.array.lparray != NULL) { (void)memcpy(out, value.val.array.lparray, n * sizeof(*out)); code = 0; }
+    if (code == 0) { for (size_t i = 0; i < n; ++i) { if (out[i].xltype == xltypeStr) { if (out[i].val.str == NULL || out[i].val.str[0] > 255 || n > 20) { code = RM_UNITSGLUE_INVALID_INPUT; break; } (void)memcpy(copies[bank][i], out[i].val.str, ((size_t)out[i].val.str[0] + 1) * sizeof(XCHAR)); out[i].val.str = copies[bank][i]; } } }
     XLOPER12 *release[] = {&value}; (void)Excel12v(xlFree, NULL, 1, release); return code;
 }
 static int32_t big_input(const XLOPER12 *v, RmUnitsglueI128 *out) {
@@ -183,9 +185,9 @@ static XLOPER12 *exact(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c) {
 }
 static XLOPER12 *format(XLOPER12 *a, double capacity) {
     XLOPER12 v[7], cap = {0}; cap.xltype = xltypeNum; cap.val.num = capacity; int32_t size = 0, d[7] = {0}; int32_t code = checked_int(&cap, &size);
-    if (code != 0 || size < 0 || size > 4096) { return error(RM_UNITSGLUE_INVALID_INPUT); } code = multi(a, v, 7);
+    if (code != 0 || size < 0) { return error(RM_UNITSGLUE_INVALID_INPUT); } code = multi(a, v, 7);
     for (size_t i = 0; i < 7 && code == 0; ++i) { code = checked_int(&v[i], &d[i]); }
-    uint8_t bytes[4096]; size_t n = 0; if (code == 0) { code = rm_unitsglue_format_base((const int32_t (*)[7])&d, bytes, (size_t)size, &n, NULL); }
+    uint8_t bytes[4096]; size_t n = 0; if (code == 0) { code = rm_unitsglue_format_base((const int32_t (*)[7])&d, bytes, (size_t)(size > 4096 ? 4096 : size), &n, NULL); }
     if (code != 0) { return error(code); } const RmUnitsglueText t = {bytes, n}; text_cell(0, t); result = output[0]; return &result;
 }
 static XLOPER12 *signature(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d) {
@@ -221,10 +223,19 @@ enum { OP_product = 0, OP_quotient = 1, OP_power = 2, OP_root = 3, OP_factor_val
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
-static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
+#define NAMES_pair "a,b"
+#define NAMES_integer "unit,integer"
+#define NAMES_unary "unit_or_text"
+#define NAMES_pairmap "from,to"
+#define NAMES_scalar "value,from,to"
+#define NAMES_exact "fraction,from,to"
+#define NAMES_format "exponents,capacity"
+#define NAMES_triple "krate,function,variant"
+#define NAMES_four "krate,function,variant,name"
+static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *names, const char *help) {
     XCHAR storage[12][256]; XLOPER12 values[13] = {0};
     const size_t count = strlen(type) - 2;
-    const char *texts[] = {procedure, type, name, "value,from,to,name", "", "ricemath unitsglue", "", "", help};
+    const char *texts[] = {procedure, type, name, names, "", "ricemath unitsglue", "", "", help};
     XLOPER12 *args[14] = {module};
     for (size_t i = 0; i < 9 + count; ++i) {
         if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
@@ -239,7 +250,7 @@ int WINAPI xlAutoOpen(void) {
     excel = callback.call; if (excel == NULL) { return 0; }
     XLOPER12 module = {0}; if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, TYPE_##shape, "UNITSGLUE." #id, help);
+#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, TYPE_##shape, "UNITSGLUE." #id, NAMES_##shape, help);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *release[] = {&module}; (void)Excel12v(xlFree, NULL, 1, release); return ok;
