@@ -158,7 +158,6 @@ Exact rows require text equality; error rows require the specified error. See [t
 ## C library
 
 - [Excel XLL](docs/excel-xll.md)
-
 The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checked C99 example.
 
 ## JavaScript and WebAssembly
