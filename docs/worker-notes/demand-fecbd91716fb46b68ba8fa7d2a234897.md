@@ -15,3 +15,4 @@ Gate passed fixture integrity, specs, rustdoc checks, formatting, Rust clippy, C
 Workspace tests, validation-report comparison, host no_std tests, docs and the microcontroller build passed. Gate has advanced to the language-port checks; no implementation changes are required.
 Go formatting, static analysis (0 issues), race tests and benchmark checks passed. Gate is now running Go cross builds before the remaining binding checks.
 Go cross builds are still running without diagnostics. Waiting for the existing gate rather than starting duplicate builds.
+Go cross builds passed. Perl syntax and static analysis passed; the gate continues through Perl formatting and tests.
