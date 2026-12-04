@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the Rust fixture results, replay every row through the Python package with equal bits."""
 
