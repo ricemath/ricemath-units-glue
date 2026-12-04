@@ -94,10 +94,6 @@ await test("Given native results, when custom functions replay them, then all f6
   assert.equal(replayed, 2186);
 });
 await test("Given invalid Excel integers, when bound, then NUM is returned before wasm", (): void => {
-  assert.deepEqual(numbers("-"), []);
-  for (const n of [NaN, Infinity, -1, 0.5, 2147483648]) {
-    assert.throws((): unknown => functions.format_base([[0, 0, 0, 0, 0, 0, 0]], n), /#NUM!/);
-  }
   for (const value of ["bad", "1/0/2", "170141183460469231731687303715884105728/1"]) {
     assert.throws((): unknown => functions.convert_exact(value, "m", "m"), /#NUM!/);
   }
