@@ -21,17 +21,17 @@ short capacity, exact capacity, a final nul, and cuts inside UTF-8 characters.
 The timeout mutation is left unchanged as required; it does not indicate a fault
 in the original loop.
 
-Validation at the retained head: cargo-mutants 27.1.0 tested 75 mutants with
+Validation repeated for this review: cargo-mutants 27.1.0 tested 75 mutants with
 `CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-units-glue-capi
 -f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-5`.
 It reported 62 caught, 11 unviable, one MISSED (the equivalent `get` mutation
 above), and one TIMEOUT (`copy_text` above), exiting 3. The scan used `-j 2`
 instead of `-j 4` to honor the repository CPU limit. Its automatic test timeout
-was 20 seconds. These are the same results as both scans recorded before review.
+was 20 seconds. The fresh scan completed in four minutes and reproduced the retained results.
 
 `nice -n 10 cargo test --offline --locked -j 2
 -p ricemath-units-glue-capi` passed all 34 tests. The slowest test binary
-finished in 0.17 seconds. The gate also passed `cargo test --offline --locked
+finished in 0.10 seconds. The gate also passed `cargo test --offline --locked
 -j 2 --workspace`. No production code or test files were changed.
 
 The declared gate was repeated with writable cache storage:
