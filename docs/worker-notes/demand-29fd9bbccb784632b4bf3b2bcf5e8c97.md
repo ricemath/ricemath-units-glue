@@ -23,3 +23,4 @@ The sweep finished in three minutes: 75 tested, 62 caught, 11 unviable, one equi
 The post-sweep gate passed Rust checks and Go lint/tests again and reached Perl. Only the validation document and this required worker record have changed.
 - 2026-12-04T19:12:58Z launcher: no commit for 60 s; 1025 s elapsed. Files changed so far: docs/mutants/capi-4-get.md, docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
 The final gate passed Perl lint and formatting and is running Perl tests. No new failure has appeared.
+The final gate again passed Perl, C, WebAssembly, Python, and MATLAB checks and reached Excel. I will finish after confirming its exit status and final line.
