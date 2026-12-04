@@ -8,14 +8,11 @@ import struct
 from collections import Counter
 from dataclasses import fields, is_dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import pytest
 import ricemath_units_glue as glue
 from ricemath_units_glue import _native as native
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 _NAMES = [row[0] for row in native.PROTOTYPES[16:34:2]]
 _FIRST, _LAST, _CASES = 8, 16, 2
@@ -60,7 +57,7 @@ def _record(data: list[float], codec: str) -> object:
     if codec in constructors:
         constructor, fields = constructors[codec]
         prefix = [tuple(int(data.pop(0)) for _ in range(7))] if codec == "u" else []
-        return cast("Callable[..., object]", constructor)(
+        return cast("type", constructor)(
             *prefix,
             *(_read(data, c) for c in fields),
         )
