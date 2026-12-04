@@ -1,5 +1,8 @@
 /* Given an Excel callback host, registration and UDF results match the C ABI. */
 #include "xll_abi.h"
+#include <windows.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
 #include <string.h>
@@ -46,9 +49,26 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     check(memcmp(&cells[12].val.num, &expected->value, sizeof(double)) == 0);
     check(same(&cells[8], "1") && same(&cells[9], "1") && same(&cells[10], "0") && same(&cells[11], "1"));
 }
+#define TEST_PAIR(name) static void test_##name(HMODULE dll, XLOPER12 *a, XLOPER12 *b, const RmUnitsglueUnit *u, const RmUnitsglueUnit *v, RmUnitsglueUnit *expected) { \
+    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, "xll_" #name)}; \
+    check(fn.address != NULL); if (fn.address != NULL) { \
+        check(rm_unitsglue_##name(u, v, expected, NULL) == 0); compare(fn.call(a, b), expected); \
+        XCHAR bad_text[16]; XLOPER12 bad = text(bad_text, "degC"); XLOPER12 *error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+    } }
+    TEST_PAIR(product); TEST_PAIR(quotient);
+#define TEST_INTEGER(name) static void test_##name(HMODULE dll, XLOPER12 *a, const RmUnitsglueUnit *u, RmUnitsglueUnit *expected) { \
+    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, double); } fn = {GetProcAddress(dll, "xll_" #name)}; \
+    check(fn.address != NULL); if (fn.address != NULL) { \
+        check(rm_unitsglue_##name(u, 2, expected, NULL) == 0); compare(fn.call(a, 2), expected); \
+        XLOPER12 *error = fn.call(a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        error = fn.call(a, 2147483648.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+    } }
+    TEST_INTEGER(power); TEST_INTEGER(root);
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    HMODULE dll = LoadLibraryA(argv[1]);
+    WCHAR path[1024];
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
+    HMODULE dll = LoadLibraryW(path);
     if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     typedef int (WINAPI *Lifecycle)(void);
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
@@ -56,26 +76,15 @@ int main(int argc, char **argv) {
     if (open_fn.address == NULL) { return 1; }
     check(open_fn.call() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
-    XCHAR a_text[16], b_text[16];
-    XLOPER12 a = text(a_text, "m^2"), b = text(b_text, "s");
-    RmUnitsglueUnit u, v, expected;
+    XCHAR a_text[16]; XCHAR b_text[16];
+    XLOPER12 a = text(a_text, "m^2"); XLOPER12 b = text(b_text, "s");
+    RmUnitsglueUnit u; RmUnitsglueUnit v; RmUnitsglueUnit expected;
     check(rm_unitsglue_parse_unit((const uint8_t *)"m^2", 3, &u, NULL) == 0);
     check(rm_unitsglue_parse_unit((const uint8_t *)"s", 1, &v, NULL) == 0);
-#define TEST_PAIR(name) do { \
-    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, "xll_" #name)}; \
-    check(fn.address != NULL); if (fn.address != NULL) { \
-        check(rm_unitsglue_##name(&u, &v, &expected, NULL) == 0); compare(fn.call(&a, &b), &expected); \
-        XLOPER12 bad = text(b_text, "degC"); XLOPER12 *error = fn.call(&a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); b = text(b_text, "s"); \
-    } } while (0)
-    TEST_PAIR(product); TEST_PAIR(quotient);
-#define TEST_INTEGER(name) do { \
-    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, double); } fn = {GetProcAddress(dll, "xll_" #name)}; \
-    check(fn.address != NULL); if (fn.address != NULL) { \
-        check(rm_unitsglue_##name(&u, 2, &expected, NULL) == 0); compare(fn.call(&a, 2), &expected); \
-        XLOPER12 *error = fn.call(&a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
-        error = fn.call(&a, 2147483648.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
-    } } while (0)
-    TEST_INTEGER(power); TEST_INTEGER(root);
+    test_product(dll, &a, &b, &u, &v, &expected);
+    test_quotient(dll, &a, &b, &u, &v, &expected);
+    test_power(dll, &a, &u, &expected);
+    test_root(dll, &a, &u, &expected);
     (void)printf("XLL harness: %d failures; 4 registrations, 4 UDFs\n", failures);
     return failures == 0 ? 0 : 1;
 }
