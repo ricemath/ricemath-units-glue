@@ -11,12 +11,16 @@ function test_replay()
     seen = false(size(names));
     counts = struct('exact', 0, 'f64', 0, 'f32', 0);
     differences = 0;
+    rows = cellfun(@(line) strsplit(line, '\t'), lines(1:end - 1), 'UniformOutput', false);
+    assert(all(cellfun(@numel, rows) == 8));
+    rows = vertcat(rows{:});
+    decoded = hex_values(rows(:, 5:6));
     clock = tic;
     for line = 1:numel(lines) - 1
         if mod(line, 500) == 0
             fprintf('Replay progress: %d rows, %.2f seconds\n', line, toc(clock));
         end
-        cols = strsplit(lines{line}, '\t');
+        cols = rows(line, :);
         assert(numel(cols), 8);
         assert(strcmp(cols{1}, 'R') && isfield(counts, cols{2}));
         counts.(cols{2}) = counts.(cols{2}) + 1;
@@ -24,7 +28,7 @@ function test_replay()
         number = str2double(cols{3}) + 1;
         assert(number >= 1 && number <= numel(names));
         seen(number) = true;
-        args = decode_inputs(number, hex_values(cols{5}), strcmp(cols{2}, 'f32'));
+        args = decode_inputs(number, decoded{line, 1}, strcmp(cols{2}, 'f32'));
         fun = str2func(['ricemath.unitsglue.', names{number}]);
         [result, err] = fun(args{:});
         status = 0;
@@ -38,7 +42,7 @@ function test_replay()
                 field = err.field;
             end
         end
-        expected = hex_values(cols{6});
+        expected = decoded{line, 2};
         if status ~= str2double(cols{7}) || ~strcmp(field, cols{8}) || ...
                 ~isequal(typecast(actual, 'uint64'), typecast(expected, 'uint64'))
             differences = differences + 1;
@@ -56,17 +60,17 @@ function test_replay()
 end
 
 function values = hex_values(text)
-    % Decode exact double bits, treating the absent field as an empty vector.
+    % Decode all transcript bits together; a dash represents an empty vector.
     % Copyright (c) 2026 Kevin J. Rice
-    values = [];
-    if strcmp(text, '-')
-        return
-    end
-    assert(~isempty(regexp(text, '^[0-9a-f]{16}(,[0-9a-f]{16})*$', 'once')));
-    parts = char(strsplit(text, ','));
+    absent = strcmp(text, '-');
+    lengths = (cellfun(@numel, text) + 1) / 17;
+    lengths(absent) = 0;
+    parts = char(strsplit(strjoin(text(~absent), ','), ','));
+    assert(size(parts, 2), 16);
+    assert(all(all(ismember(parts, '0123456789abcdef'))));
     bits = bitor(bitshift(uint64(hex2dec(parts(:, 1:8))), 32), ...
                  uint64(hex2dec(parts(:, 9:16))));
-    values = typecast(bits', 'double');
+    values = reshape(mat2cell(typecast(bits', 'double'), 1, lengths(:)'), size(text));
 end
 
 function args = decode_inputs(number, values, narrow)
@@ -116,7 +120,7 @@ end
 function [unit, tail] = read_unit(values, narrow)
     % Retain all 128-bit limbs and select precision through the value class.
     % Copyright (c) 2026 Kevin J. Rice
-    persistent cache;
+    persistent cache
     if isempty(cache)
         cache = containers.Map();
     end
