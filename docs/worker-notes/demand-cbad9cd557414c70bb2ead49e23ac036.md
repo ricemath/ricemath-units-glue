@@ -7,3 +7,4 @@ Reproduced the retained failure: README links to the absent docs/matlab.md; no d
 Created the missing guide; reproduced the Rust link failure before editing. Building the Octave gateway and running the existing documentation/package tests next.
 All 15 Rust documentation tests now pass. Octave package installation exposed the same relative-path issue during unpack; the package test now adds absolute gateway paths before installation.
 Focused Rust documentation tests: 15 passed. Octave documentation and isolated package install/load: passed in 1.910 seconds. Full gate running; output-mutation check must reject the changed line.
+Output-mutation check passed: changing the first expected-output line makes test_docs fail at docs/matlab.md line 182. Restored the document immediately; README remains unchanged from the retained implementation.
