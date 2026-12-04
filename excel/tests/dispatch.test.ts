@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -83,4 +84,49 @@ await test("Given a factory, when wrapper errors occur, then codes and messages 
       }),
     (error: unknown): boolean => error === other,
   );
+});
+
+const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const excelSteps = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+
+await test("Given absent tools, when Excel gate runs, then skips end green", (): void => {
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `set -eu; step() { :; }; have() { echo "SKIPPED: $1 is not installed"; return 1; }; ${excelSteps}`,
+    ],
+    { encoding: "utf8", timeout: 1000 },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /SKIPPED: tsc/);
+  assert.match(result.stdout, /SKIPPED: eslint/);
+  assert.ok(result.stdout.trimEnd().endsWith("GATE GREEN"));
+});
+
+await test("Given invalid lint exceptions, when checked, then file and line fail", (): void => {
+  const check = excelSteps.slice(
+    excelSteps.indexOf("bad=$("),
+    excelSteps.indexOf("if have eslint;"),
+  );
+  for (const comment of [
+    "// eslint-disable",
+    "// eslint-disable-next-line no-alert",
+    "// eslint-disable-next-line -- reason",
+  ]) {
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        `set -eu; grep() { if [ "$1" = "-RnE" ]; then printf '%s\\n' "$COMMENT"; else command grep "$@"; fi; }; ${check}`,
+      ],
+      {
+        encoding: "utf8",
+        env: { ...process.env, COMMENT: `excel/src/functions.ts:1:${comment}` },
+        timeout: 1000,
+      },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /excel\/src\/functions.ts:1:/);
+  }
 });
