@@ -1,7 +1,13 @@
 /* Given an Excel callback host, registration and UDF results match the C ABI. */
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h> // NOLINT(misc-include-cleaner): MinGW provides Windows API through this umbrella.
+#include <windows.h>
+#include <_mingw.h>
+#include <minwindef.h>
+#include <winnt.h>
+#include <winnls.h>
+#include <libloaderapi.h>
+#include <errhandlingapi.h>
 #include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
@@ -10,13 +16,13 @@ static unsigned seen[4];
 static int failures;
 static void check(int ok) { if (!ok) { ++failures; (void)puts("FAIL: XLL contract"); } }
 static int same(const XLOPER12 *value, const char *text) {
-    size_t n = strlen(text); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    size_t n = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != n) { return 0; }
     for (size_t i = 0; i < n; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
     return 1;
 }
-__declspec(dllexport) int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
-int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args) { // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+__declspec(dllexport) int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args);
+int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **args) {
     static XCHAR module[] = {4, 't', 'e', 's', 't'};
     if (function == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
     if (function == xlFree) { return xlretSuccess; }
@@ -33,7 +39,7 @@ int WINAPI MdCallBack12(int function, XLOPER12 *result, int count, XLOPER12 **ar
     return 1;
 }
 static XLOPER12 text(XCHAR *buffer, const char *value) {
-    const size_t n = strlen(value); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    const size_t n = strlen(value);
     for (size_t i = 0; i < n; ++i) { buffer[i + 1] = (XCHAR)(unsigned char)value[i]; }
     buffer[0] = (XCHAR)n;
     XLOPER12 result = {0}; result.xltype = xltypeStr; result.val.str = buffer; return result;
@@ -51,15 +57,15 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     (void)memcpy(&expected_bits, &expected->value, sizeof(expected_bits)); check(actual_bits == expected_bits);
     check(same(&cells[8], "1") && same(&cells[9], "1") && same(&cells[10], "0") && same(&cells[11], "1"));
 }
-#define TEST_PAIR(name) static void test_##name(HMODULE dll, XLOPER12 *a, XLOPER12 *b, const RmUnitsglueUnit *u, const RmUnitsglueUnit *v, RmUnitsglueUnit *expected) { /* NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers. */ \
-    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, "xll_" #name)}; /* NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers. */ \
+#define TEST_PAIR(name) static void test_##name(HMODULE dll, XLOPER12 *a, XLOPER12 *b, const RmUnitsglueUnit *u, const RmUnitsglueUnit *v, RmUnitsglueUnit *expected) { \
+    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } fn = {GetProcAddress(dll, "xll_" #name)}; \
     check(fn.address != NULL); if (fn.address != NULL) { \
         check(rm_unitsglue_##name(u, v, expected, NULL) == 0); compare(fn.call(a, b), expected); \
         XCHAR bad_text[16]; XLOPER12 bad = text(bad_text, "degC"); XLOPER12 *error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
     } }
     TEST_PAIR(product) TEST_PAIR(quotient)
-#define TEST_INTEGER(name) static void test_##name(HMODULE dll, XLOPER12 *a, const RmUnitsglueUnit *u, RmUnitsglueUnit *expected) { /* NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers. */ \
-    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, double); } fn = {GetProcAddress(dll, "xll_" #name)}; /* NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers. */ \
+#define TEST_INTEGER(name) static void test_##name(HMODULE dll, XLOPER12 *a, const RmUnitsglueUnit *u, RmUnitsglueUnit *expected) { \
+    union { FARPROC address; XLOPER12 *(WINAPI *call)(XLOPER12 *, double); } fn = {GetProcAddress(dll, "xll_" #name)}; \
     check(fn.address != NULL); if (fn.address != NULL) { \
         check(rm_unitsglue_##name(u, 2, expected, NULL) == 0); compare(fn.call(a, 2), expected); \
         XLOPER12 *error = fn.call(a, 0.5); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
@@ -68,12 +74,12 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     TEST_INTEGER(power) TEST_INTEGER(root)
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    WCHAR path[1024]; // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; } // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    WCHAR path[1024];
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
     HMODULE dll = LoadLibraryW(path);
-    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; } // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    if (dll == NULL) { (void)printf("LoadLibrary failed: %lu\n", GetLastError()); return 1; }
     typedef int (WINAPI *Lifecycle)(void);
-    union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")}; // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
     check(open_fn.address != NULL);
     if (open_fn.address == NULL) { return 1; }
     check(open_fn.call() == 1);
