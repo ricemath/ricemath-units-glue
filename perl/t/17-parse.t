@@ -17,7 +17,8 @@ my $D = Dimension();
 my ( %unit, %prefix );
 $unit{ $_->symbol } = $_->unit for @{ Math::RiceMath::UnitsGlue::Lookup::units() };
 for my $p ( @{ Math::RiceMath::UnitsGlue::Lookup::prefixes() } ) {
-    $prefix{ $p->symbol } = $U->new( $D->DIMENSIONLESS, $R->new( 10, 1 )->checked_powi( $p->exponent ), 0 );
+    $prefix{ $p->symbol }
+        = $U->new( $D->DIMENSIONLESS, $R->new( 10, 1 )->checked_powi( $p->exponent ), 0 );
 }
 
 # The decoder of the spec layout of PLAN.md (item [prefix|]symbol[^int], joined by one space).
@@ -38,7 +39,8 @@ sub unit_of {
 
 sub unit_text {
     my ($u) = @_;
-    return join q{;}, join( q{,}, @{ $u->dimension->{exponents} } ), $u->factor->to_string, $u->pi, $u->offset->to_string;
+    return join q{;}, join( q{,}, @{ $u->dimension->{exponents} } ), $u->factor->to_string, $u->pi,
+        $u->offset->to_string;
 }
 
 sub fails {
@@ -67,10 +69,12 @@ sub run_exact {
     return join q{;}, $c->ratio->to_string, $c->pi, $c->zero->to_string;
 }
 
-my %mine  = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
+my %mine = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
 my %counts;
 
-for my $row ( grep { $mine{ $_->{function} } } @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } ) {
+for my $row ( grep { $mine{ $_->{function} } }
+    @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } )
+{
     $counts{ $row->{function} }++;
     my $label = "$row->{function} $row->{args}";
     if ( defined $row->{error} ) {
@@ -96,33 +100,53 @@ for my $file (qw(values.tsv values_f32.tsv)) {
 }
 
 is( unit_text( parse_unit('kg*m/s^2') ), '1,1,-2,0,0,0,0;1/1;0;0/1', 'parse_unit newton' );
-fails( sub { parse_unit('m2') },               'Syntax@1',          'parse_unit m2' );
-fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8',       'parse_unit 9 parentheses' );
-fails( sub { parse_unit("\xC2\xB5x") },        'UnknownUnit@0',     'parse_unit micro prefix of unknown' );
+fails( sub { parse_unit('m2') },                    'Syntax@1', 'parse_unit m2' );
+fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8', 'parse_unit 9 parentheses' );
+fails( sub { parse_unit("\xC2\xB5x") }, 'UnknownUnit@0', 'parse_unit micro prefix of unknown' );
 ok( abs( convert_text( 1000, 'm', 'km' ) - 1 ) < 1e-12, 'convert_text m to km' );
 fails( sub { convert_text( 9**9**9, 'm', 'km' ) }, 'InvalidInput:value', 'convert_text inf' );
 fails( sub { convert_text( 1, 'zz', 'qq' ) }, 'UnknownUnit@0', 'convert_text parses from first' );
 my $first = Math::RiceMath::UnitsGlue::Signature::table()->[0];
-is( scalar @{ arguments( $first->krate, $first->function, $first->variant ) } > 0, 1, 'arguments run' );
+is( scalar @{ arguments( $first->krate, $first->function, $first->variant ) } > 0,
+    1, 'arguments run' );
 is( find_argument( $first->krate, $first->function, $first->variant, $first->name )->name,
     $first->name, 'find_argument first row' );
 my $map = check_argument( $first, $first->unit );
-is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ], [ '1/1', 0, '0/1' ], 'check_argument same unit' );
-fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) }, 'InvalidInput:value',
-    'convert_text validates the rounded f32 value before parsing' );
+is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ],
+    [ '1/1',                  0,        '0/1' ],
+    'check_argument same unit'
+);
+fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) },
+    'InvalidInput:value', 'convert_text validates the rounded f32 value before parsing' );
 my $micro = "\x{b5}m*?";
 utf8::upgrade($micro);
 fails( sub { parse_unit($micro) }, 'Syntax@4', 'parse_unit Unicode byte offset' );
-is( unit_text( parse_unit('m/s*s') ), unit_text( parse_unit('(m/s)*s') ), 'operators go left to right' );
+is( unit_text( parse_unit('m/s*s') ),
+    unit_text( parse_unit('(m/s)*s') ),
+    'operators go left to right'
+);
+
 for my $missing ( q{}, 'not_in_signature_table', q{ }, "\x{3bb}" ) {
-    fails( sub { arguments( $missing, $missing, $missing ) }, 'InvalidInput:krate', 'arguments crate first' );
-    fails( sub { arguments( $first->krate, $missing, $missing ) }, 'InvalidInput:function', 'arguments function next' );
+    fails( sub { arguments( $missing, $missing, $missing ) },
+        'InvalidInput:krate', 'arguments crate first' );
+    fails( sub { arguments( $first->krate, $missing, $missing ) },
+        'InvalidInput:function', 'arguments function next' );
     fails( sub { find_argument( $first->krate, $first->function, $missing, $missing ) },
         'InvalidInput:variant', 'find_argument variant before name' );
     fails( sub { find_argument( $first->krate, $first->function, $first->variant, $missing ) },
         'InvalidInput:name', 'find_argument missing name' );
 }
-fails( sub { check_argument( $first, parse_unit('A') ) }, 'DimensionMismatch', 'check_argument wrong dimension' );
-is( \%counts, { parse_unit => 112, arguments => 33, find_argument => 89,
-    check_argument => 33, 'values.tsv' => 28, 'values_f32.tsv' => 28 }, 'all 323 fixture rows replayed' );
+fails( sub { check_argument( $first, parse_unit('A') ) },
+    'DimensionMismatch', 'check_argument wrong dimension' );
+is( \%counts,
+    {   parse_unit       => 112,
+        arguments        => 33,
+        find_argument    => 89,
+        check_argument   => 33,
+        'values.tsv'     => 28,
+        'values_f32.tsv' => 28
+    },
+    'all 323 fixture rows replayed'
+);
 done_testing;
+1;

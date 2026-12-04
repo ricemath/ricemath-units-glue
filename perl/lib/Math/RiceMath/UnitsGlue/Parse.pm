@@ -61,7 +61,7 @@ sub _atom {
     _skip_ws($p);
     my $c = _peek($p);
     if ( $c eq '1' ) { $p->{pos}++; return Math::RiceMath::UnitsGlue::Unit->ONE; }
-    return _group($p) if $c eq '(';
+    return _group($p)  if $c eq '(';
     return _symbol($p) if $c ne q{} && _symbol_byte($c) && _symbol_end($p) > $p->{pos};
     return _syntax( $p->{pos}, q{a unit, '1' or '(' is expected} );
 }
@@ -97,7 +97,7 @@ sub _int {
 }
 
 sub _term {
-    my ($p)  = @_;
+    my ($p) = @_;
     my $base = _atom($p);
     _skip_ws($p);
     return $base if _peek($p) ne '^';
@@ -114,8 +114,8 @@ sub _expr {
         my $op = _peek($p);
         return $acc if $op ne '*' && $op ne '/';
         $p->{pos}++;
-        my $right = _term($p);
-        $acc = $ALG->can( $op eq '*' ? 'product' : 'quotient' )->( $acc, $right );
+        my $rhs = _term($p);
+        $acc = $ALG->can( $op eq '*' ? 'product' : 'quotient' )->( $acc, $rhs );
     }
     return $acc;
 }
@@ -129,7 +129,9 @@ sub parse_unit {
     my $p    = { text => $text, pos => 0, depth => 0 };
     my $unit = _expr($p);
     _skip_ws($p);
-    return $p->{pos} < length $text ? _syntax( $p->{pos}, 'unexpected byte after the expression' ) : $unit;
+    return $p->{pos} < length $text
+        ? _syntax( $p->{pos}, 'unexpected byte after the expression' )
+        : $unit;
 }
 
 sub convert_text {
