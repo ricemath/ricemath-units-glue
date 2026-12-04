@@ -50,6 +50,7 @@ function test_part1()
         assert(exist(path, 'file'), 2);
     end
 end
+
 function values = hex_values(text)
     % Decode Rust hexadecimal double bits without rounding through decimal text.
     % Copyright (c) 2026 Kevin J. Rice
@@ -58,6 +59,7 @@ function values = hex_values(text)
                               uint64(hex2dec(p(9:16)))), parts);
     values = typecast(bits, 'double');
 end
+
 function u = unit_arg(args)
     % Decode the native run's exact unit limbs into C field structs.
     % Copyright (c) 2026 Kevin J. Rice
@@ -69,5 +71,6 @@ function u = unit_arg(args)
                               'hi', typecast(bitor(limbs(3), bitshift(limbs(4), 32)), 'int64'));
     end
 end
+
 %!test
 %! test_part1();

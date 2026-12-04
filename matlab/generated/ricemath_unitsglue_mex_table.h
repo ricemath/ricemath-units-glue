@@ -97,8 +97,8 @@ mxSetField(a, 0, "value", write_float(v.value));
 return a; }
 static inline RmUnitsglueText read_RmUnitsglueText
 (Context *ctx, const mxArray *a, mwIndex i) {
-(void)i; char *s = read_text(ctx, a); RmUnitsglueText v = {(const uint8_t *)s, strlen(s)};
-return v; }
+(void)i; char *s = read_text(ctx, a);
+RmUnitsglueText v = {(const uint8_t *)s, strlen(s)}; return v; }
 static inline mxArray *write_RmUnitsglueText(RmUnitsglueText v) {
  return string(v.ptr, v.len); }
 static inline RmUnitsglueRational read_RmUnitsglueRational
