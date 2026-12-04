@@ -14,3 +14,4 @@ Gate stopped at Go staticcheck because its default cache is read-only. Rerunning
 - 2026-12-04T16:23:30Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/matlab.md, docs/worker-notes/demand-cbad9cd557414c70bb2ead49e23ac036.md, matlab/tests/test_docs.m, matlab/tests/test_pkg.m.
 Writable-cache rerun passed Go staticcheck and golangci-lint (0 issues); the gate is running race-detector and binding checks.
 Go race tests passed; gate is running its cross-platform Go builds before the remaining binding checks. No further implementation changes are needed.
+Go cross builds passed; gate reached Perl syntax and lint checks. Waiting for the remaining binding checks and final GATE GREEN.
