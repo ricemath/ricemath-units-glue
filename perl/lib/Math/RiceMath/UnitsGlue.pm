@@ -29,15 +29,6 @@ my $LKP = 'Math::RiceMath::UnitsGlue::Lookup';
 my $PRS = 'Math::RiceMath::UnitsGlue::Parse';
 my $SIG = 'Math::RiceMath::UnitsGlue::Signature';
 
-<<<<<<< HEAD
-sub convert       { my @args = @_; return $CNV->can('convert')->(@args); }
-sub convert_exact { my @args = @_; return $CNV->can('convert_exact')->(@args); }
-sub format_base   { my @args = @_; return $FMT->can('format_base')->(@args); }
-sub symbol_of     { my @args = @_; return $FMT->can('symbol_of')->(@args); }
-sub find_unit     { my @args = @_; return $LKP->can('find_unit')->(@args); }
-sub find_prefix   { my @args = @_; return $LKP->can('find_prefix')->(@args); }
-
-=======
 sub parse_unit     { my @args = @_; return $PRS->can('parse_unit')->(@args); }
 sub convert_text   { my @args = @_; return $PRS->can('convert_text')->(@args); }
 sub arguments      { my @args = @_; return $SIG->can('arguments')->(@args); }
@@ -51,7 +42,6 @@ sub symbol_of     { my @args = @_; return $FMT->can('symbol_of')->(@args); }
 sub find_unit     { my @args = @_; return $LKP->can('find_unit')->(@args); }
 sub find_prefix   { my @args = @_; return $LKP->can('find_prefix')->(@args); }
 
->>>>>>> origin/dev-001
 sub product      { my @args = @_; return $ALG->can('product')->(@args); }
 sub quotient     { my @args = @_; return $ALG->can('quotient')->(@args); }
 sub power        { my @args = @_; return $ALG->can('power')->(@args); }
