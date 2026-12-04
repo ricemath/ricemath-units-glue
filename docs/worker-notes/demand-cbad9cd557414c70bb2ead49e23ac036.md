@@ -16,3 +16,4 @@ Writable-cache rerun passed Go staticcheck and golangci-lint (0 issues); the gat
 Go race tests passed; gate is running its cross-platform Go builds before the remaining binding checks. No further implementation changes are needed.
 Go cross builds passed; gate reached Perl syntax and lint checks. Waiting for the remaining binding checks and final GATE GREEN.
 Perl syntax, critic and formatting checks passed; Perl tests are in progress with no failures so far. Continuing the gate without source changes.
+Perl tests passed (8305 checks); C smoke passed (943 checks); WebAssembly replay passed (3662 equal-bit fixture rows). Gate is running Python tests before MATLAB.
