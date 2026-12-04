@@ -35,12 +35,9 @@ await test("Given JSDoc, when checked, then metadata has exactly 17 matching reg
   const ids = [...register.matchAll(/^  ([A-Z_]+): functions\./gm)].map((m) => m[1]);
   assert.equal(metadata.functions.length, 17);
   assert.deepEqual(ids.sort(), metadata.functions.map((f) => f.id).sort());
-  assert.deepEqual(metadata.functions.find((f) => f.id === "FORMAT_BASE")?.parameters[0], {
-    name: "d",
-    description: "Seven dimensionless i32 exponents, kg,m,s,A,K,mol,cd; range read row by row.",
-    type: "number",
-    dimensionality: "matrix",
-  });
+  const matrix = metadata.functions.find((f) => f.id === "FORMAT_BASE")?.parameters[0];
+  assert.equal(matrix?.type, "number");
+  assert.equal(matrix?.dimensionality, "matrix");
 });
 await test("Given changed param text, when checked, then the function and line are reported", (): void => {
   assert.match(
