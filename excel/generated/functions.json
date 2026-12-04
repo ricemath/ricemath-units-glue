@@ -1,0 +1,401 @@
+{
+  "functions": [
+    {
+      "id": "PRODUCT",
+      "name": "PRODUCT",
+      "description": "Multiply two linear units.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "QUOTIENT",
+      "name": "QUOTIENT",
+      "description": "Divide two linear units.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POWER",
+      "name": "POWER",
+      "description": "Raise a linear unit to an integer power.",
+      "parameters": [
+        {
+          "name": "u",
+          "description": "Linear unit text or unit row; resulting exponents i32, factor i128, pi in -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Dimensionless integer in -2147483648..2147483647; zero gives the unit one.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ROOT",
+      "name": "ROOT",
+      "description": "Take an exact integer root of a linear unit.",
+      "parameters": [
+        {
+          "name": "u",
+          "description": "Linear unit text or unit row; exponents and pi divisible by n, factor an exact nth power.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "n",
+          "description": "Dimensionless integer in 1..2147483647.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FACTOR_VALUE",
+      "name": "FACTOR_VALUE",
+      "description": "Evaluate a linear unit factor.",
+      "parameters": [
+        {
+          "name": "u",
+          "description": "Linear unit text or unit row; exponents i32, factor i128, pi -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CONVERSION",
+      "name": "CONVERSION",
+      "description": "Find the exact conversion map.",
+      "parameters": [
+        {
+          "name": "from",
+          "description": "Source unit text or unit row; same dimension as to.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "to",
+          "description": "Target unit text or unit row; exact ratio and zero fit i128.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CONVERT",
+      "name": "CONVERT",
+      "description": "Convert a finite value between units.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Finite value in from units; result must be finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "from",
+          "description": "Source unit text or unit row; same dimension as to.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "to",
+          "description": "Target unit text or unit row; ratio must be finite and normal.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CONVERT_EXACT",
+      "name": "CONVERT_EXACT",
+      "description": "Convert an exact rational value.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Value in from units as numerator/denominator; each signed i128, denominator nonzero.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "from",
+          "description": "Source unit text or unit row; same dimension as to.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "to",
+          "description": "Target unit text or unit row; rational conversion, arithmetic fits i128.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FORMAT_BASE",
+      "name": "FORMAT_BASE",
+      "description": "Format a dimension in SI base units.",
+      "parameters": [
+        {
+          "name": "d",
+          "description": "Seven dimensionless i32 exponents, kg,m,s,A,K,mol,cd; range read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "buf",
+          "description": "Buffer length in bytes, integer 0..2147483647; text must fit.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SYMBOL_OF",
+      "name": "SYMBOL_OF",
+      "description": "Find the first matching table symbol.",
+      "parameters": [
+        {
+          "name": "u",
+          "description": "Unit text or unit row equal to a table unit; exponents i32, factor i128, pi -4..4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FIND_UNIT",
+      "name": "FIND_UNIT",
+      "description": "Look up a case-sensitive unit symbol.",
+      "parameters": [
+        {
+          "name": "symbol",
+          "description": "Unit symbol, optionally with an allowed SI prefix.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIND_PREFIX",
+      "name": "FIND_PREFIX",
+      "description": "Look up a case-sensitive SI prefix.",
+      "parameters": [
+        {
+          "name": "symbol",
+          "description": "Exact prefix symbol, including da, micro sign or u.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PARSE_UNIT",
+      "name": "PARSE_UNIT",
+      "description": "Parse a unit expression.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Unit text; exponents -99..99, at most eight open parentheses; affine units only alone.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CONVERT_TEXT",
+      "name": "CONVERT_TEXT",
+      "description": "Convert a value between unit expressions.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Finite value in from units; result must be finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "from",
+          "description": "Source unit text; exponents -99..99, eight open parentheses maximum.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "to",
+          "description": "Target unit text of the same dimension; absolute temperatures allowed.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ARGUMENTS",
+      "name": "ARGUMENTS",
+      "description": "List the stated arguments in table order.",
+      "parameters": [
+        {
+          "name": "krate",
+          "description": "Exact crate name in the signature table.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fn",
+          "description": "Exact function name in the crate.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "variant",
+          "description": "Exact variant name in the function.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIND_ARGUMENT",
+      "name": "FIND_ARGUMENT",
+      "description": "Find one stated argument.",
+      "parameters": [
+        {
+          "name": "krate",
+          "description": "Exact crate name in the signature table.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "fn",
+          "description": "Exact function name in the crate.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "variant",
+          "description": "Exact variant name in the function.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "name",
+          "description": "Exact argument name in the variant.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHECK_ARGUMENT",
+      "name": "CHECK_ARGUMENT",
+      "description": "Check a caller unit against a stated argument.",
+      "parameters": [
+        {
+          "name": "argument",
+          "description": "Argument row from FIND_ARGUMENT; unit exponents i32, factor i128, pi -4..4.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "unit",
+          "description": "Caller unit text or unit row; same dimension as the argument unit.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
