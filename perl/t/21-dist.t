@@ -3,14 +3,14 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use Carp qw(croak);
-use Cwd qw(getcwd);
-use File::Copy qw(copy);
-use File::Path qw(make_path);
+use Carp           qw(croak);
+use Cwd            qw(getcwd);
+use File::Copy     qw(copy);
+use File::Path     qw(make_path);
 use File::Basename qw(dirname);
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 use Archive::Tar;
 use Math::RiceMath::UnitsGlue ();
 
@@ -23,6 +23,7 @@ open my $fh, '<', File::Spec->catfile( $root, 'MANIFEST' ) or croak "MANIFEST: $
 chomp( my @manifest = <$fh> );
 close $fh or croak "close MANIFEST: $!";
 my %listed = map { $_ => 1 } @manifest;
+
 for my $file (qw(examples/example.pl t/20-docs.t t/21-dist.t)) {
     ok( $listed{$file}, "$file is shipped" );
 }
@@ -48,15 +49,16 @@ sub run_command {
 my $cwd = getcwd();
 chdir $temp or croak "chdir temporary dist: $!";
 my $completed = eval {
-    run_command( $^X, 'Makefile.PL' ) or croak 'Makefile.PL failed';
-    run_command( $make, 'distcheck' ) or croak 'distcheck failed';
-    run_command( $make, 'dist' ) or croak 'dist failed';
+    run_command( $^X,   'Makefile.PL' ) or croak 'Makefile.PL failed';
+    run_command( $make, 'distcheck' )   or croak 'distcheck failed';
+    run_command( $make, 'dist' )        or croak 'dist failed';
     my @archives = glob 'Math-RiceMath-UnitsGlue-*.tar.gz';
     is( scalar @archives, 1, 'one distribution tarball' );
     my $tar = Archive::Tar->new;
     $tar->read( $archives[0], 1 ) or croak 'read distribution tarball';
     my %shipped = map { $_ => 1 } $tar->list_files;
-    my $prefix = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
+    my $prefix  = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
+
     for my $file (@manifest) {
         ok( $shipped{"$prefix/$file"}, "tarball contains $file" );
     }
