@@ -4,3 +4,4 @@ I will verify that the harness checks registered functions and example output, i
 I will run the declared project gate and record the results here.
 15:52:36 Inspected merged document and C checks; the two approved suspicious-include exceptions already exist. Running the gate to identify any remaining findings.
 15:53:11 Gate passed fixture/spec/doc and core lint checks so far. Confirmed README's other added binding bullet came from the launcher-merged dependency; checking its formatter finding and XLL lint directly.
+15:53:38 Direct XLL lint is still running; the native dependencies are available, including Wine and the Windows GNU Rust target. The existing document checker is ready for missing-document and changed-line probes after the cross-build.
