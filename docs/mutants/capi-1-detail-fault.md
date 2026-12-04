@@ -41,3 +41,13 @@ The final full-file run reports 75 mutants: 62 caught, 11 unviable, one missed
 uses `-j 4 --jobserver-tasks 2` with the package, file, order and output directory
 specified by the task. Cargo-mutants exits 3 because the equivalent survivor
 and the documented timeout remain.
+
+Workspace Rust tests, Clippy, formatting, no_std tests, documentation and the
+microcontroller build pass. The full gate cannot reach `GATE GREEN`: after
+redirecting read-only lint caches to writable `target/` storage, it stops at
+pre-existing Perl `Subroutines::RequireArgUnpacking` violations in
+`perl/lib/Math/RiceMath/UnitsGlue.pm`, lines 27–32 and 34–39. The same violations
+are reproduced from the task's base commit; that file is outside this test row's
+scope and is unchanged.
+Running the subsequent steps separately also finds an existing perltidy difference
+in untouched `perl/lib/Math/RiceMath/UnitsGlue/Algebra.pm` near line 110.
