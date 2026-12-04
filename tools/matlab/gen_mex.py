@@ -168,7 +168,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
         names = ["function_name" if n == "function" else n for n in names]
         usage = ", ".join(names)
         help_text = (
-            "% Inputs: d is a real seven-element int32 exponent vector (row or column).\n"
+            "% Inputs: d is a real seven-element int32 vector; optional buf_cap defaults to 111.\n"
             "% Outputs: uint8 column of base-form bytes, without a trailing zero.\n"
             if name == "format_base" else
             "% Inputs: krate/function_name/variant are text; buf_cap is caller row capacity.\n"
@@ -181,7 +181,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
             f"% {name.upper()} Call the C {name} operation.\n"
             f"% result = ricemath.unitsglue.{name}({usage})\n"
             f"{help_text}"
-            "% Errors: ricemath:unitsglue:<C kind name>, with the C detail text.\n"
+            "% [result, err] returns C status details without throwing; err is empty on success.\n"
+            "% Errors: ricemath:unitsglue:<C kind name>, with Rust Display text.\n"
             f"% {COPY}\n\n"
             + ("    if nargin < 2; buf_cap = 111; end\n" if name == "format_base" else "")
             + f"    [result, err] = ricemath_unitsglue_call('{name}', {usage});\n"
@@ -191,9 +192,9 @@ def generate() -> tuple[dict[str, str], list[str]]:
     lines += ["static const Entry entries[] = {" + ",\n".join(entries) + "};"]
     files["ricemath_unitsglue_mex_table.h"] = "\n".join(lines) + "\n"
     files["+ricemath/+unitsglue/version.m"] = (
-        "function result = version()\n% VERSION Return the C library version.\n"
+        "function [result, err] = version()\n% VERSION Return the C library version.\n"
         "% result = ricemath.unitsglue.version(); no inputs, output is version text.\n"
-        f"% {COPY}\n\n    result = ricemath_unitsglue_call('version');\nend\n")
+        f"% {COPY}\n\n    [result, err] = ricemath_unitsglue_call('version');\nend\n")
     return files, skipped
 
 
