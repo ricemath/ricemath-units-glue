@@ -1,32 +1,3 @@
-# Worker notes: demand-c2b7feca2a5c44c9b6ba91173d9b6566
-
-- 2026-12-04T02:37:23Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-04T02:38:23Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:39:24Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:40:25Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:41:25Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:42:26Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:43:27Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:44:28Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:45:29Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:46:29Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:47:30Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:48:31Z launcher: no commit for 60 s; 758 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:49:32Z launcher: no commit for 60 s; 818 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:50:32Z launcher: no commit for 60 s; 879 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:51:34Z launcher: no commit for 60 s; 941 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:52:35Z launcher: no commit for 60 s; 1002 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:53:36Z launcher: no commit for 60 s; 1063 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:54:37Z launcher: no commit for 60 s; 1124 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:55:38Z launcher: no commit for 60 s; 1185 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:56:39Z launcher: no commit for 60 s; 1246 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:57:39Z launcher: no commit for 60 s; 1306 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:58:40Z launcher: no commit for 60 s; 1367 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T02:59:41Z launcher: no commit for 60 s; 1427 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:00:41Z launcher: no commit for 60 s; 1488 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:01:42Z launcher: no commit for 60 s; 1549 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:02:43Z launcher: no commit for 60 s; 1610 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:03:43Z launcher: no commit for 60 s; 1670 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:04:44Z launcher: no commit for 60 s; 1731 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:05:44Z launcher: no commit for 60 s; 1791 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
-- 2026-12-04T03:06:45Z launcher: no commit for 60 s; 1852 s elapsed. Files changed so far: docs/worker-notes/demand-c2b7feca2a5c44c9b6ba91173d9b6566.md.
+Implement MATLAB part 1 within the named paths; preserve the existing gate steps.
+Read the C contract, then write failing Octave tests before the generator and gateway.
+Validate generated-file drift, lint, MEX behavior and the complete gate; record timing.
