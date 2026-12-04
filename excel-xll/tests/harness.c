@@ -80,6 +80,14 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
         error = fn.call(a, 2147483647.0); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
     } }
     TEST_INTEGER(power) TEST_INTEGER(root)
+static void lifecycle(HMODULE dll) {
+    union { FARPROC address; XLOPER12 *(WINAPI *call)(const XLOPER12 *); } info = {GetProcAddress(dll, "xlAddInManagerInfo12")};
+    union { FARPROC address; int (WINAPI *call)(void); } close_fn = {GetProcAddress(dll, "xlAutoClose")};
+    check(info.address != NULL && close_fn.address != NULL);
+    if (info.address == NULL || close_fn.address == NULL) { return; }
+    XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
+    check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
+}
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
     WCHAR path[1024];
@@ -100,7 +108,7 @@ int main(int argc, char **argv) {
     test_product(dll, &a, &b, &u, &v, &expected);
     test_quotient(dll, &a, &b, &u, &v, &expected);
     test_power(dll, &a, &u, &expected);
-    test_root(dll, &a, &u, &expected);
+    test_root(dll, &a, &u, &expected); lifecycle(dll);
     (void)printf("XLL harness: %d failures; 4 registrations, 4 UDFs\n", failures);
     return failures == 0 ? 0 : 1;
 }
