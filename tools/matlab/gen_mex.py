@@ -27,7 +27,7 @@ def marshal(header: str) -> list[str]:
     for typ, cls in leaves.items():
         lines += [f"static inline {typ} r_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
                   f"(void)ctx; {typ} v; leaf(a, i, &v, {cls}); return v; }}",
-                  f"static inline mxArray *write_{typ}({typ} v) {{",
+                  f"static inline mxArray *w_{typ}({typ} v) {{",
                   f"mxArray *a = mxCreateNumericMatrix(1, 1, {cls}, mxREAL);",
                   "memcpy(mxGetData(a), &v, sizeof(v)); return a; }"]
     for typ, body in re.findall(r"typedef struct (\w+) \{ (.*?) \} \w+;", header):
@@ -37,7 +37,7 @@ def marshal(header: str) -> list[str]:
             lines += [f"static inline {typ} r_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
                       "(void)i; char *s = read_text(ctx, a);",
                       f"{typ} v = {{(const uint8_t *)s, strlen(s)}}; return v; }}",
-                      f"static inline mxArray *write_{typ}({typ} v) {{ return string(v.ptr, v.len); }}"]
+                      f"static inline mxArray *w_{typ}({typ} v) {{ return string(v.ptr, v.len); }}"]
             continue
         members = [(t.strip(), n, arr) for t, n, arr in fields(body)]
         lines += [f"static inline {typ} r_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
@@ -50,11 +50,11 @@ def marshal(header: str) -> list[str]:
                           f" v.{name}[j] = r_{t}(ctx, d, j); }}"]
             else:
                 lines += [f'v.{name} = r_{t}(ctx, field(a, i, "{name}"), 0);']
-        lines += ["return v; }", f"static inline mxArray *write_{typ}({typ} v) {{",
+        lines += ["return v; }", f"static inline mxArray *w_{typ}({typ} v) {{",
                   "const char *names[] = {" + ", ".join(f'"{n}"' for _, n, _ in members) + "};",
                   f"mxArray *a = mxCreateStructMatrix(1, 1, {len(members)}, names);"]
         for t, name, arr in members:
-            value = f"write_{t}(v.{name})"
+            value = f"w_{t}(v.{name})"
             if arr:
                 lines += ["mxArray *d = mxCreateNumericMatrix(1, 7, mxINT32_CLASS, mxREAL);",
                           f"memcpy(mxGetData(d), v.{name}, sizeof(v.{name}));"]
@@ -108,7 +108,7 @@ def generate() -> tuple[dict[str, str], list[str]]:
             lines += [f"{out} result; RmUnitsglueErrorDetail detail;",
                       f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
-                      "finish(ctx, code, &detail);", f"return write_{out}(result); }}"]
+                      "finish(ctx, code, &detail);", f"return w_{out}(result); }}"]
         entries.append(f'{{"{name}", {len(names)}, call_{name}, call_{name}_f32}}')
         usage = ", ".join(names)
         files[f"+ricemath/+unitsglue/{name}.m"] = (
@@ -153,7 +153,7 @@ def main() -> int:
                                                  fromfile=name, tofile=name + " (generated)")))
         elif name in files:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(expected)
+            path.w_text(expected)
         else:
             path.unlink()
     return int(changed)
