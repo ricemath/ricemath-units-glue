@@ -91,7 +91,8 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
             "RmUnitsglueErrorDetail detail;",
             f"int32_t code = rm_unitsglue_{name}{suffix}",
             "((const int32_t (*)[7])&d, buf, cap, &written, &detail);",
-            "if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }",
+            "if (finish(ctx, code, &detail)) {",
+                      " return mxCreateDoubleMatrix(0, 0, mxREAL); }",
             "mxArray *result = mxCreateNumericMatrix((mwSize)written, 1, mxUINT8_CLASS, mxREAL);",
             "memcpy(mxGetData(result), buf, written); return result; }"]
     typ = "RmUnitsglueArgument" + suffix
@@ -160,7 +161,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
             lines += [f"{out} result; RmUnitsglueErrorDetail detail;",
                       f"int32_t code = rm_unitsglue_{name}{suffix}",
                       f"({', '.join(call)}, &result, &detail);",
-                      "if (finish(ctx, code, &detail)) { return mxCreateDoubleMatrix(0, 0, mxREAL); }",
+                      "if (finish(ctx, code, &detail)) {",
+                      " return mxCreateDoubleMatrix(0, 0, mxREAL); }",
                       f"return w_{out}(result); }}"]
         entries.append(f'{{"{name}", {len(names)}, {int(buffered)}, call_{name}, call_{name}_f32}}')
         names = ["function_name" if n == "function" else n for n in names]
