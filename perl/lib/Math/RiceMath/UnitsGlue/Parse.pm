@@ -134,6 +134,7 @@ sub parse_unit {
 
 sub convert_text {
     my ( $value, $from, $to, $type ) = @_;
+    $value = unpack( 'f', pack( 'f', $value ) ) if defined $type && $type eq 'f32';
     if ( $value != $value || abs($value) == $INF ) {
         "${ERR}::InvalidInput"->new( name => 'value', reason => 'must be finite' )->throw;
     }

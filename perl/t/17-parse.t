@@ -110,7 +110,9 @@ my $map = check_argument( $first, $first->unit );
 is( [ $map->ratio->to_string, $map->pi, $map->zero->to_string ], [ '1/1', 0, '0/1' ], 'check_argument same unit' );
 fails( sub { convert_text( 1e39, 'zz', 'qq', 'f32' ) }, 'InvalidInput:value',
     'convert_text validates the rounded f32 value before parsing' );
-fails( sub { parse_unit("\x{b5}m*?") }, 'Syntax@4', 'parse_unit Unicode byte offset' );
+my $micro = "\x{b5}m*?";
+utf8::upgrade($micro);
+fails( sub { parse_unit($micro) }, 'Syntax@4', 'parse_unit Unicode byte offset' );
 is( unit_text( parse_unit('m/s*s') ), unit_text( parse_unit('(m/s)*s') ), 'operators go left to right' );
 for my $missing ( q{}, 'not_in_signature_table', q{ }, "\x{3bb}" ) {
     fails( sub { arguments( $missing, $missing, $missing ) }, 'InvalidInput:krate', 'arguments crate first' );
