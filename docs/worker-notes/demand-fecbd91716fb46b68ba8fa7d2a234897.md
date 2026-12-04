@@ -11,3 +11,4 @@ The repeat scan baseline passed. The report records the initial counts and why n
 The repeat scan reproduced the same copy_text TIMEOUT and is continuing through the remaining mutations. Only the mutation report and required worker notes are new files.
 Repeat scan finished with identical counts and locations (exit 3). Starting the declared tools/gate.sh with cache storage inside target, following the existing repository validation practice.
 Gate passed fixture integrity, specs, rustdoc checks, formatting, Rust clippy, C lint and the available script lints; workspace tests are running. Diff checks are clean and only the report and required notes changed.
+- 2026-12-04T22:06:01Z launcher: no commit for 60 s; 546 s elapsed. Files changed so far: docs/mutants/capi-5-get.md, docs/worker-notes/demand-fecbd91716fb46b68ba8fa7d2a234897.md.
