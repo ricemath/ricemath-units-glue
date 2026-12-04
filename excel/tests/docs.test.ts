@@ -86,9 +86,12 @@ await test("Given one changed output line, when compared, then the document line
     );
   }
   for (const changed of [output.trimEnd(), `${output}unexpected\n`]) {
-    assert.throws((): void => {
-      compareOutput(document, changed);
-    }, /docs\/excel.md line/);
+    assert.throws(
+      (): void => {
+        compareOutput(document, changed);
+      },
+      /docs\/excel.md line/,
+    );
   }
 });
 
