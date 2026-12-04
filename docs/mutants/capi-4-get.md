@@ -25,4 +25,11 @@ multibyte text, exact capacity, zero capacity, empty input and final nul bytes.
 
 ## Validation
 
-Validation results will be recorded after the mutation runs and project gate.
+The first cargo-mutants 27.1.0 sweep tested 75 mutations: 62 caught,
+11 unviable, one equivalent `get` survivor listed above, and one `copy_text`
+timeout listed above (exit status 3). The repeat sweep is in progress.
+The runs use `-j 2` to honor the repository CPU limit.
+
+`cargo test --offline --locked -j 2 --workspace` passed. The new test
+finishes in 0.00 seconds; its focused Clippy check passed without exceptions.
+The project gate remains to be run.
