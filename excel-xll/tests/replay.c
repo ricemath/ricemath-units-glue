@@ -102,5 +102,5 @@ static int replay(HMODULE dll, const char *path) {
     }
     if (ferror(file) != 0 || rows != end_count || count == 0) { ++failed; } (void)fclose(file);
     for (size_t i = 0; i < 17; ++i) { if (valid[i] == 0) { (void)printf("No valid replay: rm_unitsglue_%s\n", operations[i]); ++failed; } }
-    (void)printf("XLL replay: %zu rows, %zu skipped (f32 or unregistered), %d differences\n", count, skipped, failed); return failed;
+    (void)printf("XLL replay: %llu rows, %llu skipped (f32 or unregistered), %d differences\n", (unsigned long long)count, (unsigned long long)skipped, failed); return failed;
 }
