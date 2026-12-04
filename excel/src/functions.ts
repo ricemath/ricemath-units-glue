@@ -1,8 +1,8 @@
 import { STATUS, UnitsGlueError } from "../../wasm/js/units-glue.js";
 import type { Unit, Rational, Conversion, Argument } from "../../wasm/js/units-glue.js";
 import { call, engine } from "./engine.ts";
-type UnitRow = (number | string)[][];
-type UnitInput = string | UnitRow;
+type Row = (number | string)[][];
+type UnitInput = string | Row;
 function invalid(name: string): never {
   throw new UnitsGlueError(STATUS.INVALID_INPUT, "invalid_input", name, "invalid record");
 }
@@ -28,18 +28,18 @@ function decodeUnit(input: UnitInput): Unit {
     value: number(12),
   };
 }
-function rationalRow(r: Rational): UnitRow {
+function rationalRow(r: Rational): Row {
   return [[String(r.num), String(r.den)]];
 }
-function conversionRow(c: Conversion): UnitRow {
+function conversionRow(c: Conversion): Row {
   return [[...rationalRow(c.ratio).flat(), c.pi, ...rationalRow(c.zero).flat()]];
 }
-function argumentRow(a: Argument): UnitRow {
+function argumentRow(a: Argument): Row {
   return [
     [a.krate, a.function, a.variant, a.name, a.stated, a.expression, a.role, ...row(a.unit).flat()],
   ];
 }
-function row(u: Unit): UnitRow {
+function row(u: Unit): Row {
   const exactFields = [u.factor_num, u.factor_den, u.offset_num, u.offset_den].map(String);
   return [[...u.exponents, u.pi, ...exactFields, u.value]];
 }
@@ -54,7 +54,7 @@ function integer(value: number, name: string, min: number, max = 2147483647): nu
  * @param b Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
-export function product(a: UnitInput, b: UnitInput): UnitRow {
+export function product(a: UnitInput, b: UnitInput): Row {
   return call(() => row(engine().f64.product(decodeUnit(a), decodeUnit(b))));
 }
 /**
@@ -64,7 +64,7 @@ export function product(a: UnitInput, b: UnitInput): UnitRow {
  * @param b Linear unit text or unit row; exponents i32, factor i128, pi in -4..4.
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
-export function quotient(a: UnitInput, b: UnitInput): UnitRow {
+export function quotient(a: UnitInput, b: UnitInput): Row {
   return call(() => row(engine().f64.quotient(decodeUnit(a), decodeUnit(b))));
 }
 /**
@@ -74,7 +74,7 @@ export function quotient(a: UnitInput, b: UnitInput): UnitRow {
  * @param k Dimensionless integer in -2147483648..2147483647; zero gives the unit one.
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
-export function power(u: UnitInput, k: number): UnitRow {
+export function power(u: UnitInput, k: number): Row {
   return call(() => row(engine().f64.power(decodeUnit(u), integer(k, "k", -2147483648))));
 }
 /**
@@ -84,7 +84,7 @@ export function power(u: UnitInput, k: number): UnitRow {
  * @param n Dimensionless integer in 1..2147483647.
  * @returns Unit row: kg,m,s,A,K,mol,cd exponents, pi, factor_num, factor_den, offset_num, offset_den, value (SI factor). Exact integers are digit text.
  */
-export function root(u: UnitInput, n: number): UnitRow {
+export function root(u: UnitInput, n: number): Row {
   return call(() => row(engine().f64.root(decodeUnit(u), integer(n, "n", 1))));
 }
 function rational(value: string): Rational {
@@ -92,11 +92,7 @@ function rational(value: string): Rational {
   if (value.split("/").length !== 2) invalid("value");
   return { num: exact(num, "value"), den: exact(den, "value") };
 }
-function prefixRow(symbol: string): UnitRow {
-  const p = engine().f64.findPrefix(symbol);
-  return [[p.symbol, p.name, p.exponent]];
-}
-function argumentInput(input: UnitRow): Argument {
+function argumentInput(input: Row): Argument {
   const a = input.flat();
   if (a.length !== 20) invalid("argument");
   return {
@@ -126,7 +122,7 @@ export function factor_value(u: UnitInput): number {
  * @param to Target unit text or unit row; exact ratio and zero fit i128.
  * @returns Row: ratio numerator, denominator, pi, zero numerator, denominator; exact integers as digit text.
  */
-export function conversion(from: UnitInput, to: UnitInput): UnitRow {
+export function conversion(from: UnitInput, to: UnitInput): Row {
   return call(() => conversionRow(engine().f64.conversion(decodeUnit(from), decodeUnit(to))));
 }
 /**
@@ -148,7 +144,7 @@ export function convert(value: number, from: UnitInput, to: UnitInput): number {
  * @param to Target unit text or unit row; rational conversion, arithmetic fits i128.
  * @returns Row: numerator, denominator in to units, as digit text.
  */
-export function convert_exact(value: string, from: UnitInput, to: UnitInput): UnitRow {
+export function convert_exact(value: string, from: UnitInput, to: UnitInput): Row {
   return call(() =>
     rationalRow(engine().f64.convertExact(rational(value), decodeUnit(from), decodeUnit(to))),
   );
@@ -183,7 +179,7 @@ export function symbol_of(u: UnitInput): string {
  * @param symbol Unit symbol, optionally with an allowed SI prefix.
  * @returns Unit row: kg,m,s,A,K,mol,cd,pi,factor_num,factor_den,offset_num,offset_den,value (SI); integers as digit text.
  */
-export function find_unit(symbol: string): UnitRow {
+export function find_unit(symbol: string): Row {
   return call(() => row(engine().f64.findUnit(symbol)));
 }
 /**
@@ -192,8 +188,11 @@ export function find_unit(symbol: string): UnitRow {
  * @param symbol Exact prefix symbol, including da, micro sign or u.
  * @returns Row: symbol, name, dimensionless decimal exponent.
  */
-export function find_prefix(symbol: string): UnitRow {
-  return call(() => prefixRow(symbol));
+export function find_prefix(symbol: string): Row {
+  return call(() => {
+    const p = engine().f64.findPrefix(symbol);
+    return [[p.symbol, p.name, p.exponent]];
+  });
 }
 /**
  * Parse a unit expression.
@@ -201,7 +200,7 @@ export function find_prefix(symbol: string): UnitRow {
  * @param text Unit text; exponents -99..99, at most eight open parentheses; affine units only alone.
  * @returns Unit row: kg,m,s,A,K,mol,cd,pi,factor_num,factor_den,offset_num,offset_den,value (SI); integers as digit text.
  */
-export function parse_unit(text: string): UnitRow {
+export function parse_unit(text: string): Row {
   return call(() => row(engine().f64.parseUnit(text)));
 }
 /**
@@ -219,14 +218,14 @@ export function convert_text(value: number, from: string, to: string): number {
  * List the stated arguments in table order.
  * @customfunction ARGUMENTS
  * @param krate Exact crate name in the signature table.
- * @param functionName Exact function name in the crate.
+ * @param fn Exact function name in the crate.
  * @param variant Exact variant name in the function.
  * @returns Column of JSON argument rows: krate,function,variant,name,stated,expression,role (0 input,1 output), then unit row fields.
  */
-function signatureArguments(krate: string, functionName: string, variant: string): string[][] {
+function signatureArguments(krate: string, fn: string, variant: string): string[][] {
   return call(() =>
     engine()
-      .f64.arguments(krate, functionName, variant)
+      .f64.arguments(krate, fn, variant)
       .map((a): string[] => [JSON.stringify(argumentRow(a).flat())]),
   );
 }
@@ -234,18 +233,13 @@ function signatureArguments(krate: string, functionName: string, variant: string
  * Find one stated argument.
  * @customfunction FIND_ARGUMENT
  * @param krate Exact crate name in the signature table.
- * @param functionName Exact function name in the crate.
+ * @param fn Exact function name in the crate.
  * @param variant Exact variant name in the function.
  * @param name Exact argument name in the variant.
  * @returns Row: krate,function,variant,name,stated,expression,role (0 input,1 output), then unit row fields (SI).
  */
-export function find_argument(
-  krate: string,
-  functionName: string,
-  variant: string,
-  name: string,
-): UnitRow {
-  return call(() => argumentRow(engine().f64.findArgument(krate, functionName, variant, name)));
+export function find_argument(krate: string, fn: string, variant: string, name: string): Row {
+  return call(() => argumentRow(engine().f64.findArgument(krate, fn, variant, name)));
 }
 /**
  * Check a caller unit against a stated argument.
@@ -254,7 +248,7 @@ export function find_argument(
  * @param unit Caller unit text or unit row; same dimension as the argument unit.
  * @returns Row: ratio numerator, denominator, pi, zero numerator, denominator; exact integers as digit text.
  */
-export function check_argument(argument: UnitRow, unit: UnitInput): UnitRow {
+export function check_argument(argument: Row, unit: UnitInput): Row {
   return call(() =>
     conversionRow(engine().f64.checkArgument(argumentInput(argument), decodeUnit(unit))),
   );

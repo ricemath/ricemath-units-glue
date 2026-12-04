@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-type Cell = number | string;
-export type Row = Cell[][];
+export type Row = (number | string)[][];
 const view = new DataView(new ArrayBuffer(8));
 export function bits(value: number): string {
   view.setFloat64(0, value, true);

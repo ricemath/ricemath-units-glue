@@ -83,13 +83,11 @@ await test("Given native results, when custom functions replay them, then all f6
     }
     replayed++;
   }
-  for (const [type, file, count] of [
-    ["exact", "exact.tsv", 708],
-    ["f64", "values.tsv", 1478],
-    ["f32", "values_f32.tsv", 1476],
-  ] as const) {
-    assert.equal(fixture(file).length, count);
-    assert.equal(counts.get(type), count);
+  for (const [i, type] of ["exact", "f64", "f32"].entries()) {
+    const file = ["exact.tsv", "values.tsv", "values_f32.tsv"][i];
+    assert.ok(file);
+    assert.equal(fixture(file).length, [708, 1478, 1476][i]);
+    assert.equal(counts.get(type), fixture(file).length);
   }
   console.log(`Excel replay: ${String(replayed)} lines; unbound: ${JSON.stringify([...pending])}`);
   assert.equal(pending.size, 0, "unbound transcript members");
