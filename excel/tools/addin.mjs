@@ -84,7 +84,12 @@ function xml(text) {
   const stack = [],
     nodes = [];
   let roots = 0;
-  const clean = text.replace(/<\?xml[^?]*\?>|<!--[\s\S]*?-->/g, "");
+  const clean = text.replace(/<\?xml[^?]*\?>|<!--[\s\S]*?-->/g, (markup) => {
+    if (markup.startsWith("<!--") && /--|-$/.test(markup.slice(4, -3)))
+      fail("XML: malformed comment");
+    return "";
+  });
+  if (clean.replace(/<[^>]*>/g, "").includes("]]>")) fail("XML: invalid text");
   let end = 0;
   for (const match of clean.matchAll(/<([^<>]+)>/g)) {
     if (clean.slice(end, match.index).includes("<")) fail("XML: malformed markup");
