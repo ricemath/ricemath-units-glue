@@ -35,9 +35,10 @@ my $BITS     = qr{\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
 my $ROW      = qr{$HEAD$MID$BODY$BITS}xms;
 
 sub _row {
+    my ($fields) = @_;
     my ($krate, $function, $variant, $role, $name, $stated, $expr,
         $dims,  $n,        $d,       $pi,   $on,   $od,     $hex
-    ) = @{ $_[0] };
+    ) = @{$fields};
     tr/_//d for $hex, $n, $d, $on, $od;
     my $unit = $UNIT->from_parts(
         $DIM->new( split /,\s*/xms, $dims ),
