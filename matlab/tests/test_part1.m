@@ -7,7 +7,7 @@ function test_part1()
     seen = [];
     for row = rows
         number = str2double(row{1}{1});
-        if ~ismember(number, [4, 6, 13]) || ismember(number, seen)
+        if ismember(number, seen)
             continue
         end
         args = hex_values(row{1}{2});

@@ -21,7 +21,7 @@ def fields(text: str) -> list[tuple[str, str, str]]:
 
 def marshal(header: str) -> list[str]:
     """Emit typed recursive readers and writers; integers retain all their bits."""
-    lines = []
+    lines: list[str] = []
     leaves = {"int32_t": "mxINT32_CLASS", "uint64_t": "mxUINT64_CLASS",
               "int64_t": "mxINT64_CLASS", "double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS"}
     for typ, cls in leaves.items():
@@ -114,9 +114,8 @@ def generate() -> tuple[dict[str, str], list[str]]:
         files[f"+ricemath/+unitsglue/{name}.m"] = (
             f"function result = {name}({usage})\n% {name.upper()} Call the C {name} operation.\n"
             f"% result = ricemath.unitsglue.{name}({usage})\n"
-            "% Inputs: real arrays or C field structs; unit arguments carry SI dimensions.\n"
-            "% Text inputs are UTF-8 unit expressions or signature names; exponents are unitless.\n"
-            "% Outputs: real arrays or structs with the C field names and exact integer limbs.\n"
+            "% Inputs: unit structs (SI dimensions), real values in from/to units, or UTF-8 text.\n"
+            "% Outputs: real arrays or C field structs; integer limbs retain their exact class.\n"
             "% Errors: ricemath:unitsglue:<C kind name>, with the C detail text.\n"
             f"% {COPY}\n\n    result = ricemath_unitsglue_call('{name}', {usage});\nend\n")
     lines += ["static const Entry entries[] = {" + ",\n".join(entries) + "};"]
@@ -148,9 +147,9 @@ def main() -> int:
         if options.check:
             if name not in files or not path.exists() or actual != expected:
                 changed = True
-                print("".join(difflib.unified_diff(actual.splitlines(keepends=True),
-                                                 expected.splitlines(keepends=True),
-                                                 fromfile=name, tofile=name + " (generated)")))
+                diff = difflib.unified_diff(actual.splitlines(keepends=True), expected.splitlines(keepends=True),
+                                            fromfile=name, tofile=name + " (generated)")
+                print("".join(diff) or f"--- {name}\n+++ {name} (stale file)")
         elif name in files:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(expected)

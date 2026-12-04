@@ -7,8 +7,7 @@
 typedef struct { char *texts[32]; size_t count; } Context;
 typedef mxArray *(*Caller)(Context *, const mxArray **, const mwIndex *);
 typedef struct { const char *name; int nargs; Caller wide; Caller narrow; } Entry;
-static void require(int yes, const char *message) { if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); }
-}
+static void require(int yes, const char *message) { if (!yes) { mexErrMsgIdAndTxt("ricemath:unitsglue:invalid_input", "%s", message); } }
 static char *read_text(Context *ctx, const mxArray *a) { require(mxIsChar(a) && mxGetM(a) <= 1, "Expected a text row");
     require(ctx->count < 32, "Too many text fields");
     char *s = mxArrayToString(a);
@@ -38,16 +37,14 @@ static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) { require(
             float n = (float)d; memcpy(v, &n, sizeof(n)); } else {
             require(cls == mxDOUBLE_CLASS, "Integer limbs require int64 or uint64");
             memcpy(v, &d, sizeof(d));
-        } }
-}
+        } } }
 static void finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *detail) { for (size_t j = 0; j < ctx->count; ++j) { mxFree(ctx->texts[j]); }
     ctx->count = 0;
     if (code != 0) {
         char id[96];
         (void)snprintf(id, sizeof(id), "ricemath:unitsglue:%s", rm_unitsglue_error_kind_name(code));
         mexErrMsgIdAndTxt(id, "%s: %s (index %llu)", detail->field, detail->reason,
-                         (unsigned long long)detail->index); }
-}
+                         (unsigned long long)detail->index); } }
 #include "ricemath_unitsglue_mex_table.h"
 static int narrow(const mxArray *a) { if (mxIsSingle(a)) { return 1; }
     if (mxIsStruct(a) && mxGetNumberOfElements(a) > 0) {
@@ -57,8 +54,7 @@ static int narrow(const mxArray *a) { if (mxIsSingle(a)) { return 1; }
         } }
     return 0; }
 static mwSize extent(const mxArray *a, mwSize d) { if (mxIsChar(a)) { return 1; }
-    return d < mxGetNumberOfDimensions(a) ? mxGetDimensions(a)[d] : 1;
-}
+    return d < mxGetNumberOfDimensions(a) ? mxGetDimensions(a)[d] : 1; }
 static mwIndex index_of(const mxArray *a, mwIndex index, const mwSize *shape, mwSize nd) { mwIndex result = 0; mwSize stride = 1;
     for (mwSize d = 0; d < nd; ++d) {
         mwSize size = extent(a, d);
@@ -103,5 +99,4 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { r
             } }
         require(out != NULL, "Unknown gateway command"); }
     mxFree(name);
-    if (nlhs == 1) { plhs[0] = out; } else { mxDestroyArray(out); }
-}
+    if (nlhs == 1) { plhs[0] = out; } else { mxDestroyArray(out); } }
