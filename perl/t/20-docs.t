@@ -15,7 +15,7 @@ my $script = File::Spec->catfile( $root, 'perl', 'examples', 'example.pl' );
 sub read_text {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";
-    local $/;
+    local $/ = undef;
     my $text = <$fh>;
     close $fh or croak "close $path: $!";
     return $text;
@@ -42,9 +42,9 @@ ok( defined $expected && length $expected, 'expected output block is nonempty' )
 my @expected = split /(?<=\n)/xms, $expected // q{};
 my $start    = defined $prefix ? ( $prefix =~ tr/\n/\n/ ) + 1 : 1;
 is( scalar @actual, scalar @expected, 'example output line count' );
-my $last = @actual > @expected ? $#actual : $#expected;
+my $last_index = @actual > @expected ? $#actual : $#expected;
 
-for my $i ( 0 .. $last ) {
+for my $i ( 0 .. $last_index ) {
     is( $actual[$i], $expected[$i], 'docs/perl.md line ' . ( $start + $i ) );
 }
 

@@ -208,6 +208,8 @@ if ( blessed($error) && $error->isa('Math::RiceMath::UnitsGlue::Error::InvalidIn
     printf "root error: %s field=%s reason=%s\n", $error->kind, $error->name, $error->reason;
 }
 else { croak $error; }
+
+1;
 ```
 
 <!-- expected output of perl/examples/example.pl -->
