@@ -149,7 +149,7 @@ fn syntax_index_bit_is_exact_even_at_byte_zero() {
 
 #[test]
 fn null_detail_and_success_clear_are_caller_visible() {
-    // Given a null first input, when called with optional detail, then the
+    // Given a null source-text input, when called with optional detail, then the
     // exact packed code is returned and the output is unchanged.
     let mut d = detail();
     let mut out = -123.0_f64;
@@ -165,7 +165,7 @@ fn null_detail_and_success_clear_are_caller_visible() {
             &raw mut d,
         )
     };
-    assert_eq!((code, d.code), (264, 264));
+    assert_eq!((code, d.code), (520, 520));
     assert_eq!(text(&d.field), b"from");
     assert_eq!(text(&d.reason), b"the pointer is null");
     numeric_slots(&d, 0, 0);
