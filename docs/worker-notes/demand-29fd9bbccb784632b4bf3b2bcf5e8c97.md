@@ -19,3 +19,4 @@ Updated the mutation document with the successful gate and explicit XLL skip. Th
 The fresh sweep reproduced the copy_text delete-! timeout with its automatic 20-second test limit. Its loop can remain at zero forever; production code stays unchanged as required.
 - 2026-12-04T19:09:55Z launcher: no commit for 60 s; 842 s elapsed. Files changed so far: docs/mutants/capi-4-get.md, docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
 The sweep reproduced the get OR-to-XOR survivor, matching the documented disjoint-bit equivalence. No additional survivor has been reported so far; I will record the final counts and rerun the gate after the sweep.
+The sweep finished in three minutes: 75 tested, 62 caught, 11 unviable, one equivalent survivor, one documented timeout (exit 3). Updated the validation account and will run the final gate without changing its checks.

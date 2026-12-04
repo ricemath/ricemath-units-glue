@@ -25,10 +25,12 @@ multibyte text, exact capacity, zero capacity, empty input and final nul bytes.
 
 ## Validation
 
-The recorded cargo-mutants 27.1.0 sweeps each tested 75 mutations: 62 caught,
+The recorded and current cargo-mutants 27.1.0 sweeps each tested 75 mutations: 62 caught,
 11 unviable, one equivalent `get` survivor listed above, and one `copy_text`
 timeout listed above (exit status 3).
-The runs use `-j 2` to honor the repository CPU limit.
+The runs use `-j 2` to honor the repository CPU limit. The current sweep
+finished in three minutes with the same classifications and an automatic
+20-second test timeout; its only MISSED and TIMEOUT entries are listed above.
 
 The current `cargo test --offline --locked -j 2 -p ricemath-units-glue-capi
 --test mutants_4_get` run passed; `independent_integer_halves_match_core`
