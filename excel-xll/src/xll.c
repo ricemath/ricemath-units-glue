@@ -121,6 +121,6 @@ int WINAPI xlAutoOpen(void) {
 int WINAPI xlAutoClose(void) { return 1; }
 XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static XCHAR label[] = {18, 'r','i','c','e','m','a','t','h',' ','u','n','i','t','s','g','l','u','e'};
-    if (action != NULL && action->xltype == xltypeNum && action->val.num == 1) { result.xltype = xltypeStr; result.val.str = label; return &result; }
+    if (action != NULL && ((action->xltype == xltypeNum && action->val.num == 1) || (action->xltype == xltypeInt && action->val.w == 1))) { result.xltype = xltypeStr; result.val.str = label; return &result; }
     return error(RM_UNITSGLUE_UNKNOWN_ERROR);
 }
