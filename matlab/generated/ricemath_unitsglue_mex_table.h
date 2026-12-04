@@ -449,7 +449,7 @@ int32_t code = rm_unitsglue_arguments
 if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }
 const char *names[] = {"krate", "function", "variant", "name", "stated", "expression", "role", "unit"};
 mxArray *result = mxCreateStructMatrix((mwSize)written, 1, 8, names);
-for (mwIndex j = 0; j < written; ++j) {
+for (mwIndex j = 0; (size_t)j < written; ++j) {
 mxSetField(result, j, "krate", w_RmUnitsglueText(buf[j].krate));
 mxSetField(result, j, "function", w_RmUnitsglueText(buf[j].function));
 mxSetField(result, j, "variant", w_RmUnitsglueText(buf[j].variant));
@@ -474,7 +474,7 @@ int32_t code = rm_unitsglue_arguments_f32
 if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }
 const char *names[] = {"krate", "function", "variant", "name", "stated", "expression", "role", "unit"};
 mxArray *result = mxCreateStructMatrix((mwSize)written, 1, 8, names);
-for (mwIndex j = 0; j < written; ++j) {
+for (mwIndex j = 0; (size_t)j < written; ++j) {
 mxSetField(result, j, "krate", w_RmUnitsglueText(buf[j].krate));
 mxSetField(result, j, "function", w_RmUnitsglueText(buf[j].function));
 mxSetField(result, j, "variant", w_RmUnitsglueText(buf[j].variant));
