@@ -153,7 +153,7 @@ def main() -> int:
                                                  fromfile=name, tofile=name + " (generated)")))
         elif name in files:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.w_text(expected)
+            path.write_text(expected)
         else:
             path.unlink()
     return int(changed)

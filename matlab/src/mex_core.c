@@ -27,7 +27,7 @@ static mxArray *string(const uint8_t *ptr, size_t len) { char *s = mxMalloc(len 
 static void leaf(const mxArray *a, mwIndex i, void *v, mxClassID cls) { require(mxIsNumeric(a) && !mxIsComplex(a) && !mxIsSparse(a) &&
             i < mxGetNumberOfElements(a), "Expected a full real numeric array");
     if (mxGetClassID(a) == cls) {
-        memcpy(v, (const char *)mxGetData(a) + i * mxGetElementSize(a), mxGetElementSize(a)); } else {
+        memcpy(v, (const char *)mxGetData(a) + (size_t)i * mxGetElementSize(a), mxGetElementSize(a)); } else {
         require(mxIsDouble(a) || mxIsSingle(a), "Integer fields require their exact C class");
         double d = mxIsDouble(a) ? ((const double *)mxGetData(a))[i] :
                                   (double)((const float *)mxGetData(a))[i];
@@ -69,7 +69,7 @@ static mxArray *batch(const Entry *entry, const mxArray **a) { mwSize nd = 2; in
     for (int j = 0; j < entry->nargs; ++j) {
         if (mxGetNumberOfDimensions(a[j]) > nd) { nd = mxGetNumberOfDimensions(a[j]); }
         single = single || narrow(a[j]); }
-    mwSize *shape = mxMalloc(nd * sizeof(*shape)); mwSize count = 1;
+    mwSize *shape = mxMalloc((size_t)nd * sizeof(*shape)); mwSize count = 1;
     for (mwSize d = 0; d < nd; ++d) {
         shape[d] = 1;
         for (int j = 0; j < entry->nargs; ++j) {
@@ -93,8 +93,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { r
     if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "functions") == 0) {
         require(nrhs == 1, "functions takes no inputs");
-        out = mxCreateCellMatrix(1, sizeof(entries) / sizeof(entries[0]));
-        for (mwIndex j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
+        out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
+        for (mwIndex j = 0; j < (mwIndex)(sizeof(entries) / sizeof(entries[0])); ++j) {
             mxSetCell(out, j, mxCreateString(entries[j].name)); } } else {
         for (size_t j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
             if (strcmp(name, entries[j].name) == 0) {
