@@ -55,5 +55,5 @@ function text = dimension_text(dims)
     % Format the seven integer exponents as Rust's debug array.
     % Copyright (c) 2026 Kevin J. Rice
     text = ['[', strjoin(arrayfun(@(x) sprintf('%.17g', x), double(dims), ...
-                                 'UniformOutput', false), ', '), ']'];
+                                  'UniformOutput', false), ', '), ']'];
 end
