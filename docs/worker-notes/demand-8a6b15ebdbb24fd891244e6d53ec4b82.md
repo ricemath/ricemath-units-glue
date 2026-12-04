@@ -8,3 +8,5 @@ Confirmed both documentation tests fail before the guide exists; added the examp
 The gate's --select ALL overrides configured ignores and reports pre-existing Python lint diagnostics; the declared config alone passes after splitting one assertion. Running the complete Python suite next.
 All 3,135 Python tests pass in 3.02 s; the thread test takes 1.13 s. Full gate is running; existing test_replay.py also fails the formatting check, outside this row's allowed paths.
 The gate stopped at staticcheck's read-only external cache after Rust checks passed; rerunning with XDG_CACHE_HOME inside target/ to keep tool caches writable without source changes.
+Kept new scripts compatible with the gate's stricter --select ALL invocation; all new-file ruff and formatting checks pass. The cache-local rerun has passed Go lint and race checks.
+Final source checks pass and all 3,135 Python tests pass again (6.34 s while the gate runs); no changes outside the named deliverables and required worker notes. Waiting for remaining cross-build gate steps.
