@@ -67,6 +67,8 @@ await test("Given manifest, when validated, then bad namespace, XML, and resourc
     ["UNITSGLUE", "WRONG", "namespace"],
     ["excel/src/functions.html", "missing.html", "resource"],
     ["</Host>", "</Wrong>", "XML"],
+    ["localhost is a sideload", "localhost -- is a sideload", "XML"],
+    ["Exact unit algebra", "Exact ]]> unit algebra", "XML"],
     ["0.1.0.0", "0.2.0.0", "Version"],
   ]) {
     assert.match(
