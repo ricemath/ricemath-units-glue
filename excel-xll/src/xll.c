@@ -1,4 +1,7 @@
 #include "xll_abi.h"
+#include <windows.h>
+#include <stdint.h>
+#include <stddef.h>
 #include "ricemath_unitsglue.h"
 #include <limits.h>
 #include <string.h>
@@ -44,7 +47,7 @@ static XLOPER12 *unit_result(int32_t code, const RmUnitsglueUnit *unit) {
     result.val.array.rows = 1; result.val.array.columns = 13; return &result;
 }
 static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
-    XLOPER12 coerced = {0}, type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr;
+    XLOPER12 coerced = {0}; XLOPER12 type = {0}; type.xltype = xltypeInt; type.val.w = xltypeStr;
     XLOPER12 *args[] = {input, &type};
     if (excel == NULL || input == NULL || excel(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_UNITSGLUE_INVALID_INPUT; }
     int32_t code = RM_UNITSGLUE_INVALID_INPUT;
@@ -60,13 +63,13 @@ static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
 typedef int32_t (*Pair)(const RmUnitsglueUnit *, const RmUnitsglueUnit *, RmUnitsglueUnit *, RmUnitsglueErrorDetail *);
 typedef int32_t (*Integer)(const RmUnitsglueUnit *, int32_t, RmUnitsglueUnit *, RmUnitsglueErrorDetail *);
 static XLOPER12 *pair(Pair fn, XLOPER12 *a, XLOPER12 *b) {
-    RmUnitsglueUnit u = {0}, v = {0}, out = {0}; int32_t code = unit_input(a, &u);
+    RmUnitsglueUnit u = {0}; RmUnitsglueUnit v = {0}; RmUnitsglueUnit out = {0}; int32_t code = unit_input(a, &u);
     if (code == 0) { code = unit_input(b, &v); } if (code == 0) { code = fn(&u, &v, &out, NULL); }
     return unit_result(code, &out);
 }
 static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
     if (!(k >= INT32_MIN && k <= INT32_MAX) || k != (double)(int32_t)k) { return error(RM_UNITSGLUE_INVALID_INPUT); }
-    RmUnitsglueUnit u = {0}, out = {0}; int32_t code = unit_input(a, &u);
+    RmUnitsglueUnit u = {0}; RmUnitsglueUnit out = {0}; int32_t code = unit_input(a, &u);
     if (code == 0) { code = fn(&u, (int32_t)k, &out, NULL); } return unit_result(code, &out);
 }
 #define DECL_pair(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b)
@@ -77,18 +80,24 @@ static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 __declspec(dllexport) int WINAPI xlAutoClose(void);
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
+    XCHAR storage[10][256]; XLOPER12 values[11] = {0};
+    const char *texts[] = {procedure, type, name, "a,b", "", "ricemath unitsglue", "", "", help, "Linear unit expression (SI)", "Unit expression or dimensionless integer"};
+    XLOPER12 *args[12] = {module};
+    for (size_t i = 0; i < 11; ++i) {
+        if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
+        else { const size_t j = i < 4 ? i : i - 1; values[i] = string(storage[j], texts[i]); }
+        args[i + 1] = &values[i];
+    }
+    XLOPER12 registration = {0};
+    return excel(xlfRegister, &registration, 12, args) == xlretSuccess && registration.xltype == xltypeNum;
+}
 int WINAPI xlAutoOpen(void) {
     union { FARPROC address; ExcelCallback call; } callback = {GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
     excel = callback.call; if (excel == NULL) { return 0; }
     XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define UDF(name, id, shape, help) do { \
-    XCHAR storage[10][256]; XLOPER12 values[11] = {0}; \
-    const char *texts[] = {"xll_" #name, TYPE_##shape, "UNITSGLUE." #id, "a,b", "", "ricemath unitsglue", "", "", help, "Linear unit expression (SI)", "Unit expression or dimensionless integer"}; \
-    XLOPER12 *args[12] = {&module}; \
-    for (size_t i = 0; i < 11; ++i) { if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; } else { const size_t j = i < 4 ? i : i - 1; values[i] = string(storage[j], texts[i]); } args[i + 1] = &values[i]; } \
-    XLOPER12 registration = {0}; if (excel(xlfRegister, &registration, 12, args) != xlretSuccess || registration.xltype != xltypeNum) { ok = 0; } \
-} while (0);
+#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, TYPE_##shape, "UNITSGLUE." #id, help);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
