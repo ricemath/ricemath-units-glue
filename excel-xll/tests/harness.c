@@ -13,8 +13,10 @@
 #include "ricemath_unitsglue.h"
 #include <stdio.h>
 #include <string.h>
+_Static_assert(xlFree == 0x4000 && xlGetName == 0x4009 && xlCoerce == 0x4002, "Special callback numbers");
 static unsigned seen[4];
 static int failures;
+static unsigned registrations;
 static void check(int ok) { if (!ok) { ++failures; (void)puts("FAIL: XLL contract"); } }
 static int same(const XLOPER12 *value, const char *text) {
     size_t n = strlen(text);
@@ -29,7 +31,7 @@ int WINAPI MdCallBack12(int function, int count, XLOPER12 **args, XLOPER12 *resu
     if (function == xlFree) { return xlretSuccess; }
     if (function == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
     if (function == xlfRegister && count == 12) {
-        unsigned row = 0;
+        ++registrations; unsigned row = 0;
 #define UDF(name, id, shape, help) \
         if (same(args[1], "xll_" #name)) { ++seen[row]; check(same(args[2], TYPE_##shape)); check(same(args[3], "UNITSGLUE." #id)); check(same(args[6], "ricemath unitsglue")); check(same(args[9], help)); } \
         ++row;
@@ -63,6 +65,7 @@ static void compare(const XLOPER12 *actual, const RmUnitsglueUnit *expected) {
     check(fn.address != NULL); if (fn.address != NULL) { \
         check(rm_unitsglue_##name(u, v, expected, NULL) == 0); compare(fn.call(a, b), expected); \
         XCHAR bad_text[16]; XLOPER12 bad = text(bad_text, "degC"); const XLOPER12 *error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrNum); \
+        bad = text(bad_text, "unknown"); error = fn.call(a, &bad); check(error->xltype == xltypeErr && error->val.err == xlerrValue); \
     } }
     TEST_PAIR(product) TEST_PAIR(quotient)
 #define TEST_INTEGER(name) static void test_##name(HMODULE dll, XLOPER12 *a, const RmUnitsglueUnit *u, RmUnitsglueUnit *expected) { \
@@ -83,7 +86,7 @@ int main(int argc, char **argv) {
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
     check(open_fn.address != NULL);
     if (open_fn.address == NULL) { return 1; }
-    check(open_fn.call() == 1);
+    check(open_fn.call() == 1); check(registrations == 4);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     XCHAR a_text[16]; XCHAR b_text[16];
     XLOPER12 a = text(a_text, "m^2"); XLOPER12 b = text(b_text, "s");

@@ -93,7 +93,11 @@ __declspec(dllexport) int WINAPI xlAutoClose(void);
 __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
     XCHAR storage[10][256]; XLOPER12 values[11] = {0};
-    const char *texts[] = {procedure, type, name, "a,b", "", "ricemath unitsglue", "", "", help, "Linear unit expression (SI)", "Unit expression or dimensionless integer"};
+    const int is_pair = strcmp(type, TYPE_pair) == 0;
+    const int is_root = strcmp(procedure, "xll_root") == 0;
+    const char *unit_help = "Linear unit expression; exponents i32, factor i128, pi in -4..4.";
+    const char *integer_help = is_root ? "Dimensionless integer in 1..2147483647." : "Dimensionless integer in -2147483648..2147483647; zero gives the unit one.";
+    const char *texts[] = {procedure, type, name, is_pair ? "a,b" : (is_root ? "u,n" : "u,k"), "", "ricemath unitsglue", "", "", help, unit_help, is_pair ? unit_help : integer_help};
     XLOPER12 *args[12] = {module};
     for (size_t i = 0; i < 11; ++i) {
         if (i == 4) { values[i].xltype = xltypeNum; values[i].val.num = 1; }
