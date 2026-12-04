@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `python/`: unpublished ctypes package, equal-bit fixture replay, thread tests and a checked [Python example and guide](docs/python.md).
 - `wasm/`: unpublished WebAssembly module, private JavaScript wrapper, fixture replay and a checked [Node example and guide](docs/wasm.md).
 - `capi/`: unpublished C library with 37 exports, caller-owned error details, tests and a checked [C99 example and guide](docs/c-api.md).
 
