@@ -111,17 +111,13 @@ await test(
         associate(id: string, fn: unknown): void {
           associated.set(id, fn);
         },
-        Error: class extends Error {
-          constructor(code: string, message: string) {
-            super(`${code}: ${message}`);
-          }
-        },
+        Error,
         ErrorCode: { invalidNumber: "NUM", notAvailable: "NA", invalidValue: "VALUE" },
       },
     });
-    t.mock.method(globalThis, "fetch", async (input: unknown): Promise<Response> => {
+    t.mock.method(globalThis, "fetch", (input: unknown): Promise<Response> => {
       assert.match(String(input), /excel\/src\/ricemath_units_glue_wasm.wasm$/);
-      return new Response(readFileSync(wasm));
+      return Promise.resolve(new Response(readFileSync(wasm)));
     });
     const { registrations } = await import("../src/register.ts");
     assert.equal(associated.size, 0);
