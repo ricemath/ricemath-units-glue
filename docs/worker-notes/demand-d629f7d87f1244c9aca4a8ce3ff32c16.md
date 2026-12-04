@@ -16,3 +16,4 @@ I will run the declared project gate and record the results here.
 15:58:18 Gate retry cleared Go lint with writable cache and moved into Go race tests. No further source changes are needed; Wine execution remains blocked by the host filesystem.
 15:58:34 Gate retry is still running remaining binding checks; no source edits since the include cleanup and formatting fix.
 15:59:05 Gate retry is still running remaining binding checks; no source edits since the include cleanup and formatting fix.
+15:59:53 Go cross-build checks completed; Perl lint is now running. Wine remains unavailable because its hard-coded server directory is read-only and user namespaces are disabled.
