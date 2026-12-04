@@ -44,8 +44,17 @@ function message = error_message(err, name, args)
                     from = from.unit;
                 end
             end
+            left = reshape(1:numel(from), size(from)) + zeros(size(to));
+            right = reshape(1:numel(to), size(to)) + zeros(size(from));
+            for index = 1:numel(left)
+                a = from(left(index)).exponents;
+                b = to(right(index)).exponents;
+                if ~isequal(a, b)
+                    break
+                end
+            end
             message = sprintf('dimension mismatch: %s and %s', ...
-                              dimension_text(from.exponents), dimension_text(to.exponents));
+                              dimension_text(a), dimension_text(b));
         otherwise
             message = ['no value: ', err.reason];
     end

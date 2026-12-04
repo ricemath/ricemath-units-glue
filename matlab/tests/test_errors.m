@@ -37,6 +37,12 @@ function test_errors()
     assert(err.status, int32(513));
     assert(strcmp(err.field, 'n'));
     assert(strcmp(err.message, 'invalid input n: must be 1 or greater'));
+    m = ricemath.unitsglue.find_unit('m');
+    s = ricemath.unitsglue.find_unit('s');
+    [result, err] = ricemath.unitsglue.convert(1, [m, s], m);
+    assert(isempty(result));
+    assert(strcmp(err.message, ...
+                  'dimension mismatch: [0, 0, 1, 0, 0, 0, 0] and [0, 1, 0, 0, 0, 0, 0]'));
     [result, err] = ricemath.unitsglue.convert_text([1, NaN, 2], 'm', 'm');
     assert(isempty(result) && strcmp(err.kind_name, 'invalid_input'));
 end
