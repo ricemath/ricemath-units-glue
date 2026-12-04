@@ -1,3 +1,4 @@
 I will inspect the retained mutant coverage and repository gate configuration.
 I will run the focused C API tests and the declared gate to reproduce the retained review failure.
 I will preserve production code and task scope, and record any environment limitation with concrete evidence.
+Focused C API boundary test passed in 0.00s; full gate is running with the Windows target installed to reproduce the XLL review failure.
