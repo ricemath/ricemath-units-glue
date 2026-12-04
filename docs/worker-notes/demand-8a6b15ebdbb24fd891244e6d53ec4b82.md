@@ -7,3 +7,4 @@ Added tests first; collection needs the local C library, so building it before c
 Confirmed both documentation tests fail before the guide exists; added the example and guide, capturing expected output from a real run. Added only the requested release-document lines.
 The gate's --select ALL overrides configured ignores and reports pre-existing Python lint diagnostics; the declared config alone passes after splitting one assertion. Running the complete Python suite next.
 All 3,135 Python tests pass in 3.02 s; the thread test takes 1.13 s. Full gate is running; existing test_replay.py also fails the formatting check, outside this row's allowed paths.
+The gate stopped at staticcheck's read-only external cache after Rust checks passed; rerunning with XDG_CACHE_HOME inside target/ to keep tool caches writable without source changes.
