@@ -2,9 +2,14 @@ Previously uncaught: 1; killed by this row: 0; equivalent: 1.
 
 | Location | Mutation | Reason |
 |---|---|---|
-| `capi/src/lib.rs:219`, `RmUnitsglueI128::get` | Replace `|` with `^` | `(i128::from(self.hi) << 64)` has its lower 64 bits clear and `i128::from(self.lo)` has its upper 64 bits clear because `lo` is `u64`, so the operands have no common set bits and OR equals XOR for every possible input, including negative `hi`. |
+| `capi/src/lib.rs:219`, `RmUnitsglueI128::get` | Replace `\|` with `^` | `(i128::from(self.hi) << 64)` has its lower 64 bits clear and `i128::from(self.lo)` has its upper 64 bits clear because `lo` is `u64`, so the operands have no common set bits and OR equals XOR for every possible input, including negative `hi`. |
 
 No new test can distinguish this equivalent mutant from the original code.
+The existing `capi/tests/mutants_4_get.rs` test
+`independent_integer_halves_match_core` already checks independently varied
+signed high and unsigned low halves through the exported exact-conversion API,
+including signed extremes, against the Rust core. Its assertions cover the
+exact output, return code, kind, kind name, and complete error detail.
 
 | Timeout location | Mutation | Loop termination |
 |---|---|---|
