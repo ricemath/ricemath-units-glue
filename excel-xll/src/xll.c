@@ -1,7 +1,7 @@
-#include "xll_abi.h"
-#include <windows.h>
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
+#include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <limits.h>
 #include <string.h>
