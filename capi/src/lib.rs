@@ -577,6 +577,13 @@ mod tests {
     use core::ptr::{null, null_mut};
 
     #[test]
+    fn copied_text_truncates_inside_first_multibyte_character() {
+        // Given a capacity cutting the first UTF-8 character, when copied,
+        // then no partial character is written and both bytes remain zero.
+        assert_eq!(copy_text::<2>("µ"), [0; 2]);
+    }
+
+    #[test]
     fn copied_text_respects_exact_capacity_and_utf8_boundaries() {
         // Given capacities at and around a UTF-8 boundary, when text is copied,
         // then the complete prefix fits and the final byte is zero.
