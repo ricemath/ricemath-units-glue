@@ -26,22 +26,24 @@ sub format_base {
     }
     my $text = @parts ? join( q{*}, @parts ) : '1';
     _invalid( 'buf', 'is too short for the text' ) if length( ${$buf} ) < length $text;
-    substr( ${$buf}, 0, length $text ) = $text;
+    substr( ${$buf}, 0, length $text, $text );
     return $text;
 }
 
 sub _same {
     my ( $x, $y ) = @_;
-    return 0 if join( q{,}, @{ $x->dimension->{exponents} } ) ne join q{,},
+    return 0
+        if join( q{,}, @{ $x->dimension->{exponents} } ) ne join q{,},
         @{ $y->dimension->{exponents} };
-    return $x->factor->to_string eq $y->factor->to_string
+    return
+           $x->factor->to_string eq $y->factor->to_string
         && $x->pi == $y->pi
         && $x->offset->to_string eq $y->offset->to_string
         && $x->value == $y->value;
 }
 
 sub symbol_of {
-    my ($u) = @_;
+    my ($u)   = @_;
     my ($row) = grep { _same( $_->unit, $u ) } @{ Math::RiceMath::UnitsGlue::Lookup::units() };
     return $row->symbol if $row;
     return _invalid( 'u', 'no unit of the table is equal' );
