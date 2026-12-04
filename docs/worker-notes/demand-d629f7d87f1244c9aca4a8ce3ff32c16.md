@@ -8,3 +8,4 @@ I will run the declared project gate and record the results here.
 15:54:15 XLL lint failed on unused corecrt.h in harness.c; removed only that include. Applied the authorized formatting-only fix to the dependency's docs.test.ts assert. Native Rust tests pass; gate continues.
 15:54:52 Harness clang-tidy now exits zero after removing the unused include. README comparison against the merged dependency is exactly the one XLL bullet. Windows cross-library built; focused harness build/run started.
 15:55:21 Core tests, no_std tests and microcontroller build pass. The focused Windows harness is compiling/running; next are isolated document mutation checks and the remaining language gate steps.
+15:55:42 Wine could not create its server directory under read-only /run/user/1000. Retrying with XDG_RUNTIME_DIR in the task's target/xll/runtime; this changes only the test process environment.
