@@ -74,7 +74,7 @@ def _factory(name: str, parameters: str) -> object:
                     next(kinds)
                 else:
                     inputs.append(
-                        _encode(value, kind._type_) if hasattr(kind, "contents") else value
+                        _encode(value, kind._type_) if hasattr(kind, "contents") else value,
                     )
         out, detail = function.argtypes[-2]._type_(), native.Detail()
         if name.removesuffix("_f32") == "arguments":
