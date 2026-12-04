@@ -8,7 +8,11 @@ function test_shapes()
     for row = rows
         args = hex_values(row{1}{1});
         expected = uint8(hex_values(row{1}{2}));
-        for dims = {int32(args(1:7)), args(1:7)', single(args(1:7))}
+        inputs = {int32(args(1:7)), args(1:7)'};
+        if all(double(single(args(1:7))) == args(1:7))
+            inputs{end + 1} = single(args(1:7));
+        end
+        for dims = inputs
             actual = ricemath.unitsglue.format_base(dims{1});
             assert(isa(actual, 'uint8'));
             assert(actual, expected(:));
@@ -50,7 +54,7 @@ end
 %! assert(size(rows, 2), 1);
 %! assert(~isempty(rows));
 %! for index = 1:numel(rows)
-%!     row = rows(index)
+%!     row = rows(index);
 %!     expected = ricemath.unitsglue.find_argument(row.krate, row.function, ...
 %!                                                row.variant, row.name);
 %!     assert(row, expected);

@@ -111,7 +111,7 @@ def buffer_call(header: str, name: str, suffix: str) -> list[str]:
               "if (code != 0) { mxFree(buf); finish(ctx, code, &detail); }",
               "const char *names[] = {" + ", ".join(f'"{n}"' for _, n in members) + "};",
               f"mxArray *result = mxCreateStructMatrix((mwSize)written, 1, {len(members)}, names);",
-              "for (mwIndex j = 0; j < written; ++j) {"]
+              "for (mwIndex j = 0; (size_t)j < written; ++j) {"]
     lines += [f'mxSetField(result, j, "{n}", w_{t}(buf[j].{n}));' for t, n in members]
     return lines + ["} mxFree(buf); finish(ctx, code, &detail); return result; }"]
 
