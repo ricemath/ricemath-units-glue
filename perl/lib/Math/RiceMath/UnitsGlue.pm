@@ -24,19 +24,19 @@ my $CNV = 'Math::RiceMath::UnitsGlue::Convert';
 my $FMT = 'Math::RiceMath::UnitsGlue::Format';
 my $LKP = 'Math::RiceMath::UnitsGlue::Lookup';
 
-sub convert       { return $CNV->can('convert')->(@_); }
-sub convert_exact { return $CNV->can('convert_exact')->(@_); }
-sub format_base   { return $FMT->can('format_base')->(@_); }
-sub symbol_of     { return $FMT->can('symbol_of')->(@_); }
-sub find_unit     { return $LKP->can('find_unit')->(@_); }
-sub find_prefix   { return $LKP->can('find_prefix')->(@_); }
+sub convert       { my @args = @_; return $CNV->can('convert')->(@args); }
+sub convert_exact { my @args = @_; return $CNV->can('convert_exact')->(@args); }
+sub format_base   { my @args = @_; return $FMT->can('format_base')->(@args); }
+sub symbol_of     { my @args = @_; return $FMT->can('symbol_of')->(@args); }
+sub find_unit     { my @args = @_; return $LKP->can('find_unit')->(@args); }
+sub find_prefix   { my @args = @_; return $LKP->can('find_prefix')->(@args); }
 
-sub product      { return $ALG->can('product')->(@_); }
-sub quotient     { return $ALG->can('quotient')->(@_); }
-sub power        { return $ALG->can('power')->(@_); }
-sub root         { return $ALG->can('root')->(@_); }
-sub factor_value { return $ALG->can('factor_value')->(@_); }
-sub conversion   { return $ALG->can('conversion')->(@_); }
+sub product      { my @args = @_; return $ALG->can('product')->(@args); }
+sub quotient     { my @args = @_; return $ALG->can('quotient')->(@args); }
+sub power        { my @args = @_; return $ALG->can('power')->(@args); }
+sub root         { my @args = @_; return $ALG->can('root')->(@args); }
+sub factor_value { my @args = @_; return $ALG->can('factor_value')->(@args); }
+sub conversion   { my @args = @_; return $ALG->can('conversion')->(@args); }
 
 sub Error ()      { return 'Math::RiceMath::UnitsGlue::Error'; }
 sub Dimension ()  { return 'Math::RiceMath::UnitsGlue::Dimension'; }
