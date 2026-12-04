@@ -1,6 +1,0 @@
-UNITSGLUE-PYTHON-3-FIXTURE-REPLAY-WITH-EQUAL-BITS: replay every fixture row through the Python package
-
-Adds python/tests/test_replay.py with test_fixture_rows_replay and test_every_function_covered.
-Replayed lines: 3662 (END 3662). The pytest step: 3132 tests passed in 1.79 s.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
