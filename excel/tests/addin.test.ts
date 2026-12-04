@@ -94,3 +94,43 @@ await test("Given tsc, when built, then the repository layout and browser resour
     assert.ok(readFileSync(join(root, out, file)).length);
   }
 });
+await test(
+  "Given Office readiness, when initialized, then every id uses the loaded engine",
+  { skip: !process.env.RICEMATH_UNITS_GLUE_WASM },
+  async (t): Promise<void> => {
+    const wasm = process.env.RICEMATH_UNITS_GLUE_WASM;
+    if (!wasm) return;
+    let ready: (() => Promise<void>) | undefined;
+    const associated = new Map<string, unknown>();
+    Object.assign(globalThis, {
+      Office: {
+        onReady(callback: () => Promise<void>): void {
+          ready = callback;
+        },
+      },
+      CustomFunctions: {
+        associate(id: string, fn: unknown): void {
+          associated.set(id, fn);
+        },
+        Error: class extends Error {
+          constructor(code: string, message: string) {
+            super(`${code}: ${message}`);
+          }
+        },
+        ErrorCode: { invalidNumber: "NUM", notAvailable: "NA", invalidValue: "VALUE" },
+      },
+    });
+    t.mock.method(globalThis, "fetch", async (input: unknown): Promise<Response> => {
+      assert.match(String(input), /excel\/src\/ricemath_units_glue_wasm.wasm$/);
+      return new Response(readFileSync(wasm));
+    });
+    const { registrations } = await import("../src/register.ts");
+    assert.equal(associated.size, 0);
+    assert.ok(ready);
+    await ready();
+    assert.deepEqual(Object.fromEntries(associated), registrations);
+    assert.equal(registrations.CONVERT_TEXT(1, "m", "cm"), 100);
+    assert.throws((): unknown => registrations.ROOT("m", 0), /NUM/);
+    assert.throws((): unknown => registrations.PARSE_UNIT("unknown"), /VALUE/);
+  },
+);
