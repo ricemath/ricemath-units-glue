@@ -159,6 +159,10 @@ The Excel steps are:
   error mapping, and this guide's output, source and function coverage.
 - `node excel/tools/addin.mjs build target/excel/dist`: build the browser layout.
 
+Under `excel/tests/`, `dispatch.test.ts` checks dispatch and error handling;
+`replay.test.ts` checks native transcript equality; `addin.test.ts` checks metadata,
+manifest, build and runtime registration; `docs.test.ts` checks this guide and example.
+
 Missing host tools or the wasm Rust target print `SKIPPED`; inspect these messages
 when checking coverage. Successful completion ends with `GATE GREEN`.
 Lint exceptions use only `// eslint-disable-next-line <rule> -- <reason>`.
