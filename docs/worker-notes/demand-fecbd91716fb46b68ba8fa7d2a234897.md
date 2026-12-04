@@ -2,3 +2,4 @@ I will inspect the C API mutation sites and the repository constraints.
 I will add tests only where the listed mutations have observable effects, and document equivalent mutations.
 I will run focused Rust tests, manual mutation checks if cargo-mutants is unavailable, and the project gate.
 The I128 OR-to-XOR mutant is equivalent because the operands occupy disjoint bit halves; the copy_text negation deletion can loop forever at zero, while the original terminates. Existing UTF-8 boundary tests cover that helper. The first scan could not create a missing target parent; I created it and restarted with the repository-required two workers.
+Focused C API tests passed (34 tests, including existing split-integer and UTF-8 boundary coverage). The mutation baseline passed and the 75-mutant scan is running; no production code changes are needed for the equivalent survivor.
