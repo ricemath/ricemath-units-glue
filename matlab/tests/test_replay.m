@@ -115,6 +115,16 @@ end
 function [unit, tail] = read_unit(values, narrow)
     % Retain all 128-bit limbs and select precision through the value class.
     % Copyright (c) 2026 Kevin J. Rice
+    persistent cache;
+    if isempty(cache)
+        cache = containers.Map();
+    end
+    key = sprintf('%.0f,', [narrow, values(1:24)]);
+    tail = values(26:end);
+    if isKey(cache, key)
+        unit = cache(key);
+        return
+    end
     unit = struct('exponents', int32(values(1:7)), 'pi', int32(values(8)), 'value', 0);
     for index = 1:4
         names = {'factor_num', 'factor_den', 'offset_num', 'offset_den'};
@@ -123,7 +133,7 @@ function [unit, tail] = read_unit(values, narrow)
     if narrow
         unit.value = single(0);
     end
-    tail = values(26:end);
+    cache(key) = unit;
 end
 
 function value = read_big(limbs)
