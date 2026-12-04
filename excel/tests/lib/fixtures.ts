@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
 type Cell = number | string;
 export type Row = Cell[][];
 const view = new DataView(new ArrayBuffer(8));

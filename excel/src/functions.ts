@@ -1,7 +1,6 @@
 import { STATUS, UnitsGlueError } from "../../wasm/js/units-glue.js";
 import type { Unit, Rational, Conversion, Argument } from "../../wasm/js/units-glue.js";
 import { call, engine } from "./engine.ts";
-
 type UnitRow = (number | string)[][];
 type UnitInput = string | UnitRow;
 function invalid(name: string): never {
@@ -45,9 +44,7 @@ function row(u: Unit): UnitRow {
   return [[...u.exponents, u.pi, ...exactFields, u.value]];
 }
 function integer(value: number, name: string, min: number, max = 2147483647): number {
-  if (!Number.isInteger(value) || value < min || value > max) {
-    invalid(name);
-  }
+  if (!Number.isInteger(value) || value < min || value > max) invalid(name);
   return value;
 }
 /**
@@ -262,5 +259,4 @@ export function check_argument(argument: UnitRow, unit: UnitInput): UnitRow {
     conversionRow(engine().f64.checkArgument(argumentInput(argument), decodeUnit(unit))),
   );
 }
-
 export { signatureArguments as arguments };
