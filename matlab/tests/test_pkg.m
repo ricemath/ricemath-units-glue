@@ -17,6 +17,8 @@ function test_pkg()
     saved_path = path();
     cleaner = onCleanup(@() restore_pkg(saved_path, out_dir, prefix, list_file, ...
                                         old_prefix, old_arch, old_list, had_list));
+    addpath(fullfile(root, 'matlab', 'src'), ...
+            fullfile(root, 'matlab', 'generated'), fullfile(root, 'target', 'matlab'));
     tarball = build_pkg(out_dir, mex_file);
     assert(exist(tarball, 'file') == 2, 'tarball was not written');
     assert(strncmp([tarball, filesep], [out_dir, filesep], numel(out_dir) + 1));

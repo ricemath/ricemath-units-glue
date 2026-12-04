@@ -5,3 +5,5 @@ Run the focused documentation tests and the project gate; record results here.
 - 2026-12-04T16:19:28Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-cbad9cd557414c70bb2ead49e23ac036.md.
 Reproduced the retained failure: README links to the absent docs/matlab.md; no deletion of that path appears in its history. Writing the required guide and checking it against the existing tests.
 Created the missing guide; reproduced the Rust link failure before editing. Building the Octave gateway and running the existing documentation/package tests next.
+All 15 Rust documentation tests now pass. Octave package installation exposed the same relative-path issue during unpack; the package test now adds absolute gateway paths before installation.
+Focused Rust documentation tests: 15 passed. Octave documentation and isolated package install/load: passed in 1.910 seconds. Full gate running; output-mutation check must reject the changed line.
