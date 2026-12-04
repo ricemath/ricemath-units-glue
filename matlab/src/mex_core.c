@@ -47,7 +47,8 @@ static int finish(Context *ctx, int32_t code, const RmUnitsglueErrorDetail *deta
     mxSetField(err, 0, "status", mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL));
     memcpy(mxGetData(mxGetField(err, 0, "status")), &code, sizeof(code));
     mxSetField(err, 0, "kind_name", mxCreateString(rm_unitsglue_error_kind_name(code)));
-    mxSetField(err, 0, "position", mxCreateDoubleScalar((double)(code / 256 - 1)));
+    int32_t position = code / 256 - 1;
+    mxSetField(err, 0, "position", mxCreateDoubleScalar((double)position));
     mxSetField(err, 0, "field", mxCreateString(detail->field));
     mxSetField(err, 0, "reason", mxCreateString(detail->reason));
     const char *numeric[] = {"expected", "found", "index", "expected_value", "found_value"};
@@ -104,11 +105,12 @@ static mxArray *broadcast(const Entry *entry, const mxArray **a, mxArray **error
         mxArray *empty = mxCreateNumericArray(nd, shape, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
         mxFree(shape); return empty; }
     mxArray *cells = mxCreateCellArray(nd, shape); mxFree(shape);
+    Caller caller = single ? entry->narrow : entry->wide;
     for (mwIndex i = 0; i < count; ++i) {
         mwIndex ix[8] = {0}; Context ctx = {{NULL}, 0, error};
         for (int j = 0; j < entry->nargs; ++j) {
             ix[j] = index_of(a[j], i, mxGetDimensions(cells), nd); }
-        mxSetCell(cells, i, (single ? entry->narrow : entry->wide)(&ctx, a, ix));
+        mxSetCell(cells, i, caller(&ctx, a, ix));
         if (*error != NULL) { mxDestroyArray(cells); return mxCreateDoubleMatrix(0, 0, mxREAL); } }
     return cells; }
 static mxArray *batch(const Entry *entry, const mxArray **a, mxArray **error) {
