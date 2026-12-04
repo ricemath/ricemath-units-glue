@@ -2,7 +2,7 @@ package Math::RiceMath::UnitsGlue::Signature;
 
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp           qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::UnitsGlue::Error;
@@ -22,27 +22,39 @@ my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
     'src', 'generated', 'signatures.rs' );
 my @ROWS;
 
-my $RAW  = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
-my $HEAD = qr{Argument\s\{\skrate:\s"([^"]+)",\sfunction:\s"([^"]+)",\svariant:\s"([^"]+)",}xms;
-my $MID  = qr{\srole:\sRole::(\w+),\sname:\s"([^"]+)",\sstated:\s"([^"]*)",\sexpression:\s"([^"]*)",}xms;
-my $BODY = qr{\sunit:\sUnit::from_parts\(Dimension::new\(([^)]*)\),\s$RAW,\s(-?\d+),\s$RAW,}xms;
-my $BITS = qr{\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
-my $ROW  = qr{$HEAD$MID$BODY$BITS}xms;
+my $RAW      = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
+my $KRATE    = qr{Argument\s\{\skrate:\s"([^"]+)",}xms;
+my $FUNCTION = qr{\sfunction:\s"([^"]+)",\svariant:\s"([^"]+)",}xms;
+my $HEAD     = qr{$KRATE$FUNCTION}xms;
+my $NAME     = qr{\srole:\sRole::(\w+),\sname:\s"([^"]+)",}xms;
+my $EXPR     = qr{\sstated:\s"([^"]*)",\sexpression:\s"([^"]*)",}xms;
+my $MID      = qr{$NAME$EXPR}xms;
+my $DIMS     = qr{\sunit:\sUnit::from_parts\(Dimension::new\(([^)]*)\),}xms;
+my $BODY     = qr{$DIMS\s$RAW,\s(-?\d+),\s$RAW,}xms;
+my $BITS     = qr{\sf64::from_bits\(0x([0-9a-f_]+)\)}xms;
+my $ROW      = qr{$HEAD$MID$BODY$BITS}xms;
 
 sub _row {
-    my ( $krate, $function, $variant, $role, $name, $stated, $expr, $dims, $n, $d, $pi, $on, $od, $hex )
-        = @_;
+    my ($krate, $function, $variant, $role, $name, $stated, $expr,
+        $dims,  $n,        $d,       $pi,   $on,   $od,     $hex
+    ) = @{ $_[0] };
     tr/_//d for $hex, $n, $d, $on, $od;
     my $unit = $UNIT->from_parts(
         $DIM->new( split /,\s*/xms, $dims ),
-        $RAT->new( $n,  $d ),
-        $pi, $RAT->new( $on, $od ),
+        $RAT->new( $n,              $d ),
+        $pi,
+        $RAT->new( $on, $od ),
         unpack( 'd>', pack( 'H16', $hex ) )
     );
     return Math::RiceMath::UnitsGlue::Argument->new(
-        krate => $krate, function => $function, variant => $variant,
-        role  => Math::RiceMath::UnitsGlue::Role->new($role),
-        name  => $name,  stated   => $stated,   expression => $expr, unit => $unit
+        krate      => $krate,
+        function   => $function,
+        variant    => $variant,
+        role       => Math::RiceMath::UnitsGlue::Role->new($role),
+        name       => $name,
+        stated     => $stated,
+        expression => $expr,
+        unit       => $unit
     );
 }
 
@@ -51,7 +63,7 @@ sub load_table {
     open my $fh, '<', $path or croak "signature table $path: $!";
     my @lines = <$fh>;
     close $fh or croak "signature table close: $!";
-    @ROWS = map { _row( @{$_} ) } grep { scalar @{$_} } map { [ $_ =~ $ROW ] } @lines;
+    @ROWS = map { _row($_) } grep { scalar @{$_} } map { [ $_ =~ $ROW ] } @lines;
     return scalar @ROWS;
 }
 
@@ -59,7 +71,8 @@ sub table { load_table($TABLE) if !@ROWS; return \@ROWS; }
 
 sub _invalid {
     my ($name) = @_;
-    return "${ERR}::InvalidInput"->new( name => $name, reason => 'not in the signature table' )->throw;
+    return
+        "${ERR}::InvalidInput"->new( name => $name, reason => 'not in the signature table' )->throw;
 }
 
 sub arguments {
