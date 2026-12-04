@@ -58,11 +58,11 @@ function values = hex_values(text)
     if strcmp(text, '-')
         return
     end
-    parts = strsplit(text, ',');
-    assert(all(cellfun(@(p) ~isempty(regexp(p, '^[0-9a-f]{16}$', 'once')), parts)));
-    bits = cellfun(@(p) bitor(bitshift(uint64(hex2dec(p(1:8))), 32), ...
-                              uint64(hex2dec(p(9:16)))), parts);
-    values = typecast(bits, 'double');
+    assert(~isempty(regexp(text, '^[0-9a-f]{16}(,[0-9a-f]{16})*$', 'once')));
+    parts = char(strsplit(text, ','));
+    bits = bitor(bitshift(uint64(hex2dec(parts(:, 1:8))), 32), ...
+                 uint64(hex2dec(parts(:, 9:16))));
+    values = typecast(bits', 'double');
 end
 
 function args = decode_inputs(number, values, narrow)
