@@ -137,7 +137,7 @@ function manifest() {
     fail("Wrong namespace");
   for (const node of nodes) {
     const url = node.attrs.DefaultValue;
-    if (!url?.startsWith("https://")) continue;
+    if (!url || (!node.name.endsWith("Url") && node.name !== "SourceLocation")) continue;
     const path = url.replace("https://localhost:3000/", "");
     if (!assets[path] || !existsSync(join(excel, assets[path]))) fail(`Missing resource: ${url}`);
   }
