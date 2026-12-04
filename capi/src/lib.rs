@@ -576,6 +576,27 @@ mod tests {
     use core::mem::{offset_of, size_of};
     use core::ptr::{null, null_mut};
 
+    #[test]
+    fn copied_text_respects_exact_capacity_and_utf8_boundaries() {
+        // Given capacities at and around a UTF-8 boundary, when text is copied,
+        // then the complete prefix fits and the final byte is zero.
+        assert_eq!(copy_text::<0>("abc"), []);
+        assert_eq!(copy_text::<1>("abc"), [0]);
+        assert_eq!(copy_text::<3>("abc"), [97, 98, 0]);
+        assert_eq!(copy_text::<4>("abc"), [97, 98, 99, 0]);
+        assert_eq!(copy_text::<3>("aµz"), [97, 0, 0]);
+        assert_eq!(
+            copy_text::<4>("aµz"),
+            [
+                97,
+                c_char::from_ne_bytes([0xc2]),
+                c_char::from_ne_bytes([0xb5]),
+                0
+            ]
+        );
+        assert_eq!(copy_text::<4>(""), [0; 4]);
+    }
+
     type U<V> = RmUnitsglueUnitOf<V>;
     type D = RmUnitsglueErrorDetail;
     type Call<V> = unsafe extern "C" fn(*const U<V>, *const U<V>, *mut U<V>, *mut D) -> i32;
