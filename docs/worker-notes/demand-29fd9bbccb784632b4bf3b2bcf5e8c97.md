@@ -8,3 +8,4 @@ The gate passed fixture checks, formatting, Clippy, and C/JavaScript/Python lint
 All workspace tests and doctests passed, including the new C API test at 0.00 seconds; the validation report matches. The gate is now checking no_std before the language ports.
 - 2026-12-04T19:00:38Z launcher: no commit for 60 s; 285 s elapsed. Files changed so far: docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
 The no_std tests, documentation, microcontroller build, and Go lint passed. golangci-lint reported 0 issues, so the retained parallel-lock failure did not reproduce; the gate continues toward Wine.
+Go race tests passed; the gate is building its cross-platform variants. No source changes are warranted by the checks so far.
