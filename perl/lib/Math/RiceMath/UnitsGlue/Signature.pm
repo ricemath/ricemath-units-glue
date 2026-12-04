@@ -51,11 +51,7 @@ sub load_table {
     open my $fh, '<', $path or croak "signature table $path: $!";
     my @lines = <$fh>;
     close $fh or croak "signature table close: $!";
-    @ROWS = ();
-    for my $line (@lines) {
-        my @m = $line =~ $ROW or next;
-        push @ROWS, _row(@m);
-    }
+    @ROWS = map { _row( @{$_} ) } grep { scalar @{$_} } map { [ $_ =~ $ROW ] } @lines;
     return scalar @ROWS;
 }
 
@@ -68,15 +64,13 @@ sub _invalid {
 
 sub arguments {
     my ( $krate, $function, $variant ) = @_;
-    my $rows = table();
-    _invalid('krate') if !grep { $_->krate eq $krate } @{$rows};
-    _invalid('function') if !grep { $_->krate eq $krate && $_->function eq $function } @{$rows};
-    my @at = grep {
-        my $r = $rows->[$_];
-        $r->krate eq $krate && $r->function eq $function && $r->variant eq $variant
-    } 0 .. $#{$rows};
-    _invalid('variant') if !@at;
-    return [ @{$rows}[ $at[0] .. $at[-1] ] ];
+    my @k = grep { $_->krate eq $krate } @{ table() };
+    _invalid('krate') if !@k;
+    my @f = grep { $_->function eq $function } @k;
+    _invalid('function') if !@f;
+    my @v = grep { $_->variant eq $variant } @f;
+    _invalid('variant') if !@v;
+    return \@v;
 }
 
 sub find_argument {

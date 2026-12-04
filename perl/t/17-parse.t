@@ -14,7 +14,6 @@ my $U = Unit();
 my $R = Rational();
 my $D = Dimension();
 
-# The unit and prefix tables come from the lookup module (read from the generated Rust table).
 my ( %unit, %prefix );
 $unit{ $_->symbol } = $_->unit for @{ Math::RiceMath::UnitsGlue::Lookup::units() };
 for my $p ( @{ Math::RiceMath::UnitsGlue::Lookup::prefixes() } ) {
@@ -39,8 +38,7 @@ sub unit_of {
 
 sub unit_text {
     my ($u) = @_;
-    return join q{;}, join( q{,}, @{ $u->dimension->{exponents} } ), $u->factor->to_string,
-        $u->pi, $u->offset->to_string;
+    return join q{;}, join( q{,}, @{ $u->dimension->{exponents} } ), $u->factor->to_string, $u->pi, $u->offset->to_string;
 }
 
 sub fails {
@@ -83,7 +81,6 @@ for my $row ( grep { $mine{ $_->{function} } } @{ read_rows("$Bin/../../tests/fi
     ok( defined $text && exact_checks( $row, $text ), "exact $label" );
 }
 
-# Given a float row, when convert_text runs, then the value is within the Rust tolerance.
 for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
     my $rows = read_rows("$Bin/../../tests/fixtures/$file");
@@ -98,7 +95,6 @@ for my $file (qw(values.tsv values_f32.tsv)) {
     }
 }
 
-# Given edge inputs of the Rust unit tests, when the functions run, then the Rust results follow.
 is( unit_text( parse_unit('kg*m/s^2') ), '1,1,-2,0,0,0,0;1/1;0;0/1', 'parse_unit newton' );
 fails( sub { parse_unit('m2') },               'Syntax@1',          'parse_unit m2' );
 fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8',       'parse_unit 9 parentheses' );

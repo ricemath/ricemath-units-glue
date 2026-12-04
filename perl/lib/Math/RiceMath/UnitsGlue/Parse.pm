@@ -26,15 +26,10 @@ sub _peek {
     return $p->{pos} < length $p->{text} ? substr( $p->{text}, $p->{pos}, 1 ) : q{};
 }
 
-sub _skip_ws {
-    my ($p) = @_;
-    $p->{pos}++ while _peek($p) eq q{ };
-    return;
-}
+sub _skip_ws { my ($p) = @_; $p->{pos}++ while _peek($p) eq q{ }; return; }
 
 sub _symbol_byte { my ($c) = @_; return $c =~ m/\A[A-Za-z_\xC2]\z/xms; }
 
-# The end of the symbol at the position: ASCII letters, '_' and U+00B5 (bytes C2 B5).
 sub _symbol_end {
     my ($p) = @_;
     my $end = $p->{pos};
@@ -134,8 +129,7 @@ sub parse_unit {
     my $p    = { text => $text, pos => 0, depth => 0 };
     my $unit = _expr($p);
     _skip_ws($p);
-    _syntax( $p->{pos}, 'unexpected byte after the expression' ) if $p->{pos} < length $text;
-    return $unit;
+    return $p->{pos} < length $text ? _syntax( $p->{pos}, 'unexpected byte after the expression' ) : $unit;
 }
 
 sub convert_text {
@@ -144,8 +138,7 @@ sub convert_text {
         "${ERR}::InvalidInput"->new( name => 'value', reason => 'must be finite' )->throw;
     }
     my $a = parse_unit($from);
-    my $b = parse_unit($to);
-    return Math::RiceMath::UnitsGlue::Convert::convert( $value, $a, $b, $type );
+    return Math::RiceMath::UnitsGlue::Convert::convert( $value, $a, parse_unit($to), $type );
 }
 
 1;
@@ -158,8 +151,7 @@ Math::RiceMath::UnitsGlue::Parse - parse unit text and convert a value between t
 
 =head1 SYNOPSIS
 
-    my $newton = Math::RiceMath::UnitsGlue::Parse::parse_unit('kg*m/s^2');
-    my $km     = Math::RiceMath::UnitsGlue::Parse::convert_text( 1000, 'm', 'km' );
+    my $km = Math::RiceMath::UnitsGlue::Parse::convert_text( 1000, 'm', 'km' );
 
 =head1 DESCRIPTION
 
