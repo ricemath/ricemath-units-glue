@@ -151,7 +151,7 @@ def test_buffer_boundaries_and_keywords(suffix: str) -> None:
     exact = bytearray(len(text))
     if format_base(d, exact) != text or exact.decode() != text:
         pytest.fail("exact buffer did not hold the base form")
-    if large[len(text):] != b"?" * (len(large) - len(text)):
+    if large[len(text) :] != b"?" * (len(large) - len(text)):
         pytest.fail("format_base overwrote its unwritten buffer tail")
     short = bytearray(b"?" * (len(text) - 1))
     with pytest.raises(glue.InvalidInputError):
@@ -168,12 +168,24 @@ def test_unicode_and_records(suffix: str) -> None:
     prefix = getattr(glue, "find_prefix" + suffix)(symbol="µ")
     if prefix.symbol != "µ" or find_unit("µm") != parse_unit(text="um"):
         pytest.fail("UTF-8 byte lengths or prefix text were lost")
-    krate = "ricemath-psychro"
-    rows = getattr(glue, "arguments" + suffix)(krate=krate, function="p_ws", variant="si")
+    sample = next(row for row in _ROWS if row[2] == "14")
+    data = _hex(sample[4])
+    krate, function, variant = (_read(data, codec) for codec in "llt")
+    rows = getattr(glue, "arguments" + suffix)(krate=krate, function=function, variant=variant)
     for row in rows:
         found = getattr(glue, "find_argument" + suffix)(
-            name=row.name, variant=row.variant, function=row.function, krate=row.krate,
+            name=row.name,
+            variant=row.variant,
+            function=row.function,
+            krate=row.krate,
         )
+        if found != row:
+            pytest.fail("argument text or nested unit was lost")
+        if row.unit.offset_num:
+            with pytest.raises(glue.InvalidInputError):
+                getattr(glue, "check_argument" + suffix)(unit=row.unit, argument=row)
+            continue
         conversion = getattr(glue, "check_argument" + suffix)(unit=row.unit, argument=row)
-        if found != row or conversion != glue.Conversion(glue.Rational(1, 1), 0, glue.Rational(0, 1)):
+        identity = glue.Conversion(glue.Rational(1, 1), 0, glue.Rational(0, 1))
+        if found != row or conversion != identity:
             pytest.fail("argument text, nested unit, or identity conversion was lost")
