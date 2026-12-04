@@ -1,5 +1,4 @@
 package Math::RiceMath::UnitsGlue::Parse;
-
 use strict;
 use warnings;
 use Scalar::Util qw(blessed);
@@ -8,7 +7,6 @@ use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Algebra;
 use Math::RiceMath::UnitsGlue::Convert;
 use Math::RiceMath::UnitsGlue::Lookup;
-
 my $ERR       = 'Math::RiceMath::UnitsGlue::Error';
 my $ALG       = 'Math::RiceMath::UnitsGlue::Algebra';
 my $LKP       = 'Math::RiceMath::UnitsGlue::Lookup';
@@ -25,9 +23,7 @@ sub _peek {
     my ($p) = @_;
     return $p->{pos} < length $p->{text} ? substr( $p->{text}, $p->{pos}, 1 ) : q{};
 }
-
 sub _skip_ws { my ($p) = @_; $p->{pos}++ while _peek($p) eq q{ }; return; }
-
 sub _symbol_byte { my ($c) = @_; return $c =~ m/\A[A-Za-z_\xC2]\z/xms; }
 
 sub _symbol_end {
@@ -143,9 +139,7 @@ sub convert_text {
     my $a = parse_unit($from);
     return Math::RiceMath::UnitsGlue::Convert::convert( $value, $a, parse_unit($to), $type );
 }
-
 1;
-
 __END__
 
 =head1 NAME

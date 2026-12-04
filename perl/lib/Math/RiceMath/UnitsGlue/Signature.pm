@@ -1,5 +1,4 @@
 package Math::RiceMath::UnitsGlue::Signature;
-
 use strict;
 use warnings;
 use Carp           qw(croak);
@@ -11,7 +10,6 @@ use Math::RiceMath::UnitsGlue::Rational;
 use Math::RiceMath::UnitsGlue::Unit;
 use Math::RiceMath::UnitsGlue::Table;
 use Math::RiceMath::UnitsGlue::Algebra;
-
 my $ERR  = 'Math::RiceMath::UnitsGlue::Error';
 my $RAT  = 'Math::RiceMath::UnitsGlue::Rational';
 my $UNIT = 'Math::RiceMath::UnitsGlue::Unit';
@@ -21,7 +19,6 @@ my $DIM  = 'Math::RiceMath::UnitsGlue::Dimension';
 my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
     'src', 'generated', 'signatures.rs' );
 my @ROWS;
-
 my $RAW      = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
 my $KRATE    = qr{Argument\s\{\skrate:\s"([^"]+)",}xms;
 my $FUNCTION = qr{\sfunction:\s"([^"]+)",\svariant:\s"([^"]+)",}xms;
@@ -67,7 +64,6 @@ sub load_table {
     @ROWS = map { _row($_) } grep { scalar @{$_} } map { [ $_ =~ $ROW ] } @lines;
     return scalar @ROWS;
 }
-
 sub table { load_table($TABLE) if !@ROWS; return \@ROWS; }
 
 sub _invalid {
@@ -97,9 +93,7 @@ sub check_argument {
     my ( $argument, $unit ) = @_;
     return Math::RiceMath::UnitsGlue::Algebra::conversion( $unit, $argument->unit );
 }
-
 1;
-
 __END__
 
 =head1 NAME

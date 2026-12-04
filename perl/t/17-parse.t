@@ -1,5 +1,4 @@
 package main;
-
 use strict;
 use warnings;
 use Test2::V0;
@@ -9,13 +8,12 @@ use Fixture                   qw(read_rows float_checks exact_checks code);
 use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit
     product power parse_unit convert_text arguments find_argument check_argument);
 use Math::RiceMath::UnitsGlue::Lookup;
-
 my $U = Unit();
 my $R = Rational();
 my $D = Dimension();
-
 my ( %unit, %prefix );
 $unit{ $_->symbol } = $_->unit for @{ Math::RiceMath::UnitsGlue::Lookup::units() };
+
 for my $p ( @{ Math::RiceMath::UnitsGlue::Lookup::prefixes() } ) {
     $prefix{ $p->symbol }
         = $U->new( $D->DIMENSIONLESS, $R->new( 10, 1 )->checked_powi( $p->exponent ), 0 );
@@ -68,10 +66,8 @@ sub run_exact {
     my $c = check_argument( find_argument( $krate, $function, $variant, $arg ), unit_of($spec) );
     return join q{;}, $c->ratio->to_string, $c->pi, $c->zero->to_string;
 }
-
 my %mine = map { $_ => 1 } qw(parse_unit arguments find_argument check_argument);
 my %counts;
-
 for my $row ( grep { $mine{ $_->{function} } }
     @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } )
 {
@@ -84,7 +80,6 @@ for my $row ( grep { $mine{ $_->{function} } }
     my $text = eval { run_exact($row) };
     ok( defined $text && exact_checks( $row, $text ), "exact $label" );
 }
-
 for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
     my $rows = read_rows("$Bin/../../tests/fixtures/$file");
@@ -98,7 +93,6 @@ for my $file (qw(values.tsv values_f32.tsv)) {
         ok( defined $y && float_checks( $row, $y, $f32 ), $label );
     }
 }
-
 is( unit_text( parse_unit('kg*m/s^2') ), '1,1,-2,0,0,0,0;1/1;0;0/1', 'parse_unit newton' );
 fails( sub { parse_unit('m2') },                    'Syntax@1', 'parse_unit m2' );
 fails( sub { parse_unit('((((((((((m))))))))))') }, 'Syntax@8', 'parse_unit 9 parentheses' );
