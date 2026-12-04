@@ -5,3 +5,4 @@ The existing test covers independent integer halves; OR-to-XOR is equivalent bec
 The focused independent_integer_halves_match_core test passed in 0.00 seconds. Existing private tests cover text capacities and UTF-8 truncation; no test or production change is indicated so far.
 The gate passed fixture checks, formatting, Clippy, and C/JavaScript/Python lint; workspace tests are running. I will retain production code unchanged and use the gate result to update the validation document.
 - 2026-12-04T18:59:03Z launcher: no commit for 60 s; 190 s elapsed. Files changed so far: docs/worker-notes/demand-29fd9bbccb784632b4bf3b2bcf5e8c97.md.
+All workspace tests and doctests passed, including the new C API test at 0.00 seconds; the validation report matches. The gate is now checking no_std before the language ports.
