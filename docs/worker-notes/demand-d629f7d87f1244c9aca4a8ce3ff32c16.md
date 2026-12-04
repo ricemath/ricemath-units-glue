@@ -6,3 +6,4 @@ I will run the declared project gate and record the results here.
 15:53:11 Gate passed fixture/spec/doc and core lint checks so far. Confirmed README's other added binding bullet came from the launcher-merged dependency; checking its formatter finding and XLL lint directly.
 15:53:38 Direct XLL lint is still running; the native dependencies are available, including Wine and the Windows GNU Rust target. The existing document checker is ready for missing-document and changed-line probes after the cross-build.
 15:54:15 XLL lint failed on unused corecrt.h in harness.c; removed only that include. Applied the authorized formatting-only fix to the dependency's docs.test.ts assert. Native Rust tests pass; gate continues.
+15:54:52 Harness clang-tidy now exits zero after removing the unused include. README comparison against the merged dependency is exactly the one XLL bullet. Windows cross-library built; focused harness build/run started.
