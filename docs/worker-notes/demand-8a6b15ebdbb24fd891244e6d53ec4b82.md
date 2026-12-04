@@ -10,3 +10,4 @@ All 3,135 Python tests pass in 3.02 s; the thread test takes 1.13 s. Full gate i
 The gate stopped at staticcheck's read-only external cache after Rust checks passed; rerunning with XDG_CACHE_HOME inside target/ to keep tool caches writable without source changes.
 Kept new scripts compatible with the gate's stricter --select ALL invocation; all new-file ruff and formatting checks pass. The cache-local rerun has passed Go lint and race checks.
 Final source checks pass and all 3,135 Python tests pass again (6.34 s while the gate runs); no changes outside the named deliverables and required worker notes. Waiting for remaining cross-build gate steps.
+Completed: cache-local tools/gate.sh exited 0 with last line GATE GREEN; all 3,135 Python tests passed in 3.04 s. New scripts pass strict ruff and formatting; the gate still reports six pre-existing lint findings in protected test_replay.py and continues. No git writes or publication performed.
