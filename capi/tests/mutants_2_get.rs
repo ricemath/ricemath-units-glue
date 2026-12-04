@@ -43,10 +43,15 @@ fn split_integer_boundaries_match_core_exact_conversion() {
         i128::MAX,
     ];
     for n in cases {
-        let scalar = g::Rational::new(n, 1).unwrap();
-        let expected =
-            c::RmUnitsglueRational::from(g::convert_exact(scalar, &core_unit, &core_unit).unwrap());
-        let input = c::RmUnitsglueRational::from(scalar);
+        let expected = g::Rational::new(n, 1)
+            .and_then(|scalar| g::convert_exact(scalar, &core_unit, &core_unit));
+        let input = c::RmUnitsglueRational {
+            num: c::RmUnitsglueI128 {
+                lo: u64::try_from(n & i128::from(u64::MAX)).unwrap(),
+                hi: i64::try_from(n >> 64).unwrap(),
+            },
+            den: one,
+        };
         for single_precision in [false, true] {
             let mut out = c::RmUnitsglueRational {
                 num: zero,
@@ -73,12 +78,28 @@ fn split_integer_boundaries_match_core_exact_conversion() {
                     )
                 }
             };
-            assert_eq!(code, 0, "n={n}, f32={single_precision}");
-            assert_eq!(c::rm_unitsglue_error_kind(code), 0);
+            let (expected_code, expected_name) = if expected.is_ok() {
+                (0, b"ok\0".as_slice())
+            } else {
+                (7, b"no_value\0".as_slice())
+            };
+            assert_eq!(code, expected_code, "n={n}, f32={single_precision}");
+            assert_eq!(c::rm_unitsglue_error_kind(code), expected_code);
             // SAFETY: the exported helper returns a static zero-terminated name.
             let name = unsafe { CStr::from_ptr(c::rm_unitsglue_error_kind_name(code)) };
-            assert_eq!(name.to_bytes_with_nul(), b"ok\0");
-            assert_eq!(out, expected);
+            assert_eq!(name.to_bytes_with_nul(), expected_name);
+            if let Err(error) = expected {
+                assert_eq!(
+                    out,
+                    c::RmUnitsglueRational {
+                        num: zero,
+                        den: one
+                    }
+                );
+                assert_eq!(detail, c::fault_of(&error, &[]).detail());
+                continue;
+            }
+            assert_eq!(out, c::RmUnitsglueRational::from(expected.unwrap()));
             assert_eq!(
                 detail,
                 c::RmUnitsglueErrorDetail {
