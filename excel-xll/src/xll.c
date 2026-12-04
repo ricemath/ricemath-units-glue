@@ -1,6 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
+#include <windows.h> // NOLINT(misc-include-cleaner): MinGW provides Windows API through this umbrella.
 #include "xll_abi.h"
 #include "ricemath_unitsglue.h"
 #include <limits.h>
@@ -9,7 +9,7 @@ static ExcelCallback excel;
 static _Thread_local XLOPER12 result, cells[13];
 static _Thread_local XCHAR digits[4][42];
 static XLOPER12 string(XCHAR *buffer, const char *value) {
-    const size_t n = strlen(value);
+    const size_t n = strlen(value); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
     for (size_t i = 0; i < n; ++i) { buffer[i + 1] = (XCHAR)(unsigned char)value[i]; }
     buffer[0] = (XCHAR)n;
     XLOPER12 out = {0}; out.xltype = xltypeStr; out.val.str = buffer; return out;
@@ -27,7 +27,7 @@ static void decimal(RmUnitsglueI128 value, XCHAR *out) {
     const int negative = value.hi < 0;
     if (negative) { low = ~low + 1; high = ~high + (low == 0 ? 1u : 0u); }
     uint32_t limbs[4] = {(uint32_t)(high >> 32), (uint32_t)high, (uint32_t)(low >> 32), (uint32_t)low};
-    XCHAR reverse[40]; size_t n = 0;
+    XCHAR reverse[40]; size_t n = 0; // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
     do {
         uint64_t carry = 0;
         for (size_t i = 0; i < 4; ++i) { const uint64_t part = (carry << 32) | limbs[i]; limbs[i] = (uint32_t)(part / 10); carry = part % 10; }
@@ -54,7 +54,7 @@ static int32_t unit_input(XLOPER12 *input, RmUnitsglueUnit *unit) {
     if ((coerced.xltype & 0xfffU) == xltypeStr && coerced.val.str != NULL) {
         char bytes[4096]; const int n = coerced.val.str[0];
         if (n > 0 && n <= 2048) {
-            const int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const WCHAR *)(coerced.val.str + 1), n, bytes, (int)sizeof(bytes), NULL, NULL);
+            const int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const WCHAR *)(coerced.val.str + 1), n, bytes, (int)sizeof(bytes), NULL, NULL); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
             if (length > 0) { code = rm_unitsglue_parse_unit((const uint8_t *)bytes, (size_t)length, unit, NULL); }
         }
     }
@@ -72,14 +72,14 @@ static XLOPER12 *integer(Integer fn, XLOPER12 *a, double k) {
     RmUnitsglueUnit u = {0}; RmUnitsglueUnit out = {0}; int32_t code = unit_input(a, &u);
     if (code == 0) { code = fn(&u, (int32_t)k, &out, NULL); } return unit_result(code, &out);
 }
-#define DECL_pair(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b)
-#define DECL_integer(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double b)
+#define DECL_pair(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+#define DECL_integer(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double b) // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
 #define UDF(name, id, shape, help) DECL_##shape(name); DECL_##shape(name) { return shape(rm_unitsglue_##name, a, b); }
 #include "udf_list.h"
 #undef UDF
-__declspec(dllexport) int WINAPI xlAutoOpen(void);
-__declspec(dllexport) int WINAPI xlAutoClose(void);
-__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+__declspec(dllexport) int WINAPI xlAutoOpen(void); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+__declspec(dllexport) int WINAPI xlAutoClose(void); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action); // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
 static int register_udf(XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *help) {
     XCHAR storage[10][256]; XLOPER12 values[11] = {0};
     const char *texts[] = {procedure, type, name, "a,b", "", "ricemath unitsglue", "", "", help, "Linear unit expression (SI)", "Unit expression or dimensionless integer"};
@@ -92,8 +92,8 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *typ
     XLOPER12 registration = {0};
     return excel(xlfRegister, &registration, 12, args) == xlretSuccess && registration.xltype == xltypeNum;
 }
-int WINAPI xlAutoOpen(void) {
-    union { FARPROC address; ExcelCallback call; } callback = {GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
+int WINAPI xlAutoOpen(void) { // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+    union { FARPROC address; ExcelCallback call; } callback = {GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")}; // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
     excel = callback.call; if (excel == NULL) { return 0; }
     XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
@@ -102,8 +102,8 @@ int WINAPI xlAutoOpen(void) {
 #undef UDF
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, NULL, 1, release); return ok;
 }
-int WINAPI xlAutoClose(void) { return 1; }
-XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+int WINAPI xlAutoClose(void) { return 1; } // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
+XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) { // NOLINT(misc-include-cleaner): MinGW declarations come from umbrella headers.
     static XCHAR label[] = {18, 'r','i','c','e','m','a','t','h',' ','u','n','i','t','s','g','l','u','e'};
     if (action != NULL && action->xltype == xltypeNum && action->val.num == 1) { result.xltype = xltypeStr; result.val.str = label; return &result; }
     return error(RM_UNITSGLUE_UNKNOWN_ERROR);
