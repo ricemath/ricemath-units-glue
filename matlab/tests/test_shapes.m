@@ -2,7 +2,7 @@ function test_shapes()
     % Given native Rust results, when formatting vectors, then bytes match exactly.
     % Copyright (c) 2026 Kevin J. Rice
     % Expected bits come from one Rust fixture_results run made by the gate.
-    pattern = '(?m)^R\tf64\t8\t[^\t]*\t([^\t]*)\t([^\t]*)\t0\t[^\n]*';
+    pattern = '(?m)^R\texact\t8\t[^\t]*\t([^\t]*)\t([^\t]*)\t0\t[^\n]*';
     rows = regexp(fileread(getenv('RICEMATH_UNITS_GLUE_RESULTS')), pattern, 'tokens');
     assert(~isempty(rows));
     for row = rows
@@ -45,17 +45,18 @@ end
 
 %!test
 %! % Given caller capacity, when copying signature rows, then results form a column.
-%! rows = ricemath.unitsglue.arguments('ricemath-psychro', 'humidity_ratio', 'si', 32);
+%! rows = ricemath.unitsglue.arguments('ricemath-psychro', 'calc_from_rel_hum', 'si', 32);
 %! assert(isstruct(rows));
 %! assert(size(rows, 2), 1);
 %! assert(~isempty(rows));
-%! for row = rows'
+%! for index = 1:numel(rows)
+%!     row = rows(index)
 %!     expected = ricemath.unitsglue.find_argument(row.krate, row.function, ...
 %!                                                row.variant, row.name);
 %!     assert(row, expected);
 %! end
 %! try
-%!     ricemath.unitsglue.arguments('ricemath-psychro', 'humidity_ratio', 'si', 0);
+%!     ricemath.unitsglue.arguments('ricemath-psychro', 'calc_from_rel_hum', 'si', 0);
 %!     error('test:missing', 'Expected a capacity error');
 %! catch err
 %!     assert(strcmp(err.identifier, 'ricemath:unitsglue:invalid_input'));
