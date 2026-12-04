@@ -8,3 +8,4 @@ Removed unused `#include <corecrt.h>` from `excel-xll/src/xll.c` and `excel-xll/
 - 2026-12-04T14:39:52Z launcher: no commit for 60 s; 92 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md.
 - 2026-12-04T14:41:54Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
 - 2026-12-04T14:44:01Z launcher: no commit for 65 s; 341 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
+- 2026-12-04T14:45:02Z launcher: no commit for 61 s; 402 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
