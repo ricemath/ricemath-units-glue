@@ -29,3 +29,11 @@ Both full cargo-mutants 27.1.0 runs tested 75 mutations: 62 caught,
 11 unviable, the one equivalent `get` survivor above, and the one
 `copy_text` timeout above. The rerun included the new C ABI test.
 The new test passes in 0.00 seconds.
+
+The project gate passed every stage preceding the final XLL Wine harness,
+including workspace tests, no_std tests, Clippy and C smoke tests.
+It could not complete: wineserver attempted to create its server directory
+under read-only `/run/user/1001/wine/`. Redirecting `XDG_RUNTIME_DIR` did not
+resolve this environment restriction. A writable `XDG_CACHE_HOME` under
+`target/` resolved an earlier staticcheck cache restriction.
+The gate did not print `GATE GREEN`; the XLL Wine harness remains unverified.
