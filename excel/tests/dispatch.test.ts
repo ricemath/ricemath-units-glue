@@ -109,10 +109,11 @@ await test("Given invalid lint exceptions, when checked, then file and line fail
     excelSteps.indexOf("bad=$("),
     excelSteps.indexOf("if have eslint;"),
   );
+  const directive = "// eslint-" + "disable";
   for (const comment of [
-    "// eslint-disable",
-    "// eslint-disable-next-line no-alert",
-    "// eslint-disable-next-line -- reason",
+    directive,
+    `${directive}-next-line no-alert`,
+    `${directive}-next-line -- reason`,
   ]) {
     const result = spawnSync(
       "bash",
