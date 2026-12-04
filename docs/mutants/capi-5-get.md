@@ -27,3 +27,5 @@ and one TIMEOUT (`copy_text` above), exiting 3. The scan used `-j 2`
 instead of `-j 4` to honor the repository CPU limit.
 The focused C API suite passed all 34 tests; each test finished within five
 seconds. No production code or test files were changed.
+The required repeat scan also tested 75 mutants in three minutes with the same
+counts and the same MISSED and TIMEOUT locations (exit 3).

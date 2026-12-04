@@ -9,3 +9,4 @@ The scan reproduced MISSED at RmUnitsglueI128::get line 219 (OR to XOR), matchin
 Initial scan completed in three minutes: 62 caught, 11 unviable, one equivalent MISSED and one documented TIMEOUT (exit 3). Starting the requested repeat scan before the gate.
 The repeat scan baseline passed. The report records the initial counts and why no additional test can distinguish the surviving mutation; next is the project gate after the repeat scan finishes.
 The repeat scan reproduced the same copy_text TIMEOUT and is continuing through the remaining mutations. Only the mutation report and required worker notes are new files.
+Repeat scan finished with identical counts and locations (exit 3). Starting the declared tools/gate.sh with cache storage inside target, following the existing repository validation practice.
