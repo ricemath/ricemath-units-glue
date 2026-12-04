@@ -1,6 +1,0 @@
-UNITSGLUE-PYTHON-3-FIXTURE-REPLAY-WITH-EQUAL-BITS: fix lint findings in test_replay.py
-
-Remove the unused shebang (EXE001) and pass the eight Argument fields
-explicitly (pyright reportCallIssue). ruff check and format are clean.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
