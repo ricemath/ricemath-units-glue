@@ -7,3 +7,4 @@ Plan: read AGENTS.md and PLAN.md, confirm the excel add-in files are already in 
 Removed unused `#include <corecrt.h>` from `excel-xll/src/xll.c` and `excel-xll/tests/harness.c`. Rewrote `#if !defined(_WIN64)` as `#ifndef _WIN64` in `excel-xll/src/xll_abi.h`. Local clang-tidy exits 0. Next: compile check, cppcheck, then `tools/gate.sh`.
 - 2026-12-04T14:39:52Z launcher: no commit for 60 s; 92 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md.
 - 2026-12-04T14:41:54Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
+- 2026-12-04T14:44:01Z launcher: no commit for 65 s; 341 s elapsed. Files changed so far: docs/worker-notes/demand-3e1f3c324f6e429d953dbb7940dfad8d.md, excel-xll/src/xll.c, excel-xll/src/xll_abi.h, excel-xll/tests/harness.c.
