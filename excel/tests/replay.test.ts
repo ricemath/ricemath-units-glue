@@ -13,12 +13,9 @@ const loaded = await load(readFileSync(path));
 setEngine(loaded);
 const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
 const exports: Record<string, unknown> = functions;
-function binding(member: string): string {
-  return member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`);
-}
 await test("Given f64 members, when binding coverage is checked, then every member has one custom function", (): void => {
   for (const member of Object.keys(loaded.f64).filter((name): boolean => name !== "call")) {
-    const name = binding(member);
+    const name = member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`);
     assert.equal(typeof exports[name], "function", `missing custom function for ${member}`);
     assert.equal(source.split(`@customfunction ${name.toUpperCase()}\n`).length, 2, member);
   }
@@ -51,8 +48,7 @@ function inputs(name: string, r: Reader): unknown[] {
   });
 }
 function expected(name: string, r: Reader): unknown {
-  if (["product", "quotient", "power", "root", "find_unit", "parse_unit"].includes(name))
-    return r.unit();
+  if ("product quotient power root find_unit parse_unit".split(" ").includes(name)) return r.unit();
   if (["conversion", "check_argument"].includes(name)) return r.conversion();
   if (["factor_value", "convert", "convert_text"].includes(name)) return r.number();
   if (name === "convert_exact") return r.rational();

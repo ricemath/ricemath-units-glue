@@ -41,26 +41,12 @@ function argumentRow(a: Argument): UnitRow {
   ];
 }
 function row(u: Unit): UnitRow {
-  return [
-    [
-      ...u.exponents,
-      u.pi,
-      String(u.factor_num),
-      String(u.factor_den),
-      String(u.offset_num),
-      String(u.offset_den),
-      u.value,
-    ],
-  ];
+  const exactFields = [u.factor_num, u.factor_den, u.offset_num, u.offset_den].map(String);
+  return [[...u.exponents, u.pi, ...exactFields, u.value]];
 }
 function integer(value: number, name: string, min: number, max = 2147483647): number {
   if (!Number.isInteger(value) || value < min || value > max) {
-    throw new UnitsGlueError(
-      STATUS.INVALID_INPUT,
-      "invalid_input",
-      name,
-      `integer in ${String(min)}..${String(max)} required`,
-    );
+    invalid(name);
   }
   return value;
 }
