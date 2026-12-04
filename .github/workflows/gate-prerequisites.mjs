@@ -1,0 +1,119 @@
+// Regression tests of the prerequisite block and the workflow pin step of tools/gate.sh.
+// Each case runs a copy of the gate with a PATH that holds only stub tools.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { after, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const gateSource = resolve(here, "..", "..", "tools", "gate.sh");
+
+const TOOLS = [
+  "c++", "cargo", "cc", "clang-tidy", "cppcheck", "g++", "gcc", "go", "gofumpt", "goimports",
+  "golangci-lint", "mh_lint", "mh_metric", "mh_style", "mkoctfile", "nm", "node", "octave",
+  "perl", "perlcritic", "perltidy", "podchecker", "prove", "python3", "ruff", "rustup",
+  "staticcheck", "tsc", "wine", "x86_64-w64-mingw32-gcc",
+];
+const TARGETS = ["thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
+const SHEBANG = "#!/bin/bash\n";
+
+const roots = [];
+after(() => {
+  for (const r of roots) rmSync(r, { recursive: true, force: true });
+});
+
+function stubBody(tool, targets, rustupFails) {
+  if (tool === "cargo") {
+    return (
+      'if [ "$2" = "--version" ] && { [ "$1" = fmt ] || [ "$1" = clippy ]; }; then echo "$1 stub"; exit 0; fi\n' +
+      "echo 'unexpected cargo invocation'\nexit 73\n"
+    );
+  }
+  if (tool === "rustup") {
+    return rustupFails ? "exit 9\n" : targets.map((t) => `echo ${t}\n`).join("");
+  }
+  return "exit 0\n";
+}
+
+// Runs the gate in a fresh repository copy. `missing` is a tool left out of the stubs.
+function runGate({ missing = null, targets = TARGETS, rustupFails = false, workflows = {} } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "gate-prereq-"));
+  roots.push(root);
+  const bin = join(root, "bin");
+  const home = join(root, "home");
+  const repo = join(root, "repo");
+  for (const d of [bin, home, join(repo, "tools"), join(repo, ".github", "workflows")]) {
+    mkdirSync(d, { recursive: true });
+  }
+  copyFileSync(gateSource, join(repo, "tools", "gate.sh"));
+  for (const tool of TOOLS) {
+    if (tool === missing) continue;
+    const path = join(bin, tool);
+    writeFileSync(path, SHEBANG + stubBody(tool, targets, rustupFails));
+    chmodSync(path, 0o755);
+  }
+  for (const [name, text] of Object.entries(workflows)) {
+    writeFileSync(join(repo, ".github", "workflows", name), text);
+  }
+  const result = spawnSync("/bin/bash", [join(repo, "tools", "gate.sh")], {
+    env: { HOME: home, PATH: bin },
+    encoding: "utf8",
+  });
+  return { status: result.status, out: `${result.stdout}${result.stderr}` };
+}
+
+function assertRefused(result, message) {
+  assert.equal(result.status, 1, result.out);
+  assert.ok(result.out.includes(message), result.out);
+  assert.ok(!result.out.includes("SKIPPED"), result.out);
+  assert.ok(!result.out.includes("GATE GREEN"), result.out);
+  assert.ok(!result.out.includes("unexpected cargo invocation"), result.out);
+}
+
+describe("missing tool", () => {
+  for (const tool of TOOLS) {
+    it(`${tool} missing`, () => {
+      assertRefused(runGate({ missing: tool }), `required tool ${tool} is not installed`);
+    });
+  }
+});
+
+describe("missing Rust target", () => {
+  for (const target of TARGETS) {
+    it(`${target} missing`, () => {
+      const others = TARGETS.filter((t) => t !== target);
+      assertRefused(
+        runGate({ targets: others }),
+        `required Rust target ${target} is not installed (rustup target add ${target})`,
+      );
+    });
+  }
+  it("rustup fails", () => {
+    assertRefused(runGate({ rustupFails: true }), "cannot list installed Rust targets");
+  });
+});
+
+describe("workflow pin step", () => {
+  const hash = "0123456789abcdef0123456789abcdef01234567";
+  it("an unpinned uses line fails", () => {
+    const r = runGate({ workflows: { "ci.yml": "steps:\n  - uses: actions/checkout@v4\n" } });
+    assert.equal(r.status, 1, r.out);
+    assert.ok(r.out.includes("not pinned by a full commit hash"), r.out);
+    assert.ok(!r.out.includes("GATE GREEN"), r.out);
+  });
+  it("a pinned uses line passes the step", () => {
+    const r = runGate({ workflows: { "ci.yml": `steps:\n  - uses: actions/checkout@${hash} # v4\n` } });
+    assert.ok(!r.out.includes("not pinned"), r.out);
+    assert.ok(r.out.includes("workflow actions are pinned by full commit hash"), r.out);
+    // The stub cargo stops the gate after the step, at the first cargo command.
+    assert.equal(r.status, 73, r.out);
+  });
+  it("a folder without a workflow passes the step", () => {
+    const r = runGate();
+    assert.ok(!r.out.includes("not pinned"), r.out);
+    assert.equal(r.status, 73, r.out);
+  });
+});
