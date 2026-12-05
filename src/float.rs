@@ -133,13 +133,48 @@ macro_rules! impl_float {
     };
 }
 
+/// Round a significand right by `shift` bits (1..=53), to nearest with ties to even.
+fn round_significand(significand: u64, shift: u64) -> u64 {
+    let whole = significand >> shift;
+    let remainder = significand & ((1 << shift) - 1);
+    let halfway = 1 << (shift - 1);
+    whole + u64::from(remainder > halfway || (remainder == halfway && whole & 1 != 0))
+}
+
 /// The `f32` nearest to `v` (IEEE 754 round to nearest, even on a tie).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the narrowing to f32 is the purpose of this function"
-)]
 fn f32_from_f64(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    let sign = u32::from(v.is_sign_negative()) << 31;
+    let exponent = (bits >> 52) & 0x7ff;
+    let fraction = bits & ((1 << 52) - 1);
+    let magnitude = if exponent == 0x7ff {
+        // Retain the high payload bits of a NaN and set its quiet bit, as narrowing does.
+        let payload = if fraction == 0 {
+            0
+        } else {
+            (fraction >> 29) | 0x0040_0000
+        };
+        0x7f80_0000 | payload
+    } else if exponent >= 1151 {
+        // Unbiased exponent >= 128: overflow, including the carry from rounding below.
+        0x7f80_0000
+    } else if exponent < 873 {
+        // Magnitudes below 2^-150 round to zero, including every f64 subnormal.
+        0
+    } else {
+        let significand = (1 << 52) | fraction;
+        let (base, shift) = if exponent < 897 {
+            // Subnormal f32: its least significant bit represents 2^-149.
+            (0, 926 - exponent)
+        } else {
+            // Normal f32: keep 24 bits; the hidden bit supplies one exponent unit.
+            ((exponent - 897) << 23, 29)
+        };
+        // A rounding carry naturally reaches the next exponent, or infinity at the top.
+        base + round_significand(significand, shift)
+    };
+    // The magnitude uses at most 31 bits, including infinities and quiet NaN payloads.
+    f32::from_bits(sign | u32::try_from(magnitude).unwrap_or(0))
 }
 
 /// The identity: the `f64` value itself.
@@ -179,8 +214,14 @@ mod tests {
     #[test]
     fn narrowing_has_no_lint_exception() {
         // Given the float module, when inspected, then its narrowing exception and baseline are gone.
-        assert!(!include_str!("float.rs").contains(concat!("clippy::", "cast_possible_truncation")));
-        assert!(!include_str!("../tools/lint/baseline.txt").lines().any(|line| line.starts_with("src/float.rs ")));
+        assert!(
+            !include_str!("float.rs").contains(concat!("clippy::", "cast_possible_truncation"))
+        );
+        assert!(
+            !include_str!("../tools/lint/baseline.txt")
+                .lines()
+                .any(|line| line.starts_with("src/float.rs "))
+        );
     }
 
     #[test]
@@ -194,15 +235,24 @@ mod tests {
                 if !upper.is_finite() {
                     continue;
                 }
-                let midpoint = (f64::from(lower) + f64::from(upper)) * 0.5;
-                let tie = if lower_bits & 1 == 0 { lower_bits } else { lower_bits + 1 };
+                // Each half is exact in f64, including half the smallest f32 subnormal.
+                let half_lower = f64::from(lower) * 0.5;
+                let midpoint = half_lower + f64::from(upper) * 0.5;
+                let tie = if lower_bits & 1 == 0 {
+                    lower_bits
+                } else {
+                    lower_bits + 1
+                };
                 for (input, expected) in [
                     (f64::from_bits(midpoint.to_bits() - 1), lower_bits),
                     (midpoint, tie),
                     (f64::from_bits(midpoint.to_bits() + 1), lower_bits + 1),
                 ] {
                     assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
-                    assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+                    assert_eq!(
+                        <f32 as Float>::from_f64(-input).to_bits(),
+                        expected | (1 << 31)
+                    );
                 }
             }
         }
@@ -218,18 +268,30 @@ mod tests {
             (f64::MIN_POSITIVE, 0),
             (f64::MAX, f32::INFINITY.to_bits()),
             (f64::INFINITY, f32::INFINITY.to_bits()),
-            (f64::from_bits(overflow_tie.to_bits() - 1), f32::MAX.to_bits()),
+            (
+                f64::from_bits(overflow_tie.to_bits() - 1),
+                f32::MAX.to_bits(),
+            ),
             (overflow_tie, f32::INFINITY.to_bits()),
-            (f64::from_bits(overflow_tie.to_bits() + 1), f32::INFINITY.to_bits()),
+            (
+                f64::from_bits(overflow_tie.to_bits() + 1),
+                f32::INFINITY.to_bits(),
+            ),
         ] {
             assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
-            assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+            assert_eq!(
+                <f32 as Float>::from_f64(-input).to_bits(),
+                expected | (1 << 31)
+            );
         }
         for payload in [1, (1 << 29) - 1, 1 << 29, 1 << 51, (1 << 52) - 1] {
             let input = f64::from_bits(f64::INFINITY.to_bits() | payload);
             let expected = f32::NAN.to_bits() | u32::try_from(payload >> 29).unwrap_or(0);
             assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
-            assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+            assert_eq!(
+                <f32 as Float>::from_f64(-input).to_bits(),
+                expected | (1 << 31)
+            );
         }
     }
 
