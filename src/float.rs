@@ -177,6 +177,63 @@ mod tests {
     }
 
     #[test]
+    fn narrowing_has_no_lint_exception() {
+        // Given the float module, when inspected, then its narrowing exception and baseline are gone.
+        assert!(!include_str!("float.rs").contains(concat!("clippy::", "cast_possible_truncation")));
+        assert!(!include_str!("../tools/lint/baseline.txt").lines().any(|line| line.starts_with("src/float.rs ")));
+    }
+
+    #[test]
+    fn narrowing_rounds_midpoints_and_their_neighbors() {
+        // Given adjacent finite f32 values, when narrowing around their midpoint, then round to even.
+        for exponent in 0..255_u32 {
+            for fraction in [0, 1, 2, 0x003f_ffff, 0x007f_fffe, 0x007f_ffff] {
+                let lower_bits = (exponent << 23) | fraction;
+                let lower = f32::from_bits(lower_bits);
+                let upper = f32::from_bits(lower_bits + 1);
+                if !upper.is_finite() {
+                    continue;
+                }
+                let midpoint = (f64::from(lower) + f64::from(upper)) * 0.5;
+                let tie = if lower_bits & 1 == 0 { lower_bits } else { lower_bits + 1 };
+                for (input, expected) in [
+                    (f64::from_bits(midpoint.to_bits() - 1), lower_bits),
+                    (midpoint, tie),
+                    (f64::from_bits(midpoint.to_bits() + 1), lower_bits + 1),
+                ] {
+                    assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
+                    assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn narrowing_preserves_extremes_and_nan_payloads() {
+        // Given extreme values, when narrowing, then preserve signs, overflow and NaN payload bits.
+        let overflow_tie = f64::from(f32::MAX) + f64::from(Float::ldexp(1.0_f32, 103));
+        for (input, expected) in [
+            (0.0, 0),
+            (f64::from_bits(1), 0),
+            (f64::MIN_POSITIVE, 0),
+            (f64::MAX, f32::INFINITY.to_bits()),
+            (f64::INFINITY, f32::INFINITY.to_bits()),
+            (f64::from_bits(overflow_tie.to_bits() - 1), f32::MAX.to_bits()),
+            (overflow_tie, f32::INFINITY.to_bits()),
+            (f64::from_bits(overflow_tie.to_bits() + 1), f32::INFINITY.to_bits()),
+        ] {
+            assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
+            assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+        }
+        for payload in [1, (1 << 29) - 1, 1 << 29, 1 << 51, (1 << 52) - 1] {
+            let input = f64::from_bits(f64::INFINITY.to_bits() | payload);
+            let expected = f32::NAN.to_bits() | u32::try_from(payload >> 29).unwrap_or(0);
+            assert_eq!(<f32 as Float>::from_f64(input).to_bits(), expected);
+            assert_eq!(<f32 as Float>::from_f64(-input).to_bits(), expected | (1 << 31));
+        }
+    }
+
+    #[test]
     fn libm_and_tables_are_used() {
         assert!(same(Float::ldexp(0.75_f64, 4), 12.0));
         assert!(same(Float::ldexp(0.5_f32, 129), f32::INFINITY));
