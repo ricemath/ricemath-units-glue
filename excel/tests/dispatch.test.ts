@@ -87,28 +87,33 @@ await test("Given a factory, when wrapper errors occur, then codes and messages 
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelSteps = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+const excelLint = gate.slice(
+  gate.indexOf("bad=$(grep -RnE 'eslint-" + "disable'"),
+  gate.indexOf('[ -d "$JS_TOOLS/node_modules/typescript-eslint" ]'),
+);
+const prerequisiteHelpers = gate
+  .split("\n")
+  .filter((line): boolean => line.startsWith("fail() ") || line.startsWith("require_tool() "))
+  .join("\n");
 
-await test("Given absent tools, when Excel gate runs, then skips end green", (): void => {
-  const result = spawnSync(
-    "bash",
-    [
-      "-c",
-      `set -eu; step() { :; }; have() { echo "SKIPPED: $1 is not installed"; return 1; }; ${excelSteps}`,
-    ],
-    { encoding: "utf8", timeout: 1000 },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /SKIPPED: tsc/);
-  assert.match(result.stdout, /SKIPPED: eslint/);
-  assert.ok(result.stdout.trimEnd().endsWith("GATE GREEN"));
+await test("Given absent tools, when Excel gate runs, then it fails with the missing tool", (): void => {
+  for (const tool of ["eslint", "prettier"]) {
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        `set -eu; ${prerequisiteHelpers}; command() { [ "$2" != "$MISSING" ]; }; ${excelLint}`,
+      ],
+      { encoding: "utf8", env: { ...process.env, MISSING: tool }, timeout: 1000 },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, new RegExp(`required tool ${tool} is not installed`));
+    assert.doesNotMatch(result.stdout, /SKIPPED|GATE GREEN/);
+  }
 });
 
 await test("Given invalid lint exceptions, when checked, then file and line fail", (): void => {
-  const check = excelSteps.slice(
-    excelSteps.indexOf("bad=$("),
-    excelSteps.indexOf("if have eslint;"),
-  );
+  const check = excelLint.slice(0, excelLint.indexOf("require_tool eslint"));
   const directive = "// eslint-" + "disable";
   for (const comment of [
     directive,
