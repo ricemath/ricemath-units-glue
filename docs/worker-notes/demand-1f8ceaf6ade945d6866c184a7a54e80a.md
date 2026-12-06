@@ -35,3 +35,4 @@ Exact XLL gate section passed build/lint, then Wine failed creating its server u
 Wine still selects /run/user/1000 despite private runtime settings; the sandbox makes it read-only. No system/runtime path or Wine installation was changed. Running the full gate once more to record all final checks and the exact environment blocker.
 Final gate verification is running; all mutation cases have been accounted for. Remaining work is recording the complete gate outcome without altering protected sources or system paths.
 Final run passed Rust and Go checks again and reached Perl. Separate XLL build/lint passed; Wine runtime creation remains blocked by the read-only /run/user/1000 mount.
+Perl lint/format passed again; waiting for remaining tests. Will suspend note writes briefly during the Octave package tree-stamp assertion.
