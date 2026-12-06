@@ -19,3 +19,4 @@ Mutation retry reproduced the documented copy_text delete-! timeout; its mutated
 Go race tests and benchmarks passed; gate reached cross-build checks. Waiting for mutation summary and remaining bindings checks.
 Cross-compilation and mutation checks continue without a new reported failure; retained code and fixture files remain unchanged.
 Go cross builds passed; gate reached Perl syntax and documentation validation. The retry has had no further storage error.
+Mutation retry reported the expected equivalent get OR-to-XOR survivor. Perl syntax, POD, and perlcritic checks passed; formatting/tests are next.
