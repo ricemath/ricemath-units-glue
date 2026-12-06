@@ -11,3 +11,4 @@ Gate passed microcontroller no_std build and Go build/vet/format/static analysis
 Go race tests passed; gate is building the declared Go cross-platform targets before the remaining binding checks.
 Go cross builds passed. Gate continues through Perl syntax, documentation and lint checks without a new failure.
 Perl lint and formatting passed; Perl tests are running. Waiting for binding replay and the package staging regression in the full gate.
+C and wasm checks passed; Python binding suite: 3135 passed. MATLAB gate checks now exercise the authorized package staging fix with run-local TMPDIR.
