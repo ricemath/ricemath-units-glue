@@ -11,3 +11,4 @@ Continued monitoring gate and mutation runner; no changes to production code or 
 Monitoring the remaining gate and mutation checks; production sources remain unchanged pending evidence of a failure.
 Gate stopped at Go compilation with no space left on device. Mutation run reproduced the expected equivalent get survivor and copy_text timeout, then also hit disk exhaustion. Checking only generated task artifacts for safe cleanup before retrying.
 The shared /tmp tmpfs is full while the checkout filesystem has ample space. Retrying the unchanged gate with temporary/cache directories under target/; no files outside task paths were deleted.
+Restarted both checks with TMPDIR under target/ to avoid shared tmpfs exhaustion; monitoring the retry outputs.
