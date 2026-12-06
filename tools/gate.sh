@@ -50,6 +50,46 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("release files: " + message)
+
+
+cff = Path("CITATION.cff").read_text(encoding="utf-8")
+# These seed metadata fields use one scalar per line, with JSON double quotes or bare text.
+def scalar(name):
+    values = re.findall(r"^" + re.escape(name) + r": *(.+?) *$", cff, re.MULTILINE)
+    require(len(values) == 1, "CITATION.cff needs one " + name)
+    value = values[0]
+    return json.loads(value) if value.startswith('"') else value
+
+
+require(scalar("cff-version") == "1.2.0", "CITATION.cff cff-version must be 1.2.0")
+title = scalar("title")
+require(isinstance(title, str) and bool(title.strip()), "CITATION.cff needs a title")
+require(scalar("license") == "MIT OR Apache-2.0", "CITATION.cff license differs")
+for name, value in re.findall(r'^\s*(?:-\s+)?(orcid|doi|date-released):([^\n]*)$', cff, re.MULTILINE):
+    require(value.strip() == '""', "CITATION.cff " + name + " must be absent or empty double quotes")
+
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(isinstance(zenodo, dict), ".zenodo.json must be an object")
+require(zenodo.get("title") == title, ".zenodo.json title differs from CITATION.cff")
+require(zenodo.get("license") == "MIT OR Apache-2.0", ".zenodo.json license differs")
+for name in ("doi", "publication_date"):
+    require(zenodo.get(name) == "", ".zenodo.json " + name + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), ".zenodo.json needs creators")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
