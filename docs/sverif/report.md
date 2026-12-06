@@ -1,10 +1,7 @@
 # SVERIF 2: check of the code against docs/sverif/dod.md
-
-Base commit: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3. Date: 2026-12-06. No line of src/, capi/, wasm/, go/,
+Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3. Date: 2026-12-06. No line of src/, capi/, wasm/, go/,
 python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
-
 ## Checks that ran
-
 - Fresh points: `python3 -I tools/sverif/fresh_points.py` wrote `tests/sverif/generated/fresh_points.tsv` (route O,
   Fraction and mpmath 1.3.0; 10 convert draws in f64 and f32, 4 factor_value units; none is in tests/fixtures/ after
   rounding). Upstream column is `-` (see tools missing).
@@ -17,22 +14,26 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 - API list: the `pub use` lines of src/lib.rs (65-81) hold every function and type of D1.3 to D1.9.
 - Bindings present on the base: C (capi/tests: replay.rs, mutants_1..4, smoke.c), Go (go/*_test.go), Python ctypes
   (python/tests: test_replay.py and 4 more), wasm. Each binding has a replay test. No missing function was seen.
-
+## Retained-review verification
+- Ruff diagnostics in tools/sverif/fresh_points.py are fixed without new exceptions or baseline edits;
+  `ruff check --config tools/lint/ruff.toml tools/sverif/fresh_points.py`: All checks passed!
+- `python3 -I tools/lint/check_lints.py`: lint standard v1: ok, 6 baseline exceptions.
+- matlab/tests/test_pkg.m stages its package under the system temporary directory explicitly, because
+  gate-local TMPDIR is inside the checkout and build_pkg correctly refuses that directory.
+- Retained SVERIF tests rerun: 7 passed, 0 failed; ignored-only: 0 tests, 0 failures.
+- Generator rerun: SKIPPED, `python3 -I tools/sverif/fresh_points.py` raises ModuleNotFoundError: mpmath.
+  No local mpmath wheel was found; network access is prohibited for this continuation. Generated points retained.
 ## Tools missing
-
-- numpy and scipy are not installed and there was no network: route X (upstream, `--upstream-src`) not run;
+- Original audit: numpy and scipy were not installed and there was no network: route X (upstream, `--upstream-src`) not run;
   tools/oracle/gen_fixtures.py and rustgen.py need numpy and scipy and were not imported. SKIPPED.
-- `cargo public-api`, `cargo llvm-cov`: not run. SKIPPED (coverage is not correctness evidence).
-- mpmath is 1.3.0, the fixtures name 1.4.1.
-
+- `cargo public-api` unavailable. `cargo llvm-cov` is available in the continuation but not run: SKIPPED
+  (coverage is not correctness evidence).
+- Original points name mpmath 1.3.0; fixtures name 1.4.1. Isolated Python now lacks mpmath and scipy.
 ## Findings
-
 - F1 (grade B): SKIPPED statements. Every statement marked SKIPPED below was not checked in this session
   (40 minute session limit, route X tools missing, per-function read of each binding replay test not done).
   None of them is shown to fail. No finding of grade C, D or F was found, so there is no ignored test.
-
 ## Statements
-
 | ID | Result | Evidence |
 |---|---|---|
 | D1.1 | SKIPPED | const Dimension examples not re-compiled here |
@@ -125,7 +126,5 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 | D7.5 | SKIPPED | not checked here |
 | D7.6 | yes | the 7 new tests finish in 0.02 s |
 | D7.7 | SKIPPED | see the gate line below |
-
 Ignored tests output (`cargo test --offline --test sverif -- --ignored`): 0 tests, none are ignored.
-
 SVERIF: B 2026-12-06 36a8f685b582a3b2dbeb5c71343737ba823aa1e3

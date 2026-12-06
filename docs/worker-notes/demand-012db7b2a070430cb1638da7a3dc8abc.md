@@ -4,3 +4,4 @@ Resolve retained gate failures with the smallest authorized edits.
 Run focused SVERIF tests and the required gate; record evidence and remaining limits.
 Confirmed retained Rust formatting is already fixed; corrected generator Ruff diagnostics without lint exceptions and staged the Octave package outside checkout despite gate-local TMPDIR. Focused SVERIF tests ran; next rerun the full gate.
 Focused SVERIF: 7 passed; ignored-only: 0 tests. Ruff and lint-standard checks pass. Generator replay is unavailable because isolated Python lacks mpmath; preserve generated points and document this limitation. Full gate has passed Rust formatting, clippy, and lint-standard checks and continues through bindings.
+Documented retained-review changes and current oracle limitation in report.md. Full gate has passed Python lint and reached workspace tests; MATLAB focused lint rerun uses the installed tools' supported flags.
