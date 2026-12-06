@@ -1,0 +1,24 @@
+# Draft spec (proposed, not implemented); same fields as spec/*.yaml.
+name: convert_many_to
+module: batch
+status: proposed
+row: proposed
+functions: [convert_many_to]
+signatures: |
+  pub fn convert_many_to<T: Float>(values: &[T], from: &Unit, to: &str) -> Result<Vec<T>, Error>
+summary: "convert a slice of values from a unit to a unit given as text (batch plus parse in one call)"
+fixture: values.tsv convert
+formula: "the batch of convert_slice with the conversion of convert_text; each value is one rounding of value * ratio (+ zero for the offset units)"
+range_note: "to decide before work: error cases follow the module of the same name; edge cases are the overflow of the factor, the smallest normal value and the affine units"
+citations:
+  - source: "SI Brochure (BIPM) and NIST SP 811 for the unit definitions as commonly known; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "Python Fraction oracle of tools/oracle with mpmath for the roundings; exact text compare or the float bound of the fixture header"
+    test: tests/batch.rs
+  - route: P
+    what: "round trip with the existing function of the same module; a result with the unit one is the identity"
+    test: tests/batch.rs
+types: [exact, f32, f64]

@@ -1,0 +1,24 @@
+# Draft spec (proposed, not implemented); same fields as spec/*.yaml.
+name: decimal_factor_text
+module: parse
+status: proposed
+row: proposed
+functions: [parse_unit]
+signatures: |
+  pub fn parse_unit(text: &str) -> Result<Unit, Error>   // accepts a decimal factor such as 1e3*m
+summary: "unit text with a decimal factor, read as an exact rational"
+fixture: exact.tsv parse
+formula: "decimal digits and exponent read as a Rational; the factor multiplies the unit; overflow of i128 is an error"
+range_note: "to decide before work: error cases follow the module of the same name; edge cases are the overflow of the factor, the smallest normal value and the affine units"
+citations:
+  - source: "SI Brochure (BIPM) and NIST SP 811 for the unit definitions as commonly known; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "Python Fraction oracle of tools/oracle with mpmath for the roundings; exact text compare or the float bound of the fixture header"
+    test: tests/parse.rs
+  - route: P
+    what: "round trip with the existing function of the same module; a result with the unit one is the identity"
+    test: tests/parse.rs
+types: [exact, f32, f64]
