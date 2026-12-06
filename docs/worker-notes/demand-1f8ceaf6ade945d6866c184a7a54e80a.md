@@ -26,3 +26,4 @@ Mutation retry completed: 75 tested, 62 caught, 11 unviable, one equivalent get 
 Verbose Octave package test identified the retry TMPDIR inside the source tree as the cause: package staging correctly refuses that path. Testing with a task-specific /tmp directory while leaving build caches under target/; no MATLAB source change is needed.
 Octave package test passed 1/1 with temporary storage outside the checkout. Restarted the full unchanged gate using that TMPDIR and disk-backed caches.
 Final gate retry is progressing with the verified external TMPDIR; Rust checks passed again and Go lint is running from cached builds. Full mutation results are recorded in the report.
+Final gate retry passed all Go checks and returned to Perl validation. No source correction has been indicated by the verified checks.
