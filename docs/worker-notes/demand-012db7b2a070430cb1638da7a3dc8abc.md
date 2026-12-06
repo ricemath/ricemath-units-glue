@@ -8,3 +8,4 @@ Documented retained-review changes and current oracle limitation in report.md. F
 Report structure check passed for all 90 unique DOD statements and the final grade line. Workspace tests, host no_std tests, Rust docs, and MATLAB focused lint passed; awaiting the remaining gate binding steps.
 - 2026-12-06T23:33:00Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-012db7b2a070430cb1638da7a3dc8abc.md, matlab/tests/test_pkg.m, tools/sverif/fresh_points.py.
 Gate passed microcontroller no_std build and Go build/vet/format/static analysis (0 issues); Go race tests now run. No additional code changes are needed so far.
+Go race tests passed; gate is building the declared Go cross-platform targets before the remaining binding checks.
