@@ -21,3 +21,5 @@ Cross-compilation and mutation checks continue without a new reported failure; r
 Go cross builds passed; gate reached Perl syntax and documentation validation. The retry has had no further storage error.
 Mutation retry reported the expected equivalent get OR-to-XOR survivor. Perl syntax, POD, and perlcritic checks passed; formatting/tests are next.
 Perl formatting passed and the first five Perl test files passed. Mutation runner is completing remaining cases; only the documented survivor and timeout have been reported.
+All 8,305 Perl tests, 943 C smoke checks, and 3,662 equal-bit WebAssembly replay rows passed. Gate is finishing Python/MATLAB/Excel bindings before XLL verification.
+Mutation retry completed: 75 tested, 62 caught, 11 unviable, one equivalent get survivor, one copy_text timeout. Gate passed 3,135 Python tests but Octave exited 1 after equal-bit replay; investigating its existing test invocation before changing any source.
