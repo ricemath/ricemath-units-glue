@@ -8,3 +8,5 @@ Direct XLL clang-tidy passed without the retained size_t errors on this head/too
 Baseline gate passed workspace tests so far; cargo-mutants rerun started with two workers per repository CPU limit. No production edits made because direct XLL lint is already green.
 Workspace tests, doctests, and validation report checks passed; gate is building host no_std tests. Mutation baseline passed and mutation cases are running.
 Continued monitoring gate and mutation runner; no changes to production code or tests have been needed so far.
+Monitoring the remaining gate and mutation checks; production sources remain unchanged pending evidence of a failure.
+Gate stopped at Go compilation with no space left on device. Mutation run reproduced the expected equivalent get survivor and copy_text timeout, then also hit disk exhaustion. Checking only generated task artifacts for safe cleanup before retrying.
