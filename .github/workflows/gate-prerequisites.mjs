@@ -203,6 +203,14 @@ describe("release files", () => {
 
 // Given CI configuration, when inspected, then both events run setup, regressions, and the gate in order.
 describe("release CI workflow", () => {
+  it("installs the Excel lint dependencies in the gate's JavaScript tools folder", () => {
+    const setup = readFileSync(join(here, "gate-setup.sh"), "utf8");
+    assert.match(setup, /RICEMATH_JS_TOOLS:-\$HOME\/\.local\/share\/ricemath-js-tools/);
+    assert.match(setup, /npm install --prefix "\$JS_TOOLS"/);
+    for (const dependency of ["typescript", "eslint", "typescript-eslint", "prettier", "@types/node"]) {
+      assert.ok(setup.includes(`${dependency}@`), `missing runner dependency: ${dependency}`);
+    }
+  });
   it("runs the gate on push and pull request with pinned actions", () => {
     const workflow = readFileSync(join(here, "ci.yml"), "utf8");
     assert.match(workflow, /^name: gate$/m);
