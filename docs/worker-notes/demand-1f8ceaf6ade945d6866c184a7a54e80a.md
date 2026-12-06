@@ -14,3 +14,4 @@ The shared /tmp tmpfs is full while the checkout filesystem has ample space. Ret
 Restarted both checks with TMPDIR under target/ to avoid shared tmpfs exhaustion; monitoring the retry outputs.
 Retry passed all Rust checks again and reached Go with disk-backed temporary/cache storage; mutation retry baseline passed.
 Go build/vet/format checks passed. Updated the authorized mutation report to remove stale claims that XLL lint still fails and record current focused-test evidence and the temporary-filesystem retry.
+Go staticcheck/golangci-lint completed with zero issues; gate is running Go race tests and benchmarks. Mutation retry continues without another reported survivor so far.
