@@ -27,3 +27,4 @@ Verbose Octave package test identified the retry TMPDIR inside the source tree a
 Octave package test passed 1/1 with temporary storage outside the checkout. Restarted the full unchanged gate using that TMPDIR and disk-backed caches.
 Final gate retry is progressing with the verified external TMPDIR; Rust checks passed again and Go lint is running from cached builds. Full mutation results are recorded in the report.
 Final gate retry passed all Go checks and returned to Perl validation. No source correction has been indicated by the verified checks.
+Perl lint and formatting passed again; tests are progressing. Changes remain limited to the mutation verification report and required worker notes.
