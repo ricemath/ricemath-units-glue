@@ -25,3 +25,4 @@ All 8,305 Perl tests, 943 C smoke checks, and 3,662 equal-bit WebAssembly replay
 Mutation retry completed: 75 tested, 62 caught, 11 unviable, one equivalent get survivor, one copy_text timeout. Gate passed 3,135 Python tests but Octave exited 1 after equal-bit replay; investigating its existing test invocation before changing any source.
 Verbose Octave package test identified the retry TMPDIR inside the source tree as the cause: package staging correctly refuses that path. Testing with a task-specific /tmp directory while leaving build caches under target/; no MATLAB source change is needed.
 Octave package test passed 1/1 with temporary storage outside the checkout. Restarted the full unchanged gate using that TMPDIR and disk-backed caches.
+Final gate retry is progressing with the verified external TMPDIR; Rust checks passed again and Go lint is running from cached builds. Full mutation results are recorded in the report.
