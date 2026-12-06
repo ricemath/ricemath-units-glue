@@ -20,7 +20,10 @@ struct Point {
 }
 
 fn points() -> Vec<Point> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/fresh_points.tsv"
+    );
     let text = std::fs::read_to_string(path).unwrap();
     let num = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
     text.lines()
@@ -57,7 +60,14 @@ fn check<T: Float>(name: &str) {
         convert_slice(&mut s, &a, &b).unwrap();
         let y3 = s[0].to_f64();
         for y in [y1, y2, y3] {
-            assert!((y - p.o).abs() <= bound::<T>(p), "{name} {} {}->{}: got {y:e}, oracle {:e}", p.value, p.from, p.to, p.o);
+            assert!(
+                (y - p.o).abs() <= bound::<T>(p),
+                "{name} {} {}->{}: got {y:e}, oracle {:e}",
+                p.value,
+                p.from,
+                p.to,
+                p.o
+            );
         }
     }
     assert!(n >= 5, "{name}: only {n} fresh rows");
@@ -80,16 +90,28 @@ fn fresh_factor_value() {
         n += 1;
         let u = unit_of(&p.from);
         let y = factor_value::<f64>(&u).unwrap();
-        assert!((y - p.o).abs() <= bound::<f64>(p), "{}: got {y:e}, oracle {:e}", p.from, p.o);
+        assert!(
+            (y - p.o).abs() <= bound::<f64>(p),
+            "{}: got {y:e}, oracle {:e}",
+            p.from,
+            p.o
+        );
         let y32 = factor_value::<f32>(&u).unwrap().to_f64();
-        assert!((y32 - p.o).abs() <= bound::<f32>(p), "{} f32: got {y32:e}, oracle {:e}", p.from, p.o);
+        assert!(
+            (y32 - p.o).abs() <= bound::<f32>(p),
+            "{} f32: got {y32:e}, oracle {:e}",
+            p.from,
+            p.o
+        );
     }
     assert_eq!(n, 4);
 }
 
 #[test]
 fn common_replay_still_passes() {
-    let r = common::replay::<f64, _>("factor_value", |_, s| factor_value::<f64>(&unit_of(s)).map(Out::Value));
+    let r = common::replay::<f64, _>("factor_value", |_, s| {
+        factor_value::<f64>(&unit_of(s)).map(Out::Value)
+    });
     assert_eq!(r.counts().0, 98);
 }
 
@@ -97,10 +119,19 @@ fn common_replay_still_passes() {
 fn invalid_value_and_mismatch_codes() {
     let (m, ft, kg) = (unit_of("m"), unit_of("ft"), unit_of("kg"));
     for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert_eq!(common::code(&convert(v, &m, &ft).unwrap_err()), "InvalidInput:value");
+        assert_eq!(
+            common::code(&convert(v, &m, &ft).unwrap_err()),
+            "InvalidInput:value"
+        );
     }
-    assert_eq!(common::code(&convert(1.0, &m, &kg).unwrap_err()), "DimensionMismatch");
-    assert!(matches!(convert(1.0e308, &m, &ft), Err(Error::NoValue { .. })));
+    assert_eq!(
+        common::code(&convert(1.0, &m, &kg).unwrap_err()),
+        "DimensionMismatch"
+    );
+    assert!(matches!(
+        convert(1.0e308, &m, &ft),
+        Err(Error::NoValue { .. })
+    ));
 }
 
 #[test]
