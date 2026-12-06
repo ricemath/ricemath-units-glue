@@ -171,6 +171,7 @@ export async function load(source) {
     /** @type {Record<string, Function>} */
     const members = {call};
     for (const [member, name, , codecs, result] of MEMBERS) {
+      /** @param {...unknown} args */
       members[member] = (...args) => new Reader(call(name, encode(codecs, args))).result(result);
     }
     return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
