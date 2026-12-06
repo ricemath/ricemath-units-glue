@@ -9,16 +9,17 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import importlib
 import pathlib
 import struct
 import sys
 from fractions import Fraction as Fr
 
-import mpmath
+mpmath = importlib.import_module("mpmath")
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-import formulas as fo
+fo = importlib.import_module("formulas")
 
 # (value, from, to, types): main range, near the range ends, each side of a zero point.
 DRAWS = [
@@ -72,9 +73,7 @@ def main() -> int:
     upstream = "none"
     if args.upstream_src is not None:
         try:
-            import scipy
-
-            upstream = scipy.__version__
+            upstream = importlib.import_module("scipy").__version__
         except ImportError:
             sys.stderr.write("SKIPPED: scipy is not installed; upstream column is -\n")
     fx = {"a": fixture_keys("values.tsv", "a"), "b": fixture_keys("values_f32.tsv", "b")}
