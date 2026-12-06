@@ -40,3 +40,9 @@ in the shared temporary filesystem. Both checks were restarted with `TMPDIR`
 under `target/` on the checkout filesystem. The gate retry also places
 `XDG_CACHE_HOME` and `GOCACHE` under `target/`. These are invocation settings;
 the gate and its checks are unchanged.
+
+The retry with cargo-mutants 27.1.0 tested all 75 mutants in 11 minutes:
+62 caught, 11 unviable, one MISSED (the equivalent `get` mutation above),
+and one TIMEOUT (`copy_text` above), exiting 3. The command used
+`CARGO_NET_OFFLINE=true`, `nice -n 10`, `-j 2`, and output directory
+`target/mutants-capi-5-retry` to respect the repository CPU limit.
