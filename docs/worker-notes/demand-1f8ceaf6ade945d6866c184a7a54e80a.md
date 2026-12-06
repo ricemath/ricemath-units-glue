@@ -6,3 +6,4 @@ Confirmed retained equivalent-mutant proof and existing integer-half/UTF-8 tests
 Focused C API suite passed all 33 tests; checking XLL clang-tidy directly while the baseline gate progresses through language checks.
 Direct XLL clang-tidy passed without the retained size_t errors on this head/toolchain; no include correction is currently justified. Waiting for the full gate, particularly Wine loading.
 Baseline gate passed workspace tests so far; cargo-mutants rerun started with two workers per repository CPU limit. No production edits made because direct XLL lint is already green.
+Workspace tests, doctests, and validation report checks passed; gate is building host no_std tests. Mutation baseline passed and mutation cases are running.
