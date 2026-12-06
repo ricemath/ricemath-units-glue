@@ -32,3 +32,4 @@ Verbose Octave suite confirms the package test passes when no source notes are w
 Verbose Octave suite passed every test block, including package installation and shapes. Running the exact XLL gate section separately to resolve the retained loader finding while the full gate retries.
 Separate XLL verification passed the Windows cross-build and reached lint; verbose Octave confirmed all test blocks pass. Full gate is progressing toward its final bindings checks.
 Exact XLL gate section passed build/lint, then Wine failed creating its server under read-only /run/user/1000. Testing with a private XDG_RUNTIME_DIR under target/; this is an invocation environment limitation, not yet the retained DLL-loading failure.
+Wine still selects /run/user/1000 despite private runtime settings; the sandbox makes it read-only. No system/runtime path or Wine installation was changed. Running the full gate once more to record all final checks and the exact environment blocker.
