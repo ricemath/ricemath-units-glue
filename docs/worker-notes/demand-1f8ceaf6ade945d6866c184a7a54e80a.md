@@ -24,3 +24,4 @@ Perl formatting passed and the first five Perl test files passed. Mutation runne
 All 8,305 Perl tests, 943 C smoke checks, and 3,662 equal-bit WebAssembly replay rows passed. Gate is finishing Python/MATLAB/Excel bindings before XLL verification.
 Mutation retry completed: 75 tested, 62 caught, 11 unviable, one equivalent get survivor, one copy_text timeout. Gate passed 3,135 Python tests but Octave exited 1 after equal-bit replay; investigating its existing test invocation before changing any source.
 Verbose Octave package test identified the retry TMPDIR inside the source tree as the cause: package staging correctly refuses that path. Testing with a task-specific /tmp directory while leaving build caches under target/; no MATLAB source change is needed.
+Octave package test passed 1/1 with temporary storage outside the checkout. Restarted the full unchanged gate using that TMPDIR and disk-backed caches.
