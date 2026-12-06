@@ -8,7 +8,7 @@ The inputs are not in tests/fixtures/ (checked after rounding to each float type
 from __future__ import annotations
 
 import argparse
-import datetime
+import datetime as dt
 import importlib
 import pathlib
 import struct
@@ -59,8 +59,10 @@ def oracle(v: float, a: str, b: str) -> tuple[float, float]:
     ratio, pi, zero = fo.conversion(fo.u_of(a), fo.u_of(b))
     x = Fr(v)
     k = mpmath.mpf(ratio.numerator) / ratio.denominator * mpmath.pi**pi
-    y = (mpmath.mpf(x.numerator) / x.denominator - mpmath.mpf(zero.numerator) / zero.denominator) * k
-    scale = (abs(mpmath.mpf(x.numerator) / x.denominator) + abs(mpmath.mpf(zero.numerator) / zero.denominator)) * abs(k)
+    value = mpmath.mpf(x.numerator) / x.denominator
+    origin = mpmath.mpf(zero.numerator) / zero.denominator
+    y = (value - origin) * k
+    scale = (abs(value) + abs(origin)) * abs(k)
     return float(y), float(scale)
 
 
@@ -78,7 +80,7 @@ def main() -> int:
             sys.stderr.write("SKIPPED: scipy is not installed; upstream column is -\n")
     fx = {"a": fixture_keys("values.tsv", "a"), "b": fixture_keys("values_f32.tsv", "b")}
     head = (
-        f"# generator: tools/sverif/fresh_points.py {datetime.date.today().isoformat()} "
+        f"# generator: tools/sverif/fresh_points.py {dt.datetime.now(dt.UTC).date().isoformat()} "
         f"mpmath {mpmath.__version__} upstream {upstream}"
     )
     rows = [head, "# function\tvalue\tfrom\tto\to\tscale\tk\tupstream"]

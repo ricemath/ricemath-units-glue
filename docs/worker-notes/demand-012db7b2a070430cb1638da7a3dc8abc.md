@@ -2,3 +2,4 @@ Continue the retained SVERIF implementation without changing its plan.
 Read repository rules and the existing report, tests, and generator.
 Resolve retained gate failures with the smallest authorized edits.
 Run focused SVERIF tests and the required gate; record evidence and remaining limits.
+Confirmed retained Rust formatting is already fixed; corrected generator Ruff diagnostics without lint exceptions and staged the Octave package outside checkout despite gate-local TMPDIR. Focused SVERIF tests ran; next rerun the full gate.

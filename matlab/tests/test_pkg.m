@@ -4,7 +4,8 @@ function test_pkg()
     root = repo_root();
     addpath(fullfile(root, 'matlab', 'pkg'));
     before = tree_stamp(root);
-    out_dir = tempname();
+    % The gate may set TMPDIR inside the checkout; package staging forbids it.
+    out_dir = tempname('/tmp');
     prefix = tempname();
     list_file = [tempname(), '.db'];
     mex_file = fullfile(root, 'target', 'matlab', 'ricemath_unitsglue_mex.mex');
