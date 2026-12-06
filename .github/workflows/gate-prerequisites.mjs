@@ -163,4 +163,68 @@ describe("release files", () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /doi/);
   });
+  for (const field of ["orcid", "date-released"]) {
+    it(`a filled CFF ${field} fails`, () => {
+      const r = releaseStep(`${citation}\n  ${field}: "filled"\n`);
+      assert.notEqual(r.status, 0);
+      assert.match(r.stderr, new RegExp(field));
+    });
+  }
+  it("explicitly empty CFF owner fields pass", () => {
+    const r = releaseStep(`${citation}\ndoi: ""\ndate-released: ""\n  orcid: ""\n`);
+    assert.equal(r.status, 0, r.stderr);
+  });
+  for (const [field, value] of [
+    ["title", "different"], ["license", "different"], ["publication_date", "filled"],
+    ["creators", [{ name: "Test", orcid: "filled" }]],
+    ["creators", [{ name: "Test", orcid: "" }, { name: "Test", orcid: "filled" }]],
+    ["creators", []], ["doi", null],
+  ]) {
+    it(`invalid Zenodo ${field}: ${JSON.stringify(value)} fails`, () => {
+      const zenodo = JSON.parse(readFileSync(join(project, ".zenodo.json"), "utf8"));
+      zenodo[field] = value;
+      const r = releaseStep(citation, JSON.stringify(zenodo));
+      assert.notEqual(r.status, 0);
+      assert.match(r.stderr, /release files:/);
+    });
+  }
+  it("malformed JSON fails", () => {
+    assert.notEqual(releaseStep(citation, "{").status, 0);
+  });
+  for (const [field, value] of [["cff-version", "1.1.0"], ["license", '"different"'], ["title", '""']]) {
+    it(`invalid CFF ${field} fails`, () => {
+      const cff = citation.replace(new RegExp(`^${field}:.*$`, "m"), `${field}: ${value}`);
+      const r = releaseStep(cff);
+      assert.notEqual(r.status, 0);
+      assert.match(r.stderr, /release files:/);
+    });
+  }
+});
+
+// Given CI configuration, when inspected, then both events run setup, regressions, and the gate in order.
+describe("release CI workflow", () => {
+  it("runs the gate on push and pull request with pinned actions", () => {
+    const workflow = readFileSync(join(here, "ci.yml"), "utf8");
+    assert.match(workflow, /^name: gate$/m);
+    assert.match(workflow, /^on: \[push, pull_request\]$/m);
+    assert.match(workflow, /^permissions:\n  contents: read$/m);
+    assert.match(workflow, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
+    const actions = workflow.split("\n").filter((line) => /uses:/.test(line));
+    assert.equal(actions.length, 3);
+    for (const action of actions) {
+      assert.match(action, /^\s+- uses: actions\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    }
+    let previous = -1;
+    for (const step of [
+      "rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt",
+      "rustup default 1.100.1",
+      "bash .github/workflows/gate-setup.sh",
+      "node --test .github/workflows/gate-prerequisites.mjs",
+      "nice -n 10 tools/gate.sh",
+    ]) {
+      const index = workflow.indexOf(step);
+      assert.ok(index > previous, `missing or out-of-order step: ${step}`);
+      previous = index;
+    }
+  });
 });
