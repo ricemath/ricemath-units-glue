@@ -10,3 +10,4 @@ Report structure check passed for all 90 unique DOD statements and the final gra
 Gate passed microcontroller no_std build and Go build/vet/format/static analysis (0 issues); Go race tests now run. No additional code changes are needed so far.
 Go race tests passed; gate is building the declared Go cross-platform targets before the remaining binding checks.
 Go cross builds passed. Gate continues through Perl syntax, documentation and lint checks without a new failure.
+Perl lint and formatting passed; Perl tests are running. Waiting for binding replay and the package staging regression in the full gate.
