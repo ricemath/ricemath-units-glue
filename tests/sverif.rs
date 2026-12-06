@@ -116,6 +116,9 @@ fn round_trip_within_bound() {
     let (m, ft) = (unit_of("m"), unit_of("ft"));
     for v in [7.3, -183.77, 1e-30, 2.5e300] {
         let back = convert(convert(v, &m, &ft).unwrap(), &ft, &m).unwrap();
-        assert!((back - v).abs() <= 16.0 * f64::EPSILON * v.abs(), "{v}: {back}");
+        assert!(
+            (back - v).abs() <= 16.0 * f64::EPSILON * v.abs(),
+            "{v}: {back}"
+        );
     }
 }
