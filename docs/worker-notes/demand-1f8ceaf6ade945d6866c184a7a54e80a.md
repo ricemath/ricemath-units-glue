@@ -20,3 +20,4 @@ Go race tests and benchmarks passed; gate reached cross-build checks. Waiting fo
 Cross-compilation and mutation checks continue without a new reported failure; retained code and fixture files remain unchanged.
 Go cross builds passed; gate reached Perl syntax and documentation validation. The retry has had no further storage error.
 Mutation retry reported the expected equivalent get OR-to-XOR survivor. Perl syntax, POD, and perlcritic checks passed; formatting/tests are next.
+Perl formatting passed and the first five Perl test files passed. Mutation runner is completing remaining cases; only the documented survivor and timeout have been reported.
