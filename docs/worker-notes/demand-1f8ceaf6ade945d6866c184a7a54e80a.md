@@ -13,3 +13,4 @@ Gate stopped at Go compilation with no space left on device. Mutation run reprod
 The shared /tmp tmpfs is full while the checkout filesystem has ample space. Retrying the unchanged gate with temporary/cache directories under target/; no files outside task paths were deleted.
 Restarted both checks with TMPDIR under target/ to avoid shared tmpfs exhaustion; monitoring the retry outputs.
 Retry passed all Rust checks again and reached Go with disk-backed temporary/cache storage; mutation retry baseline passed.
+Go build/vet/format checks passed. Updated the authorized mutation report to remove stale claims that XLL lint still fails and record current focused-test evidence and the temporary-filesystem retry.
