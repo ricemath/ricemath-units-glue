@@ -13,3 +13,4 @@ Go cross builds passed. Gate continues through Perl syntax, documentation and li
 Perl lint and formatting passed; Perl tests are running. Waiting for binding replay and the package staging regression in the full gate.
 C and wasm checks passed; Python binding suite: 3135 passed. MATLAB gate checks now exercise the authorized package staging fix with run-local TMPDIR.
 MATLAB package staging and all Octave tests passed under the required TMPDIR settings; Excel Node tests: 20 passed. Awaiting final XLL build/lint/harness checks.
+Gate reached the final Wine harness; Wine failed creating its server directory in read-only XDG_RUNTIME_DIR. Retrying the harness with a run-local runtime directory, then the required gate invocation; no source change is needed for this environment issue.
