@@ -20,8 +20,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 import formulas as fo
 
-mpmath.mp.dps = 60
-
 # (value, from, to, types): main range, near the range ends, each side of a zero point.
 DRAWS = [
     (7.3, "m", "ft", "ab"),
@@ -86,7 +84,7 @@ def main() -> int:
     )
     rows = [head, "# function\tvalue\tfrom\tto\to\tscale\tk\tupstream"]
     for v, a, b, types in DRAWS:
-        ratio, pi, _ = fo.conversion(fo.u_of(a), fo.u_of(b))
+        _, pi, _ = fo.conversion(fo.u_of(a), fo.u_of(b))
         for t in types:
             vt = to_f32(v) if t == "b" else v
             if (vt, f"{a},{b}") in fx[t]:
@@ -106,4 +104,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    with mpmath.workdps(60):
+        sys.exit(main())
