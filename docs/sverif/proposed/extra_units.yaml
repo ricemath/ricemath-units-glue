@@ -1,0 +1,24 @@
+# Draft spec (proposed, not implemented); same fields as spec/*.yaml.
+name: extra_units
+module: lookup
+status: proposed
+row: proposed
+functions: [find_unit]
+signatures: |
+  pub fn find_unit(symbol: &str) -> Option<&'static UnitDef>   // table grows by yard, nautical mile, knot, short ton, kgf, inH2O, ftH2O, cal_th, eV, therm
+summary: "table rows for the units that PLAN.md lists as later; no new function"
+fixture: exact.tsv unit
+formula: "each row is an exact rational of its stated definition; the generator writes the table"
+range_note: "to decide before work: error cases follow the module of the same name; edge cases are the overflow of the factor, the smallest normal value and the affine units"
+citations:
+  - source: "SI Brochure (BIPM) and NIST SP 811 for the unit definitions as commonly known; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "Python Fraction oracle of tools/oracle with mpmath for the roundings; exact text compare or the float bound of the fixture header"
+    test: tests/lookup.rs
+  - route: P
+    what: "round trip with the existing function of the same module; a result with the unit one is the identity"
+    test: tests/lookup.rs
+types: [exact, f32, f64]
