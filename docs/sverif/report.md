@@ -23,6 +23,14 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 - Retained SVERIF tests rerun: 7 passed, 0 failed; ignored-only: 0 tests, 0 failures.
 - Generator rerun: SKIPPED, `python3 -I tools/sverif/fresh_points.py` raises ModuleNotFoundError: mpmath.
   No local mpmath wheel was found; network access is prohibited for this continuation. Generated points retained.
+- Required gate invocation: `mkdir -p target/sverif-tmp target/sverif-cache` followed by
+  `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`.
+  Result: exit 1 at the final XLL Wine harness; `wineserver: mkdir ...: Read-only file system`.
+  All preceding steps passed, including host/microcontroller no_std, binding replay, MATLAB package
+  installation and Excel tests. XLL cross build and lint also passed. GATE GREEN was not printed.
+- XLL harness rerun with a private XDG_RUNTIME_DIR (mode 700) and run-local TMPDIR fails identically:
+  this Wine executable uses its fixed runtime area. That area is outside authorized writable paths.
+  SKIPPED: final Wine harness completion. No gate check was weakened and no protected path was changed.
 ## Tools missing
 - Original audit: numpy and scipy were not installed and there was no network: route X (upstream, `--upstream-src`) not run;
   tools/oracle/gen_fixtures.py and rustgen.py need numpy and scipy and were not imported. SKIPPED.
@@ -125,6 +133,6 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 | D7.4 | SKIPPED | not checked here |
 | D7.5 | SKIPPED | not checked here |
 | D7.6 | yes | the 7 new tests finish in 0.02 s |
-| D7.7 | SKIPPED | see the gate line below |
+| D7.7 | SKIPPED | required gate exits 1 at Wine runtime-directory creation (read-only filesystem); all earlier steps pass |
 Ignored tests output (`cargo test --offline --test sverif -- --ignored`): 0 tests, none are ignored.
 SVERIF: B 2026-12-06 36a8f685b582a3b2dbeb5c71343737ba823aa1e3
