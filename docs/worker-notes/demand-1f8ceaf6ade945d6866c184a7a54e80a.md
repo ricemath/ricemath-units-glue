@@ -28,3 +28,4 @@ Octave package test passed 1/1 with temporary storage outside the checkout. Rest
 Final gate retry is progressing with the verified external TMPDIR; Rust checks passed again and Go lint is running from cached builds. Full mutation results are recorded in the report.
 Final gate retry passed all Go checks and returned to Perl validation. No source correction has been indicated by the verified checks.
 Perl lint and formatting passed again; tests are progressing. Changes remain limited to the mutation verification report and required worker notes.
+Verbose Octave suite confirms the package test passes when no source notes are written during its tree-stamp assertion. The previous gate retry overlapped a required note append with that assertion; rerunning without concurrent source writes around Octave.
