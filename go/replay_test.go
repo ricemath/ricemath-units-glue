@@ -250,7 +250,6 @@ func freshWithin[T Float](t *testing.T, label string, got T, exact *big.Rat) {
 	}
 }
 
-
 func freshRat(s string) *big.Rat { r, _ := new(big.Rat).SetString(s); return r }
 
 func freshUnits[T Float](t *testing.T) {
@@ -291,10 +290,10 @@ func freshUnits[T Float](t *testing.T) {
 		t.Errorf("Root: %v", r)
 	}
 	_, err := Root(&km, 2)
-	if !errors.Is(err, ErrNoValue) && !errors.Is(err, ErrDimensionMismatch) {
+	if !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("Root of non-square: %v", err)
 	}
-	mp := fixtureMust(ParseUnit("km min^-1"))
+	mp := fixtureMust(ParseUnit("km/min"))
 	got := fixtureMust(Convert(T(120), &mp, &speed))
 	freshWithin(t, "Convert km/min->m/s", got, freshRat("2000"))
 	_, err = Convert(T(1), &m, &s)
@@ -329,7 +328,7 @@ func TestFreshExactRecords(t *testing.T) {
 	if _, err := FormatBase(m.Dimension(), buf[:0]); err == nil {
 		t.Error("FormatBase accepted an empty buffer")
 	}
-	args := fixtureMust(Arguments("ricemath-psychro", "humidity_ratio", "si"))
+	args := fixtureMust(Arguments(signatureArguments[0].Krate, signatureArguments[0].Function, signatureArguments[0].Variant))
 	if len(args) == 0 {
 		t.Fatal("no arguments")
 	}
