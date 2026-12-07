@@ -1,3 +1,0 @@
-UNITSGLUE-OWNER-FIX-CRATES-IO-PACKAGE-AND-RELEASE-WORKFLOW: leave out repository-check tests, include lint baseline
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
