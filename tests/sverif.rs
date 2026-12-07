@@ -1158,14 +1158,20 @@ fn dimless(factor: Rational, pi: i32) -> Unit {
     Unit::new(Dimension::new(0, 0, 0, 0, 0, 0, 0), factor, pi).unwrap()
 }
 
-/// The unit with factor (2^24 + j) * 2^-150 (near the smallest normal f32) and that value in f64.
-fn boundary_unit(j: i128) -> (Unit, f64) {
-    let num = (1_i128 << 24) + j;
-    let tz = num.trailing_zeros().min(24);
-    let shift = 150 - tz;
-    assert!(shift <= 126, "j = {j} needs a denominator 2^{shift}");
-    let exact = f64::from(i32::try_from(num).unwrap()) * 2f64.powi(-150);
-    (dimless(r(num >> tz, 1_i128 << shift), 0), exact)
+/// The unit with factor a / (b * 2^k) (near the smallest normal f32), its f64 value (one division,
+/// then an exact power of two), and its f32 value when it is not below 2^-126.
+fn boundary_unit(a: i32, b: i32, k: i32) -> (Unit, f64, Option<f32>) {
+    let u = dimless(r(i128::from(a), i128::from(b) << k), 0);
+    let x64 = f64::from(a) / f64::from(b) * 2f64.powi(-k);
+    let normal = (i128::from(a) << (126 - k)) >= i128::from(b);
+    #[expect(clippy::cast_precision_loss, reason = "a and b are below 2^24, exact in f32")]
+    let x32 = normal.then(|| a as f32 / b as f32 * 2f32.powi(-k));
+    (u, x64, x32)
+}
+
+/// A table unit or a prefixed one, through the parser.
+fn unit3(s: &str) -> Unit {
+    parse_unit(s).unwrap()
 }
 
 /// Every float path (factor_value, convert, converter, convert_slice) from `u` to `Unit::ONE`.
@@ -1183,22 +1189,30 @@ fn float_paths<T: Float>(u: &Unit) -> [Result<u64, Error>; 4] {
 
 #[test]
 fn r3_d3_3_normal_boundary_neighbor_sweep() {
-    // Given fresh factors around 2^-126 (multiples of 2^-150, exact in f64), on every float path.
-    for j in [-8_i128, -4, -2, 0, 1, 2, 3, 4, 8, 64] {
-        let (u, exact) = boundary_unit(j);
+    // Given fresh factors a / (b * 2^k) on both sides of 2^-126, on every float path.
+    let wide = (1 << 20) + 1;
+    for (a, b, k) in [
+        (1, 1, 126),
+        (1, 3, 125),
+        (2, 3, 125),
+        (1, 5, 124),
+        (2, 5, 124),
+        (1, 7, 124),
+        (2, 7, 124),
+        (1, 255, 119),
+        (2, 255, 119),
+        (1, 257, 118),
+        (2, 257, 118),
+        (1, wide, 106),
+        (2, wide, 106),
+    ] {
+        let (u, x64, x32) = boundary_unit(a, b, k);
         for y in float_paths::<f64>(&u) {
-            assert_eq!(y, Ok(exact.to_bits()), "f64 j={j}");
+            assert_eq!(y, Ok(x64.to_bits()), "f64 {a}/({b}*2^{k})");
         }
-        // One host rounding to f32; a value below 2^-126 is NoValue with its reason.
-        #[expect(clippy::cast_possible_truncation, reason = "the oracle rounding to f32")]
-        let rounded = exact as f32;
-        let want = if j >= 0 && rounded >= f32::MIN_POSITIVE {
-            Ok(f64::from(rounded).to_bits())
-        } else {
-            Err(no_value(NOT_NORMAL))
-        };
+        let want = x32.map(|x| f64::from(x).to_bits()).ok_or(no_value(NOT_NORMAL));
         for y in float_paths::<f32>(&u) {
-            assert_eq!(y, want, "f32 j={j}");
+            assert_eq!(y, want, "f32 {a}/({b}*2^{k})");
         }
     }
     // Given a pi power that moves a normal f32 factor across the limit: 2^-120 * pi^p.
@@ -1222,7 +1236,7 @@ fn r3_d3_3_normal_boundary_neighbor_sweep() {
 }
 
 fn binary_cell(op: &str, a: &str, b: &str) {
-    let (ua, ub) = (unit_of(a), unit_of(b));
+    let (ua, ub) = (unit3(a), unit3(b));
     let got = if op == "product" {
         product(&ua, &ub)
     } else {
@@ -1256,7 +1270,7 @@ fn r3_d3_6_operand_name_matrix() {
             binary_cell("product", a, b);
             binary_cell("quotient", a, b);
         }
-        let u = unit_of(a);
+        let u = unit3(a);
         for n in [i32::MIN, -1, 0, 1, 2] {
             if u.is_affine() {
                 assert_eq!(power(&u, 2).unwrap_err(), bad("u", AFFINE), "power {a}");
@@ -1290,7 +1304,7 @@ fn r3_d3_6_operand_name_matrix() {
 }
 
 fn power_sweep(s: &str) {
-    let u = unit_of(s);
+    let u = unit3(s);
     for k in -14..=14 {
         match Frac::of(u.factor()).pow(k) {
             Some(f) => assert_eq!(power(&u, k).unwrap().factor(), f.rational(), "{s}^{k}"),
@@ -1300,7 +1314,7 @@ fn power_sweep(s: &str) {
 }
 
 fn pair_cell(a: &str, b: &str) {
-    let (ua, ub) = (unit_of(a), unit_of(b));
+    let (ua, ub) = (unit3(a), unit3(b));
     let (fa, fb) = (Frac::of(ua.factor()), Frac::of(ub.factor()));
     match fa.mul(fb) {
         Some(f) => assert_eq!(product(&ua, &ub).unwrap().factor(), f.rational()),
@@ -1331,7 +1345,7 @@ fn r3_d3_7_i128_boundaries_against_fraction() {
         power_sweep(s);
     }
     // The named regimes: Qm squared, g^13 and Qm to qm.
-    let (big, small, g) = (unit_of("Qm"), unit_of("qm"), unit_of("g"));
+    let (big, small, g) = (unit3("Qm"), unit3("qm"), unit3("g"));
     assert!(Frac::of(big.factor()).pow(2).is_none());
     assert_eq!(power(&big, 2).unwrap_err(), no_value(TOO_LARGE));
     assert!(Frac::of(g.factor()).pow(13).is_none() && Frac::of(g.factor()).pow(12).is_some());
@@ -1348,7 +1362,7 @@ fn r3_d3_7_i128_boundaries_against_fraction() {
 
 #[test]
 fn r3_d3_9_dimension_exponent_and_conversion_pi() {
-    let kg = unit_of("kg");
+    let kg = unit3("kg");
     let at = |e: i32| Unit::new(Dimension::new(e, 0, 0, 0, 0, 0, 0), Rational::ONE, 0).unwrap();
     let (top, bottom) = (at(i32::MAX), at(i32::MIN));
     assert_eq!(product(&top, &kg).unwrap_err(), no_value(TOO_LARGE));
@@ -1360,7 +1374,7 @@ fn r3_d3_9_dimension_exponent_and_conversion_pi() {
     assert_eq!(power(&top, -1).unwrap(), at(-i32::MAX));
     assert_eq!(power(&top, 1).unwrap(), top);
     // Unit pi: deg^k for |k| <= 4 has pi k; |k| = 5 is NoValue, also through product and quotient.
-    let deg = unit_of("deg");
+    let deg = unit3("deg");
     let fdeg = Frac::of(deg.factor());
     for k in -5..=5 {
         let got = power(&deg, k);
@@ -1419,12 +1433,12 @@ fn r3_d3_10_root_pi_obstruction() {
             None => assert_eq!(got.unwrap_err(), bad("u", NOT_EXACT), "pi {pi} n {n}"),
         }
     }
-    let deg = unit_of("deg");
+    let deg = unit3("deg");
     assert_eq!(root(&power(&deg, 2).unwrap(), 2).unwrap(), deg);
     assert_eq!(root(&power(&deg, 4).unwrap(), 4).unwrap(), deg);
     assert_eq!(root(&power(&deg, 3).unwrap(), 2).unwrap_err(), bad("u", NOT_EXACT));
     // The gallon: dimension l^3 divides by 3, the factor parts have no exact cube root.
-    let gal = unit_of("gal");
+    let gal = unit3("gal");
     let f = Frac::of(gal.factor());
     let cube = |x: i128| (1..=x).find(|c| c * c * c >= x).is_some_and(|c| c * c * c == x);
     assert!(!(cube(f.n) && cube(f.d)));
