@@ -505,3 +505,52 @@ fn recheck_every_permitted_prefix() {
         }
     }
 }
+
+#[test]
+fn recheck_report_and_followup_contract() {
+    // Given the DOD inventory, the report must retain each statement and concrete evidence.
+    let report = include_str!("../docs/sverif/report.md");
+    for line in include_str!("../docs/sverif/dod.md")
+        .lines()
+        .filter(|l| l.starts_with("| D"))
+    {
+        let id = line.split('|').nth(1).unwrap().trim();
+        let prefix = format!("| {id} |");
+        let rows: Vec<_> = report.lines().filter(|l| l.starts_with(&prefix)).collect();
+        assert_eq!(rows.len(), 1, "{id}");
+        let fields: Vec<_> = rows[0].split('|').collect();
+        assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
+        assert!(!fields[3].trim().is_empty());
+    }
+    let marker: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(marker.len(), 4);
+    assert_eq!(marker[0], "SVERIF:");
+    assert!(["A", "B", "C", "D", "F"].contains(&marker[1]));
+    assert_eq!(marker[2].len(), 10);
+    assert_eq!(marker[3].len(), 40);
+    assert!(marker[3].bytes().all(|b| b.is_ascii_hexdigit()));
+    let followups = include_str!("../docs/sverif/followups.md");
+    if marker[1] == "A" {
+        assert_eq!(followups, "No follow-up rows: grade A.\n");
+    } else {
+        let blocks: Vec<_> = followups.trim().split("\n\n").collect();
+        assert!((1..=6).contains(&blocks.len()));
+        for (i, block) in blocks.iter().enumerate() {
+            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R2-{}-", i + 1)));
+            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT:"));
+            assert!(block.contains("\nFiles it may change: "));
+            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
+            assert!(text.ends_with(
+                "Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`."
+            ));
+            assert!((2..=6).contains(&criteria.lines().count()));
+            for criterion in criteria.lines() {
+                assert!(
+                    criterion.contains("Given ")
+                        && criterion.contains(", when ")
+                        && criterion.contains(", then ")
+                );
+            }
+        }
+    }
+}
