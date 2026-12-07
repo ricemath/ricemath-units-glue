@@ -3,9 +3,9 @@
 ## Status
 
 The `pyrmunitsglue` package in `python/` is built with maturin as one abi3 wheel
-per platform (`cp311-abi3-<platform>`, CPython 3.11 and later). The wheel uses
-the compiled module `pyrmunitsglue._native_pyo3` (pyo3, from `python/pyo3/`),
-which calls the Rust core directly. The wheel also holds the Python files of the
+per platform (`cp311-abi3-<platform>`, CPython 3.11 and later).
+The wheel uses the compiled module `pyrmunitsglue._native_pyo3` (pyo3, from
+`python/pyo3/`), which calls the Rust core directly. The wheel also holds the Python files of the
 ctypes layer (`_native.py`, `_functions.py`, `_errors.py`). The package exposes
 17 operations, each with an `f64` and an `f32` form; it does not implement a
 separate units engine.
