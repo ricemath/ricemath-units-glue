@@ -45,5 +45,5 @@ exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,d|K	-	9/
 exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,pressure	-	input|psi|psi|1,-1,-2,0,0,0,0;8896443230521/1290320000;0;0/1	-	-	-
 exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,hum_ratio	-	output|lb/lb|lb/lb|0,0,0,0,0,0,0;1/1;0;0/1	-	-	-
 exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_wet_bulb	-	output|degF|degF|0,0,0,0,1,0,0;5/9;0;45967/100	-	-	-
-exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_wet_bulb,d|K	-	9/50;0;45967/18	-	-	-
-exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_dew_point,d|K	-	9/50;0;45967/18	-	-	-
+exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,si,t_dry_bulb,d|K	-	1/10;0;5463/2	-	-	-
+exact:check_argument	-	ricemath-psychro,t_celsius_from_t_kelvin,si,t_kelvin,d|K	-	1/10;0;0/1	-	-	-
