@@ -33,7 +33,6 @@ entries are included below.
 - `NOTICE`
 - `PROVENANCE.md`
 - `README.md`
-- `examples/validation_report.rs`
 - `src/algebra.rs`
 - `src/batch.rs`
 - `src/convert.rs`
@@ -55,16 +54,12 @@ entries are included below.
 - `tests/batch.rs`
 - `tests/common/mod.rs`
 - `tests/convert.rs`
-- `tests/doc_examples.rs`
 - `tests/fixtures/MANIFEST`
 - `tests/fixtures/exact.tsv`
 - `tests/fixtures/values.tsv`
 - `tests/fixtures/values_f32.tsv`
 - `tests/fixtures.rs`
-- `tests/fn_docs.rs`
 - `tests/format.rs`
-- `tests/gen_fixtures.rs`
-- `tests/lint_standard.rs`
 - `tests/lookup.rs`
 - `tests/mutants_1_rational_parse.rs`
 - `tests/mutants_2_format_unit.rs`
@@ -72,7 +67,7 @@ entries are included below.
 - `tests/parse.rs`
 - `tests/signature.rs`
 - `tests/sverif/generated/fresh_points.tsv`
-- `tests/sverif.rs`
+- `tools/lint/baseline.txt`
 
 Fixture sizes in this checkout (uncompressed bytes):
 
