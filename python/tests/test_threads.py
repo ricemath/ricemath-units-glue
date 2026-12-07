@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
 import pytest
-import ricemath_units_glue as glue
+import pyrmunitsglue as glue
 from test_replay import TABLE, bits, decode_arguments, read_lines
 
 MAX_SECONDS = 20

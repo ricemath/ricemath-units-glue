@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-import ricemath_units_glue as glue
-from ricemath_units_glue import _native as native
+import pyrmunitsglue as glue
+from pyrmunitsglue import _native as native
 
 _NAMES = [row[0] for row in native.PROTOTYPES[16:34:2]]
 _FIRST, _LAST, _CASES = 8, 16, 2

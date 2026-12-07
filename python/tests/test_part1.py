@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-import ricemath_units_glue as glue
-from ricemath_units_glue import _errors as errors
-from ricemath_units_glue import _native as native
-from ricemath_units_glue._functions import _encode as encode
+import pyrmunitsglue as glue
+from pyrmunitsglue import _errors as errors
+from pyrmunitsglue import _native as native
+from pyrmunitsglue._functions import _encode as encode
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -107,7 +107,7 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_units_glue"],
+        [sys.executable, "-c", "import pyrmunitsglue"],
         check=False,
         capture_output=True,
         text=True,

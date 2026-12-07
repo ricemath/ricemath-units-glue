@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-import ricemath_units_glue as glue
+import pyrmunitsglue as glue
 
 ROOT = Path(__file__).resolve().parents[2]
 
