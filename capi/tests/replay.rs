@@ -965,12 +965,12 @@ macro_rules! fresh_c {
                 let mut d = clean_detail();
                 let success = clean_detail();
                 macro_rules! ok {
-                                        ($call:expr) => {{
-                                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                                            assert_eq!(unsafe { $call }, 0);
-                                            assert_eq!(d, success);
-                                        }};
-                                    }
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
                 ok!($product(&a, &b, &raw mut u, &raw mut d));
                 exact_record(&u, [0, 1, 1, 0, 0, 0, 0], 7 * 13, 11 * 17, 0);
                 ok!($quotient(&a, &b, &raw mut u, &raw mut d));
@@ -1017,12 +1017,12 @@ macro_rules! fresh_c {
                 let mut d = clean_detail();
                 let success = clean_detail();
                 macro_rules! ok {
-                                        ($call:expr) => {{
-                                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                                            assert_eq!(unsafe { $call }, 0);
-                                            assert_eq!(d, success);
-                                        }};
-                                    }
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
                 let mut u = U::<$v>::sentinel();
                 // Fresh O points are retained generator output, never core-derived expectations.
                 let mut value = <$v>::sentinel();
@@ -1072,12 +1072,12 @@ macro_rules! fresh_c {
                 let mut d = clean_detail();
                 let success = clean_detail();
                 macro_rules! ok {
-                                        ($call:expr) => {{
-                                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                                            assert_eq!(unsafe { $call }, 0);
-                                            assert_eq!(d, success);
-                                        }};
-                                    }
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
                 let mut value = <$v>::sentinel();
                 // Fresh X points scale retained independent scipy factors by new exact dyadic inputs.
                 // O is the exact foot definition; X is read from the generated fixture column.
@@ -1127,16 +1127,15 @@ macro_rules! fresh_c {
                 let mut d = clean_detail();
                 let success = clean_detail();
                 macro_rules! ok {
-                                        ($call:expr) => {{
-                                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                                            assert_eq!(unsafe { $call }, 0);
-                                            assert_eq!(d, success);
-                                        }};
-                                    }
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
                 let a = record::<$v>([1, -2, 3, -4, 2, -1, 1], 7, 11, 1);
                 let metre = record::<$v>([0, 1, 0, 0, 0, 0, 0], 1, 1, 0);
                 let mut u = U::<$v>::sentinel();
-                let mut map = RmUnitsglueConversion::sentinel();
                 ok!($find(b"dam".as_ptr(), 3, &raw mut u, &raw mut d));
                 exact_record(&u, metre.exponents, 10, 1, 0);
                 let mut prefix = RmUnitsgluePrefix::sentinel();
@@ -1159,6 +1158,20 @@ macro_rules! fresh_c {
                 let mut symbol = RmUnitsglueText::sentinel();
                 ok!($symbol(&metre, &raw mut symbol, &raw mut d));
                 assert_eq!(text_bytes(symbol), "m".as_bytes());
+            }
+            #[test]
+            fn signature_records() {
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
+                let mut len = 0;
+                let mut map = RmUnitsglueConversion::sentinel();
                 let (k, f, v) = ("ricemath-psychro", "calc_from_rel_hum", "si");
                 let mut rows = [Arg::<$v>::sentinel(); 10];
                 ok!($arguments(
@@ -1216,12 +1229,12 @@ macro_rules! fresh_c {
                 let mut d = clean_detail();
                 let success = clean_detail();
                 macro_rules! ok {
-                                        ($call:expr) => {{
-                                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                                            assert_eq!(unsafe { $call }, 0);
-                                            assert_eq!(d, success);
-                                        }};
-                                    }
+                                                ($call:expr) => {{
+                                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                                    assert_eq!(unsafe { $call }, 0);
+                                                    assert_eq!(d, success);
+                                                }};
+                                            }
                 let one = record::<$v>([0; 7], 1, 1, 0);
                 let mut u = one;
                 let mut r = fraction(37, 41);
