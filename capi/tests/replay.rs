@@ -1310,3 +1310,182 @@ fresh_c!(
     rm_unitsglue_find_argument_f32,
     rm_unitsglue_check_argument_f32
 );
+
+// ---- ctypes binding checks (D5.11, D5.12, D5.13, D7.3) ----
+// A Rust test starts the Python package over the C library built by this workspace and runs one
+// controlled checker. Expected values come from the stated unit definitions, not from the binding.
+const CTYPES_CHECKER: &str = r#"
+import ctypes as ct, sys, os, subprocess
+from fractions import Fraction
+sys.path.insert(0, sys.argv[1])
+import ricemath_units_glue as g
+from ricemath_units_glue import _errors, _native
+krate, function, variant, name, args_ok = sys.argv[2:7]
+n_rows = int(sys.argv[7])
+
+def fr(n, d): return Fraction(n, d)
+def same(got, want, tol):
+    assert abs(got - want) <= tol * abs(want), (got, want)
+
+for s, tol in (("", 1e-12), ("_f32", 1e-6)):
+    f = lambda n: getattr(g, n + s)
+    m, km, s_ = f("parse_unit")("m"), f("parse_unit")("km"), f("parse_unit")("s")
+    assert km.exponents == m.exponents and sum(m.exponents) == 1
+    assert (fr(m.factor_num, m.factor_den), fr(km.factor_num, km.factor_den)) == (1, 1000)
+    p = f("product")(km, m)
+    assert p.exponents == tuple(2 * e for e in m.exponents) and (p.factor_num, p.factor_den) == (1000, 1)
+    q = f("quotient")(km, m)
+    assert q.exponents == (0,) * 7 and (q.factor_num, q.factor_den) == (1000, 1)
+    w = f("power")(km, 2)
+    assert w.exponents == p.exponents and (w.factor_num, w.factor_den) == (10**6, 1)
+    r = f("root")(w, 2)
+    assert (r.exponents, r.factor_num, r.factor_den) == (km.exponents, 1000, 1)
+    same(f("factor_value")(km), 1000.0, tol)
+    c = f("conversion")(km, m)
+    assert (fr(c.ratio.num, c.ratio.den), c.pi, fr(c.zero.num, c.zero.den)) == (1000, 0, 0)
+    same(f("convert")(2.0, km, m), 2000.0, tol)
+    same(f("convert_text")(2.0, "km", "m"), 2000.0, tol)
+    e = f("convert_exact")(g.Rational(3, 7), km, m)
+    assert fr(e.num, e.den) == Fraction(3000, 7)
+    text = f("format_base")(m.exponents, bytearray(64))
+    assert isinstance(text, str) and text
+    assert f("symbol_of")(m) == "m"
+    assert f("find_unit")("m").exponents == m.exponents
+    pre = f("find_prefix")("k")
+    assert (pre.symbol, pre.exponent) == ("k", 3)
+    rows = f("arguments")(krate, function, variant)
+    assert len(rows) == n_rows and rows[0].name == name
+    assert f("find_argument")(krate, function, variant, name).name == name
+    try:
+        f("check_argument")(rows[0], m)
+        assert args_ok == "ok"
+    except g.UnitsGlueError as err:
+        assert err.kind.name == args_ok, (err.kind.name, args_ok, rows[0], str(err))
+    for call, cls in ((lambda: f("conversion")(m, s_), g.DimensionMismatchError),
+                      (lambda: f("find_unit")("?"), g.UnknownUnitError),
+                      (lambda: f("parse_unit")("m*?"), g.UnitSyntaxError),
+                      (lambda: f("format_base")((0,) * 7, bytearray()), g.InvalidInputError)):
+        try:
+            call()
+        except cls as err:
+            assert type(err) is cls and isinstance(err, g.UnitsGlueError)
+        else:
+            raise AssertionError(cls)
+print("NUMERIC 17x2 OK")
+
+# signed i128 limits keep every limb
+for v in [-(1 << 127) + 1, -(1 << 64) - 1, -1, 0, 1, 1 << 64, (1 << 127) - 1]:
+    e = g.convert_exact(g.Rational(v, 1), g.parse_unit("m"), g.parse_unit("m"))
+    assert (e.num, e.den) == (v, 1), v
+for v in (-(1 << 127), (1 << 127) - 1, -1, 1 << 64):
+    assert g._functions._decode(g._functions._encode(v, _native.I128)) == v
+print("I128 LIMITS OK")
+
+# ten kinds: class names, bases, native detail fields
+names = {1: "InvalidInputError", 2: "UnitSyntaxError", 3: "UnknownUnitError",
+         4: "PrefixNotAllowedError", 5: "AffineInCompoundError", 6: "DimensionMismatchError",
+         7: "NoValueError", 8: "NullPointerError", 9: "PanicError", 10: "UnknownErrorError"}
+assert set(_errors.ERRORS) == set(names)
+for kind, cname in names.items():
+    cls = getattr(g, cname)
+    assert cls is _errors.ERRORS[kind] and cls.__name__ == cname
+    base = ArithmeticError if kind == 7 else ValueError
+    assert issubclass(cls, g.UnitsGlueError) and issubclass(cls, base)
+    assert (kind == 7) == issubclass(cls, ArithmeticError)
+    assert _errors.ErrorKind(kind).value == kind
+    d = _native.Detail()
+    d.field, d.reason = b"fld", b"why"
+    d.set = 0b11111
+    d.expected, d.found, d.index, d.expected_value, d.found_value = 3, 4, 5, 1.5, 2.5
+    code = kind | (3 << 8)
+    try:
+        _errors.check(code, d)
+    except cls as err:
+        assert type(err) is cls and err.status == code and err.position == 2
+        assert (err.name, err.reason) == ("fld", "why")
+        assert (err.expected, err.found, err.index, err.expected_value, err.found_value) == (3, 4, 5, 1.5, 2.5)
+        assert err.kind == kind and err.kind_name
+    else:
+        raise AssertionError(kind)
+    d.set = 0
+    try:
+        _errors.check(kind, d)
+    except cls as err:
+        assert err.position is None
+        assert not any(hasattr(err, a) for a in ("expected", "found", "index", "expected_value", "found_value"))
+try:
+    _errors.check(77, _native.Detail())
+except g.UnknownErrorError as err:
+    assert err.kind == 77
+_errors.check(0, _native.Detail())
+print("TEN KINDS OK")
+
+# library-loading failure
+env = dict(os.environ, RICEMATH_UNITS_GLUE_LIB="/nonexistent-dir/libmissing.so")
+code = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+        "try:\n import ricemath_units_glue\nexcept OSError as e:\n"
+        " print(type(e).__name__, 'libmissing.so' in str(e))\n"
+        "else:\n print('LOADED')")
+out = subprocess.run([sys.executable, "-I", "-c", code, sys.argv[1]], env=env, capture_output=True, text=True)
+assert out.stdout.split() == ["LibraryNotFoundError", "True"], (out.stdout, out.stderr)
+assert issubclass(g.LibraryNotFoundError, OSError)
+print("LIBRARY MISSING OK")
+"#;
+
+#[test]
+fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
+    // Given the 17 ordinary and _f32 entry points, ten error kinds, i128 limits and a missing
+    // library, when the controlled Python checker runs over the built C library, then it passes.
+    let exe = std::env::current_exe().unwrap();
+    let release = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/release");
+    let lib = exe
+        .ancestors()
+        .chain(release.ancestors().take(1))
+        .map(|d| d.join("libricemath_units_glue_capi.so"))
+        .find(|p| p.exists())
+        .expect("the built C library is next to the test target directory");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../python");
+    // The C layer refuses affine argument units by design, so take the first linear run head.
+    let key = |r: &Argument| (r.krate, r.function, r.variant);
+    let first = g::ARGUMENTS
+        .iter()
+        .enumerate()
+        .find(|(i, r)| {
+            !r.unit.is_affine() && g::ARGUMENTS.iter().position(|x| key(x) == key(r)) == Some(*i)
+        })
+        .map(|(_, r)| r)
+        .unwrap();
+    let rows = g::ARGUMENTS
+        .iter()
+        .filter(|r| {
+            (r.krate, r.function, r.variant) == (first.krate, first.function, first.variant)
+        })
+        .count();
+    let ok = match g::signature::check_argument(first, &table_unit("m")) {
+        Ok(_) => "ok".to_string(),
+        Err(e) => code_name(&e),
+    };
+    let out = std::process::Command::new("python3")
+        .args(["-I", "-c", CTYPES_CHECKER])
+        .arg(&root)
+        .args([first.krate, first.function, first.variant, first.name])
+        .arg(&ok)
+        .arg(rows.to_string())
+        .env("RICEMATH_UNITS_GLUE_LIB", &lib)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{stdout}\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for marker in [
+        "NUMERIC 17x2 OK",
+        "I128 LIMITS OK",
+        "TEN KINDS OK",
+        "LIBRARY MISSING OK",
+    ] {
+        assert!(stdout.contains(marker), "{marker} missing: {stdout}");
+    }
+}
