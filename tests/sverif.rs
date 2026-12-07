@@ -561,3 +561,308 @@ fn check_followup_contract(grade: &str) {
         }
     }
 }
+
+// ---- Fix R2-1: core numeric verification (D3.2-D3.7, D3.9, D3.10, D3.17, D4.5, D4.7, D4.9, D4.16). ----
+// Given values come from a fixed linear congruential sequence; expected values come from the exact unit
+// definitions (ft = 381/1250 m, in = 127/5000 m, mi = 201168/125 m) and from `convert_exact`, not from the
+// float path under test.
+
+fn r(n: i128, d: i128) -> Rational {
+    Rational::new(n, d).unwrap()
+}
+
+/// Fresh finite values: odd multiples of 2^-12 with at most 20 significant bits, so exact in both types.
+fn fresh_values(count: usize, seed: u64) -> Vec<(i128, f64)> {
+    let mut s = seed;
+    (0..count)
+        .map(|_| {
+            s = s
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let n = i32::try_from((s >> 44) & 0xF_FFFF).unwrap_or(0) - 0x8_0000;
+            (i128::from(n), f64::from(n) / 4096.0)
+        })
+        .collect()
+}
+
+#[test]
+fn r2_algebra_and_conversion_exact_fields() {
+    let (ft, inch, mi, m) = (unit_of("ft"), unit_of("in"), unit_of("mi"), unit_of("m"));
+    // product: three independent cases
+    assert_eq!(product(&ft, &inch).unwrap().factor(), r(48387, 6_250_000));
+    assert_eq!(product(&ft, &m).unwrap().factor(), r(381, 1250));
+    assert_eq!(
+        product(&mi, &ft).unwrap().dimension(),
+        Dimension::new(0, 2, 0, 0, 0, 0, 0)
+    );
+    // quotient
+    assert_eq!(quotient(&ft, &inch).unwrap().factor(), r(12, 1));
+    assert_eq!(
+        quotient(&ft, &inch).unwrap().dimension(),
+        Dimension::new(0, 0, 0, 0, 0, 0, 0)
+    );
+    assert_eq!(quotient(&mi, &ft).unwrap().factor(), r(5280, 1));
+    assert_eq!(quotient(&m, &inch).unwrap().factor(), r(5000, 127));
+    // power
+    assert_eq!(power(&ft, 2).unwrap().factor(), r(145_161, 1_562_500));
+    assert_eq!(power(&inch, -1).unwrap().factor(), r(5000, 127));
+    assert_eq!(power(&mi, 0).unwrap().factor(), r(1, 1));
+    // root
+    assert_eq!(root(&power(&ft, 2).unwrap(), 2).unwrap(), ft);
+    assert_eq!(root(&power(&inch, 4).unwrap(), 4).unwrap(), inch);
+    assert_eq!(root(&power(&mi, 3).unwrap(), 3).unwrap(), mi);
+}
+
+#[test]
+fn r2_conversion_fields_and_factor_values() {
+    let (ft, inch, mi) = (unit_of("ft"), unit_of("in"), unit_of("mi"));
+    // conversion fields
+    for (a, b, ratio) in [
+        (&mi, &ft, r(5280, 1)),
+        (&ft, &inch, r(12, 1)),
+        (&inch, &ft, r(1, 12)),
+    ] {
+        let c = conversion(a, b).unwrap();
+        assert_eq!((c.ratio(), c.pi()), (ratio, 0));
+        assert!(c.zero().is_zero());
+    }
+    // convert_exact on the two temperature fixed points and the 212 degF boiling definition
+    let (f, c) = (unit_of("degF"), unit_of("degC"));
+    for (v, want) in [(32, 0), (212, 100), (-40, -40)] {
+        let y = convert_exact(Rational::from_int(v).unwrap(), &f, &c).unwrap();
+        assert_eq!(y, Rational::from_int(want).unwrap());
+    }
+    // factor_value: three units, both types
+    for (u, num, den) in [("ft", 381, 1250), ("in", 127, 5000), ("mi", 201_168, 125)] {
+        let x = f64::from(num) / f64::from(den);
+        let y = factor_value::<f64>(&unit_of(u)).unwrap();
+        assert!((y - x).abs() <= 0.5 * f64::EPSILON * x, "{u}");
+        let y = factor_value::<f32>(&unit_of(u)).unwrap().to_f64();
+        assert!(
+            (y - x).abs() <= 0.5 * f64::from(f32::EPSILON) * x + f64::from(f32::MIN_POSITIVE),
+            "{u}"
+        );
+    }
+}
+
+fn bits<T: Float>(v: &[T]) -> Vec<u64> {
+    v.iter().map(|x| x.to_f64().to_bits()).collect()
+}
+
+/// Every entry path on one overflowing or invalid input: same error, slice unchanged.
+fn boundary_matrix<T: Float>() {
+    let (m, ft) = (unit_of("m"), unit_of("ft"));
+    // overflow: MAX metres in feet does not fit
+    for big in [T::MAX, -T::MAX] {
+        let want = convert(big, &m, &ft).unwrap_err();
+        assert!(matches!(want, Error::NoValue { .. }));
+        assert_eq!(
+            converter::<T>(&m, &ft).unwrap().apply(big).unwrap_err(),
+            want
+        );
+        assert_eq!(convert_text(big, "m", "ft").unwrap_err(), want);
+        for i in 0..4 {
+            let mut v = [T::from_f64(1.5); 4];
+            v[i] = big;
+            let before = bits(&v);
+            assert_eq!(convert_slice(&mut v, &m, &ft).unwrap_err(), want);
+            assert_eq!(bits(&v), before, "overflow at {i}");
+        }
+    }
+    // a value that fits just below the limit converts on every path and agrees
+    let ok = T::from_f64(T::MAX.to_f64() / 4.0);
+    let y = convert(ok, &m, &ft).unwrap();
+    assert_eq!(
+        converter::<T>(&m, &ft)
+            .unwrap()
+            .apply(ok)
+            .unwrap()
+            .to_f64()
+            .to_bits(),
+        y.to_f64().to_bits()
+    );
+}
+
+fn mismatch_and_zero_points<T: Float>() {
+    let (m, kg) = (unit_of("m"), unit_of("kg"));
+    // dimension mismatch: full fields on every path, slice unchanged
+    let want = Error::DimensionMismatch {
+        from: m.dimension(),
+        to: kg.dimension(),
+    };
+    assert_eq!(convert(T::ONE, &m, &kg).unwrap_err(), want);
+    assert_eq!(converter::<T>(&m, &kg).err().unwrap(), want);
+    assert_eq!(convert_text(T::ONE, "m", "kg").unwrap_err(), want);
+    assert_eq!(conversion(&m, &kg).unwrap_err(), want);
+    assert_eq!(
+        convert_exact(Rational::from_int(1).unwrap(), &m, &kg).unwrap_err(),
+        want
+    );
+    let mut v = [T::from_f64(2.0), T::from_f64(-0.0), T::from_f64(3.0)];
+    let before = bits(&v);
+    assert_eq!(convert_slice(&mut v, &m, &kg).unwrap_err(), want);
+    assert_eq!(bits(&v), before);
+    // zero points on every path, both signs of zero
+    let (f, k) = (unit_of("degF"), unit_of("K"));
+    let x = convert(T::from_f64(32.0), &f, &k).unwrap().to_f64();
+    assert!((x - 273.15).abs() <= 4.0 * T::EPSILON.to_f64() * 273.15);
+    let c = converter::<T>(&f, &k).unwrap();
+    assert_eq!(
+        c.apply(T::from_f64(32.0)).unwrap().to_f64().to_bits(),
+        x.to_bits()
+    );
+    assert_eq!(
+        convert_text(T::from_f64(32.0), "degF", "K")
+            .unwrap()
+            .to_f64()
+            .to_bits(),
+        x.to_bits()
+    );
+    let mut s = [T::from_f64(32.0)];
+    convert_slice(&mut s, &f, &k).unwrap();
+    assert_eq!(s[0].to_f64().to_bits(), x.to_bits());
+    let zero = convert(T::ZERO, &unit_of("degC"), &k).unwrap().to_f64();
+    assert!((zero - 273.15).abs() <= 4.0 * T::EPSILON.to_f64() * 273.15);
+    assert_eq!(
+        convert(-T::ZERO, &unit_of("degC"), &k)
+            .unwrap()
+            .to_f64()
+            .to_bits(),
+        zero.to_bits()
+    );
+}
+
+#[test]
+fn r2_boundary_matrix_both_types() {
+    boundary_matrix::<f64>();
+    boundary_matrix::<f32>();
+    mismatch_and_zero_points::<f64>();
+    mismatch_and_zero_points::<f32>();
+}
+
+#[test]
+fn r2_algebra_obstructions_have_error_fields() {
+    let (ft, m, mi) = (unit_of("ft"), unit_of("m"), unit_of("mi"));
+    // factor overflow: i128 limit reached by repeated powers
+    let big = power(&mi, 10).unwrap_or(mi);
+    for k in [20, 40, 80] {
+        assert!(
+            matches!(power(&big, k), Err(Error::NoValue { .. })),
+            "power {k}"
+        );
+    }
+    assert!(matches!(power(&ft, i32::MAX), Err(Error::NoValue { .. })));
+    // a root that is not exact: ft has factor 381/1250, no square root
+    assert!(matches!(root(&ft, 2), Err(Error::InvalidInput { .. })));
+    assert!(matches!(root(&ft, 0), Err(Error::InvalidInput { .. })));
+    // dimension obstruction: odd exponent of m under a square root
+    assert!(matches!(root(&m, 2), Err(Error::InvalidInput { .. })));
+}
+
+fn properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let (m, ft, psi, pa) = (unit_of("m"), unit_of("ft"), unit_of("psi"), unit_of("Pa"));
+    let vals = fresh_values(200, 7);
+    for (a, b) in [(&m, &ft), (&psi, &pa)] {
+        for &(n, v) in &vals {
+            let x = T::from_f64(v);
+            // D4.5: round trip within 2 eps (relative)
+            let there = convert(x, a, b).unwrap();
+            let back = convert(there, b, a).unwrap();
+            assert!(
+                (back.to_f64() - v).abs() <= 2.0 * eps * v.abs(),
+                "round trip {v}: {}",
+                back.to_f64()
+            );
+            // D4.7: float against exact within B (k = 4)
+            let ex = convert_exact(Rational::new(n, 4096).unwrap(), a, b).unwrap();
+            let want = ex.to_float::<f64>().unwrap();
+            let got = there.to_f64();
+            assert!(
+                (got - want).abs() <= 4.0 * (eps * want.abs() + T::MIN_POSITIVE.to_f64()),
+                "{v}: {got:e} vs {want:e}"
+            );
+        }
+    }
+}
+
+#[test]
+fn r2_round_trip_and_exact_agreement_both_types() {
+    properties::<f64>();
+    properties::<f32>();
+}
+
+fn monotone<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let pairs = [
+        ("m", "ft"),
+        ("degF", "K"),
+        ("degC", "degF"),
+        ("degF", "degC"),
+        ("psi", "Pa"),
+    ];
+    for (a, b) in pairs {
+        let (ua, ub) = (unit_of(a), unit_of(b));
+        let zero: f64 = if a.starts_with("deg") {
+            if a == "degF" { 32.0 } else { 0.0 }
+        } else {
+            0.0
+        };
+        // ordered values, then the neighbors of the zero point of the source unit
+        let mut xs: Vec<f64> = fresh_values(100, 11).into_iter().map(|(_, v)| v).collect();
+        xs.extend((-16..=16).map(|i| zero + f64::from(i) * zero.abs().max(1.0) * eps / 2.0));
+        let mut xs: Vec<T> = xs.into_iter().map(T::from_f64).collect();
+        xs.sort_by(|p, q| p.to_f64().total_cmp(&q.to_f64()));
+        let ys: Vec<f64> = xs
+            .iter()
+            .map(|&x| convert(x, &ua, &ub).unwrap().to_f64())
+            .collect();
+        for w in ys.windows(2) {
+            assert!(w[0] <= w[1], "{a}->{b}: {} > {}", w[0], w[1]);
+        }
+    }
+}
+
+#[test]
+fn r2_ordered_and_zero_neighbor_maps_are_nondecreasing() {
+    monotone::<f64>();
+    monotone::<f32>();
+}
+
+#[test]
+fn r2_overflow_and_nan_placements_preserve_slice_bits() {
+    fn run<T: Float>() {
+        let (m, ft) = (unit_of("m"), unit_of("ft"));
+        let nan = T::from_f64(f64::NAN);
+        for len in 1..=5usize {
+            for i in 0..len {
+                for bad in [T::MAX, -T::MAX, nan, T::from_f64(f64::INFINITY)] {
+                    let mut v = vec![T::from_f64(0.25); len];
+                    v[i] = bad;
+                    // a second bad value after the first must not change the reported error
+                    let before = bits(&v);
+                    assert!(convert_slice(&mut v, &m, &ft).is_err());
+                    assert_eq!(bits(&v), before, "len {len} at {i}");
+                }
+            }
+        }
+        // a NaN with a payload keeps its bits
+        let mut v = [
+            T::ONE,
+            f64::from_bits(0x7ff8_0000_0000_1234).into_float::<T>(),
+        ];
+        let before = bits(&v);
+        assert!(convert_slice(&mut v, &m, &ft).is_err());
+        assert_eq!(bits(&v), before);
+    }
+    trait IntoFloat {
+        fn into_float<T: Float>(self) -> T;
+    }
+    impl IntoFloat for f64 {
+        fn into_float<T: Float>(self) -> T {
+            T::from_f64(self)
+        }
+    }
+    run::<f64>();
+    run::<f32>();
+}
