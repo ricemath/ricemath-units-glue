@@ -12,7 +12,7 @@ repository = "https://github.com/ricemath/ricemath-units-glue-rust"
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
-    "/CITATION.cff", "/Cargo.toml",
+    "/CITATION.cff", "/Cargo.toml", "/tools/lint/baseline.txt",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false

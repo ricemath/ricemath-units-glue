@@ -99,7 +99,7 @@ import tempfile
 from pathlib import Path
 
 # Paths outside src/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
-EXTRA = ()
+EXTRA = ("tools/lint/baseline.txt",)
 ALLOWED = {
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
     "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff", *EXTRA,
