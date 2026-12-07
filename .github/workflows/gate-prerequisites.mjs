@@ -236,3 +236,90 @@ describe("release CI workflow", () => {
     }
   });
 });
+
+// Given the crates.io package step, when it runs with a stub cargo, then only the allowed list passes.
+describe("crates.io package step", () => {
+  const project = resolve(here, "..", "..");
+  const listing = spawnSync("cargo", ["package", "--list", "--allow-dirty", "--offline"], {
+    cwd: project,
+    encoding: "utf8",
+  });
+  const realList = listing.stdout.split("\n").filter((line) => line);
+  function packageStep(list, exitCode = 0) {
+    const root = mkdtempSync(join(tmpdir(), "gate-package-"));
+    roots.push(root);
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(root, "list.txt"), list.map((line) => `${line}\n`).join(""));
+    writeFileSync(join(bin, "cargo"), `${SHEBANG}cat "${join(root, "list.txt")}"\nexit ${exitCode}\n`);
+    chmodSync(join(bin, "cargo"), 0o755);
+    for (const file of list.filter((path) => !path.includes("/"))) {
+      writeFileSync(join(root, file), "stub\n");
+    }
+    const source = readFileSync(gateSource, "utf8");
+    const step = source.match(/step "crates\.io package: file list and size"\n([\s\S]*?)(?=\nstep ")/);
+    assert.ok(step, "the gate must check the crates.io package");
+    return spawnSync("/bin/bash", ["-e", "-c", step[1]], {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+  }
+  it("the list of this repository passes", () => {
+    assert.equal(listing.status, 0, listing.stderr);
+    const r = packageStep(realList);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, new RegExp(`^crates\\.io package: ${realList.length} files, archive \\d+ bytes$`, "m"));
+  });
+  it("an extra path fails and the message names it", () => {
+    const r = packageStep([...realList, "tools/gate.sh"]);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /path not allowed in the package: tools\/gate\.sh/);
+  });
+  it("a list without LICENSE-MIT fails", () => {
+    const r = packageStep(realList.filter((path) => path !== "LICENSE-MIT"));
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /required path missing from the package: LICENSE-MIT/);
+  });
+  it("a failing cargo fails", () => {
+    const r = packageStep(realList, 1);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /cargo package --list failed/);
+  });
+});
+
+// Given the release workflow, when read, then it publishes only from a checked tag with trusted publishing.
+describe("release workflow", () => {
+  const workflow = readFileSync(join(here, "release.yml"), "utf8");
+  it("runs only on a pushed v* tag", () => {
+    assert.match(workflow, /^name: release$/m);
+    assert.match(workflow, /^on:\n  push:\n    tags: \["v\*"\]\n(?! )/m);
+    assert.equal((workflow.match(/^on:/gm) || []).length, 1);
+    assert.ok(!/pull_request|workflow_dispatch|schedule|branches:/.test(workflow));
+  });
+  it("grants id-token: write only in publish-crate, which needs check and uses crates-io", () => {
+    assert.match(workflow, /^permissions:\n  contents: read$/m);
+    assert.equal((workflow.match(/id-token: write/g) || []).length, 1);
+    const [before, job] = workflow.split(/^ {2}publish-crate:$/m);
+    assert.ok(job, "missing job publish-crate");
+    assert.ok(!before.includes("id-token"));
+    assert.match(job, /id-token: write/);
+    assert.match(job, /^ {4}needs: check$/m);
+    assert.match(job, /^ {4}environment: crates-io$/m);
+    assert.match(workflow, /^ {2}check:\n {4}runs-on: ubuntu-24\.04$/m);
+    assert.match(workflow, /cargo publish --dry-run --locked/);
+    assert.ok(workflow.includes('test "${GITHUB_REF_NAME}" = "v${v}"'));
+  });
+  it("pins each action by a full commit hash with its tag", () => {
+    const actions = workflow.split("\n").filter((line) => /uses:/.test(line));
+    assert.ok(actions.length >= 5);
+    for (const action of actions) {
+      assert.match(action, /^\s+(- )?uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    }
+    assert.ok(workflow.includes("rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9"));
+  });
+  it("has no stored secret", () => {
+    assert.ok(!workflow.includes("secrets."));
+    assert.ok(workflow.includes("CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}"));
+  });
+});
