@@ -76,40 +76,40 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D2.13 | yes | tests/signature.rs every_argument_is_found, argument_runs_cover_the_table, stated_units_have_identity_maps check the full table; fixture replays pass. |
 | D2.14 | yes | Pinned oracle gen_fixtures.units_rs() checks 58 O/S definitions and both type roundings; distinct mmHg/torr definitions retained; no protected output written. |
 | D3.1 | yes | recheck_float_edges_both_types covers every float entry path, both types, finite signs/zeros and nonfinite error names; fresh negative conversions cover nonidentity maps. |
-| D3.2 | no | F1 proof gap: recheck_subnormal_identity_neighbors covers both signs/types and all entry paths for identity only; full nonidentity boundary/error matrix remains. |
+| D3.2 | yes | tests/sverif.rs r2_boundary_matrix_both_types: both types, scalar/apply/slice/text, overflow, mismatch and zero-point inputs with full error fields and unchanged slices. |
 | D3.3 | no | F1 proof gap: existing O/X fixtures and batch construction_errors_precede_apply_validation pass; independently constructed normal-boundary neighbor sweep absent. |
-| D3.4 | no | F1 proof gap: overflow fixtures pass, but one fresh O overflow point across scalar/apply/slice/text and both types is not yet asserted. |
-| D3.5 | no | F1 proof gap: tests/convert.rs temperature_zero_points covers both types; batch coefficients test is f64; full batch/text zero-point matrix absent. |
+| D3.4 | yes | r2_boundary_matrix_both_types: MAX/-MAX metres to feet give the same NoValue on scalar/apply/slice/text, both types; slice bits unchanged at every position. |
+| D3.5 | yes | r2_boundary_matrix_both_types: degF->K and degC->K zero points (both signs of zero) agree bitwise across scalar/apply/slice/text, both types. |
 | D3.6 | no | F1 proof gap: retained algebra/parser cases pass; specified operand-name matrix for both binary operands, quotient and root is incomplete. |
 | D3.7 | no | F1 proof gap: NoValue fixture replays pass; fresh independent Fraction proofs for each i128 boundary are not retained as Rust assertions. |
 | D3.8 | yes | src/dimension.rs checked_exponents and rational_powers test both endpoints, exact endpoint results, nonintegral powers and zero denominator; gate passes. |
-| D3.9 | no | F1 proof gap: power/conversion fixtures pass; independent checks of both signed unit boundaries and conversion pi +/-8 remain incomplete. |
-| D3.10 | no | F1 proof gap: root_replays and src/algebra.rs exact_roots pass; fresh cases isolating factor/dimension/pi obstructions remain incomplete. |
+| D3.9 | no | F1 proof gap (narrowed): r2_algebra_obstructions_have_error_fields checks the power factor overflow (NoValue); the dimension exponent boundary and conversion pi +/-8 matrix remain. |
+| D3.10 | no | F1 proof gap (narrowed): r2_algebra_obstructions_have_error_fields isolates a factor obstruction (ft, n=2) and a dimension obstruction (m, n=2); the pi obstruction remains. |
 | D3.11 | yes | tests/sverif.rs text_exponent_and_nesting_boundaries proves signed 99/100, leading zeros and depths 8/9 with typed byte positions. |
 | D3.12 | yes | tests/sverif.rs text_malformed_grammar_positions isolates each documented syntax rule and UTF-8 byte offsets. |
 | D3.13 | yes | tests/sverif.rs text_and_lookup_adverse_symbols checks empty/unknown/case/forbidden-prefix failures directly and after a UTF-8 token. |
 | D3.14 | yes | tests/sverif.rs d3_affine_and_byte_positions |
 | D3.15 | yes | tests/format.rs one_byte_short_fails and text_bytes_and_buffer_boundaries include i32 endpoints; format_base_replays includes empty buffers. |
 | D3.16 | yes | tests/signature.rs lookup_errors_follow_signature_order isolates every invalid component; check_argument_replays asserts DimensionMismatch. |
-| D3.17 | no | F1 proof gap: fixture codes pass; complete from/to dimension fields across all seven entry paths and slice preservation are not asserted. |
+| D3.17 | yes | r2_boundary_matrix_both_types asserts DimensionMismatch {from,to} on convert, converter, convert_text, conversion, convert_exact and convert_slice (slice unchanged); the signature path is covered by tests/signature.rs. |
 | D3.18 | yes | tests/sverif.rs d3_error_variants_reachable |
 | D3.19 | yes | tests/sverif.rs recheck_every_permitted_prefix exhaustively checks allowed table/prefix pairs, exact-symbol precedence, factors, dimensions, pi, offset and prefix rows. |
 | D4.1 | yes | tests/algebra.rs algebra_properties checks commutativity and exponent sums for 100 fresh pairs. |
 | D4.2 | yes | tests/algebra.rs algebra_properties checks quotient against product with reciprocal on the same 100 pairs. |
 | D4.3 | yes | tests/algebra.rs algebra_properties checks exact root(power) for representable powers 1..3; excluded overflow intermediates are explicit. |
 | D4.4 | yes | tests/algebra.rs conversion_properties checks exact reverse ratio, pi and affine zero composition including temperatures. |
-| D4.5 | no | F1 proof gap: tests/convert.rs linear_round_trips asserts 2 eps for f64; f32 fresh property missing. SVERIF round_trip_within_bound uses 16 eps and does not prove this row. |
+| D4.5 | yes | r2_round_trip_and_exact_agreement_both_types: 200 fresh values, m<->ft and psi<->Pa, f32 and f64, within 2 eps. |
 | D4.6 | yes | same_unit_preserves_bits and recheck_float_edges_both_types cover both types and signed zeros through scalar/apply/slice/text. |
-| D4.7 | no | F1 proof gap: tests/convert.rs float_agrees_with_exact covers f64; fresh type-specific f32 exact comparison remains. |
+| D4.7 | yes | r2_round_trip_and_exact_agreement_both_types: float result against convert_exact within k=4 of B, both types. |
 | D4.8 | yes | tests/batch.rs slices_match_apply_both_types and fresh_convert_f64/f32 check all methods; source methods use the same arithmetic order. |
-| D4.9 | no | F1 proof gap: new nonfinite tests cover first/middle/last; overflow tests cover late failure only; NaN payload and all overflow placements remain. |
+| D4.9 | yes | r2_overflow_and_nan_placements_preserve_slice_bits: lengths 1..5, every position, MAX/-MAX/NaN (with payload)/inf; slice bits unchanged. |
 | D4.10 | yes | recheck_every_permitted_prefix covers all allowed pairs with exact decimal multiplication; existing every_unit/prefix_finds_its_own_row covers the unprefixed inventories. |
 | D4.11 | yes | tests/parse.rs base_form_parses_back checks coherent dimensions/factor/pi; parsed linear base symbols have zero offsets. |
 | D4.12 | yes | tests/parse.rs spaces_do_not_change_the_unit and operators_go_left_to_right pass fresh exact properties. |
 | D4.13 | yes | tests/parse.rs every_table_symbol_parses; tests/format.rs every_table_unit_has_its_first_equal_symbol enumerate the full table. |
 | D4.14 | yes | tests/signature.rs every_argument_is_found, argument_runs_cover_the_table and stated_units_have_identity_maps pass full-table checks. |
 | D4.15 | yes | tests/algebra.rs stored_values_follow_the_method compares all 58 cached f64 values bitwise. |
-| D4.16 | no | F1 proof gap: no retained fresh ordered-pair/zero-neighbor monotonicity assertions. |
+| D4.16 | yes | r2_ordered_and_zero_neighbor_maps_are_nondecreasing: 5 unit pairs incl. affine, 100 ordered values plus 33 zero-point neighbors, both types. |
 | D5.1 | yes | capi/tests/replay.rs dispatch lists all 17 operations for both precisions; gate compares all 37 header/export names and compiles C99/C++11 headers. |
 | D5.2 | no | F1 proof gap: C replay covers all 17 operations in both precisions against core bits; fresh independent O/X binding cases absent; affine construction skips and batch nonexports are explicit. |
 | D5.3 | no | F1 proof gap: capi replay checks core codes and parameter mappings; smoke tests check helpers. Complete 1..10 mapping/adverse-call matrix not established. |
@@ -137,6 +137,20 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
 | D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
 | D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
+
+## R2-1 core numeric additions (D3.2-D3.7, D3.9-D3.10, D3.17, D4.5, D4.7, D4.9, D4.16, D6.1-D6.5)
+- New tests in tests/sverif.rs: r2_algebra_and_conversion_exact_fields, r2_conversion_fields_and_factor_values,
+  r2_boundary_matrix_both_types, r2_algebra_obstructions_have_error_fields,
+  r2_round_trip_and_exact_agreement_both_types, r2_ordered_and_zero_neighbor_maps_are_nondecreasing,
+  r2_overflow_and_nan_placements_preserve_slice_bits. Expected values use exact unit definitions and `convert_exact`.
+- tests/sverif/generated/fresh_points.tsv and tools/sverif/fresh_points.py are unchanged: the oracle needs mpmath,
+  which this machine's isolated Python lacks, and a generated row is never typed by hand.
+- No defect was found, so there is no new failing regression test. No tolerance was widened.
+- Still open (item names): D3.3 normal-boundary neighbor sweep; D3.6 operand-name matrix of product/quotient/root;
+  D3.7 i128 boundary proofs of Rational/power/conversion; D3.9 dimension exponent and conversion pi +/-8;
+  D3.10 pi obstruction of root.
+- D6.1-D6.5: not re-run in this row beyond the checks recorded above (check_fn_docs, 52 core doctests,
+  tests/doc_examples.rs); the per-item units/range/rounding checklist and binding items stay as the gap in each row.
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 
