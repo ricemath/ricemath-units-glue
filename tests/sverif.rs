@@ -1074,3 +1074,111 @@ fn r2_overflow_and_nan_placements_preserve_slice_bits() {
     run::<f64>();
     run::<f32>();
 }
+
+// ---- Fix R3-1: core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10). ----
+// Expected values come from `Frac` below (an exact fraction of this test with its own gcd and checked
+// u128 arithmetic; it shares no code with `Rational`), from powers of two that are exact in f64 and
+// from one host rounding (`f64 as f32`), never from the code under test.
+
+use ricemath_units_glue::Unit;
+
+const AFFINE: &str = "an affine unit (degC, degF) cannot enter a product, quotient, power or root";
+const TOO_LARGE: &str = "an exact result does not fit in its integer type";
+const NOT_NORMAL: &str = "the result is not a finite normal value of the type";
+const PI_UNIT: &str = "the power of pi of the unit is larger than 4";
+const NOT_EXACT: &str = "the root of the unit is not exact";
+
+const fn no_value(reason: &'static str) -> Error {
+    Error::NoValue { reason }
+}
+
+const fn bad(name: &'static str, reason: &'static str) -> Error {
+    Error::InvalidInput { name, reason }
+}
+
+/// Independent exact fraction: reduced, positive denominator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Frac {
+    n: i128,
+    d: i128,
+}
+
+const fn gcd(mut a: u128, mut b: u128) -> u128 {
+    while b != 0 {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    a
+}
+
+impl Frac {
+    /// Reduce a sign and two magnitudes; None when a reduced part leaves i128.
+    fn make(negative: bool, a: u128, b: u128) -> Option<Self> {
+        let g = gcd(a, b).max(1);
+        let n = i128::try_from(a / g).ok()?;
+        let d = i128::try_from(b / g).ok()?;
+        Some(Self {
+            n: if negative { -n } else { n },
+            d,
+        })
+    }
+    const fn of(x: Rational) -> Self {
+        Self {
+            n: x.numer(),
+            d: x.denom(),
+        }
+    }
+    fn mul(self, o: Self) -> Option<Self> {
+        let g1 = gcd(self.n.unsigned_abs(), o.d.unsigned_abs()).max(1);
+        let g2 = gcd(o.n.unsigned_abs(), self.d.unsigned_abs()).max(1);
+        let a = (self.n.unsigned_abs() / g1).checked_mul(o.n.unsigned_abs() / g2)?;
+        let b = (self.d.unsigned_abs() / g2).checked_mul(o.d.unsigned_abs() / g1)?;
+        Self::make((self.n < 0) != (o.n < 0), a, b)
+    }
+    const fn inv(self) -> Self {
+        Self {
+            n: self.d * self.n.signum(),
+            d: self.n.abs(),
+        }
+    }
+    fn pow(self, k: i32) -> Option<Self> {
+        let base = if k < 0 { self.inv() } else { self };
+        let e = k.unsigned_abs();
+        let a = base.n.unsigned_abs().checked_pow(e)?;
+        let b = base.d.unsigned_abs().checked_pow(e)?;
+        Self::make(base.n < 0 && e % 2 == 1, a, b)
+    }
+    fn rational(self) -> Rational {
+        r(self.n, self.d)
+    }
+}
+
+fn dimless(factor: Rational, pi: i32) -> Unit {
+    Unit::new(Dimension::new(0, 0, 0, 0, 0, 0, 0), factor, pi).unwrap()
+}
+
+/// The unit with factor (2^24 + j) * 2^-150 (near the smallest normal f32) and that value in f64.
+fn boundary_unit(j: i128) -> (Unit, f64) {
+    let num = (1_i128 << 24) + j;
+    let tz = num.trailing_zeros().min(24);
+    let shift = 150 - tz;
+    assert!(shift <= 126, "j = {j} needs a denominator 2^{shift}");
+    let exact = f64::from(i32::try_from(num).unwrap()) * 2f64.powi(-150);
+    (dimless(r(num >> tz, 1_i128 << shift), 0), exact)
+}
+
+/// Every float path (factor_value, convert, converter, convert_slice) from `u` to `Unit::ONE`.
+fn float_paths<T: Float>(u: &Unit) -> [Result<u64, Error>; 4] {
+    let one = Unit::ONE;
+    let mut s = [T::ONE];
+    let b = |x: T| x.to_f64().to_bits();
+    [
+        factor_value::<T>(u).map(b),
+        convert(T::ONE, u, &one).map(b),
+        converter::<T>(u, &one).and_then(|c| c.apply(T::ONE).map(b)),
+        convert_slice(&mut s, u, &one).map(|()| b(s[0])),
+    ]
+}
+//R3-PART-2
+
