@@ -84,7 +84,7 @@ Total: 262488 bytes. Archive compression and package overhead are not measured.
 ## crates.io package
 
 Gate step `crates.io package: file list and size` output in this checkout:
-`crates.io package: GATE_LINE_PENDING`.
+`crates.io package: 46 files, archive 109010 bytes`.
 
 Extra paths in the `include` list (the gate tuple `EXTRA`): `tools/lint/baseline.txt`, read by
 `include_str!` in the test `narrowing_has_no_lint_exception` of `src/float.rs`. A source file
