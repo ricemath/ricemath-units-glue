@@ -74,10 +74,8 @@ def load() -> ct.CDLL:
     bundled = here / "_lib" / filename
     default = here.parents[1] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_UNITS_GLUE_LIB")
-    if selected:
-        path = Path(selected).resolve()
-    else:
-        path = bundled if bundled.is_file() else default
+    fallback = bundled if bundled.is_file() else default
+    path = Path(selected).resolve() if selected else fallback
     try:
         library = ct.CDLL(str(path))
     except OSError as error:

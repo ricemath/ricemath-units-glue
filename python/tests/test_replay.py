@@ -8,8 +8,8 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
-import pytest
 import pyrmunitsglue as glue
+import pytest
 from pyrmunitsglue import _native as native
 
 RESULTS_VARIABLE = "RICEMATH_UNITS_GLUE_RESULTS"

@@ -10,8 +10,8 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
-import pytest
 import pyrmunitsglue as glue
+import pytest
 from pyrmunitsglue import _native as native
 
 _NAMES = [row[0] for row in native.PROTOTYPES[16:34:2]]

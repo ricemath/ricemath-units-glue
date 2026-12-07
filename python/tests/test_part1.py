@@ -14,8 +14,8 @@ from dataclasses import astuple, is_dataclass
 from pathlib import Path
 from typing import cast
 
-import pytest
 import pyrmunitsglue as glue
+import pytest
 from pyrmunitsglue import _errors as errors
 from pyrmunitsglue import _native as native
 from pyrmunitsglue._functions import _encode as encode

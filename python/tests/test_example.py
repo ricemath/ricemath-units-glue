@@ -7,8 +7,8 @@ import re
 import sys
 from pathlib import Path
 
-import pytest
 import pyrmunitsglue as glue
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
