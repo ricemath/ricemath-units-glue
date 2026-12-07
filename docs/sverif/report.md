@@ -140,3 +140,30 @@ All previously SKIPPED statements were reconsidered against the available tests,
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
+
+## Go binding inventory (F1: D5.8, D5.13 Go part, D6.1-D6.5 Go part)
+Fresh checks: go/replay_test.go `TestFreshChecksBothFloats` (float64 and float32) and `TestFreshExactRecords` compute
+expected values with exact `math/big` arithmetic from stated definitions (km = 1000 m, ft = 0.3048 m, min = 60 s),
+round once to the target type, and allow 4 eps of the result plus the smallest normal number. No fixture row is read.
+Exact-record checks: go/unit_test.go `TestUnitSignedBoundaryRecords` (factor, ratio, zero and offset at +/-(2^127-1),
+exact conversion overflow) and `TestUnitPrefixAndRoleValues` (prefix exponents, role values, Role(2) text).
+Compiling examples: go/example_test.go ExampleProduct, ExampleConvert, ExampleParseUnit, Example_errors;
+go/docs_test.go checks the Go example text and that the docs name every function.
+Units: all items work in coherent SI, SI = (v+offset)*factor*pi^pi. Range: factors are signed 128-bit rationals.
+Failure: the seven typed errors (go/unitsglue_test.go TestErrors).
+Precision: float items round the ratio and zero to the target type first, then multiply.
+
+| Item | Units | Range | Failure | Precision | Fresh check | Example |
+|---|---|---|---|---|---|---|
+| Product, Quotient, Power, Root | exact SI map | i128 factor, dimension exponents | NoValue, InvalidInput, DimensionMismatch | exact | freshUnits | ExampleProduct |
+| FactorValue[T] | factor*pi^pi | normal finite T | NoValue | one rounding to T | freshUnits | none |
+| NewConversion, ConvertExact | ratio, pi, zero | i128 | DimensionMismatch, NoValue | exact | freshUnits, boundary test | none |
+| Convert[T], ConvertText[T] | source to target value | finite T | InvalidInput, DimensionMismatch, NoValue | ratio and zero rounded to T | freshUnits, both types | ExampleConvert |
+| FindUnit, FindPrefix, SymbolOf | table symbol | table symbols, prefix 10^n | UnknownUnit, PrefixNotAllowed | exact | TestFreshExactRecords | none |
+| ParseUnit | text grammar | exponent up to 99 | Syntax, UnknownUnit, AffineInCompound | exact | freshUnits (km/min) | ExampleParseUnit |
+| FormatBase | dimension to text | caller buffer | InvalidInput on short buffer | not applicable | TestFreshExactRecords | none |
+| Arguments, FindArgument, CheckArgument | stated SI map | signature table | InvalidInput, DimensionMismatch | exact | TestFreshExactRecords | none |
+| Rational, Dimension, Unit, Conversion, Kind, Role, Prefix, UnitDef, Argument | field records | signed i128 | NoValue, InvalidInput | exact | TestUnitSignedBoundaryRecords | Example_errors |
+
+Gaps left open: items with example `none` have no compiling example of their own. The final Wine step of the gate
+still needs a writable runtime area, as recorded above.
