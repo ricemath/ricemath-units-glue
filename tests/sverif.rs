@@ -583,29 +583,59 @@ fn text_exponent_and_nesting_boundaries() {
     let eight = format!("{}1{}", "(".repeat(8), ")".repeat(8));
     assert_eq!(parse_unit(&eight).unwrap(), unit_of("1"));
     let nine = format!(" {}1{}", "(".repeat(9), ")".repeat(9));
-    assert!(matches!(parse_unit(&nine), Err(Error::Syntax { position: 9, .. })));
+    assert!(matches!(
+        parse_unit(&nine),
+        Err(Error::Syntax { position: 9, .. })
+    ));
 }
 
 #[test]
 fn text_malformed_grammar_positions() {
     // One fresh case per parser grammar failure rule; positions count UTF-8 bytes.
     for (text, expected) in [
-        ("   ", 3), ("  *m", 2), ("m /  ", 5), ("m**s", 2),
-        ("( )", 2), ("(m * s  ", 8), ("m )", 2), ("m s", 2),
-        ("m^  ", 4), ("m^+", 3), ("m^- 2", 3), ("m^2^1", 3),
-        ("m2", 1), ("m\t*s", 1), ("m\n", 1), ("μm", 0),
-        ("µm * (s", 8), ("µm ^ +", 7), ("µm ^ -100", 6),
+        ("   ", 3),
+        ("  *m", 2),
+        ("m /  ", 5),
+        ("m**s", 2),
+        ("( )", 2),
+        ("(m * s  ", 8),
+        ("m )", 2),
+        ("m s", 2),
+        ("m^  ", 4),
+        ("m^+", 3),
+        ("m^- 2", 3),
+        ("m^2^1", 3),
+        ("m2", 1),
+        ("m\t*s", 1),
+        ("m\n", 1),
+        ("μm", 0),
+        ("µm * (s", 8),
+        ("µm ^ +", 7),
+        ("µm ^ -100", 6),
     ] {
-        assert!(matches!(parse_unit(text), Err(Error::Syntax { position, .. }) if position == expected), "{text:?}: {:?}", parse_unit(text));
+        assert!(
+            matches!(parse_unit(text), Err(Error::Syntax { position, .. }) if position == expected),
+            "{text:?}: {:?}",
+            parse_unit(text)
+        );
     }
 }
 
 #[test]
 fn text_and_lookup_adverse_symbols() {
-    assert!(matches!(find_unit(""), Err(Error::UnknownUnit { position: 0 })));
+    assert!(matches!(
+        find_unit(""),
+        Err(Error::UnknownUnit { position: 0 })
+    ));
     for (symbol, forbidden) in [
-        ("not_a_unit", false), ("pa", false), ("MOL", false), ("Kg", false),
-        ("mkg", true), ("kft", true), ("kdegC", true), ("damkg", false),
+        ("not_a_unit", false),
+        ("pa", false),
+        ("MOL", false),
+        ("Kg", false),
+        ("mkg", true),
+        ("kft", true),
+        ("kdegC", true),
+        ("damkg", false),
     ] {
         let lookup = find_unit(symbol).unwrap_err();
         if forbidden {
@@ -615,17 +645,22 @@ fn text_and_lookup_adverse_symbols() {
         }
         let text = format!("µm / {symbol}");
         let parsed = parse_unit(&text).unwrap_err();
-        assert!(match parsed {
-            Error::PrefixNotAllowed { position: 6 } => forbidden,
-            Error::UnknownUnit { position: 6 } => !forbidden,
-            _ => false,
-        }, "{symbol}: {parsed:?}");
+        assert!(
+            match parsed {
+                Error::PrefixNotAllowed { position: 6 } => forbidden,
+                Error::UnknownUnit { position: 6 } => !forbidden,
+                _ => false,
+            },
+            "{symbol}: {parsed:?}"
+        );
     }
     for symbol in ["", "K", "DA", "µµ", " k"] {
-        assert!(matches!(find_prefix(symbol), Err(Error::UnknownUnit { position: 0 })));
+        assert!(matches!(
+            find_prefix(symbol),
+            Err(Error::UnknownUnit { position: 0 })
+        ));
     }
 }
-
 
 fn argument_role(a: &ricemath_units_glue::Argument) -> &'static str {
     match a.role {
@@ -638,7 +673,9 @@ fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
     let a = common::args(args);
     match function {
         "find_unit" => find_unit(args).map(|u| common::unit_text(&u)),
-        "find_prefix" => find_prefix(args).map(|p| format!("{}|{}|{}", p.symbol, p.name, p.exponent)),
+        "find_prefix" => {
+            find_prefix(args).map(|p| format!("{}|{}|{}", p.symbol, p.name, p.exponent))
+        }
         "parse_unit" => parse_unit(args).map(|u| common::unit_text(&u)),
         "symbol_of" => symbol_of(&unit_of(args)).map(str::to_string),
         "format_base" => {
@@ -647,10 +684,25 @@ fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
             let mut buf = [0; 128];
             format_base(&dimension, &mut buf).map(str::to_string)
         }
-        "arguments" => arguments(a[0], a[1], a[2]).map(|rows| format!("{}|{}", rows.len(),
-            rows.iter().map(|r| format!("{}:{}", r.name, argument_role(r))).collect::<Vec<_>>().join(","))),
-        "find_argument" => find_argument(a[0], a[1], a[2], a[3]).map(|r| format!("{}|{}|{}|{}",
-            argument_role(r), r.stated, r.expression, common::unit_text(&r.unit))),
+        "arguments" => arguments(a[0], a[1], a[2]).map(|rows| {
+            format!(
+                "{}|{}",
+                rows.len(),
+                rows.iter()
+                    .map(|r| format!("{}:{}", r.name, argument_role(r)))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        }),
+        "find_argument" => find_argument(a[0], a[1], a[2], a[3]).map(|r| {
+            format!(
+                "{}|{}|{}|{}",
+                argument_role(r),
+                r.stated,
+                r.expression,
+                common::unit_text(&r.unit)
+            )
+        }),
         "check_argument" => {
             let row = find_argument(a[0], a[1], a[2], a[3])?;
             check_argument(row, &unit_of(a[4])).map(|c| common::conversion_text(&c))
@@ -668,10 +720,14 @@ fn fresh_text_and_signature_exact_o_and_x() {
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 8);
         let function = f[0].strip_prefix("exact:").unwrap();
-        assert!(!old.lines().any(|l| {
-            let fields: Vec<_> = l.split('\t').collect();
-            fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
-        }), "not fresh: {function} {}", f[2]);
+        assert!(
+            !old.lines().any(|l| {
+                let fields: Vec<_> = l.split('\t').collect();
+                fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
+            }),
+            "not fresh: {function} {}",
+            f[2]
+        );
         let result = fresh_exact_result(function, f[2]);
         let actual = match result {
             Ok(value) => value,
@@ -690,8 +746,19 @@ fn fresh_text_and_signature_exact_o_and_x() {
         }
         *counts.entry(function).or_insert(0) += 1;
     }
-    for function in ["find_unit", "find_prefix", "format_base", "symbol_of", "parse_unit",
-        "arguments", "find_argument", "check_argument"] {
-        assert!(counts.get(function).copied().unwrap_or(0) >= 3, "{function}: {counts:?}");
+    for function in [
+        "find_unit",
+        "find_prefix",
+        "format_base",
+        "symbol_of",
+        "parse_unit",
+        "arguments",
+        "find_argument",
+        "check_argument",
+    ] {
+        assert!(
+            counts.get(function).copied().unwrap_or(0) >= 3,
+            "{function}: {counts:?}"
+        );
     }
 }
