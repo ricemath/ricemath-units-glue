@@ -139,7 +139,6 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
-SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
 
 ## Go binding inventory (F1: D5.8, D5.13 Go part, D6.1-D6.5 Go part)
 Fresh checks: go/replay_test.go `TestFreshChecksBothFloats` (float64 and float32) and `TestFreshExactRecords` compute
@@ -167,3 +166,4 @@ Precision: float items round the ratio and zero to the target type first, then m
 
 Gaps left open: items with example `none` have no compiling example of their own. The final Wine step of the gate
 still needs a writable runtime area, as recorded above.
+SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
