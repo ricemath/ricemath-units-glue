@@ -248,9 +248,29 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 else:
-    from . import _errors, _functions
-    from ._native import LIB, LibraryNotFoundError
+    # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
+    try:
+        from . import _native_pyo3 as _backend
+    except ImportError:
+        from . import _errors, _functions
+        from . import _native as _backend
+        from ._native import LIB, LibraryNotFoundError
 
-    __version__ = LIB.rm_unitsglue_version().decode()
-    _exports = {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
-    globals().update(_exports, __all__=list(_exports))
+        __version__ = LIB.rm_unitsglue_version().decode()
+        _exports = (
+            {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
+        )
+    else:
+        from importlib import metadata as _metadata
+
+        _hidden = {"ERRORS", "EXPORTS", "raise_sample"}
+        _exports = {
+            name: getattr(_backend, name)
+            for name in dir(_backend)
+            if not name.startswith("_") and name not in _hidden
+        }
+        try:
+            __version__ = _metadata.version("pyrmunitsglue")
+        except _metadata.PackageNotFoundError:
+            __version__ = "0.1.0"
+    globals().update(_exports, __all__=sorted(_exports))

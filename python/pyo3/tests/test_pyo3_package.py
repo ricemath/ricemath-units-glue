@@ -54,6 +54,6 @@ def test_gate_has_the_pyo3_step() -> None:
     gate = (ROOT / "tools" / "gate.sh").read_text(encoding="utf-8")
     pyo3 = gate.index('step "Python pyo3:')
     assert gate.index('step "Python: package tests under pytest') < pyo3
-    assert gate.index('step "Python: wheel build, install and replay"') < pyo3
+    assert pyo3 < gate.index('step "Python: wheel build (maturin, pyo3), install and replay"')
     assert "--manifest-path python/pyo3/Cargo.toml" in gate[pyo3:]
     assert gate.rstrip().endswith("printf '\\nGATE GREEN\\n'")
