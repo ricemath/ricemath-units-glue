@@ -77,7 +77,15 @@ class PlatformWheel(bdist_wheel):
 for licence in ("LICENSE-MIT", "LICENSE-APACHE"):
     shutil.copyfile(ROOT / licence, HERE / licence)
 
+# Build outputs go under ROOT/target/, so no build copy of the package sits inside python/.
+OUTPUT = ROOT / "target" / "python-build"
+(OUTPUT / "egg").mkdir(parents=True, exist_ok=True)
+
 setup(
     cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
     distclass=PlatformDistribution,
+    options={
+        "build": {"build_base": str(OUTPUT / "build")},
+        "egg_info": {"egg_base": str(OUTPUT / "egg")},
+    },
 )
