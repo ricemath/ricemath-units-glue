@@ -1177,7 +1177,7 @@ fn unit3(s: &str) -> Unit {
     parse_unit(s).unwrap()
 }
 
-/// Every float path (factor_value, convert, converter, convert_slice) from `u` to `Unit::ONE`.
+/// Every float path (`factor_value`, convert, converter, `convert_slice`) from `u` to `Unit::ONE`.
 fn float_paths<T: Float>(u: &Unit) -> [Result<u64, Error>; 4] {
     let one = Unit::ONE;
     let mut s = [T::ONE];
@@ -1223,7 +1223,7 @@ fn r3_d3_3_normal_boundary_neighbor_sweep() {
     // Given a pi power that moves a normal f32 factor across the limit: 2^-120 * pi^p.
     for p in -4..=4 {
         let u = dimless(r(1, 1 << 120), p);
-        let exact = 2f64.powi(-120) * std::f64::consts::PI.powi(p);
+        let exact = 2f64.powi(-120) * core::f64::consts::PI.powi(p);
         let y = factor_value::<f64>(&u).unwrap();
         assert!(
             (y - exact).abs() <= 4.0 * f64::EPSILON * exact,
@@ -1420,30 +1420,35 @@ fn r3_d3_9_dimension_exponent_and_conversion_pi() {
     // Conversion pi from -8 to 8: exact fields, convert in both types, convert_exact refuses pi.
     for a in -4..=4 {
         for b in -4..=4 {
-            let (ua, ub) = (power(&deg, a).unwrap(), power(&deg, b).unwrap());
-            let c = conversion(&ua, &ub).unwrap();
-            let ratio = fdeg
-                .pow(a)
-                .unwrap()
-                .mul(fdeg.pow(b).unwrap().inv())
-                .unwrap();
-            assert_eq!(
-                (c.ratio(), c.pi(), c.zero()),
-                (ratio.rational(), a - b, Rational::ZERO)
-            );
-            let exact = 180f64.powi(b - a) * std::f64::consts::PI.powi(a - b);
-            let y = convert(1.0_f64, &ua, &ub).unwrap();
-            assert!((y - exact).abs() <= 16.0 * f64::EPSILON * exact, "{a} {b}");
-            let y = f64::from(convert(1.0_f32, &ua, &ub).unwrap());
-            assert!((y - exact).abs() <= 16.0 * f64::from(f32::EPSILON) * exact);
-            let e = convert_exact(Rational::ONE, &ua, &ub);
-            if a == b {
-                assert_eq!(e.unwrap(), Rational::ONE);
-            } else {
-                let reason = "the conversion contains a nonzero power of pi";
-                assert_eq!(e.unwrap_err(), no_value(reason));
-            }
+            deg_pi_cell(&deg, fdeg, a, b);
         }
+    }
+}
+
+/// One conversion between deg^a and deg^b: pi a - b in -8..=8.
+fn deg_pi_cell(deg: &Unit, fdeg: Frac, a: i32, b: i32) {
+    let (ua, ub) = (power(deg, a).unwrap(), power(deg, b).unwrap());
+    let c = conversion(&ua, &ub).unwrap();
+    let ratio = fdeg
+        .pow(a)
+        .unwrap()
+        .mul(fdeg.pow(b).unwrap().inv())
+        .unwrap();
+    assert_eq!(
+        (c.ratio(), c.pi(), c.zero()),
+        (ratio.rational(), a - b, Rational::ZERO)
+    );
+    let exact = 180f64.powi(b - a) * core::f64::consts::PI.powi(a - b);
+    let y = convert(1.0_f64, &ua, &ub).unwrap();
+    assert!((y - exact).abs() <= 16.0 * f64::EPSILON * exact, "{a} {b}");
+    let y = f64::from(convert(1.0_f32, &ua, &ub).unwrap());
+    assert!((y - exact).abs() <= 16.0 * f64::from(f32::EPSILON) * exact);
+    let e = convert_exact(Rational::ONE, &ua, &ub);
+    if a == b {
+        assert_eq!(e.unwrap(), Rational::ONE);
+    } else {
+        let reason = "the conversion contains a nonzero power of pi";
+        assert_eq!(e.unwrap_err(), no_value(reason));
     }
 }
 
