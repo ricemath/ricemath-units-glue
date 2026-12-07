@@ -59,7 +59,11 @@ fn check<T: Float>(name: &str) {
         let mut s = [v];
         convert_slice(&mut s, &a, &b).unwrap();
         let y3 = s[0].to_f64();
-        for y in [y1, y2, y3] {
+        let y4 = convert_text(v, &p.from, &p.to).unwrap().to_f64();
+        for y in [y2, y3, y4] {
+            assert_eq!(y.to_bits(), y1.to_bits());
+        }
+        for y in [y1, y2, y3, y4] {
             assert!(
                 (y - p.o).abs() <= bound::<T>(p),
                 "{name} {} {}->{}: got {y:e}, oracle {:e}",
@@ -389,4 +393,171 @@ fn d3_affine_and_byte_positions() {
         parse_unit("m*degC"),
         Err(Error::AffineInCompound { position: 2 })
     ));
+}
+
+// Given the previously skipped edge domains, all public float paths check the same inputs.
+fn recheck_float_edges<T: Float>() {
+    let m = unit_of("m");
+    for v in [T::ZERO, -T::ZERO, T::MIN_POSITIVE, T::MAX, -T::MAX] {
+        let c = converter::<T>(&m, &m).unwrap();
+        let mut values = [v];
+        convert_slice(&mut values, &m, &m).unwrap();
+        for y in [
+            convert(v, &m, &m).unwrap(),
+            c.apply(v).unwrap(),
+            values[0],
+            convert_text(v, "m", "m").unwrap(),
+        ] {
+            assert_eq!(y.to_f64().to_bits(), v.to_f64().to_bits());
+        }
+    }
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let v = T::from_f64(bad);
+        for e in [
+            convert(v, &m, &m).unwrap_err(),
+            converter::<T>(&m, &m).unwrap().apply(v).unwrap_err(),
+            convert_text(v, "m", "m").unwrap_err(),
+        ] {
+            assert!(matches!(e, Error::InvalidInput { name: "value", .. }));
+        }
+        for i in 0..3 {
+            let mut values = [T::ONE; 3];
+            values[i] = v;
+            let before = values.map(|x| x.to_f64().to_bits());
+            assert!(matches!(
+                convert_slice(&mut values, &m, &m),
+                Err(Error::InvalidInput { name: "values", .. })
+            ));
+            assert_eq!(values.map(|x| x.to_f64().to_bits()), before);
+        }
+    }
+}
+
+#[test]
+fn recheck_float_edges_both_types() {
+    recheck_float_edges::<f64>();
+    recheck_float_edges::<f32>();
+}
+
+#[test]
+fn recheck_subnormal_identity_neighbors() {
+    // Given IEEE boundary neighbors, identity conversion preserves every bit through every path.
+    for v in [
+        f64::from_bits(1),
+        f64::from_bits(f64::MIN_POSITIVE.to_bits() - 1),
+        f64::from_bits(f64::MIN_POSITIVE.to_bits() + 1),
+    ] {
+        let m = unit_of("m");
+        for v in [v, -v] {
+            let mut values = [v];
+            convert_slice(&mut values, &m, &m).unwrap();
+            for y in [
+                convert(v, &m, &m).unwrap(),
+                converter::<f64>(&m, &m).unwrap().apply(v).unwrap(),
+                values[0],
+                convert_text(v, "m", "m").unwrap(),
+            ] {
+                assert_eq!(y.to_bits(), v.to_bits());
+            }
+        }
+    }
+    for v in [
+        f32::from_bits(1),
+        f32::from_bits(f32::MIN_POSITIVE.to_bits() - 1),
+        f32::from_bits(f32::MIN_POSITIVE.to_bits() + 1),
+    ] {
+        let m = unit_of("m");
+        for v in [v, -v] {
+            let mut values = [v];
+            convert_slice(&mut values, &m, &m).unwrap();
+            for y in [
+                convert(v, &m, &m).unwrap(),
+                converter::<f32>(&m, &m).unwrap().apply(v).unwrap(),
+                values[0],
+                convert_text(v, "m", "m").unwrap(),
+            ] {
+                assert_eq!(y.to_bits(), v.to_bits());
+            }
+        }
+    }
+}
+
+#[test]
+fn recheck_every_permitted_prefix() {
+    // Given every permitted table/prefix pair, lookup agrees with exact decimal multiplication.
+    for row in UNITS.iter().filter(|r| r.prefixable) {
+        for prefix in &PREFIXES {
+            let symbol = format!("{}{}", prefix.symbol, row.symbol);
+            if let Some(exact) = UNITS.iter().find(|r| r.symbol == symbol) {
+                assert_eq!(find_unit(&symbol), Ok(exact.unit));
+                continue;
+            }
+            let scale = Rational::from_int(10)
+                .unwrap()
+                .checked_powi(prefix.exponent)
+                .unwrap();
+            let actual = find_unit(&symbol).unwrap();
+            assert_eq!(actual.dimension(), row.unit.dimension());
+            assert_eq!(
+                actual.factor(),
+                row.unit.factor().checked_mul(scale).unwrap()
+            );
+            assert_eq!(actual.pi(), row.unit.pi());
+            assert!(actual.offset().is_zero());
+            assert_eq!(find_prefix(prefix.symbol), Ok(prefix));
+        }
+    }
+}
+
+#[test]
+fn recheck_report_and_followup_contract() {
+    // Given the DOD inventory, the report must retain each statement and concrete evidence.
+    let report = include_str!("../docs/sverif/report.md");
+    for line in include_str!("../docs/sverif/dod.md")
+        .lines()
+        .filter(|l| l.starts_with("| D"))
+    {
+        let id = line.split('|').nth(1).unwrap().trim();
+        let prefix = format!("| {id} |");
+        let rows: Vec<_> = report.lines().filter(|l| l.starts_with(&prefix)).collect();
+        assert_eq!(rows.len(), 1, "{id}");
+        let fields: Vec<_> = rows[0].split('|').collect();
+        assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
+        assert_ne!(fields[3].trim(), "");
+    }
+    let marker: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(marker.len(), 4);
+    assert_eq!(marker[0], "SVERIF:");
+    assert!(["A", "B", "C", "D", "F"].contains(&marker[1]));
+    assert_eq!(marker[2].len(), 10);
+    assert_eq!(marker[3].len(), 40);
+    assert!(marker[3].bytes().all(|b| b.is_ascii_hexdigit()));
+    check_followup_contract(marker[1]);
+}
+
+fn check_followup_contract(grade: &str) {
+    let followups = include_str!("../docs/sverif/followups.md");
+    if grade == "A" {
+        assert_eq!(followups, "No follow-up rows: grade A.\n");
+    } else {
+        let blocks: Vec<_> = followups.trim().split("\n\n").collect();
+        assert!((1..=6).contains(&blocks.len()));
+        for (i, block) in blocks.iter().enumerate() {
+            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R2-{}-", i + 1)));
+            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT:"));
+            assert!(block.contains("\nFiles it may change: "));
+            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
+            assert!(text.ends_with(
+                "Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`."
+            ));
+            assert!((2..=6).contains(&criteria.lines().count()));
+            for criterion in criteria.lines() {
+                assert!(
+                    criterion.contains("Given ")
+                        && criterion.contains(", when ")
+                        && criterion.contains(", then ")
+                );
+            }
+        }
+    }
 }
