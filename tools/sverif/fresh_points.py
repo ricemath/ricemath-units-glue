@@ -116,11 +116,10 @@ def signature_points(existing: set[tuple[str, ...]]) -> list[str]:
 
     source = (ROOT / "tools/glue/signatures.tsv").read_text().splitlines()
     records = [line.split("\t") for line in source if not line.startswith("#")][1:]
-    triples: dict[tuple[str, str, str], list[list[str]]] = {}
+    triples: dict[str, list[list[str]]] = {}
     for record in records:
-        triples.setdefault(tuple(record[:3]), []).append(record)
-    for key, run in sorted(triples.items()):
-        args = ",".join(key)
+        triples.setdefault(",".join(record[:3]), []).append(record)
+    for args, run in sorted(triples.items()):
         if ("arguments", args) not in existing:
             add("arguments", args, f"{len(run)}|" + ",".join(f"{r[5]}:{r[3]}" for r in run))
     temperatures: set[str] = set()
