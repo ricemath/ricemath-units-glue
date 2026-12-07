@@ -927,264 +927,329 @@ fn fraction(num: i128, den: i128) -> RmUnitsglueRational {
     }
 }
 
+fn clean_detail() -> D {
+    D {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    }
+}
+
 macro_rules! fresh_c {
     ($test:ident, $v:ty, $product:ident, $quotient:ident, $power:ident, $root:ident,
      $factor:ident, $conversion:ident, $convert:ident, $exact:ident, $parse:ident,
      $text:ident, $find:ident, $prefix:ident, $format:ident, $symbol:ident,
      $arguments:ident, $argument:ident, $check:ident) => {
-        #[test]
-        fn $test() {
-            // Given independent rational records, when each C precision runs fresh calls,
-            // then exact fields survive and numeric results obey O/X bounds.
-            let a = record::<$v>([1, -2, 3, -4, 2, -1, 1], 7, 11, 1);
-            let b = record::<$v>([-1, 3, -2, 4, -2, 1, -1], 13, 17, -1);
-            let one = record::<$v>([0; 7], 1, 1, 0);
-            let mut u = U::<$v>::sentinel();
-            let mut d = D {
-                code: -1,
-                set: 31,
-                expected: 7,
-                found: 8,
-                index: 9,
-                expected_value: 1.0,
-                found_value: 2.0,
-                field: [1; 32],
-                reason: [1; 128],
-            };
-            let success = D {
-                code: 0,
-                set: 0,
-                expected: 0,
-                found: 0,
-                index: 0,
-                expected_value: 0.0,
-                found_value: 0.0,
-                field: [0; 32],
-                reason: [0; 128],
-            };
-            macro_rules! ok {
-                        ($call:expr) => {{
-                            // SAFETY: pointers refer to separate live records or byte slices of stated length.
-                            assert_eq!(unsafe { $call }, 0);
-                            assert_eq!(d, success);
-                        }};
+        mod $test {
+            use super::*;
+            #[test]
+            fn algebra_and_limits() {
+                // Given independent rational records, when each C precision runs fresh calls,
+                // then exact fields survive and numeric results obey O/X bounds.
+                let a = record::<$v>([1, -2, 3, -4, 2, -1, 1], 7, 11, 1);
+                let b = record::<$v>([-1, 3, -2, 4, -2, 1, -1], 13, 17, -1);
+                let one = record::<$v>([0; 7], 1, 1, 0);
+                let mut u = U::<$v>::sentinel();
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                ($call:expr) => {{
+                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                    assert_eq!(unsafe { $call }, 0);
+                                    assert_eq!(d, success);
+                                }};
+                            }
+                ok!($product(&a, &b, &raw mut u, &raw mut d));
+                exact_record(&u, [0, 1, 1, 0, 0, 0, 0], 7 * 13, 11 * 17, 0);
+                ok!($quotient(&a, &b, &raw mut u, &raw mut d));
+                exact_record(&u, [2, -5, 5, -8, 4, -2, 2], 7 * 17, 11 * 13, 2);
+                ok!($power(&a, 2, &raw mut u, &raw mut d));
+                exact_record(&u, [2, -4, 6, -8, 4, -2, 2], 7 * 7, 11 * 11, 2);
+                let square = u;
+                ok!($root(&square, 2, &raw mut u, &raw mut d));
+                exact_record(&u, a.exponents, 7, 11, 1);
+                let same_dims = record::<$v>(a.exponents, 13, 17, -1);
+                let mut map = RmUnitsglueConversion::sentinel();
+                ok!($conversion(&a, &same_dims, &raw mut map, &raw mut d));
+                assert_eq!(map.ratio, fraction(7 * 17, 11 * 13));
+                assert_eq!(map.pi, 2);
+                assert_eq!(map.zero, fraction(0, 1));
+                let mut r = fraction(0, 1);
+                // Given signed i128 endpoints, identity exact conversion preserves every limb.
+                for n in [
+                    i128::MIN + 1,
+                    -((1_i128 << 100) + 37),
+                    (1_i128 << 100) + 37,
+                    i128::MAX - 1,
+                    i128::MAX,
+                ] {
+                    let input = fraction(n, 1);
+                    ok!($exact(&input, &one, &one, &raw mut r, &raw mut d));
+                    assert_eq!(r, input);
+                }
+                let high = record::<$v>(a.exponents, i128::MAX, i128::MAX - 2, -4);
+                ok!($product(&high, &one, &raw mut u, &raw mut d));
+                exact_record(&u, high.exponents, i128::MAX, i128::MAX - 2, -4);
+                ok!($conversion(
+                    &high,
+                    &record::<$v>(a.exponents, 1, 1, 0),
+                    &raw mut map,
+                    &raw mut d
+                ));
+                assert_eq!(map.ratio, fraction(i128::MAX, i128::MAX - 2));
+                assert_eq!(map.pi, -4);
+                assert_eq!(map.zero, fraction(0, 1));
+            }
+            #[test]
+            fn fresh_o_points() {
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                ($call:expr) => {{
+                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                    assert_eq!(unsafe { $call }, 0);
+                                    assert_eq!(d, success);
+                                }};
+                            }
+                let mut u = U::<$v>::sentinel();
+                // Fresh O points are retained generator output, never core-derived expectations.
+                let mut value = <$v>::sentinel();
+                let mut count = 0;
+                for line in include_str!("../../tests/sverif/generated/fresh_points.tsv")
+                    .lines()
+                    .filter(|l| !l.starts_with('#'))
+                {
+                    let f: Vec<_> = line.split('\t').collect();
+                    let name = if core::mem::size_of::<$v>() == 4 {
+                        "convert_f32"
+                    } else {
+                        "convert"
+                    };
+                    if f[0] != name {
+                        continue;
                     }
-            ok!($product(&a, &b, &raw mut u, &raw mut d));
-            exact_record(&u, [0, 1, 1, 0, 0, 0, 0], 7 * 13, 11 * 17, 0);
-            ok!($quotient(&a, &b, &raw mut u, &raw mut d));
-            exact_record(&u, [2, -5, 5, -8, 4, -2, 2], 7 * 17, 11 * 13, 2);
-            ok!($power(&a, 2, &raw mut u, &raw mut d));
-            exact_record(&u, [2, -4, 6, -8, 4, -2, 2], 7 * 7, 11 * 11, 2);
-            let square = u;
-            ok!($root(&square, 2, &raw mut u, &raw mut d));
-            exact_record(&u, a.exponents, 7, 11, 1);
-            let same_dims = record::<$v>(a.exponents, 13, 17, -1);
-            let mut map = RmUnitsglueConversion::sentinel();
-            ok!($conversion(&a, &same_dims, &raw mut map, &raw mut d));
-            assert_eq!(map.ratio, fraction(7 * 17, 11 * 13));
-            assert_eq!(map.pi, 2);
-            assert_eq!(map.zero, fraction(0, 1));
-            let mut r = fraction(0, 1);
-            // Given signed i128 endpoints, identity exact conversion preserves every limb.
-            for n in [
-                i128::MIN,
-                i128::MIN + 1,
-                -((1_i128 << 100) + 37),
-                (1_i128 << 100) + 37,
-                i128::MAX - 1,
-                i128::MAX,
-            ] {
-                let input = fraction(n, 1);
-                ok!($exact(&input, &one, &one, &raw mut r, &raw mut d));
-                assert_eq!(r, input);
-            }
-            let high = record::<$v>(a.exponents, i128::MAX, i128::MAX - 2, -4);
-            ok!($product(&high, &one, &raw mut u, &raw mut d));
-            exact_record(&u, high.exponents, i128::MAX, i128::MAX - 2, -4);
-            ok!($conversion(
-                &high,
-                &record::<$v>(a.exponents, 1, 1, 0),
-                &raw mut map,
-                &raw mut d
-            ));
-            assert_eq!(map.ratio, fraction(i128::MAX, i128::MAX - 2));
-            assert_eq!(map.pi, -4);
-            assert_eq!(map.zero, fraction(0, 1));
-            // Fresh O points are retained generator output, never core-derived expectations.
-            let mut value = <$v>::sentinel();
-            let mut count = 0;
-            for line in include_str!("../../tests/sverif/generated/fresh_points.tsv")
-                .lines()
-                .filter(|l| !l.starts_with('#'))
-            {
-                let f: Vec<_> = line.split('\t').collect();
-                let name = if core::mem::size_of::<$v>() == 4 {
-                    "convert_f32"
-                } else {
-                    "convert"
-                };
-                if f[0] != name {
-                    continue;
-                }
-                let x: $v = f[1].parse().unwrap();
-                let o: f64 = f[4].parse().unwrap();
-                let scale: f64 = f[5].parse().unwrap();
-                let k: f64 = f[6].parse().unwrap();
-                let bound = k * (f64::from(<$v>::EPSILON) * scale + f64::from(<$v>::MIN_POSITIVE));
-                ok!($text(
-                    x,
-                    f[2].as_ptr(),
-                    f[2].len(),
-                    f[3].as_ptr(),
-                    f[3].len(),
-                    &raw mut value,
-                    &raw mut d
-                ));
-                assert!((f64::from(value) - o).abs() <= bound, "{line}");
-                if !f[2].starts_with("deg") && !f[3].starts_with("deg") {
-                    let mut to = u;
-                    ok!($parse(f[2].as_ptr(), f[2].len(), &raw mut u, &raw mut d));
-                    ok!($parse(f[3].as_ptr(), f[3].len(), &raw mut to, &raw mut d));
-                    ok!($convert(x, &u, &to, &raw mut value, &raw mut d));
+                    let x: $v = f[1].parse().unwrap();
+                    let o: f64 = f[4].parse().unwrap();
+                    let scale: f64 = f[5].parse().unwrap();
+                    let k: f64 = f[6].parse().unwrap();
+                    let bound =
+                        k * (f64::from(<$v>::EPSILON) * scale + f64::from(<$v>::MIN_POSITIVE));
+                    ok!($text(
+                        x,
+                        f[2].as_ptr(),
+                        f[2].len(),
+                        f[3].as_ptr(),
+                        f[3].len(),
+                        &raw mut value,
+                        &raw mut d
+                    ));
                     assert!((f64::from(value) - o).abs() <= bound, "{line}");
+                    if !f[2].starts_with("deg") && !f[3].starts_with("deg") {
+                        let mut to = u;
+                        ok!($parse(f[2].as_ptr(), f[2].len(), &raw mut u, &raw mut d));
+                        ok!($parse(f[3].as_ptr(), f[3].len(), &raw mut to, &raw mut d));
+                        ok!($convert(x, &u, &to, &raw mut value, &raw mut d));
+                        assert!((f64::from(value) - o).abs() <= bound, "{line}");
+                    }
+                    count += 1;
                 }
-                count += 1;
+                assert!(count >= 5);
             }
-            assert!(count >= 5);
-            // Fresh X points scale retained independent scipy factors by new exact dyadic inputs.
-            // O is the exact foot definition; X is read from the generated fixture column.
-            let x = VALUES
-                .lines()
-                .filter(|l| !l.starts_with('#'))
-                .map(|l| l.split('\t').collect::<Vec<_>>())
-                .find(|f| f[0] == "factor_value" && f[2] == "ft")
-                .unwrap()[7]
-                .parse::<f64>()
-                .unwrap();
-            let foot = record::<$v>([0, 1, 0, 0, 0, 0, 0], 3048, 10000, 0);
-            let metre = record::<$v>(foot.exponents, 1, 1, 0);
-            ok!($factor(&foot, &raw mut value, &raw mut d));
-            let o = 3048.0 / 10000.0;
-            let eps = f64::from(<$v>::EPSILON);
-            assert!((f64::from(value) - o).abs() <= 0.5 * eps * o);
-            assert!((f64::from(value) - x).abs() <= 0.5 * eps * o + (x - o).abs());
-            for input in [-117.25, 83.125] {
-                let o = input * 3048.0 / 10000.0;
-                let upstream = input * x;
-                let bound = 4.0 * (eps * o.abs() + f64::from(<$v>::MIN_POSITIVE));
-                ok!($convert(
-                    <$v as Float>::from_f64(input),
-                    &foot,
-                    &metre,
-                    &raw mut value,
+            #[test]
+            fn fresh_x_points() {
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                ($call:expr) => {{
+                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                    assert_eq!(unsafe { $call }, 0);
+                                    assert_eq!(d, success);
+                                }};
+                            }
+                let mut value = <$v>::sentinel();
+                // Fresh X points scale retained independent scipy factors by new exact dyadic inputs.
+                // O is the exact foot definition; X is read from the generated fixture column.
+                let x = VALUES
+                    .lines()
+                    .filter(|l| !l.starts_with('#'))
+                    .map(|l| l.split('\t').collect::<Vec<_>>())
+                    .find(|f| f[0] == "factor_value" && f[2] == "ft")
+                    .unwrap()[7]
+                    .parse::<f64>()
+                    .unwrap();
+                let foot = record::<$v>([0, 1, 0, 0, 0, 0, 0], 3048, 10000, 0);
+                let metre = record::<$v>(foot.exponents, 1, 1, 0);
+                ok!($factor(&foot, &raw mut value, &raw mut d));
+                let o = 3048.0 / 10000.0;
+                let eps = f64::from(<$v>::EPSILON);
+                assert!((f64::from(value) - o).abs() <= 0.5 * eps * o);
+                assert!((f64::from(value) - x).abs() <= 0.5 * eps * o + (x - o).abs());
+                for input in [-117.25, 83.125] {
+                    let o = input * 3048.0 / 10000.0;
+                    let upstream = input * x;
+                    let bound = 4.0 * (eps * o.abs() + f64::from(<$v>::MIN_POSITIVE));
+                    ok!($convert(
+                        <$v as Float>::from_f64(input),
+                        &foot,
+                        &metre,
+                        &raw mut value,
+                        &raw mut d
+                    ));
+                    assert!((f64::from(value) - o).abs() <= bound);
+                    assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
+                    ok!($text(
+                        <$v as Float>::from_f64(input),
+                        b"ft".as_ptr(),
+                        2,
+                        b"m".as_ptr(),
+                        1,
+                        &raw mut value,
+                        &raw mut d
+                    ));
+                    assert!((f64::from(value) - o).abs() <= bound);
+                    assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
+                }
+            }
+            #[test]
+            fn text_and_signature_records() {
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                ($call:expr) => {{
+                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                    assert_eq!(unsafe { $call }, 0);
+                                    assert_eq!(d, success);
+                                }};
+                            }
+                let a = record::<$v>([1, -2, 3, -4, 2, -1, 1], 7, 11, 1);
+                let metre = record::<$v>([0, 1, 0, 0, 0, 0, 0], 1, 1, 0);
+                let mut u = U::<$v>::sentinel();
+                let mut map = RmUnitsglueConversion::sentinel();
+                ok!($find(b"dam".as_ptr(), 3, &raw mut u, &raw mut d));
+                exact_record(&u, metre.exponents, 10, 1, 0);
+                let mut prefix = RmUnitsgluePrefix::sentinel();
+                ok!($prefix(b"da".as_ptr(), 2, &raw mut prefix, &raw mut d));
+                assert_eq!(prefix.exponent, 1);
+                assert_eq!(prefix.symbol, text_of("da"));
+                assert_eq!(prefix.name, text_of("deca"));
+                ok!($parse(b"(dam/s)^2".as_ptr(), 9, &raw mut u, &raw mut d));
+                exact_record(&u, [0, 2, -2, 0, 0, 0, 0], 100, 1, 0);
+                let mut bytes = [0_u8; 64];
+                let mut len = 0;
+                ok!($format(
+                    &a.exponents,
+                    bytes.as_mut_ptr(),
+                    bytes.len(),
+                    &raw mut len,
                     &raw mut d
                 ));
-                assert!((f64::from(value) - o).abs() <= bound);
-                assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
-                ok!($text(
-                    <$v as Float>::from_f64(input),
-                    b"ft".as_ptr(),
-                    2,
-                    b"m".as_ptr(),
-                    1,
-                    &raw mut value,
-                    &raw mut d
-                ));
-                assert!((f64::from(value) - o).abs() <= bound);
-                assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
-            }
-            ok!($find(b"dam".as_ptr(), 3, &raw mut u, &raw mut d));
-            exact_record(&u, metre.exponents, 10, 1, 0);
-            let mut prefix = RmUnitsgluePrefix::sentinel();
-            ok!($prefix(b"da".as_ptr(), 2, &raw mut prefix, &raw mut d));
-            assert_eq!(prefix.exponent, 1);
-            assert_eq!(prefix.symbol, text_of("da"));
-            assert_eq!(prefix.name, text_of("deca"));
-            ok!($parse(b"(dam/s)^2".as_ptr(), 9, &raw mut u, &raw mut d));
-            exact_record(&u, [0, 2, -2, 0, 0, 0, 0], 100, 1, 0);
-            let mut bytes = [0_u8; 64];
-            let mut len = 0;
-            ok!($format(
-                &a.exponents,
-                bytes.as_mut_ptr(),
-                bytes.len(),
-                &raw mut len,
-                &raw mut d
-            ));
-            assert_eq!(&bytes[..len], b"kg*m^-2*s^3*A^-4*K^2*mol^-1*cd");
-            let mut symbol = RmUnitsglueText::sentinel();
-            ok!($symbol(&metre, &raw mut symbol, &raw mut d));
-            assert_eq!(symbol, text_of("m"));
-            let (k, f, v) = ("ricemath-psychro", "calc_from_rel_hum", "si");
-            let mut rows = [Arg::<$v>::sentinel(); 10];
-            ok!($arguments(
-                k.as_ptr(),
-                k.len(),
-                f.as_ptr(),
-                f.len(),
-                v.as_ptr(),
-                v.len(),
-                rows.as_mut_ptr(),
-                rows.len(),
-                &raw mut len,
-                &raw mut d
-            ));
-            assert_eq!(len, rows.len());
-            let mut arg = Arg::<$v>::sentinel();
-            for (name, role, dims) in [
-                ("t_dry_bulb", 0, [0, 0, 0, 0, 1, 0, 0]),
-                ("hum_ratio", 1, [0; 7]),
-            ] {
-                ok!($argument(
+                assert_eq!(&bytes[..len], b"kg*m^-2*s^3*A^-4*K^2*mol^-1*cd");
+                let mut symbol = RmUnitsglueText::sentinel();
+                ok!($symbol(&metre, &raw mut symbol, &raw mut d));
+                assert_eq!(symbol, text_of("m"));
+                let (k, f, v) = ("ricemath-psychro", "calc_from_rel_hum", "si");
+                let mut rows = [Arg::<$v>::sentinel(); 10];
+                ok!($arguments(
                     k.as_ptr(),
                     k.len(),
                     f.as_ptr(),
                     f.len(),
                     v.as_ptr(),
                     v.len(),
-                    name.as_ptr(),
-                    name.len(),
-                    &raw mut arg,
+                    rows.as_mut_ptr(),
+                    rows.len(),
+                    &raw mut len,
                     &raw mut d
                 ));
-                assert_eq!(arg.role, role);
-                assert_eq!(arg.name, text_of(name));
-                assert_eq!(arg.krate, text_of(k));
-                assert_eq!(arg.function, text_of(f));
-                assert_eq!(arg.variant, text_of(v));
-                assert_eq!(rows.iter().find(|r| r.name == arg.name), Some(&arg));
-                if role == 1 {
-                    exact_record(&arg.unit, dims, 1, 1, 0);
+                assert_eq!(len, rows.len());
+                let mut arg = Arg::<$v>::sentinel();
+                for (name, role, dims) in [
+                    ("t_dry_bulb", 0, [0, 0, 0, 0, 1, 0, 0]),
+                    ("hum_ratio", 1, [0; 7]),
+                ] {
+                    ok!($argument(
+                        k.as_ptr(),
+                        k.len(),
+                        f.as_ptr(),
+                        f.len(),
+                        v.as_ptr(),
+                        v.len(),
+                        name.as_ptr(),
+                        name.len(),
+                        &raw mut arg,
+                        &raw mut d
+                    ));
+                    assert_eq!(arg.role, role);
+                    assert_eq!(arg.name, text_of(name));
+                    assert_eq!(arg.krate, text_of(k));
+                    assert_eq!(arg.function, text_of(f));
+                    assert_eq!(arg.variant, text_of(v));
+                    assert_eq!(rows.iter().find(|r| r.name == arg.name), Some(&arg));
+                    if role == 1 {
+                        exact_record(&arg.unit, dims, 1, 1, 0);
+                    }
                 }
+                let supplied = record::<$v>([0; 7], 19, 23, 0);
+                ok!($check(&arg, &supplied, &raw mut map, &raw mut d));
+                assert_eq!(map.ratio, fraction(19, 23));
+                assert_eq!(map.pi, 0);
+                assert_eq!(map.zero, fraction(0, 1));
             }
-            let supplied = record::<$v>([0; 7], 19, 23, 0);
-            ok!($check(&arg, &supplied, &raw mut map, &raw mut d));
-            assert_eq!(map.ratio, fraction(19, 23));
-            assert_eq!(map.pi, 0);
-            assert_eq!(map.zero, fraction(0, 1));
-            // Given independent details, interleaved failures and success cannot overwrite old errors.
-            let mut first = d;
-            // SAFETY: valid disjoint records; the null input is checked before any dereference.
-            assert_eq!(
-                unsafe { $product(core::ptr::null(), &one, &raw mut u, &raw mut first) },
-                264
-            );
-            let saved = first;
-            let before = u;
-            let mut second = d;
-            // SAFETY: live byte slice and writable disjoint outputs.
-            assert_eq!(
-                unsafe { $parse(b"m/".as_ptr(), 2, &raw mut u, &raw mut second) },
-                2
-            );
-            assert_eq!(u, before);
-            assert_eq!(second.index, 2);
-            assert_eq!(second.set, 4);
-            assert_eq!(text(&first.field), "a");
-            ok!($product(&one, &one, &raw mut u, &raw mut d));
-            assert_eq!(first, saved);
-            assert_eq!(second.code, 2);
-            assert_eq!(second.index, 2);
+            #[test]
+            fn independent_details_and_minimum() {
+                let mut d = clean_detail();
+                let success = clean_detail();
+                macro_rules! ok {
+                                ($call:expr) => {{
+                                    // SAFETY: pointers refer to separate live records or byte slices of stated length.
+                                    assert_eq!(unsafe { $call }, 0);
+                                    assert_eq!(d, success);
+                                }};
+                            }
+                let one = record::<$v>([0; 7], 1, 1, 0);
+                let mut u = one;
+                let mut r = fraction(37, 41);
+                let before_r = r;
+                let minimum = fraction(i128::MIN, 1);
+                // SAFETY: live disjoint records with valid pointer types.
+                let code = unsafe { $exact(&minimum, &one, &one, &raw mut r, &raw mut d) };
+                assert_eq!(code, 7);
+                assert_eq!(r, before_r);
+                let reduced = fraction(i128::MIN, 2);
+                ok!($exact(&reduced, &one, &one, &raw mut r, &raw mut d));
+                assert_eq!(r, fraction(i128::MIN / 2, 1));
+                // Given independent details, interleaved failures and success cannot overwrite old errors.
+                let mut first = d;
+                // SAFETY: valid disjoint records; the null input is checked before any dereference.
+                assert_eq!(
+                    // SAFETY: null input is checked before dereference; other pointers are valid.
+                    unsafe { $product(core::ptr::null(), &one, &raw mut u, &raw mut first) },
+                    264
+                );
+                let saved = first;
+                let before = u;
+                let mut second = d;
+                // SAFETY: live byte slice and writable disjoint outputs.
+                assert_eq!(
+                    // SAFETY: valid byte slice and disjoint writable output records.
+                    unsafe { $parse(b"m/".as_ptr(), 2, &raw mut u, &raw mut second) },
+                    2
+                );
+                assert_eq!(u, before);
+                assert_eq!(second.index, 2);
+                assert_eq!(second.set, 4);
+                assert_eq!(text(&first.field), "a");
+                ok!($product(&one, &one, &raw mut u, &raw mut d));
+                assert_eq!(first, saved);
+                assert_eq!(second.code, 2);
+                assert_eq!(second.index, 2);
+            }
         }
     };
 }
