@@ -255,7 +255,7 @@ func freshRat(s string) *big.Rat { r, _ := new(big.Rat).SetString(s); return r }
 func freshUnits[T Float](t *testing.T) {
 	t.Helper()
 	ft, km, m := fixtureMust(FindUnit("ft")), fixtureMust(FindUnit("km")), fixtureMust(FindUnit("m"))
-	in, s, min := fixtureMust(FindUnit("in")), fixtureMust(FindUnit("s")), fixtureMust(FindUnit("min"))
+	in, s, minute := fixtureMust(FindUnit("in")), fixtureMust(FindUnit("s")), fixtureMust(FindUnit("min"))
 	// Convert, ConvertText, NewConversion, ConvertExact, FactorValue.
 	for _, v := range []string{"2.5", "-7", "0", "123456.75"} {
 		x := freshRat(v)
@@ -300,7 +300,7 @@ func freshUnits[T Float](t *testing.T) {
 	if !errors.Is(err, ErrDimensionMismatch) {
 		t.Errorf("Convert m->s: %v", err)
 	}
-	_ = min
+	_ = minute
 }
 
 // Given both Float types, when the fresh checks run, then every function matches the exact route.
