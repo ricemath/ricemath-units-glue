@@ -85,6 +85,35 @@ Fixture sizes in this checkout (uncompressed bytes):
 
 Total: 262488 bytes. Archive compression and package overhead are not measured.
 
+## crates.io package
+
+Gate step `crates.io package: file list and size` output in this checkout:
+`crates.io package: 51 files, archive 133817 bytes`.
+
+Extra paths in the `include` list: none (the gate tuple `EXTRA` is empty). This is an open point:
+see the result of the proof below.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io, crate `ricemath-units-glue`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-units-glue-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: create `crates-io` with required reviewers.
+3. Push a tag `v<version>` that is equal to the `Cargo.toml` version. The workflow
+   `.github/workflows/release.yml` publishes nothing when that version is on crates.io.
+
+Proof of the packed files (run once, not a gate step):
+
+- `cargo package --allow-dirty --offline`: passed; last line
+  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.08s``.
+- `cargo test --offline` in the packed folder: failed; last line
+  ``error: could not compile `ricemath-units-glue` (lib test) due to 1 previous error``.
+  The cause: `src/float.rs` (test module) reads `tools/lint/baseline.txt`. Tests under `tests/`
+  also read `tools/gate.sh`, `tools/lint/`, `tools/glue/`, `tools/oracle/`, `docs/guide/`,
+  `docs/sverif/`, `docs/metadata.toml`, `docs/go.md`, `docs/validation-report.json` and
+  `capi/include/ricemath_unitsglue.h`. The test was run in `target/package/` because this
+  session cannot write outside the work tree. The owner decides the include list (see
+  `NEEDS_OWNER.json`).
+
 ## Open points for the owner's decision
 
 From PLAN.md, "Not measured or not done in the seed":
