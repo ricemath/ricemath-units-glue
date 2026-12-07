@@ -432,10 +432,4 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
 - followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
 
-## Fix R3-1 core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10)
-
-- Five Rust tests (`r3_d3_*` in tests/sverif.rs) now hold these proofs; each row above names its test. Expected values come from a test Fraction with its own checked arithmetic, from exact powers of two and from one host rounding, never from the crate.
-- No defect shown: every cell gives the specified typed result or error with its full fields. These five rows change to `yes`; F1 stays open (grade B) for the other rows.
-- tools/sverif/fresh_points.py and its table did not change: the new proofs need no float oracle beyond the exact test Fraction.
-
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
