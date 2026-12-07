@@ -561,3 +561,60 @@ fn check_followup_contract(grade: &str) {
         }
     }
 }
+
+#[test]
+fn text_exponent_and_nesting_boundaries() {
+    for exponent in ["99", "+99", "-99", "00099", "+00099", "-00099"] {
+        assert_eq!(parse_unit(&format!("1^{exponent}")).unwrap(), unit_of("1"));
+    }
+    for exponent in ["100", "+100", "-100", "000100", "+000100", "-000100"] {
+        assert!(matches!(
+            parse_unit(&format!(" 1 ^ {exponent}")),
+            Err(Error::Syntax { position: 5, .. })
+        ));
+    }
+    let eight = format!("{}1{}", "(".repeat(8), ")".repeat(8));
+    assert_eq!(parse_unit(&eight).unwrap(), unit_of("1"));
+    let nine = format!(" {}1{}", "(".repeat(9), ")".repeat(9));
+    assert!(matches!(parse_unit(&nine), Err(Error::Syntax { position: 9, .. })));
+}
+
+#[test]
+fn text_malformed_grammar_positions() {
+    // One fresh case per parser grammar failure rule; positions count UTF-8 bytes.
+    for (text, expected) in [
+        ("   ", 3), ("  *m", 2), ("m /  ", 5), ("m**s", 2),
+        ("( )", 2), ("(m * s  ", 8), ("m )", 2), ("m s", 2),
+        ("m^  ", 4), ("m^+", 3), ("m^- 2", 3), ("m^2^1", 3),
+        ("m2", 1), ("m\t*s", 1), ("m\n", 1), ("μm", 0),
+        ("µm * (s", 8), ("µm ^ +", 7), ("µm ^ -100", 6),
+    ] {
+        assert!(matches!(parse_unit(text), Err(Error::Syntax { position, .. }) if position == expected), "{text:?}: {:?}", parse_unit(text));
+    }
+}
+
+#[test]
+fn text_and_lookup_adverse_symbols() {
+    assert!(matches!(find_unit(""), Err(Error::UnknownUnit { position: 0 })));
+    for (symbol, forbidden) in [
+        ("not_a_unit", false), ("pa", false), ("MOL", false), ("Kg", false),
+        ("mkg", true), ("kft", true), ("kdegC", true), ("damkg", false),
+    ] {
+        let lookup = find_unit(symbol).unwrap_err();
+        if forbidden {
+            assert!(matches!(lookup, Error::PrefixNotAllowed { position: 0 }));
+        } else {
+            assert!(matches!(lookup, Error::UnknownUnit { position: 0 }));
+        }
+        let text = format!("µm / {symbol}");
+        let parsed = parse_unit(&text).unwrap_err();
+        assert!(match parsed {
+            Error::PrefixNotAllowed { position: 6 } => forbidden,
+            Error::UnknownUnit { position: 6 } => !forbidden,
+            _ => false,
+        }, "{symbol}: {parsed:?}");
+    }
+    for symbol in ["", "K", "DA", "µµ", " k"] {
+        assert!(matches!(find_prefix(symbol), Err(Error::UnknownUnit { position: 0 })));
+    }
+}
