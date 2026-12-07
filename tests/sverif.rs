@@ -1164,11 +1164,12 @@ fn boundary_unit(a: i32, b: i32, k: i32) -> (Unit, f64, Option<f32>) {
     let u = dimless(r(i128::from(a), i128::from(b) << k), 0);
     let x64 = f64::from(a) / f64::from(b) * 2f64.powi(-k);
     let normal = (i128::from(a) << (126 - k)) >= i128::from(b);
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "a and b are below 2^24, exact in f32"
-    )]
-    let x32 = normal.then(|| a as f32 / b as f32 * 2f32.powi(-k));
+    // a and b are below 2^24: two exact 16-bit halves give them exactly in f32.
+    let exact32 = |x: i32| {
+        let half = |h: i32| f32::from(u16::try_from(h).unwrap());
+        half(x >> 16) * 65536.0 + half(x & 0xFFFF)
+    };
+    let x32 = normal.then(|| exact32(a) / exact32(b) * 2f32.powi(-k));
     (u, x64, x32)
 }
 
