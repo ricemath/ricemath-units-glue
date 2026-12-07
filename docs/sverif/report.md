@@ -3,7 +3,7 @@ Date: 2026-12-06. Recheck base: 6182817b0f7a75077d4528f649ae137e7f80a014.
 Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
 
 ## Recheck evidence
-- `cargo test --offline --locked -j 2 --test sverif`: 23 passed, 0 failed, 0 ignored, 0.02 s.
+- `cargo test --offline --locked -j 2 --test sverif`: 24 passed, 0 failed, 0 ignored, 0.02 s.
   `-- --ignored`: 0 tests. No ignore attribute needed removal. Fresh convert checks now include convert_text.
   New tests cover float input errors, signed zeros/extremes, subnormal identity neighbors and all allowed prefixes.
 - Isolated system Python: `ModuleNotFoundError: No module named 'mpmath'`. The permitted fallback interpreter
@@ -127,8 +127,8 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D7.3 | yes | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; binding bit equality/Go bounds add no tolerance. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
-| D7.6 | yes | 23 SVERIF tests finish in 0.02 s including three new tests; every D1-D7 statement has a result and evidence/proof gap below. |
+| D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
 | D7.7 | SKIPPED | Required run-local gate invocation is still running; final result will replace this entry before handoff. |
 
-Ignored SVERIF tests: none (23 active tests; --ignored selects zero).
+Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
