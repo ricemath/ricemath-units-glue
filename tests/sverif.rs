@@ -551,7 +551,7 @@ fn check_followup_contract(grade: &str) {
         let blocks: Vec<_> = followups.trim().split("\n\n").collect();
         assert!((1..=6).contains(&blocks.len()));
         for (i, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R2-{}-", i + 1)));
+            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R3-{}-", i + 1)));
             assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT:"));
             assert!(block.contains("\nFiles it may change: "));
             let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
