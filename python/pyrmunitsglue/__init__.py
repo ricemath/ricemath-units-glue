@@ -3,11 +3,10 @@
 
 from typing import TYPE_CHECKING
 
+from ._errors import ErrorKind, UnitsGlueError
+
 if TYPE_CHECKING:
     from dataclasses import dataclass as _dataclass
-
-    from ._errors import ErrorKind as ErrorKind
-    from ._errors import UnitsGlueError as UnitsGlueError
 
     __all__ = [
         "AffineInCompoundError",
