@@ -6,10 +6,13 @@ import inspect
 from dataclasses import dataclass
 from functools import update_wrapper
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from . import _native as native
 from ._errors import check
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 EXPORTS = {}
 for _name in ("Rational", "Conversion", "Unit", "Prefix", "Argument"):
@@ -100,7 +103,7 @@ def _factory(name: str, parameters: str) -> object:
     template = SimpleNamespace(__name__=name, __qualname__=name, __doc__=doc)
     # update_wrapper copies the template __dict__, so __signature__ lands in the operation __dict__.
     vars(template)["__signature__"] = signature
-    return update_wrapper(operation, template)
+    return update_wrapper(operation, cast("Callable[..., object]", template))
 
 
 for _name, _parameters in (row.split(":") for row in _PARAMETERS.split("|")):
