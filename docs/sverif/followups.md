@@ -25,6 +25,7 @@ CRITERIA:
 2. Given permitted pinned source inventories, when compared with scope, then docs/sverif/report.md classifies every public name or records the specific missing input for D1.13 and D6.3.
 3. Given public text/table/type items, when docs and examples are audited, then docs/sverif/report.md maps D6.1-D6.5 to named items and compiling checks or specific gaps.
 4. Given obsolete binding deferrals and seed statements, when reviewed, then docs/sverif/report.md records precise proposed corrections and does not waive present D5 surfaces.
+5. Given lookup/format/parser/signature APIs, when tests/sverif.rs runs, then each has at least three fresh independent exact O rows and all applicable X comparisons pass.
 
 KEY_TAIL: SVERIF-FIX-R2-3-C-BINDING
 TITLE: Unitsglue SVERIF: Complete fresh C checks and error detail audit
