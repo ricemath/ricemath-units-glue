@@ -164,7 +164,7 @@ fn sample(kind: usize, index: usize) -> Option<Error> {
 
 /// Raises the exception of the test core error of `kind` (1 to 7) through [`error_to_py`].
 #[pyfunction]
-#[pyo3(name = "_raise_sample", signature = (kind, position=None, index=0))]
+#[pyo3(name = "raise_sample", signature = (kind, position=None, index=0))]
 fn raise_sample(
     py: Python<'_>,
     kind: usize,

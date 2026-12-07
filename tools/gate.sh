@@ -337,6 +337,17 @@ else
   echo "SKIPPED: setuptools or wheel is not installed"
 fi
 
+step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
+pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --release "${pyo3_cargo[@]}" --all-targets -- -D warnings
+cargo build --offline --locked $J --release "${pyo3_cargo[@]}"
+rm -rf target/pyo3-site
+mkdir -p target/pyo3-site
+cp -R python/pyrmunitsglue target/pyo3-site/
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmunitsglue/_native_pyo3.abi3.so
+PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
