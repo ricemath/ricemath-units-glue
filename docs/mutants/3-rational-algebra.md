@@ -45,3 +45,13 @@ No production change is proposed in this test-only row. The five root mutations 
 outer power-loop mutation can remove termination; their locations require owner follow-up
 if protection against mutated loop logic is desired. No defect in the original algorithms
 was found.
+
+The full sweep also exposed timeout mutations outside the six supplied cases:
+
+| Location | Mutation | Does an iteration limit stop the changed loop? |
+|---|---|---|
+| `src/rational.rs:401`, `to_float` | initial quotient `a / b` to `a % b` | No; an integer input can give both quotient and remainder zero, so the bit-extension loop repeatedly shifts zero without gaining a significant bit. |
+| `src/rational.rs:401`, `to_float` | initial remainder `a % b` to `a / b` | No; a positive proper fraction gives both quotient and remainder zero, so the bit-extension loop cannot progress. |
+
+The bit-extension loop has no separate iteration limit either; eventual debug-build
+integer overflow of its exponent is not a bounded-loop protection.
