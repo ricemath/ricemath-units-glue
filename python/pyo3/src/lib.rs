@@ -7,6 +7,8 @@
 
 #![forbid(unsafe_code)]
 
+mod functions;
+
 use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyDict, PyTuple};
 use ricemath_units_glue::{Dimension, Error};
@@ -242,5 +244,6 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("ERRORS", errors)?;
     m.add("EXPORTS", exports)?;
     m.add_function(wrap_pyfunction!(raise_sample, m)?)?;
+    functions::register(m)?;
     Ok(())
 }
