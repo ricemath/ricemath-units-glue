@@ -1145,12 +1145,12 @@ fn r3_3_check_tolerances(text: &str) -> usize {
             let (a, b) = f[2].split_once(',').unwrap();
             let parse = |s: &str| {
                 if f[0] == "convert_text" {
-                    ricemath_units_glue::parse::parse_unit(s).unwrap()
+                    parse_unit(s).unwrap()
                 } else {
                     unit_of(s)
                 }
             };
-            ricemath_units_glue::algebra::conversion(&parse(a), &parse(b)).unwrap().pi()
+            conversion(&parse(a), &parse(b)).unwrap().pi()
         };
         let want = match (f[0], pi != 0) {
             ("factor_value", false) => 0.5,
