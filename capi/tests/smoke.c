@@ -261,6 +261,37 @@ static void signature##suffix(void) \
           FN(check_argument, suffix)(&argument, &hot, out, detail), \
           2, "out", 513, "unit", AFFINE, 0, 0); \
     CHECK(rational_is(map.ratio, 1, 1) && map.pi == 0 && rational_is(map.zero, 0, 1)); \
+} \
+static void adverse##suffix(void) \
+{ \
+    const unit_type m = unit##suffix("m"); \
+    const unit_type hot = unit##suffix("degF"); \
+    const uint8_t invalid_utf8[] = {0xff}; \
+    const RmUnitsglueRational invalid = {{1, 0}, {0, 0}}; \
+    RmUnitsglueRational exact = {{37, 0}, {41, 0}}; \
+    const RmUnitsglueRational valid = {{37, 0}, {41, 0}}; \
+    unit_type u = m; \
+    PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m"), out, detail), \
+          FN(parse_unit, suffix)(TEXT("s*kft"), out, detail), \
+          2, "out", 4, "", "", 4, 2); \
+    PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m"), out, detail), \
+          FN(parse_unit, suffix)(TEXT("s*degF"), out, detail), \
+          2, "out", 5, "", "", 4, 2); \
+    PROBE(unit_type, u, FN(parse_unit, suffix)(TEXT("m"), out, detail), \
+          FN(parse_unit, suffix)(TEXT("deg^5"), out, detail), \
+          2, "out", 7, "", "the power of pi of the unit is larger than 4", 0, 0); \
+    PROBE(unit_type, u, FN(product, suffix)(&m, &m, out, detail), \
+          FN(product, suffix)(&m, &hot, out, detail), \
+          2, "out", 513, "b", AFFINE, 0, 0); \
+    PROBE(unit_type, u, FN(quotient, suffix)(&m, &m, out, detail), \
+          FN(quotient, suffix)(&m, &hot, out, detail), \
+          2, "out", 513, "b", AFFINE, 0, 0); \
+    PROBE(unit_type, u, FN(find_unit, suffix)(TEXT("m"), out, detail), \
+          FN(find_unit, suffix)(invalid_utf8, sizeof(invalid_utf8), out, detail), \
+          2, "out", 1, "", "must be UTF-8", 0, 0); \
+    PROBE(RmUnitsglueRational, exact, FN(convert_exact, suffix)(&valid, &m, &m, out, detail), \
+          FN(convert_exact, suffix)(&invalid, &m, &m, out, detail), \
+          3, "out", 1, "", "must not be 0", 0, 0); \
 }
 
 TWIN(, double, RmUnitsglueUnit, RmUnitsglueArgument)
@@ -268,6 +299,18 @@ TWIN(_f32, float, RmUnitsglueUnit_f32, RmUnitsglueArgument_f32)
 
 int main(void)
 {
+    const char *const names[] = {"ok", "invalid_input", "syntax", "unknown_unit",
+        "prefix_not_allowed", "affine_in_compound", "dimension_mismatch", "no_value",
+        "null_pointer", "panic", "unknown"};
+    /* Given all status kinds, helper mapping is safe even for panic/unknown:
+       no invalid pointers or deliberate boundary panic are needed. */
+    for (size_t kind = 0; kind < sizeof(names) / sizeof(names[0]); ++kind) {
+        const int32_t code = (int32_t)kind + 256 * 7;
+        CHECK(rm_unitsglue_error_kind(code) == (int32_t)kind);
+        CHECK(strcmp(rm_unitsglue_error_kind_name(code), names[kind]) == 0);
+    }
+    adverse();
+    adverse_f32();
     common_layouts();
     layouts();
     layouts_f32();
