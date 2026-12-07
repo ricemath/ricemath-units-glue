@@ -11,3 +11,4 @@ Open point: src/float.rs test module include_str!s tools/lint/baseline.txt (a so
 - 2026-12-07T19:05:42Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/commit-msg.txt, docs/worker-notes/demand-d0623a909dbb4239a1b04cfd8e8ac68d.md, tools/gate.sh.
 - 2026-12-07T19:06:42Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/commit-msg.txt, docs/worker-notes/demand-d0623a909dbb4239a1b04cfd8e8ac68d.md, tools/gate.sh.
 - 2026-12-07T19:07:42Z launcher: no commit for 60 s; 422 s elapsed. Files changed so far: Cargo.toml, docs/release-checklist-0.1.md, docs/worker-notes/commit-msg.txt, docs/worker-notes/demand-d0623a909dbb4239a1b04cfd8e8ac68d.md, tools/gate.sh.
+- gate exit 0, last line GATE GREEN; package step: 46 files, 109010 bytes. Step 7 rerun left to owner (cargo refused here). Done.
