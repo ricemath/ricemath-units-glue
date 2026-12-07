@@ -432,4 +432,85 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
 - followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
 
+## R3-3 documentation and tolerance closure (D6.1-D6.6, D7.3, D7.7)
+
+### C public-item example map (D6.5 C part)
+
+Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate, or to a named gap with the test file that exercises it.
+`tests/sverif.rs` `r3_3_c_and_go_items_map_to_example_or_gap` reads the header, docs/go.md and each named file. It fails on a missing item, a false example or a false exercise file.
+Units, ranges, failures and precision of these items are in the binding text audit and the core checklist above (D6.1, D6.2, D6.4).
+
+| C item | Compiling example or gap |
+|---|---|
+| rm_unitsglue_arguments | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_arguments_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_check_argument | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_check_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_conversion | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_conversion_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert | capi/examples/example.c |
+| rm_unitsglue_convert_exact | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_exact_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_text | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_text_f32 | capi/examples/example.c |
+| rm_unitsglue_error_kind | capi/examples/example.c |
+| rm_unitsglue_error_kind_name | capi/examples/example.c |
+| rm_unitsglue_factor_value | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_factor_value_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_argument | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_prefix | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_prefix_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_unit | capi/examples/example.c |
+| rm_unitsglue_find_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_format_base | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_format_base_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_parse_unit | capi/examples/example.c |
+| rm_unitsglue_parse_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_power | capi/examples/example.c |
+| rm_unitsglue_power_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_product | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_product_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_quotient | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_quotient_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_root | capi/examples/example.c |
+| rm_unitsglue_root_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_symbol_of | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_symbol_of_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_version | gap: no documented example; exercised by capi/tests/smoke.c |
+
+### Go public-item example map (D6.5 Go part)
+
+| Go item | Compiling example or gap |
+|---|---|
+| Product | go/example_test.go |
+| Quotient | gap: no Example function; exercised by go/replay_test.go |
+| Power | gap: no Example function; exercised by go/replay_test.go |
+| Root | gap: no Example function; exercised by go/replay_test.go |
+| FactorValue | gap: no Example function; exercised by go/algebra_test.go |
+| NewConversion | gap: no Example function; exercised by go/replay_test.go |
+| Convert | go/example_test.go |
+| ConvertExact | gap: no Example function; exercised by go/convert_test.go |
+| FindUnit | go/example_test.go |
+| FindPrefix | gap: no Example function; exercised by go/lookup_test.go |
+| FormatBase | gap: no Example function; exercised by go/format_test.go |
+| SymbolOf | gap: no Example function; exercised by go/format_test.go |
+| ParseUnit | go/example_test.go |
+| ConvertText | gap: no Example function; exercised by go/parse_test.go |
+| Arguments | gap: no Example function; exercised by go/replay_test.go |
+| FindArgument | gap: no Example function; exercised by go/replay_test.go |
+| CheckArgument | gap: no Example function; exercised by go/replay_test.go |
+
+### D7.3 row tolerance check
+
+`tests/sverif.rs` `r3_3_fixture_row_tolerance_matches_spec_bound` reads every float row of tests/fixtures/values.tsv
+and values_f32.tsv. It requires k = 0.5 (2 when the unit has pi) for factor_value and k = 4 (8 when the conversion
+has pi) for convert, converter, convert_slice and convert_text, taken from the fixture header rule, and k = `-`
+only on error rows. It requires that tests/fixtures/exact.tsv has no k column, so exact rows use text equality.
+The shared checker tests/common/mod.rs float_checks uses the row k with B = k*(eps*scale+tiny) and adds
+abs(x-o) only for route X. Binding bounds: Go fresh checks use 4 eps plus the smallest normal (go/replay_test.go),
+ctypes 1e-12/1e-6 relative on values far from tiny, wasm k = 0.5/2/4/8 as above, C/MATLAB/XLL replays compare
+bits with the Rust results. No assertion adds a margin beyond these bounds.
+
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
