@@ -37,6 +37,10 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 - `cargo public-api` unavailable. `cargo llvm-cov` is available in the continuation but not run: SKIPPED
   (coverage is not correctness evidence).
 - Original points name mpmath 1.3.0; fixtures name 1.4.1. Isolated Python now lacks mpmath and scipy.
+## Fix 1 (UNITSGLUE-SVERIF-FIX-1)
+- Added Rust tests in tests/sverif.rs for the statements marked yes below (fix 1). Rows left SKIPPED stay so.
+- Fresh points not regenerated: `python3 -I tools/sverif/fresh_points.py` needs mpmath, numpy and scipy; none is installed and no local copy exists. SKIPPED (named missing tools). Fresh rows exist only for convert, convert_f32 and factor_value; the other functions have no fresh rows yet.
+- D5 replay tests were not read per function or per variant in this fix; they stay SKIPPED.
 ## Findings
 - F1 (grade B): SKIPPED statements. Every statement marked SKIPPED below was not checked in this session
   (40 minute session limit, route X tools missing, per-function read of each binding replay test not done).
@@ -44,10 +48,10 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 ## Statements
 | ID | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | const Dimension examples not re-compiled here |
-| D1.2 | SKIPPED | not checked here |
+| D1.1 | yes | tests/sverif.rs d1_1_dimension_const_ops |
+| D1.2 | yes | tests/sverif.rs d1_2_rational_both_floats |
 | D1.3 | yes | src/lib.rs:70-72 re-exports Argument, Kind, Prefix, Role, UnitDef, Conversion, Unit |
-| D1.4 | SKIPPED | table counts not asserted here |
+| D1.4 | yes | tests/sverif.rs d1_4_table_counts (UNITS 58, PREFIXES 25, ARGUMENTS 314; PI_POWERS not asserted) |
 | D1.5 | yes | `pub use algebra::{conversion, factor_value, power, product, quotient, root}`; factor_value used for f64 and f32 in sverif.rs |
 | D1.6 | yes | lib.rs:78-79 re-export find_unit, find_prefix, format_base, symbol_of |
 | D1.7 | yes | lib.rs:76-77; convert, converter, convert_slice called with f32 and f64 in tests/sverif.rs |
@@ -58,26 +62,26 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 | D1.12 | SKIPPED | not checked here |
 | D1.13 | SKIPPED | upstream inventories not available |
 | D1.14 | SKIPPED | no-default-features build not run here; gate result below |
-| D2.1 | SKIPPED | not checked here |
-| D2.2 | SKIPPED | not checked here |
+| D2.1 | yes | tests/sverif.rs d2_1_product_quotient_exact |
+| D2.2 | yes | tests/sverif.rs d2_2_power_root_exact |
 | D2.3 | yes | fresh_factor_value: 4 units, f64 and f32, within k = 0.5 of route O |
-| D2.4 | SKIPPED | not checked here |
+| D2.4 | yes | tests/sverif.rs d2_4_conversion_fields_exact |
 | D2.5 | yes | fresh_convert_f64, fresh_convert_f32 (10 draws each type where in range) |
 | D2.6 | SKIPPED | route X not run |
-| D2.7 | SKIPPED | not checked here |
+| D2.7 | yes | tests/sverif.rs d2_7_convert_exact |
 | D2.8 | SKIPPED | not checked here |
-| D2.9 | SKIPPED | not checked here |
-| D2.10 | SKIPPED | not checked here |
-| D2.11 | SKIPPED | not checked here |
-| D2.12 | SKIPPED | not checked here |
-| D2.13 | SKIPPED | not checked here |
+| D2.9 | yes | tests/sverif.rs d2_9_lookup_prefix (spot checks, not exhaustive) |
+| D2.10 | yes | tests/sverif.rs d2_10_d2_11_format_symbol |
+| D2.11 | yes | tests/sverif.rs d2_10_d2_11_format_symbol (alias canonicalization not enumerated) |
+| D2.12 | yes | tests/sverif.rs d2_12_parse_and_text |
+| D2.13 | yes | tests/sverif.rs d2_13_signature_rows (one row, not the full table) |
 | D2.14 | SKIPPED | not checked here |
 | D3.1 | SKIPPED | not checked here |
 | D3.2 | SKIPPED | not checked here |
 | D3.3 | SKIPPED | not checked here |
 | D3.4 | SKIPPED | not checked here |
 | D3.5 | SKIPPED | not checked here |
-| D3.6 | SKIPPED | not checked here |
+| D3.6 | yes | tests/sverif.rs d3_affine_and_byte_positions |
 | D3.7 | SKIPPED | not checked here |
 | D3.8 | SKIPPED | not checked here |
 | D3.9 | SKIPPED | not checked here |
@@ -85,11 +89,11 @@ python/, spec/, tests/fixtures/, tests/common/ or tools/oracle/ was changed.
 | D3.11 | SKIPPED | not checked here |
 | D3.12 | SKIPPED | not checked here |
 | D3.13 | SKIPPED | not checked here |
-| D3.14 | SKIPPED | not checked here |
+| D3.14 | yes | tests/sverif.rs d3_affine_and_byte_positions |
 | D3.15 | SKIPPED | not checked here |
 | D3.16 | SKIPPED | not checked here |
 | D3.17 | SKIPPED | not checked here |
-| D3.18 | SKIPPED | not checked here |
+| D3.18 | yes | tests/sverif.rs d3_error_variants_reachable |
 | D3.19 | SKIPPED | not checked here |
 | D4.1 | SKIPPED | not checked here |
 | D4.2 | SKIPPED | not checked here |
