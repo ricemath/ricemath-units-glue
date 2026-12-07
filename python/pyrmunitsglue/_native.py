@@ -85,8 +85,8 @@ def load() -> ct.CDLL:
         )
         raise LibraryNotFoundError(message) from error
     for name, args, result in PROTOTYPES:
-        function = getattr(library, "rm_unitsglue_" + name)
-        function.argtypes, function.restype = args, result
+        symbol = "rm_unitsglue_" + name
+        setattr(library, symbol, ct.CFUNCTYPE(result, *args)((symbol, library)))
     return library
 
 

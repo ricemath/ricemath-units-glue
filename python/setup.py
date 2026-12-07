@@ -68,6 +68,9 @@ class PlatformWheel(bdist_wheel):
     def get_tag(self) -> tuple[str, str, str]:
         """Return the py3 and none tags with the platform tag of the build."""
         _, _, platform = super().get_tag()
+        if platform == "any" or not self.distribution.has_ext_modules():
+            message = "the pyrmunitsglue wheel must carry a platform tag, never -any"
+            raise RuntimeError(message)
         return "py3", "none", platform
 
 

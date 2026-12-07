@@ -5,6 +5,8 @@ from dataclasses import dataclass as _dataclass
 from ._errors import ErrorKind as ErrorKind
 from ._errors import UnitsGlueError as UnitsGlueError
 
+__all__: list[str]
+
 __version__: str
 
 class LibraryNotFoundError(OSError): ...

@@ -3,7 +3,9 @@
 
 import ctypes as ct
 import inspect
-from dataclasses import make_dataclass
+from dataclasses import dataclass
+from functools import update_wrapper
+from types import SimpleNamespace
 from typing import cast
 
 from . import _native as native
@@ -18,9 +20,9 @@ for _name in ("Rational", "Conversion", "Unit", "Prefix", "Argument"):
         _ctype = native.PROTOTYPES[_index][1][-2]._type_
     else:
         _ctype = getattr(native, _name)
-    _fields = [(field[0], object) for field in _ctype._fields_]
-    EXPORTS[_name] = make_dataclass(_name, _fields, frozen=True)
-    EXPORTS[_name].__module__ = __package__
+    _annotations = {field[0]: object for field in _ctype._fields_}
+    _namespace = {"__module__": __package__, "__annotations__": _annotations}
+    EXPORTS[_name] = dataclass(frozen=True)(type(_name, (), _namespace))
 _PARAMETERS = (
     "product:a b|quotient:a b|power:u k|root:u n|factor_value:u|conversion:from_ to|"
     "convert:value from_ to|convert_exact:value from_ to|format_base:d buf|symbol_of:u|"
@@ -94,9 +96,11 @@ def _factory(name: str, parameters: str) -> object:
             return bytes(buffer[: out.value]).decode()
         return _decode(out) if isinstance(out, ct.Structure) else out.value
 
-    operation.__name__, operation.__doc__ = name, f"Call the C {name} operation ({parameters})."
-    operation.__signature__ = signature
-    return operation
+    doc = f"Call the C {name} operation ({parameters})."
+    template = SimpleNamespace(__name__=name, __qualname__=name, __doc__=doc)
+    # update_wrapper copies the template __dict__, so __signature__ lands in the operation __dict__.
+    vars(template)["__signature__"] = signature
+    return update_wrapper(operation, template)
 
 
 for _name, _parameters in (row.split(":") for row in _PARAMETERS.split("|")):
