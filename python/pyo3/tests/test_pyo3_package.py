@@ -27,7 +27,8 @@ def test_package_is_a_pinned_abi3_cdylib_with_the_root_lints() -> None:
     assert pyo3["version"].startswith("=")
     assert set(pyo3["features"]) == {"abi3-py311", "extension-module"}
     assert manifest["dependencies"]["ricemath-units-glue"] == {"path": "../.."}
-    assert manifest["lints"] == root["workspace"]["lints"]
+    assert manifest["lints"] == {"workspace": True}
+    assert manifest["workspace"]["lints"] == root["workspace"]["lints"]
     assert (PACKAGE / "Cargo.lock").is_file()
 
 
