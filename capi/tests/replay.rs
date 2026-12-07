@@ -930,12 +930,10 @@ macro_rules! fresh_c {
             let b = record::<$v>([-1, 3, -2, 4, -2, 1, -1], 13, 17, -1);
             let one = record::<$v>([0; 7], 1, 1, 0);
             let mut u = U::<$v>::sentinel();
-            let mut d = D::sentinel();
-            let zero = fault_of(&Error::DimensionMismatch {
-                from: Dimension::DIMENSIONLESS, to: Dimension::DIMENSIONLESS,
-            }, &[]).detail();
-            let mut success = zero;
-            success.code = 0;
+            let mut d = D { code: -1, set: 31, expected: 7, found: 8, index: 9,
+                expected_value: 1.0, found_value: 2.0, field: [1; 32], reason: [1; 128] };
+            let success = D { code: 0, set: 0, expected: 0, found: 0, index: 0,
+                expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] };
             macro_rules! ok {
                 ($call:expr) => {{
                     // SAFETY: pointers refer to separate live records or byte slices of stated length.
@@ -1015,10 +1013,10 @@ macro_rules! fresh_c {
                 let o = input * 3048.0 / 10000.0;
                 let upstream = input * x;
                 let bound = 4.0 * (eps * o.abs() + f64::from(<$v>::MIN_POSITIVE));
-                ok!($convert(input as $v, &foot, &metre, &raw mut value, &raw mut d));
+                ok!($convert(<$v as Float>::from_f64(input), &foot, &metre, &raw mut value, &raw mut d));
                 assert!((f64::from(value) - o).abs() <= bound);
                 assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
-                ok!($text(input as $v, b"ft".as_ptr(), 2, b"m".as_ptr(), 1, &raw mut value, &raw mut d));
+                ok!($text(<$v as Float>::from_f64(input), b"ft".as_ptr(), 2, b"m".as_ptr(), 1, &raw mut value, &raw mut d));
                 assert!((f64::from(value) - o).abs() <= bound);
                 assert!((f64::from(value) - upstream).abs() <= bound + (upstream - o).abs());
             }
@@ -1034,7 +1032,7 @@ macro_rules! fresh_c {
             let mut bytes = [0_u8; 64];
             let mut len = 0;
             ok!($format(&a.exponents, bytes.as_mut_ptr(), bytes.len(), &raw mut len, &raw mut d));
-            assert_eq!(&bytes[..len], b"kg m^-2 s^3 A^-4 K^2 mol^-1 cd");
+            assert_eq!(&bytes[..len], b"kg*m^-2*s^3*A^-4*K^2*mol^-1*cd");
             let mut symbol = RmUnitsglueText::sentinel();
             ok!($symbol(&metre, &raw mut symbol, &raw mut d));
             assert_eq!(symbol, text_of("m"));
