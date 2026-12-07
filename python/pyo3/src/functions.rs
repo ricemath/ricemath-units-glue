@@ -246,7 +246,14 @@ fn conversion_out<'py>(py: Python<'py>, c: &Conversion) -> PyResult<Bound<'py, P
 fn argument_out<'py, V: Val>(py: Python<'py>, a: &Argument) -> Out<Bound<'py, PyAny>> {
     let unit = unit_out::<V>(py, &a.unit)?;
     let role = i32::from(a.role == Role::Output);
-    let texts = (a.krate, a.function, a.variant, a.name, a.stated, a.expression);
+    let texts = (
+        a.krate,
+        a.function,
+        a.variant,
+        a.name,
+        a.stated,
+        a.expression,
+    );
     let args = (
         texts.0, texts.1, texts.2, texts.3, texts.4, texts.5, role, unit,
     );
@@ -272,7 +279,11 @@ macro_rules! pair {
 // Source module `algebra`.
 
 /// `product(a, b)`.
-fn product_of<V: Val>(py: Python<'_>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
+fn product_of<V: Val>(
+    py: Python<'_>,
+    a: &Bound<'_, PyAny>,
+    b: &Bound<'_, PyAny>,
+) -> Out<Py<PyAny>> {
     let (a, b) = (RawUnit::read(a)?, RawUnit::read(b)?);
     let (a, b) = (a.get("a")?, b.get("b")?);
     let u = py.detach(|| algebra::product(&a, &b))?;
@@ -281,13 +292,23 @@ fn product_of<V: Val>(py: Python<'_>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>
 pair!(product, product_f32, product_of, &["a", "b", "out"], (a, b));
 
 /// `quotient(a, b)`.
-fn quotient_of<V: Val>(py: Python<'_>, a: &Bound<'_, PyAny>, b: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
+fn quotient_of<V: Val>(
+    py: Python<'_>,
+    a: &Bound<'_, PyAny>,
+    b: &Bound<'_, PyAny>,
+) -> Out<Py<PyAny>> {
     let (a, b) = (RawUnit::read(a)?, RawUnit::read(b)?);
     let (a, b) = (a.get("a")?, b.get("b")?);
     let u = py.detach(|| algebra::quotient(&a, &b))?;
     Ok(unit_out::<V>(py, &u)?.unbind())
 }
-pair!(quotient, quotient_f32, quotient_of, &["a", "b", "out"], (a, b));
+pair!(
+    quotient,
+    quotient_f32,
+    quotient_of,
+    &["a", "b", "out"],
+    (a, b)
+);
 
 /// `power(u, k)`.
 fn power_of<V: Val>(py: Python<'_>, u: &Bound<'_, PyAny>, k: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
@@ -313,7 +334,13 @@ fn factor_value_of<V: Val>(py: Python<'_>, u: &Bound<'_, PyAny>) -> Out<Py<PyAny
     let v: f64 = py.detach(|| V::factor(&u))?.into();
     Ok(v.into_pyobject(py)?.into_any().unbind())
 }
-pair!(factor_value, factor_value_f32, factor_value_of, &["u", "out"], (u));
+pair!(
+    factor_value,
+    factor_value_f32,
+    factor_value_of,
+    &["u", "out"],
+    (u)
+);
 
 /// `conversion(from_, to)`.
 fn conversion_of<V: Val>(
@@ -326,7 +353,13 @@ fn conversion_of<V: Val>(
     let c = py.detach(|| g::conversion(&from, &to))?;
     Ok(conversion_out(py, &c)?.unbind())
 }
-pair!(conversion, conversion_f32, conversion_of, &["from", "to", "out"], (from_, to));
+pair!(
+    conversion,
+    conversion_f32,
+    conversion_of,
+    &["from", "to", "out"],
+    (from_, to)
+);
 
 // Source module `convert`.
 
@@ -343,7 +376,13 @@ fn convert_of<V: Val>(
     let v: f64 = py.detach(|| V::convert(value, &from, &to))?.into();
     Ok(v.into_pyobject(py)?.into_any().unbind())
 }
-pair!(convert, convert_f32, convert_of, &["value", "from", "to", "out"], (value, from_, to));
+pair!(
+    convert,
+    convert_f32,
+    convert_of,
+    &["value", "from", "to", "out"],
+    (value, from_, to)
+);
 
 /// `convert_exact(value, from_, to)`.
 fn convert_exact_of<V: Val>(
@@ -373,7 +412,10 @@ pair!(
 /// `(c_uint8 * len(buf)).from_buffer(buf)` takes it.
 fn byte_view<'py>(buf: &Bound<'py, PyAny>) -> PyResult<PyBuffer<u8>> {
     let py = buf.py();
-    let view = py.import("builtins")?.getattr("memoryview")?.call1((buf,))?;
+    let view = py
+        .import("builtins")?
+        .getattr("memoryview")?
+        .call1((buf,))?;
     if view.getattr("readonly")?.extract::<bool>()? {
         return Err(PyTypeError::new_err("underlying buffer is not writable"));
     }
@@ -382,15 +424,16 @@ fn byte_view<'py>(buf: &Bound<'py, PyAny>) -> PyResult<PyBuffer<u8>> {
     if bytes.len()? < n {
         return Err(PyValueError::new_err("Buffer size too small"));
     }
-    let slice = py
-        .import("builtins")?
-        .getattr("slice")?
-        .call1((0, n))?;
+    let slice = py.import("builtins")?.getattr("slice")?.call1((0, n))?;
     PyBuffer::<u8>::get(&bytes.get_item(slice)?)
 }
 
 /// `format_base(d, buf)`: writes the text into `buf` and returns it.
-fn format_base_of<V: Val>(py: Python<'_>, d: &Bound<'_, PyAny>, buf: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
+fn format_base_of<V: Val>(
+    py: Python<'_>,
+    d: &Bound<'_, PyAny>,
+    buf: &Bound<'_, PyAny>,
+) -> Out<Py<PyAny>> {
     let [e0, e1, e2, e3, e4, e5, e6] = seven(d)?;
     let buffer = byte_view(buf)?;
     let mut bytes = buffer.to_vec(py)?;
@@ -399,7 +442,13 @@ fn format_base_of<V: Val>(py: Python<'_>, d: &Bound<'_, PyAny>, buf: &Bound<'_, 
     buffer.copy_from_slice(py, &bytes)?;
     Ok(text?.into_pyobject(py)?.into_any().unbind())
 }
-pair!(format_base, format_base_f32, format_base_of, &["d", "buf", "buf_len", "out"], (d, buf));
+pair!(
+    format_base,
+    format_base_f32,
+    format_base_of,
+    &["d", "buf", "buf_len", "out"],
+    (d, buf)
+);
 
 /// `symbol_of(u)`.
 fn symbol_of_of<V: Val>(py: Python<'_>, u: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
@@ -417,7 +466,13 @@ fn find_unit_of<V: Val>(py: Python<'_>, symbol: &Bound<'_, PyAny>) -> Out<Py<PyA
     let u = py.detach(|| g::find_unit(&symbol))?;
     Ok(unit_out::<V>(py, &u)?.unbind())
 }
-pair!(find_unit, find_unit_f32, find_unit_of, &["symbol", "symbol_len", "out"], (symbol));
+pair!(
+    find_unit,
+    find_unit_f32,
+    find_unit_of,
+    &["symbol", "symbol_len", "out"],
+    (symbol)
+);
 
 /// `find_prefix(symbol)`.
 fn find_prefix_of<V: Val>(py: Python<'_>, symbol: &Bound<'_, PyAny>) -> Out<Py<PyAny>> {
@@ -425,7 +480,13 @@ fn find_prefix_of<V: Val>(py: Python<'_>, symbol: &Bound<'_, PyAny>) -> Out<Py<P
     let p: &Prefix = py.detach(|| g::find_prefix(&symbol))?;
     Ok(record(py, "Prefix", (p.symbol, p.name, p.exponent))?.unbind())
 }
-pair!(find_prefix, find_prefix_f32, find_prefix_of, &["symbol", "symbol_len", "out"], (symbol));
+pair!(
+    find_prefix,
+    find_prefix_f32,
+    find_prefix_of,
+    &["symbol", "symbol_len", "out"],
+    (symbol)
+);
 
 // Source module `parse`.
 
@@ -435,7 +496,13 @@ fn parse_unit_of<V: Val>(py: Python<'_>, text: &Bound<'_, PyAny>) -> Out<Py<PyAn
     let u = py.detach(|| g::parse_unit(&text))?;
     Ok(unit_out::<V>(py, &u)?.unbind())
 }
-pair!(parse_unit, parse_unit_f32, parse_unit_of, &["text", "text_len", "out"], (text));
+pair!(
+    parse_unit,
+    parse_unit_f32,
+    parse_unit_of,
+    &["text", "text_len", "out"],
+    (text)
+);
 
 /// `convert_text(value, from_, to)`.
 fn convert_text_of<V: Val>(
@@ -489,7 +556,13 @@ fn arguments_of<V: Val>(
         .collect::<Out<Vec<_>>>()?;
     Ok(PyTuple::new(py, items)?.into_any().unbind())
 }
-pair!(arguments, arguments_f32, arguments_of, ARGUMENTS, (krate, function, variant));
+pair!(
+    arguments,
+    arguments_f32,
+    arguments_of,
+    ARGUMENTS,
+    (krate, function, variant)
+);
 
 /// The C parameters of `find_argument`.
 const FIND_ARGUMENT: &[&str] = &[
@@ -533,7 +606,10 @@ fn check_argument_of<V: Val>(
     argument: &Bound<'_, PyAny>,
     unit: &Bound<'_, PyAny>,
 ) -> Out<Py<PyAny>> {
-    let (a, u) = (RawUnit::read(&argument.getattr("unit")?)?, RawUnit::read(unit)?);
+    let (a, u) = (
+        RawUnit::read(&argument.getattr("unit")?)?,
+        RawUnit::read(unit)?,
+    );
     let (a, u) = (a.get("argument")?, u.get("unit")?);
     let row = Argument {
         krate: "",
@@ -571,7 +647,16 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
     }
-    add!(product, product_f32, quotient, quotient_f32, power, power_f32, root, root_f32);
+    add!(
+        product,
+        product_f32,
+        quotient,
+        quotient_f32,
+        power,
+        power_f32,
+        root,
+        root_f32
+    );
     add!(factor_value, factor_value_f32, conversion, conversion_f32);
     add!(convert, convert_f32, convert_exact, convert_exact_f32);
     add!(format_base, format_base_f32, symbol_of, symbol_of_f32);
