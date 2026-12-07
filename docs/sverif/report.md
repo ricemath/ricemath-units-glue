@@ -139,7 +139,6 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
-SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
 
 
 ## R2-2 core text and sources audit (2026-12-06)
@@ -283,3 +282,5 @@ actual coverage. No pyo3/SIMD surface is inferred from old or future plans.
 
 These are proposed documentation corrections, not modifications of the accepted plan.
 D6.6 remains a documentation finding until the owner authorizes a plan/documentation row.
+
+SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
