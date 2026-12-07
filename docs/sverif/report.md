@@ -115,20 +115,20 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.3 | no | F1 proof gap: capi replay checks core codes and parameter mappings; smoke tests check helpers. Complete 1..10 mapping/adverse-call matrix not established. |
 | D5.4 | no | F1 proof gap: capi sentinel/null-detail/thread tests pass; per-export read establishing output/detail write ordering and no stored state remains incomplete. |
 | D5.5 | yes | wasm wrapper loads ABI args/call/call_f32/result/error/function/status/version exports; replay exercises both dispatch paths and metadata; gate builds and checks types. |
-| D5.6 | no | F1 proof gap: wasm replay covers raw dispatch for 17 functions, both types; only convertText/factorValue/formatBase named adapters are compared; fresh O/X named-method checks absent. |
-| D5.7 | no | F1 proof gap: STATUS declares 0..10 and BAD_CALL=100; native/Node tests cover core dispatch; full transport status and retained-field matrix absent. |
+| D5.6 | yes | wasm/tests/replay.mjs namedAdapters inventories and compares all 17 adapters with raw dispatch in both modes; freshOracles checks independent exact O, generated fresh O floats and fresh inputs using propagated generated SciPy X factors. See wasm recheck below. |
+| D5.7 | yes | replay.mjs checks every STATUS constant, native status_name (also parameter-encoded codes), UnitsGlueError constructor fields/message, actual core kinds 1-7 and BAD_CALL failures, and injected 8/9/10 through the real load throw path in both modes. |
 | D5.8 | no | F1 proof gap: Go module replay tests cover all 17 named functions, both generic types where applicable; fresh independent O/X cases absent. |
 | D5.9 | yes | Go dimension/rational/unit/table test files compile and exercise typed methods, both rational float types, checked i128 bounds and Kind/Role strings. |
 | D5.10 | yes | go/unitsglue_test.go TestErrors exercises all seven typed errors, errors.Is/errors.As and retained fields; module adverse-call fixture tests pass. |
 | D5.11 | no | F1 proof gap: Python replay TABLE covers all 17 ordinary/_f32 functions; test_exports checks inventory; fresh independent O/X cases absent. |
 | D5.12 | no | F1 proof gap: _errors.py maps all ten classes and inheritance; test_error_details covers selected native details only; full class/field/library-missing matrix remains. |
-| D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; signed-limit cross-language record/role matrix incomplete. |
+| D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; other binding signed-limit matrices remain incomplete. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
-| D6.1 | no | F1 proof gap: check_fn_docs passes all scoped core function sections; item-by-item units checklist including binding names incomplete. |
-| D6.2 | no | F1 proof gap: core Errors/Usage sections and endpoint tests present; full type/constant/binding range/failure/not-applicable checklist incomplete. |
+| D6.1 | no | F1 proof gap: check_fn_docs passes all scoped core function sections; wasm item-by-item units/example checklist is below; other binding names remain incomplete. |
+| D6.2 | no | F1 proof gap: core Errors/Usage sections and endpoint tests present; wasm type/constant/range/failure checklist is below, including documentation limits; other binding checklists remain incomplete. |
 | D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
-| D6.4 | no | F1 proof gap: core factor/scalar/batch docs describe target-type staged rounding; complete public float-method and binding precision checklist incomplete. |
-| D6.5 | no | F1 proof gap: 52 core doctests and tests/doc_examples.rs pass; each public binding item/type/constant is not mapped to a compiling example. |
+| D6.4 | no | F1 proof gap: core factor/scalar/batch docs describe target-type staged rounding; wasm public float-method precision checklist is below; other binding precision checklists remain incomplete. |
+| D6.5 | no | F1 proof gap: 52 core doctests and tests/doc_examples.rs pass; every wasm public item/type/constant is mapped below to executable Node examples; other bindings remain unmapped. |
 | D6.6 | no | F1 documentation gap: PLAN Later still defers Python/C/languages and seed notes claim no CI despite present bindings/workflow; these obsolete statements do not waive D5 checks. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
@@ -140,3 +140,88 @@ All previously SKIPPED statements were reconsidered against the available tests,
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
+
+
+## Wasm named-method and status recheck
+
+The tests-only wasm row changes `wasm/tests/replay.mjs`; no implementation, generator, fixture or
+signature table is changed. `node wasm/tests/replay.mjs` passes all 3662 transcript rows and the
+checks below in both precisions (approximately 0.5 s). `node wasm/tests/check-types.mjs` passes
+three value exports and all 18 Functions members. No ignored test was enabled or added.
+
+- Given both precision objects, `namedAdapters` compares every named adapter with raw dispatch using
+  separately written ABI encoders. Membership assertions reject an adapter or dispatch name omitted
+  from the matrix. Unit/rational/conversion/argument/prefix/text outputs are encoded independently;
+  comparison requires every ABI value's exact bits.
+- Given fresh inputs, `freshOracles` checks unit algebra, rational conversion, dimensions, formatting,
+  prefixes and coherent signature units against definitions/exact properties. It consumes all applicable
+  retained Fraction/mpmath fresh O points from `tests/sverif/generated/fresh_points.tsv`, including
+  affine temperatures through convertText; scalar unit calls exclude affine inputs as documented.
+- Fresh inputs -77.125 and 13.375 convert ft/mi/deg to m/m/rad using independent definition O values
+  and X factors read from the generated SciPy columns, never from native/crate outputs. X is a fresh
+  evaluation using retained reference factors, not a new SciPy invocation. Algebra product/power/root/
+  quotient and parsed-unit values also use propagated X factors. Exact structural/text APIs have no
+  numeric X route; their exact O/property assertions apply instead. Signature assertions check transport
+  and coherent units, not independently unavailable external specification citations.
+- Float checks use the type's eps and minimum normal value: B = k*(eps*scale+tiny), k = 0.5 for
+  rational factors, 2 for pi factors, 4 for linear conversions and 8 for pi conversions. Only X gets
+  B + abs(x-o). Exact fields have no tolerance; widened f32/raw comparisons require equal bits.
+- `adverseCalls` checks full parameter-encoded statuses (257 and 513), native input/reason byte copies,
+  every reachable core kind, malformed ABI and named inputs, out-of-range bigint limbs and BAD_CALL.
+  Errors retain their fields after a successful subsequent call. Statuses 8/9/10 cannot be requested by
+  ordinary safe wrapper inputs: an export shim injects each through the real `load` error-reading path,
+  with actual module memory/name exports. This proves transport, not a native panic/null-pointer event.
+- `boundaryRecords` round trips +/-(2^127-1), multi-limb signed values and reduced i128::MIN/2;
+  unreduced i128::MIN is correctly rejected by the rational symmetric magnitude rule. Factors and
+  denominators near i128::MAX remain exact across product, quotient and conversion; dimensions cover
+  both i32 endpoints and all seven distinct ordered slots. Pi, affine output offsets, both argument
+  roles, text fields, frozen records and copied data after memory growth are checked. Nonzero affine
+  offsets are output-only in this ABI; they cannot be round-tripped as input units.
+
+### Wasm public-item documentation and executable-example map (D6.1-D6.5)
+
+Paths/section titles below are locators read in this checkout. `docs/wasm.md` sections **Rules**,
+**Module ABI**, **JavaScript wrapper**, and its executable Node block describe the shared contract.
+That block and `wasm/js/example.mjs` are existing documented examples; the named replay functions
+below are executable assertions that exercise each listed public item in both precisions.
+
+| Public item(s) | Units, ranges, failures and precision documented/reviewed | Executable example/check |
+|---|---|---|
+| load | JavaScript wrapper / Use from Node: bytes, typed view or compiled Module; Promise of independent instance; no physical units. Invalid module is a WebAssembly error. | replay module load; docs Node block checks all source forms |
+| Loaded; version, exports, functionNames, f64, f32 | JavaScript wrapper: metadata and two precision objects; version/names dimensionless text, exports Module ABI. | replay initialization, namedAdapters membership; check-types.mjs |
+| Functions.call | Module ABI and wrapper: numeric records/UTF-8; max 16777216 values; malformed calls BAD_CALL; f32 rounds float inputs/operations, exact limbs unchanged. | transcript loop; namedAdapters; adverseCalls |
+| product | Wrapper/ABI tables: multiply dimensions/scales; zero-offset inputs; i128/i32/pi limits from PLAN D-U5/D-U7; overflow/affine failure. | namedAdapters; freshOracles; boundaryRecords |
+| quotient | Same contract with divided dimensions/scales. | namedAdapters; freshOracles; boundaryRecords |
+| power | Unit to integer k; checked dimensions/factors/pi, affine/overflow failures; caller precision factor value. | namedAdapters; freshOracles |
+| root | Unit and positive integer n; exact factor/dimension/pi root required; invalid n and inexact root errors. | namedAdapters; freshOracles; adverseCalls; example.mjs root error |
+| factorValue | Unit scale as number; rational rounds once in selected type, pi multiplication staged in that type (PLAN G1/G4); no physical quantity input. | namedAdapters; freshOracles; example.mjs |
+| conversion | Same-dimension units to exact ratio/pi/zero, value map as PLAN G6; mismatch/overflow errors. | namedAdapters; freshOracles; boundaryRecords |
+| convert | Input source-unit quantity to target-unit quantity; finite/in-range result; caller-type staged arithmetic. | namedAdapters; freshOracles; adverseCalls; example.mjs |
+| convertExact | Rational source quantity to exact target quantity; rational conversion requires representable i128 result and no pi contribution. | namedAdapters; freshOracles; boundaryRecords |
+| formatBase | Seven SI exponents to text; buffer size in bytes; insufficient capacity fails. No floating computation. | namedAdapters; freshOracles; adverseCalls; example.mjs |
+| symbolOf | Exact unit to canonical symbol text; no numeric result/rounding. | namedAdapters; freshOracles |
+| findUnit | Symbol text to exact scale/dimensions, with caller-type value; prefix/unknown symbol failures. | namedAdapters; freshOracles; boundaryRecords; example.mjs |
+| findPrefix | Prefix text to dimensionless exponent/symbol/name; unknown symbol fails. No float precision choice. | namedAdapters; freshOracles; docs Node block |
+| parseUnit | Grammar text to unit; PLAN G7 and D-U5/D-U7 limits; syntax/prefix/affine/overflow failures; caller-type value. | namedAdapters; freshOracles; adverseCalls; example.mjs |
+| convertText | Source/target unit expressions, quantity in/out; affine scales supported; parser and convert errors; caller-type arithmetic. | namedAdapters; freshOracles including temperatures; adverseCalls; example.mjs |
+| arguments | Crate/function/variant keys to exact metadata/units; role is 0 input or 1 output; lookup errors. Only unit.value varies with precision. | namedAdapters; freshOracles; boundaryRecords; docs Node block |
+| findArgument | Same keys plus name to one row; lookup errors, same record precision. | namedAdapters; freshOracles; boundaryRecords; docs Node block |
+| checkArgument | Sends argument.unit and supplied unit; exact same-dimension conversion; affine-input/mismatch errors. Other row metadata is not an input to the ABI. | namedAdapters; freshOracles; docs Node block |
+| Rational.num, den | Wrapper records/Module ABI: signed i128 bigint limbs; dimensionless components or quantity in enclosing API. Core src/rational.rs documents reduced positive denominator and symmetric magnitude limit. | convertExact cases in freshOracles/boundaryRecords |
+| Unit.exponents, pi, factor_num, factor_den, offset_num, offset_den, value | Wrapper records/Module ABI: kg,m,s,A,K,mol,cd order; rational scale/offset; pi exponent; selected-type cached factor. Offsets must be zero on input. | independent unit codec; freshOracles; boundaryRecords |
+| Conversion.ratio, pi, zero | Wrapper records/Module ABI plus PLAN G6: exact target/source ratio, pi exponent, source-unit zero point; bigint fractions unaffected by precision. | independent conversion codec; freshOracles; boundaryRecords |
+| Prefix.symbol, name, exponent | Wrapper records: text labels and dimensionless decimal exponent; no float rounding. | independent prefix codec; freshOracles |
+| Argument.krate, function, variant, name, stated, expression, role, unit | Wrapper records: counted UTF-8 strings, role 0/1, unit scale/dimension metadata; read-only copied/frozen records. | independent row codec; freshOracles; boundaryRecords |
+| STATUS.OK, INVALID_INPUT, SYNTAX, UNKNOWN_UNIT, PREFIX_NOT_ALLOWED, AFFINE_IN_COMPOUND, DIMENSION_MISMATCH, NO_VALUE, NULL_POINTER, PANIC, UNKNOWN_ERROR, BAD_CALL | Module ABI / wrapper / declarations: dimensionless kinds 0..10, BAD_CALL 100, full C parameter codes retained. Native unknown name is 'unknown'. | literal mapping matrix, status_name and constructor assertions; adverseCalls; injected transport statuses |
+| UnitsGlueError constructor; status, code, input, reason | Wrapper error paragraph: full status, kind name, C input field and reason; no physical units; constructor also accepts unreachable-kind test data. | constructor matrix, adverseCalls, injected transport statuses; docs Node block/example.mjs |
+| ABI memory, args, call, call_f32, result_ptr, result_len, error_ptr | Module ABI call order: u32 addresses, f64 arrays, 208-byte error detail; reacquire views after calls/memory growth. | raw transcript; independent codecs; native error bytes; boundaryRecords |
+| ABI function_count, function_name, status_name, version; FUNCTION_NAMES; RM_UNITSGLUE_WASM_BAD_CALL | Module ABI metadata names and status 100; dimensionless counts/text/constants; no float algorithm. | initialization/name membership, mapping matrix, check-types.mjs |
+
+Documentation limitations remain explicit: `docs/wasm.md` Tests section still describes only three
+named comparisons and its missing-tool SKIPPED wording predates the current gate prerequisites.
+The binding document delegates detailed mathematical limits to the core/PLAN rather than repeating
+all per-method errors; Rational's excluded unreduced i128::MIN is stated in core rustdoc, not its
+TypeScript interface. The map records those locations; it does not claim the binding prose alone
+is exhaustive. SI/NIST sources remain locator missing/read none; this row read no external source
+and introduces no citation. D6.3's unavailable external signature citation remains SKIPPED.
+Non-wasm D5.13/D6/D7.3 proof gaps are unchanged.
