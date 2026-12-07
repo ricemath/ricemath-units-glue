@@ -1437,8 +1437,10 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
     // Given the 17 ordinary and _f32 entry points, ten error kinds, i128 limits and a missing
     // library, when the controlled Python checker runs over the built C library, then it passes.
     let exe = std::env::current_exe().unwrap();
+    let release = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/release");
     let lib = exe
         .ancestors()
+        .chain(release.ancestors().take(1))
         .map(|d| d.join("libricemath_units_glue_capi.so"))
         .find(|p| p.exists())
         .expect("the built C library is next to the test target directory");
