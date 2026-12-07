@@ -339,6 +339,10 @@ fi
 
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
+if [[ "$root_metadata" == *'"name":"pyrmunitsglue-pyo3"'* ]]; then
+  fail "python/pyo3 is a member of the root workspace"
+fi
 cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy --offline --locked $J --release "${pyo3_cargo[@]}" --all-targets -- -D warnings
 cargo build --offline --locked $J --release "${pyo3_cargo[@]}"

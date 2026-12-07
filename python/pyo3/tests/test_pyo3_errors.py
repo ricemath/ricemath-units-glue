@@ -2,7 +2,6 @@
 """The pyo3 exception classes and mapping equal those of the ctypes layer (_errors.py)."""
 
 import pytest
-
 from pyrmunitsglue import _errors
 from pyrmunitsglue import _native_pyo3 as native
 from pyrmunitsglue._native import Detail
@@ -30,7 +29,9 @@ def test_exception_classes_match() -> None:
         assert getattr(native, cls.__name__) is other
     assert native.UnitsGlueError.__bases__ == (Exception,)
     assert set(native.EXPORTS) == set(_errors.EXPORTS)
-    assert {m.name: m.value for m in native.ErrorKind} == {m.name: m.value for m in _errors.ErrorKind}
+    assert {m.name: m.value for m in native.ErrorKind} == {
+        m.name: m.value for m in _errors.ErrorKind
+    }
 
 
 def _ctypes_error(status: int, name: str, reason: str, index: int | None) -> Exception:
@@ -59,7 +60,7 @@ CASES = (
 
 @pytest.mark.parametrize("case", CASES)
 def test_status_maps_to_the_same_class(case: tuple) -> None:
-    """Given a C status, the pyo3 mapping raises the ctypes class with the same message and fields."""
+    """Given a C status, pyo3 raises the ctypes class with the same message and fields."""
     kind, position, index, status, name, reason, set_index = case
     expected = _ctypes_error(status, name, reason, set_index)
     with pytest.raises(native.UnitsGlueError) as caught:
@@ -77,7 +78,7 @@ def test_status_maps_to_the_same_class(case: tuple) -> None:
 
 
 def test_no_sample_for_other_kinds() -> None:
-    """Given a kind with no core error (0, 8, 9, 10), the hook raises ValueError, not a mapped class."""
+    """Given a kind with no core error (0, 8, 9, 10), the hook raises a plain ValueError."""
     for kind in (0, 8, 9, 10):
         with pytest.raises(ValueError, match="no sample error") as caught:
             native.raise_sample(kind)

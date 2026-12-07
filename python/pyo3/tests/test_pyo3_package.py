@@ -1,8 +1,6 @@
 # Copyright (c) 2026 Kevin J. Rice
 """The pyo3 package: outside the root workspace, no unsafe, no numpy crate, a gate step."""
 
-import json
-import subprocess
 import tomllib
 from pathlib import Path
 
@@ -15,15 +13,8 @@ def test_workspace_excludes_the_pyo3_package() -> None:
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     assert workspace["exclude"] == ["python/pyo3"]
     assert workspace["members"] == ["capi", "wasm"]
-    run = subprocess.run(
-        ["cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=50,
-    )
-    names = {p["name"] for p in json.loads(run.stdout)["packages"]}
+    members = [ROOT / m / "Cargo.toml" for m in workspace["members"]]
+    names = {tomllib.loads(m.read_text(encoding="utf-8"))["package"]["name"] for m in members}
     assert "pyrmunitsglue-pyo3" not in names
 
 
@@ -45,7 +36,11 @@ def test_no_unsafe_and_no_numpy_crate() -> None:
     for source in sorted((PACKAGE / "src").rglob("*.rs")):
         text = source.read_text(encoding="utf-8")
         assert "#![forbid(unsafe_code)]" in text or source.name != "lib.rs"
-        lines = [line for line in text.splitlines() if "unsafe" in line and "forbid(unsafe_code)" not in line]
+        lines = [
+            line
+            for line in text.splitlines()
+            if "unsafe" in line and "forbid(unsafe_code)" not in line
+        ]
         assert lines == [], source
     manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
     assert "numpy" not in manifest["dependencies"]
