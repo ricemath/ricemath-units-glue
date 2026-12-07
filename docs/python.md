@@ -2,10 +2,30 @@
 
 ## Status
 
-The `ricemath_units_glue` package in `python/` is not published. There is no wheel
-or package-index release. It uses only the Python standard library at runtime
-and loads the separately built C shared library. It exposes 17 operations, each
-with an `f64` and an `f32` form; it does not implement a separate units engine.
+The `pyrmunitsglue` package in `python/` is built as platform wheels named
+`pyrmunitsglue` (`py3-none-<platform>`), with the C library inside the package
+folder `pyrmunitsglue/_lib/`. It uses only the Python standard library at runtime
+and loads that C shared library. It exposes 17 operations, each with an `f64`
+and an `f32` form; it does not implement a separate units engine.
+
+## Install
+
+```sh
+pip install pyrmunitsglue
+```
+
+```python
+import pyrmunitsglue
+```
+
+The wheel workflow `.github/workflows/wheels.yml` builds wheels for Linux
+x86_64 and aarch64 (manylinux and musllinux), macOS x86_64 and arm64, and
+Windows AMD64. To build a wheel from a checkout (needs cargo, setuptools and
+wheel):
+
+```sh
+python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels ./python
+```
 
 ## Why ctypes
 
@@ -23,8 +43,10 @@ cargo build --offline --locked --release -j 2 -p ricemath-units-glue-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-`PYTHONPATH=python` makes the local package importable. By default it looks in
-`target/release/` for `libricemath_units_glue_capi.so` (Linux),
+`PYTHONPATH=python` makes the local package importable. Without
+`RICEMATH_UNITS_GLUE_LIB` it loads the library from `_lib/` next to
+`_native.py` (an installed wheel) and, when that file is absent, from
+`target/release/`. The file is `libricemath_units_glue_capi.so` (Linux),
 `libricemath_units_glue_capi.dylib` (macOS), or `ricemath_units_glue_capi.dll`
 (Windows). To select another build, set `RICEMATH_UNITS_GLUE_LIB` to its path
 before importing the package:

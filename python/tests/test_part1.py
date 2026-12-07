@@ -14,11 +14,11 @@ from dataclasses import astuple, is_dataclass
 from pathlib import Path
 from typing import cast
 
+import pyrmunitsglue as glue
 import pytest
-import ricemath_units_glue as glue
-from ricemath_units_glue import _errors as errors
-from ricemath_units_glue import _native as native
-from ricemath_units_glue._functions import _encode as encode
+from pyrmunitsglue import _errors as errors
+from pyrmunitsglue import _native as native
+from pyrmunitsglue._functions import _encode as encode
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -95,7 +95,7 @@ def test_rust_bits(row: list[str]) -> None:
 
 def test_exports() -> None:
     """Given the package, when inspected, then exports and signatures match the stub."""
-    tree = ast.parse(Path(glue.__file__).with_suffix(".pyi").read_text())
+    tree = ast.parse(Path(glue.__file__).read_text())
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
@@ -107,7 +107,7 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_units_glue"],
+        [sys.executable, "-c", "import pyrmunitsglue"],
         check=False,
         capture_output=True,
         text=True,

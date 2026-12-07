@@ -8,9 +8,9 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
+import pyrmunitsglue as glue
 import pytest
-import ricemath_units_glue as glue
-from ricemath_units_glue import _native as native
+from pyrmunitsglue import _native as native
 
 RESULTS_VARIABLE = "RICEMATH_UNITS_GLUE_RESULTS"
 MAX_REPORTED = 10
