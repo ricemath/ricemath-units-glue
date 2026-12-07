@@ -94,7 +94,7 @@ fn done<T>(py: Python<'_>, r: Out<T>, params: &[&str]) -> PyResult<T> {
 }
 
 /// The float type of a form: `f64` or `f32`.
-trait Val: Copy + Send + Into<f64> + for<'a, 'py> FromPyObject<'a, 'py> {
+trait Val: Copy + Send + Sync + Into<f64> + for<'a, 'py> FromPyObject<'a, 'py, Error = PyErr> {
     /// The value of the factor of a unit in this float type (as the C `value` field).
     fn of(u: &Unit) -> Result<Self, Error>;
     /// The value of the factor ([`g::factor_value`]).
@@ -151,7 +151,7 @@ fn seven(obj: &Bound<'_, PyAny>) -> PyResult<[i32; 7]> {
         Ok(buffer) => buffer.to_vec(obj.py())?,
         Err(_) => obj
             .try_iter()?
-            .map(|item| item.and_then(|i| i.extract::<i32>().map_err(PyErr::from)))
+            .map(|item| item.and_then(|i| i.extract::<i32>()))
             .collect::<PyResult<_>>()?,
     };
     if items.len() > 7 {
@@ -237,7 +237,7 @@ fn unit_out<'py, V: Val>(py: Python<'py>, u: &Unit) -> Out<Bound<'py, PyAny>> {
 }
 
 /// The `Rational` record of a core fraction.
-fn rational_out<'py>(py: Python<'py>, r: Rational) -> PyResult<Bound<'py, PyAny>> {
+fn rational_out(py: Python<'_>, r: Rational) -> PyResult<Bound<'_, PyAny>> {
     record(py, "Rational", (r.numer(), r.denom()))
 }
 
@@ -416,7 +416,7 @@ pair!(
 
 /// The bytes view of the first `len(buf)` bytes of a writable buffer, as a ctypes
 /// `(c_uint8 * len(buf)).from_buffer(buf)` takes it.
-fn byte_view<'py>(buf: &Bound<'py, PyAny>) -> PyResult<PyBuffer<u8>> {
+fn byte_view(buf: &Bound<'_, PyAny>) -> PyResult<PyBuffer<u8>> {
     let py = buf.py();
     let view = py
         .import("builtins")?
