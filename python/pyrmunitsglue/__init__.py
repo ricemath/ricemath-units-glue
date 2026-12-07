@@ -3,10 +3,19 @@
 
 from typing import TYPE_CHECKING
 
-from ._errors import ErrorKind, UnitsGlueError
-
 if TYPE_CHECKING:
     from dataclasses import dataclass as _dataclass
+    from enum import IntEnum as _IntEnum
+
+    # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
+    # which the wheel does not hold, so the run-time names come from the backend below.
+    class ErrorKind(_IntEnum):
+        """Error kinds of the binding, in status order from 0."""
+
+    class UnitsGlueError(Exception):
+        """Base error of the binding."""
+
+        kind: ErrorKind | int
 
     __all__ = [
         "AffineInCompoundError",
