@@ -424,4 +424,12 @@ Per-item evidence for the public ctypes items. Each item is exercised by the Rus
 | arguments, find_argument, check_argument | affine argument units are refused by the C layer by design (InvalidInput), so the checker uses the first linear run | row count and name compared with the core table |
 
 Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D6.1, D6.2, D6.4 and D6.5 for the ctypes names are covered by the table above, where an item has a docstring and an executed call. Go and C documentation checklists remain open.
-SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
+
+## Recheck 2 (R3)
+
+- `cargo test --offline --test sverif`: 35 passed, 0 failed, 0 ignored. No ignored test existed, so no `#[ignore]` was removed.
+- mpmath imports with `python3 -I`; SKIPPED D1.13 and D6.3 still lack the pinned external inventories (no network), SKIPPED D7.7: the gate again stops at the Wine harness (all earlier steps pass, GATE GREEN not printed).
+- No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
+- followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
+
+SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
