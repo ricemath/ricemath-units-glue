@@ -1318,8 +1318,8 @@ const CTYPES_CHECKER: &str = r#"
 import ctypes as ct, sys, os, subprocess
 from fractions import Fraction
 sys.path.insert(0, sys.argv[1])
-import ricemath_units_glue as g
-from ricemath_units_glue import _errors, _native
+import pyrmunitsglue as g
+from pyrmunitsglue import _errors, _native
 krate, function, variant, name, args_ok = sys.argv[2:7]
 n_rows = int(sys.argv[7])
 
@@ -1423,7 +1423,7 @@ print("TEN KINDS OK")
 # library-loading failure
 env = dict(os.environ, RICEMATH_UNITS_GLUE_LIB="/nonexistent-dir/libmissing.so")
 code = ("import sys; sys.path.insert(0, sys.argv[1])\n"
-        "try:\n import ricemath_units_glue\nexcept OSError as e:\n"
+        "try:\n import pyrmunitsglue\nexcept OSError as e:\n"
         " print(type(e).__name__, 'libmissing.so' in str(e))\n"
         "else:\n print('LOADED')")
 out = subprocess.run([sys.executable, "-I", "-c", code, sys.argv[1]], env=env, capture_output=True, text=True)
