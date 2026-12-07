@@ -510,7 +510,7 @@ has pi) for convert, converter, convert_slice and convert_text, taken from the f
 only on error rows. It requires that tests/fixtures/exact.tsv has no k column, so exact rows use text equality.
 The shared checker tests/common/mod.rs float_checks uses the row k with B = k*(eps*scale+tiny) and adds
 abs(x-o) only for route X. Binding bounds: Go fresh checks use 4 eps plus the smallest normal (go/replay_test.go),
-ctypes 1e-12/1e-6 relative on values far from tiny, wasm k = 0.5/2/4/8 as above, C/MATLAB/XLL replays compare
-bits with the Rust results. No assertion adds a margin beyond these bounds.
+ctypes 1e-12 (f64) and 1e-6 (f32) relative (ctypes recheck above), wasm k = 0.5/2/4/8 as above; the C and wasm
+replays compare bits. These binding bounds are read from the named tests; the Rust test checks the fixture rows only.
 
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
