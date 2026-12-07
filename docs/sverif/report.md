@@ -124,19 +124,19 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.12 | yes | Same test: all ten classes (InvalidInput, UnitSyntax, UnknownUnit, PrefixNotAllowed, AffineInCompound, DimensionMismatch, NoValue, NullPointer, Panic, UnknownError) have the stated names and bases (ValueError; ArithmeticError for NoValue), status/position/name/reason and the five marked native detail fields appear only when their set bit is on; unknown code 77 maps to UnknownErrorError; a missing library raises LibraryNotFoundError (an OSError naming the path). Four real C failures (mismatch, unknown unit, syntax, invalid input) are raised in both precisions. |
 | D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; ctypes: the same test round-trips signed i128 values (-2^127, -2^127+1, -(2^64)-1, -1, 0, 1, 2^64, 2^127-1) through the lo/hi limbs, and exact conversion keeps them. Go and C signed-limit matrices: C replay covers i128 endpoints; Go remains as noted. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
-| D6.1 | no | R2-2 item checklist below audits all scoped core functions and named D5 counterparts; signature query summaries rely on module/Argument unit descriptions. The wasm item-by-item units/example, type/constant/range/failure, precision and doctest-mapping checklists (D6.1, D6.2, D6.4, D6.5) are in the wasm sections below; other bindings remain incomplete. |
-| D6.2 | no | R2-2 checklist records named type/constant/function ranges and failures; unrestricted constructed Prefix and Float::from_mantissa contract limits remain explicit documentation gaps. |
+| D6.1 | no | Core, wasm, Go, ctypes and C items are mapped (R3-3 C and Go maps, tests/sverif.rs r3_3_c_and_go_items_map_to_example_or_gap). Perl, MATLAB/Octave and Excel item checklists are not written yet. |
+| D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa contract limit is not stated. |
 | D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
-| D6.4 | no | R2-2 checklist distinguishes exact operations, caller-type arithmetic and cached f64 Unit::value; C precision text needs an explicit staged Rational/pi reference. |
-| D6.5 | no | R2-2 checklist maps doctests and binding examples; names missing standalone record/enum/constant/trait examples and f32 examples explicitly. |
-| D6.6 | no | R2-2 proposed-corrections table names obsolete Later bindings, stub and CI sentences; PLAN untouched and D5 obligations retained. |
+| D6.4 | no | Exact operations, caller-type arithmetic and cached f64 Unit::value are mapped per item; named gap: docs/c-api.md has no explicit staged Rational/pi reference. |
+| D6.5 | no | Every C and Go item maps to a compiling example or a named gap (R3-3 maps, checked by r3_3_c_and_go_items_map_to_example_or_gap); named gaps: 29 C names, 13 Go functions and the core record/enum/constant/trait items listed above have no own example. |
+| D6.6 | no | Proposed corrections table names the obsolete Later, stub and CI sentences; PLAN is outside this row's files, so the finding stays open for an owner-authorized documentation row. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
-| D7.3 | no | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; C/wasm/ctypes bit comparisons add no tolerance. F1: complete Go/binding-specific assertion-to-bound inventory is still missing. |
+| D7.3 | yes | tests/sverif.rs r3_3_fixture_row_tolerance_matches_spec_bound: every float row of values.tsv and values_f32.tsv has k = 0.5/2 (factor_value) or 4/8 (conversions) by pi, error rows have no k, exact.tsv has no k column. float_checks adds abs(x-o) only for X; Go, ctypes, wasm and C binding bounds are listed in the R3-3 D7.3 section. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
 | D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
-| D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
+| D7.7 | yes | 2026-12-07 run: TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh exits 0; the Wine XLL harness starts (0 failures, 17 UDFs) and the last line is GATE GREEN. |
 
 ## R2-1 core numeric additions (D3.2-D3.7, D3.9-D3.10, D3.17, D4.5, D4.7, D4.9, D4.16, D6.1-D6.5)
 - New tests in tests/sverif.rs: r2_algebra_and_conversion_exact_fields, r2_conversion_fields_and_factor_values,
@@ -512,5 +512,13 @@ The shared checker tests/common/mod.rs float_checks uses the row k with B = k*(e
 abs(x-o) only for route X. Binding bounds: Go fresh checks use 4 eps plus the smallest normal (go/replay_test.go),
 ctypes 1e-12 (f64) and 1e-6 (f32) relative (ctypes recheck above), wasm k = 0.5/2/4/8 as above; the C and wasm
 replays compare bits. These binding bounds are read from the named tests; the Rust test checks the fixture rows only.
+
+### R3-3 gate and SKIPPED retry
+
+- `cargo test --offline --locked -j 2 --test sverif`: 37 passed, 0 failed, 0 ignored.
+- The gate with run-local TMPDIR and XDG_CACHE_HOME exits 0 and prints GATE GREEN; the Wine step starts in this run
+  (XLL replay 2186 rows, 0 differences). tools/gate.sh was not changed. D7.7 is yes.
+- D1.13 and D6.3 retried: the pinned external inventories and signature spec repositories are still not supplied
+  (no network), so both stay SKIPPED.
 
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
