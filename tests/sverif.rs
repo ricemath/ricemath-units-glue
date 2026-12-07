@@ -1258,7 +1258,11 @@ fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<Str
     let (pa, pb) = (parse_unit(from), parse_unit(to));
     out.push(line_of("parse_unit", suf, pa.map(|u| unit_record::<T>(&u))));
     out.push(line_of("parse_unit", suf, pb.map(|u| unit_record::<T>(&u))));
-    out.push(line_of("find_unit", suf, find_unit(from).map(|u| unit_record::<T>(&u))));
+    out.push(line_of(
+        "find_unit",
+        suf,
+        find_unit(from).map(|u| unit_record::<T>(&u)),
+    ));
     let px = find_prefix(from).map(|p| format!(" {} {} {}", p.symbol, p.name, p.exponent));
     out.push(line_of("find_prefix", suf, px));
     let ct = convert_text(v, from, to).map(float_bits);
@@ -1269,7 +1273,10 @@ fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<Str
     // The C struct carries no affine construction: an affine unit comes back as InvalidInput.
     let lin = |u: ricemath_units_glue::Unit| {
         if u.is_affine() {
-            Err(Error::InvalidInput { name: "unit", reason: "affine" })
+            Err(Error::InvalidInput {
+                name: "unit",
+                reason: "affine",
+            })
         } else {
             Ok(u)
         }
@@ -1278,17 +1285,33 @@ fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<Str
     let both = || -> Result<_, Error> { Ok((la?, lb?)) };
     let rec = |u: ricemath_units_glue::Unit| unit_record::<T>(&u);
     let half = Rational::new(7, 2).unwrap();
-    out.push(line_of("convert", suf, both().and_then(|(a, b)| convert(v, &a, &b)).map(float_bits)));
-    out.push(line_of("factor_value", suf, la.and_then(|a| factor_value::<T>(&a)).map(float_bits)));
+    out.push(line_of(
+        "convert",
+        suf,
+        both().and_then(|(a, b)| convert(v, &a, &b)).map(float_bits),
+    ));
+    out.push(line_of(
+        "factor_value",
+        suf,
+        la.and_then(|a| factor_value::<T>(&a)).map(float_bits),
+    ));
     let c = both().and_then(|(a, b)| conversion(&a, &b));
     out.push(line_of("conversion", suf, c.map(|c| conv_text(&c))));
     let x = both().and_then(|(a, b)| convert_exact(half, &a, &b));
-    out.push(line_of("convert_exact", suf, x.map(|r| format!(" {}", rat_text(r)))));
+    out.push(line_of(
+        "convert_exact",
+        suf,
+        x.map(|r| format!(" {}", rat_text(r))),
+    ));
     let p = both().and_then(|(a, b)| product(&a, &b));
     out.push(line_of("product", suf, p.map(rec)));
     let q = both().and_then(|(a, b)| quotient(&a, &b));
     out.push(line_of("quotient", suf, q.map(rec)));
-    out.push(line_of("power", suf, la.and_then(|a| power(&a, 2)).map(rec)));
+    out.push(line_of(
+        "power",
+        suf,
+        la.and_then(|a| power(&a, 2)).map(rec),
+    ));
     out.push(line_of("root", suf, la.and_then(|a| root(&a, 2)).map(rec)));
     let s = la.and_then(|a| symbol_of(&a)).map(|s| format!(" {s}"));
     out.push(line_of("symbol_of", suf, s));
@@ -1388,10 +1411,16 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
     let mut input = String::new();
     let mut want = Vec::new();
     let pts = points();
+    let mut sizes = Vec::new();
     for p in &pts {
         input.push_str(&format!("U\t{}\t{}\t{:?}\n", p.from, p.to, p.value));
-        want.extend(core_unit_lines::<f64>("", &p.from, &p.to, p.value));
-        want.extend(core_unit_lines::<f32>("_f32", &p.from, &p.to, p.value));
+        let (w64, w32) = (
+            core_unit_lines::<f64>("", &p.from, &p.to, p.value),
+            core_unit_lines::<f32>("_f32", &p.from, &p.to, p.value),
+        );
+        sizes.push([w64.len(), w32.len()]);
+        want.extend(w64);
+        want.extend(w32);
     }
     let mut sig_rows = 0;
     for line in fresh.lines() {
@@ -1420,9 +1449,9 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
     // D5.2: the C convert results meet the oracle digits of each fresh O point.
     let mut it = got.iter();
     let mut checked = 0;
-    for p in &pts {
-        for wide in [true, false] {
-            for l in it.by_ref().take(16) {
+    for (p, size) in pts.iter().zip(&sizes) {
+        for (wide, n) in [(true, size[0]), (false, size[1])] {
+            for l in it.by_ref().take(n) {
                 let w: Vec<&str> = l.split(' ').collect();
                 let name = w[0].trim_end_matches("_f32");
                 if !matches!(name, "convert" | "convert_text") || w[1] != "0" {
@@ -1433,8 +1462,12 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
                 } else {
                     f64::from(f32::from_bits(u32::from_str_radix(w[2], 16).unwrap()))
                 };
-                let b = if wide { bound::<f64>(p) } else { bound::<f32>(p) };
-                if (p.function == "convert") == wide && p.function != "factor_value" {
+                let b = if wide {
+                    bound::<f64>(p)
+                } else {
+                    bound::<f32>(p)
+                };
+                if p.function != "factor_value" && (p.function == "convert") == wide {
                     assert!((y - p.o).abs() <= b, "{l}: oracle {:e}", p.o);
                     checked += 1;
                 }
