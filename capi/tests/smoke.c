@@ -291,7 +291,7 @@ static void adverse##suffix(void) \
           2, "out", 1, "", "must be UTF-8", 0, 0); \
     PROBE(RmUnitsglueRational, exact, FN(convert_exact, suffix)(&valid, &m, &m, out, detail), \
           FN(convert_exact, suffix)(&invalid, &m, &m, out, detail), \
-          3, "out", 1, "", "must not be zero", 0, 0); \
+          3, "out", 1, "", "must not be 0", 0, 0); \
 }
 
 TWIN(, double, RmUnitsglueUnit, RmUnitsglueArgument)
