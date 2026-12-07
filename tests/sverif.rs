@@ -1455,3 +1455,131 @@ fn r3_d3_10_root_pi_obstruction() {
     assert_eq!(root(&gal, 3).unwrap_err(), bad("u", NOT_EXACT));
     assert_eq!(root(&power(&gal, 3).unwrap(), 3).unwrap(), gal);
 }
+
+/// The second column of the report row `| <item> |` in the section that starts at `head`.
+fn r3_3_row<'a>(report: &'a str, head: &str, item: &str) -> &'a str {
+    let section = report.split_once(head).unwrap().1;
+    let section = section.split("\n### ").next().unwrap();
+    let prefix = format!("| {item} |");
+    let rows: Vec<_> = section.lines().filter(|l| l.starts_with(&prefix)).collect();
+    assert_eq!(rows.len(), 1, "{head}: {item}");
+    rows[0].split('|').nth(2).unwrap().trim()
+}
+
+/// A row is a file that holds `call`, or a gap that names a test file that holds `stem`.
+fn r3_3_check_row(row: &str, call: &str, stem: &str) {
+    let read = |path: &str| {
+        std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    };
+    if let Some(gap) = row.strip_prefix("gap: ") {
+        let file = gap.rsplit("exercised by ").next().unwrap();
+        assert!(gap.contains("exercised by "), "{row}");
+        assert!(read(file).contains(stem), "{stem} not in {file}");
+    } else {
+        assert!(read(row).contains(call), "{call} not in {row}");
+    }
+}
+
+#[test]
+fn r3_3_c_and_go_items_map_to_example_or_gap() {
+    // Given each public C and Go item, when the documentation is audited, then the report maps it
+    // to a compiling example that calls it or to a named gap with the test file that exercises it.
+    let report = include_str!("../docs/sverif/report.md");
+    let header = include_str!("../capi/include/ricemath_unitsglue.h");
+    let mut names: Vec<&str> = header
+        .match_indices("rm_unitsglue_")
+        .filter_map(|(i, _)| {
+            let rest = &header[i..];
+            let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))?;
+            rest[end..].starts_with('(').then(|| &rest[..end])
+        })
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 37, "17 pairs and three helpers");
+    for name in names {
+        let row = r3_3_row(report, "### C public-item example map", name);
+        let stem = name
+            .trim_start_matches("rm_unitsglue_")
+            .trim_end_matches("_f32");
+        r3_3_check_row(row, &format!("{name}("), stem);
+    }
+    let go_docs = include_str!("../docs/go.md");
+    for item in [
+        "Product",
+        "Quotient",
+        "Power",
+        "Root",
+        "FactorValue",
+        "NewConversion",
+        "Convert",
+        "ConvertExact",
+        "FindUnit",
+        "FindPrefix",
+        "FormatBase",
+        "SymbolOf",
+        "ParseUnit",
+        "ConvertText",
+        "Arguments",
+        "FindArgument",
+        "CheckArgument",
+    ] {
+        assert!(go_docs.contains(item), "docs/go.md does not name {item}");
+        let row = r3_3_row(report, "### Go public-item example map", item);
+        r3_3_check_row(row, &format!("unitsglue.{item}"), item);
+    }
+}
+
+fn r3_3_check_tolerances(text: &str) -> usize {
+    let mut n = 0;
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
+    {
+        let f: Vec<&str> = line.split('\t').collect();
+        assert_eq!(f.len(), 8, "{line}");
+        if f[3] != "-" {
+            assert_eq!(f[6], "-", "error row has a tolerance: {line}");
+            continue;
+        }
+        let pi = if f[0] == "factor_value" {
+            unit_of(f[2]).pi()
+        } else {
+            let (a, b) = f[2].split_once(',').unwrap();
+            let parse = |s: &str| {
+                if f[0] == "convert_text" {
+                    parse_unit(s).unwrap()
+                } else {
+                    unit_of(s)
+                }
+            };
+            conversion(&parse(a), &parse(b)).unwrap().pi()
+        };
+        let want = match (f[0], pi != 0) {
+            ("factor_value", false) => 0.5,
+            ("factor_value", true) => 2.0,
+            ("convert" | "converter" | "convert_slice" | "convert_text", false) => 4.0,
+            ("convert" | "converter" | "convert_slice" | "convert_text", true) => 8.0,
+            _ => panic!("unknown function {line}"),
+        };
+        let k: f64 = f[6].parse().unwrap();
+        assert!(
+            k.to_bits() == f64::to_bits(want),
+            "row k {k} is not the spec bound {want}: {line}"
+        );
+        n += 1;
+    }
+    n
+}
+
+#[test]
+fn r3_3_fixture_row_tolerance_matches_spec_bound() {
+    // Given the float fixture rows, when their tolerances are read, then each k is the spec bound
+    // of its function (no larger margin), error rows have none and exact rows have no k column.
+    let f64_rows = r3_3_check_tolerances(include_str!("fixtures/values.tsv"));
+    let f32_rows = r3_3_check_tolerances(include_str!("fixtures/values_f32.tsv"));
+    assert!(f64_rows > 900 && f32_rows > 900, "{f64_rows} {f32_rows}");
+    let exact = include_str!("fixtures/exact.tsv");
+    let header = exact.lines().find(|l| l.starts_with("function\t")).unwrap();
+    assert_eq!(header, "function\targs\terror\tvalue\tx");
+}
