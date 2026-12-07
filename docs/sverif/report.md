@@ -432,4 +432,14 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
 - followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
 
+
+## Fix R3-2: fresh per-export checks of the C library
+
+- New test `r3_2_fresh_c_exports_against_oracle_and_core` (`tests/sverif.rs`) builds the C library into the test's private target folder, compiles a C driver with `cc`, and runs it on every fresh O point of `tests/sverif/generated/fresh_points.tsv` and on the fresh `find_argument`/`check_argument` signature rows.
+- Exports reached: all 34 functions with a unit, value, text or signature argument (17 operations, f64 and f32). Each output line (return kind, unit record with split-i128 limbs, conversion and rational limbs, value bits, texts) equals the line built from the core in the same test (D5.2, D5.13 C part).
+- D5.2: the C `convert`/`convert_text` bits of each fresh O point meet the oracle digits within the row bound (f64 rows wide, f32 rows narrow).
+- D5.4: before each call the driver fills the output with 0xA5 and the detail with 0x5A. On success the detail is all zero; on error the output is unchanged, `detail.code` equals the return code and `field`/`reason` are 0 ended.
+- D5.3: the kinds reached are those the fresh points produce (OK, InvalidInput, UnknownUnit and others), each equal to the core kind; the full 1..10 matrix (NULL_POINTER, PANIC, UNKNOWN_ERROR) is not added here.
+- Not in this row: a fresh Go driver (D5.8) and fresh Python/wasm record drivers (D5.13 other parts). The row states stay as in Recheck 2 until a recheck grades them. No defect shown.
+
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
