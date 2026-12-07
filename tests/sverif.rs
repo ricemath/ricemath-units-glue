@@ -17,6 +17,7 @@ struct Point {
     o: f64,
     scale: f64,
     k: f64,
+    x: Option<f64>,
 }
 
 fn points() -> Vec<Point> {
@@ -27,7 +28,7 @@ fn points() -> Vec<Point> {
     let text = std::fs::read_to_string(path).unwrap();
     let num = |s: &str| s.parse::<f64>().unwrap_or(f64::NAN);
     text.lines()
-        .filter(|l| !l.starts_with('#'))
+        .filter(|l| !l.starts_with('#') && !l.starts_with("exact:"))
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
             assert_eq!(f.len(), 8, "bad row {l:?}");
@@ -39,6 +40,7 @@ fn points() -> Vec<Point> {
                 o: num(f[4]),
                 scale: num(f[5]),
                 k: num(f[6]),
+                x: (f[7] != "-").then(|| num(f[7])),
             }
         })
         .collect()
@@ -64,6 +66,8 @@ fn check<T: Float>(name: &str) {
             assert_eq!(y.to_bits(), y1.to_bits());
         }
         for y in [y1, y2, y3, y4] {
+            let x = p.x.unwrap();
+            assert!((y - x).abs() <= bound::<T>(p) + (x - p.o).abs());
             assert!(
                 (y - p.o).abs() <= bound::<T>(p),
                 "{name} {} {}->{}: got {y:e}, oracle {:e}",
@@ -100,7 +104,10 @@ fn fresh_factor_value() {
             p.from,
             p.o
         );
+        let x = p.x.unwrap();
+        assert!((y - x).abs() <= bound::<f64>(p) + (x - p.o).abs());
         let y32 = factor_value::<f32>(&u).unwrap().to_f64();
+        assert!((y32 - x).abs() <= bound::<f32>(p) + (x - p.o).abs());
         assert!(
             (y32 - p.o).abs() <= bound::<f32>(p),
             "{} f32: got {y32:e}, oracle {:e}",
@@ -533,6 +540,7 @@ fn recheck_report_and_followup_contract() {
     assert_eq!(marker[3].len(), 40);
     assert!(marker[3].bytes().all(|b| b.is_ascii_hexdigit()));
     check_followup_contract(marker[1]);
+    check_text_source_audit(report);
 }
 
 fn check_followup_contract(grade: &str) {
@@ -559,6 +567,206 @@ fn check_followup_contract(grade: &str) {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn text_exponent_and_nesting_boundaries() {
+    for exponent in ["99", "+99", "-99", "00099", "+00099", "-00099"] {
+        assert_eq!(parse_unit(&format!("1^{exponent}")).unwrap(), unit_of("1"));
+    }
+    for exponent in ["100", "+100", "-100", "000100", "+000100", "-000100"] {
+        assert!(matches!(
+            parse_unit(&format!(" 1 ^ {exponent}")),
+            Err(Error::Syntax { position: 5, .. })
+        ));
+    }
+    let eight = format!("{}1{}", "(".repeat(8), ")".repeat(8));
+    assert_eq!(parse_unit(&eight).unwrap(), unit_of("1"));
+    let nine = format!(" {}1{}", "(".repeat(9), ")".repeat(9));
+    assert!(matches!(
+        parse_unit(&nine),
+        Err(Error::Syntax { position: 9, .. })
+    ));
+}
+
+#[test]
+fn text_malformed_grammar_positions() {
+    // One fresh case per parser grammar failure rule; positions count UTF-8 bytes.
+    for (text, expected) in [
+        ("   ", 3),
+        ("m /  ", 5),
+        ("m**s", 2),
+        ("( )", 2),
+        ("(m * s  ", 8),
+        ("m s", 2),
+        ("m^  ", 4),
+        ("m^+", 3),
+        ("m^- 2", 3),
+        ("m2", 1),
+        ("μm", 0),
+        ("µm * (s", 8),
+        ("µm ^ -100", 6),
+    ] {
+        assert!(
+            matches!(parse_unit(text), Err(Error::Syntax { position, .. }) if position == expected),
+            "{text:?}: {:?}",
+            parse_unit(text)
+        );
+    }
+}
+
+#[test]
+fn text_and_lookup_adverse_symbols() {
+    assert!(matches!(
+        find_unit(""),
+        Err(Error::UnknownUnit { position: 0 })
+    ));
+    for (symbol, forbidden) in [
+        ("not_a_unit", false),
+        ("MOL", false),
+        ("mkg", true),
+        ("kft", true),
+        ("damkg", false),
+    ] {
+        let is = |e: Error, at: usize| match e {
+            Error::PrefixNotAllowed { position } => forbidden && position == at,
+            Error::UnknownUnit { position } => !forbidden && position == at,
+            _ => false,
+        };
+        assert!(is(find_unit(symbol).unwrap_err(), 0), "{symbol}");
+        let parsed = parse_unit(&format!("µm / {symbol}")).unwrap_err();
+        assert!(is(parsed, 6), "{symbol}");
+    }
+    for symbol in ["", "K", "DA", "µµ", " k"] {
+        let e = find_prefix(symbol);
+        assert!(matches!(e, Err(Error::UnknownUnit { position: 0 })));
+    }
+}
+
+fn argument_role(a: &ricemath_units_glue::Argument) -> &'static str {
+    match a.role {
+        ricemath_units_glue::Role::Input => "input",
+        ricemath_units_glue::Role::Output => "output",
+    }
+}
+
+fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
+    let a = common::args(args);
+    match function {
+        "find_unit" => find_unit(args).map(|u| common::unit_text(&u)),
+        "find_prefix" => {
+            find_prefix(args).map(|p| format!("{}|{}|{}", p.symbol, p.name, p.exponent))
+        }
+        "parse_unit" => parse_unit(args).map(|u| common::unit_text(&u)),
+        "symbol_of" => symbol_of(&unit_of(args)).map(str::to_string),
+        "format_base" => {
+            let d: Vec<i32> = a.iter().map(|x| x.parse().unwrap()).collect();
+            let dimension = Dimension::new(d[0], d[1], d[2], d[3], d[4], d[5], d[6]);
+            let mut buf = [0; 128];
+            format_base(dimension, &mut buf).map(str::to_string)
+        }
+        "arguments" => arguments(a[0], a[1], a[2]).map(|rows| {
+            let names = rows
+                .iter()
+                .map(|r| format!("{}:{}", r.name, argument_role(r)));
+            format!("{}|{}", rows.len(), names.collect::<Vec<_>>().join(","))
+        }),
+        "find_argument" => find_argument(a[0], a[1], a[2], a[3]).map(|r| {
+            let unit = common::unit_text(&r.unit);
+            format!("{}|{}|{}|{unit}", argument_role(r), r.stated, r.expression)
+        }),
+        "check_argument" => {
+            let row = find_argument(a[0], a[1], a[2], a[3])?;
+            check_argument(row, &unit_of(a[4])).map(|c| common::conversion_text(&c))
+        }
+        _ => panic!("unexpected fresh function {function}"),
+    }
+}
+
+#[test]
+fn fresh_text_and_signature_exact_o_and_x() {
+    let fresh = include_str!("sverif/generated/fresh_points.tsv");
+    let old = include_str!("fixtures/exact.tsv");
+    let mut counts = std::collections::BTreeMap::new();
+    for line in fresh.lines().filter(|l| l.starts_with("exact:")) {
+        let f: Vec<&str> = line.split('\t').collect();
+        assert_eq!(f.len(), 8);
+        let function = f[0].strip_prefix("exact:").unwrap();
+        assert!(
+            !old.lines().any(|l| {
+                let fields: Vec<_> = l.split('\t').collect();
+                fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
+            }),
+            "not fresh: {function} {}",
+            f[2]
+        );
+        let result = fresh_exact_result(function, f[2]);
+        let actual = match result {
+            Ok(value) => value,
+            Err(error) => common::code(&error),
+        };
+        assert_eq!(actual, f[4], "{function} {}", f[2]);
+        if f[7] != "-" {
+            let u = match function {
+                "parse_unit" => parse_unit(f[2]).unwrap(),
+                "find_unit" => find_unit(f[2]).unwrap(),
+                _ => panic!("unexpected X for {function}"),
+            };
+            let x: f64 = f[7].parse().unwrap();
+            let value = factor_value::<f64>(&u).unwrap();
+            assert!((value - x).abs() <= 8.0 * f64::EPSILON * x.abs());
+        }
+        *counts.entry(function).or_insert(0) += 1;
+    }
+    let names = "find_unit find_prefix format_base symbol_of parse_unit arguments find_argument check_argument";
+    for function in names.split(' ') {
+        assert!(
+            counts.get(function).copied().unwrap_or(0) >= 3,
+            "{function}: {counts:?}"
+        );
+    }
+}
+
+fn check_text_source_audit(report: &str) {
+    // Given the scoped public names and pinned source records, the audit names evidence or gaps.
+    for line in include_str!("../src/lib.rs")
+        .lines()
+        .filter(|l| l.starts_with("pub use "))
+    {
+        let Some((_, names)) = line.split_once('{') else {
+            continue;
+        };
+        for name in names.trim_end_matches("};").split(',').map(str::trim) {
+            assert!(report.contains(name), "unclassified public item {name}");
+        }
+    }
+    for line in include_str!("../src/generated/signatures.rs")
+        .lines()
+        .filter(|l| l.starts_with("//! ricemath-"))
+    {
+        let pin = line
+            .split_whitespace()
+            .nth(2)
+            .unwrap()
+            .trim_end_matches(':');
+        assert!(report.contains(pin), "missing pinned source {pin}");
+    }
+    for required in [
+        "### D1.13 and D6.3 source inventory and missing inputs",
+        "### D6.1-D6.5 public item checklist",
+        "### D6.6 proposed corrections (PLAN left untouched)",
+        "Original pinned spec/**/*.yaml",
+        "read direct",
+        "missing/none",
+        ".github/workflows/ci.yml",
+        "present D5 surfaces remain required",
+        "standalone",
+    ] {
+        assert!(
+            report.contains(required),
+            "missing audit evidence {required}"
+        );
     }
 }
 
