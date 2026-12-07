@@ -682,7 +682,7 @@ fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
             let d: Vec<i32> = a.iter().map(|x| x.parse().unwrap()).collect();
             let dimension = Dimension::new(d[0], d[1], d[2], d[3], d[4], d[5], d[6]);
             let mut buf = [0; 128];
-            format_base(&dimension, &mut buf).map(str::to_string)
+            format_base(dimension, &mut buf).map(str::to_string)
         }
         "arguments" => arguments(a[0], a[1], a[2]).map(|rows| {
             format!(
