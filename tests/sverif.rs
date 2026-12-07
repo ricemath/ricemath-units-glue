@@ -1079,6 +1079,8 @@ fn r2_overflow_and_nan_placements_preserve_slice_bits() {
 // The test builds the C library into a private target folder, compiles the C driver below with
 // `cc`, runs every export on the fresh O points, and compares each line with the core record.
 
+use core::fmt::Write as _;
+
 const C_DRIVER: &str = r#"
 /* SVERIF fresh driver: calls every C export on the fresh O points (tests/sverif.rs). */
 #include <stdint.h>
@@ -1328,10 +1330,10 @@ fn core_signature_lines(suf: &str, k: &str, f: &str, v: &str, n: &str) -> Vec<St
         _ => 1,
     };
     let rows = arguments(k, f, v).map(|rows| {
-        let names: String = rows
-            .iter()
-            .map(|r| format!(" {}:{}", r.name, role(r)))
-            .collect();
+        let names = rows.iter().fold(String::new(), |mut acc, r| {
+            let _ = write!(acc, " {}:{}", r.name, role(r));
+            acc
+        });
         format!(" {}{names}", rows.len())
     });
     let mut out = vec![line_of("arguments", suf, rows)];
@@ -1405,51 +1407,11 @@ fn run_c_driver(input: &str) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 
-#[test]
-fn r3_2_fresh_c_exports_against_oracle_and_core() {
-    let fresh = include_str!("sverif/generated/fresh_points.tsv");
-    let mut input = String::new();
-    let mut want = Vec::new();
-    let pts = points();
-    let mut sizes = Vec::new();
-    for p in &pts {
-        input.push_str(&format!("U\t{}\t{}\t{:?}\n", p.from, p.to, p.value));
-        let (w64, w32) = (
-            core_unit_lines::<f64>("", &p.from, &p.to, p.value),
-            core_unit_lines::<f32>("_f32", &p.from, &p.to, p.value),
-        );
-        sizes.push([w64.len(), w32.len()]);
-        want.extend(w64);
-        want.extend(w32);
-    }
-    let mut sig_rows = 0;
-    for line in fresh.lines() {
-        let f: Vec<&str> = line.split('\t').collect();
-        if !matches!(f[0], "exact:find_argument" | "exact:check_argument") {
-            continue;
-        }
-        let a = common::args(f[2]);
-        sig_rows += 1;
-        input.push_str(&format!("S\t{}\t{}\t{}\t{}\n", a[0], a[1], a[2], a[3]));
-        want.extend(core_signature_lines("", a[0], a[1], a[2], a[3]));
-        want.extend(core_signature_lines("_f32", a[0], a[1], a[2], a[3]));
-    }
-    assert!(sig_rows >= 4, "only {sig_rows} fresh signature rows");
-    let got = run_c_driver(&input);
-    let got: Vec<&str> = got.lines().collect();
-    assert!(!got.iter().any(|l| l.contains("BAD-")), "D5.4 write order");
-    assert_eq!(got.len(), want.len(), "C driver line count");
-    let mut names = std::collections::BTreeSet::new();
-    for (g, w) in got.iter().zip(&want) {
-        assert_eq!(*g, w.as_str(), "C export differs from the core record");
-        names.insert(g.split(' ').next().unwrap().to_string());
-    }
-    // Every export with a unit, value, text or signature argument ran (D5.2, D5.3).
-    assert_eq!(names.len(), 34, "exports reached: {names:?}");
-    // D5.2: the C convert results meet the oracle digits of each fresh O point.
+/// D5.2: the C convert results meet the oracle digits of each fresh O point.
+fn check_c_against_oracle(pts: &[Point], sizes: &[[usize; 2]], got: &[&str]) {
     let mut it = got.iter();
     let mut checked = 0;
-    for (p, size) in pts.iter().zip(&sizes) {
+    for (p, size) in pts.iter().zip(sizes) {
         for (wide, n) in [(true, size[0]), (false, size[1])] {
             for l in it.by_ref().take(n) {
                 let w: Vec<&str> = l.split(' ').collect();
@@ -1475,4 +1437,48 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
         }
     }
     assert!(checked >= 20, "only {checked} oracle checks");
+}
+
+#[test]
+fn r3_2_fresh_c_exports_against_oracle_and_core() {
+    let fresh = include_str!("sverif/generated/fresh_points.tsv");
+    let mut input = String::new();
+    let mut want = Vec::new();
+    let pts = points();
+    let mut sizes = Vec::new();
+    for p in &pts {
+        let _ = writeln!(input, "U\t{}\t{}\t{:?}", p.from, p.to, p.value);
+        let (w64, w32) = (
+            core_unit_lines::<f64>("", &p.from, &p.to, p.value),
+            core_unit_lines::<f32>("_f32", &p.from, &p.to, p.value),
+        );
+        sizes.push([w64.len(), w32.len()]);
+        want.extend(w64);
+        want.extend(w32);
+    }
+    let mut sig_rows = 0;
+    for line in fresh.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        if !matches!(f[0], "exact:find_argument" | "exact:check_argument") {
+            continue;
+        }
+        let a = common::args(f[2]);
+        sig_rows += 1;
+        let _ = writeln!(input, "S\t{}\t{}\t{}\t{}", a[0], a[1], a[2], a[3]);
+        want.extend(core_signature_lines("", a[0], a[1], a[2], a[3]));
+        want.extend(core_signature_lines("_f32", a[0], a[1], a[2], a[3]));
+    }
+    assert!(sig_rows >= 4, "only {sig_rows} fresh signature rows");
+    let got = run_c_driver(&input);
+    let got: Vec<&str> = got.lines().collect();
+    assert!(!got.iter().any(|l| l.contains("BAD-")), "D5.4 write order");
+    assert_eq!(got.len(), want.len(), "C driver line count");
+    let mut names = std::collections::BTreeSet::new();
+    for (g, w) in got.iter().zip(&want) {
+        assert_eq!(*g, w.as_str(), "C export differs from the core record");
+        names.insert(g.split(' ').next().unwrap().to_string());
+    }
+    // Every export with a unit, value, text or signature argument ran (D5.2, D5.3).
+    assert_eq!(names.len(), 34, "exports reached: {names:?}");
+    check_c_against_oracle(&pts, &sizes, &got);
 }
