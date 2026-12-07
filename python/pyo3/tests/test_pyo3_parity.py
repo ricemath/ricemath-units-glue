@@ -8,16 +8,20 @@ import re
 import struct
 from array import array
 from pathlib import Path
+from types import SimpleNamespace
 
-import pyrmunitsglue as ct_layer
 import pytest
-from pyrmunitsglue import _functions
+from pyrmunitsglue import _errors, _functions
 from pyrmunitsglue import _native_pyo3 as native
+from pyrmunitsglue._native import LibraryNotFoundError
 
 ROOT = Path(__file__).resolve().parents[3]
 STUBS = ROOT / "python" / "pyrmunitsglue" / "_native_pyo3.pyi"
 TABLE = ROOT / "src" / "generated" / "signatures.rs"
 FUNCTIONS = sorted(n for n, v in _functions.EXPORTS.items() if not isinstance(v, type))
+# The ctypes layer itself: the package now exports the pyo3 module when it is present.
+_CT_EXPORTS = {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
+ct_layer = SimpleNamespace(**_CT_EXPORTS, __all__=sorted(_CT_EXPORTS))
 ROW = re.compile(r'krate: "([^"]*)", function: "([^"]*)", variant: "([^"]*)", .*?name: "([^"]*)"')
 
 

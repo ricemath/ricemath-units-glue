@@ -1,4 +1,5 @@
-# Build the pyrmunitsglue platform wheels (ctypes package with the C library of capi/ inside).
+# Build the pyrmunitsglue wheels with maturin: the compiled pyo3 module (abi3, CPython 3.11 and
+# later) and the Python files of the package, the ctypes layer included.
 # The wheels are uploaded as workflow artifacts only: this workflow has no publish step and no secret.
 name: wheels
 
@@ -20,56 +21,47 @@ jobs:
         include:
           - name: linux-x86_64
             os: ubuntu-24.04
-            archs: x86_64
+            target: x86_64-unknown-linux-gnu
           - name: linux-aarch64
             os: ubuntu-24.04-arm
-            archs: aarch64
+            target: aarch64-unknown-linux-gnu
           - name: macos-x86_64
             os: macos-13
-            archs: x86_64
+            target: x86_64-apple-darwin
           - name: macos-arm64
             os: macos-14
-            archs: arm64
+            target: aarch64-apple-darwin
           - name: windows-amd64
             os: windows-2022
-            archs: AMD64
+            target: x86_64-pc-windows-msvc
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: pypa/cibuildwheel@c923d83ad9c1bc00211c5041d0c3f73294ff88f6 # v3.1.4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          package-dir: python
-          output-dir: wheelhouse
-        env:
-          CIBW_ARCHS: ${{ matrix.archs }}
-          # One py3-none-<platform> wheel per platform: build with one CPython only.
-          CIBW_BUILD: "cp312-*"
-          CIBW_BUILD_FRONTEND: "pip"
-          # Rust in before-all; the fixture results file for the replay test is made there too.
-          CIBW_BEFORE_ALL_LINUX: >-
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none &&
-            . "$HOME/.cargo/env" && cd {project} && mkdir -p target/python &&
-            cargo run --locked --release -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
-          CIBW_BEFORE_ALL_MACOS: >-
-            cd {project} && mkdir -p target/python &&
-            cargo run --locked --release -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
-          CIBW_BEFORE_ALL_WINDOWS: >-
-            cd {project} && if not exist target\python mkdir target\python &&
-            cargo run --locked --release -p ricemath-units-glue-wasm --example fixture_results > target\python\fixture_results.tsv
-          # musllinux needs a dynamic C runtime for the cdylib.
-          CIBW_ENVIRONMENT_LINUX: >-
-            PATH="$HOME/.cargo/bin:$PATH"
-            RUSTFLAGS="-C target-feature=-crt-static"
-            RICEMATH_UNITS_GLUE_RESULTS=/project/target/python/fixture_results.tsv
-          CIBW_ENVIRONMENT_MACOS: >-
-            MACOSX_DEPLOYMENT_TARGET=11.0
-            RICEMATH_UNITS_GLUE_RESULTS="$GITHUB_WORKSPACE/target/python/fixture_results.tsv"
-          CIBW_ENVIRONMENT_WINDOWS: >-
-            RICEMATH_UNITS_GLUE_RESULTS="$GITHUB_WORKSPACE/target/python/fixture_results.tsv"
-          CIBW_TEST_REQUIRES: "pytest"
-          # The replay test runs from cibuildwheel's temporary folder, outside the checkout,
-          # against the installed wheel; RICEMATH_UNITS_GLUE_LIB is not set.
-          CIBW_TEST_COMMAND: "python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: build
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --out ../wheelhouse
+      # The replay runs against the installed wheel, from a folder outside the checkout.
+      - name: Replay the fixture results through the installed wheel
+        shell: bash
+        run: |
+          mkdir -p target/python
+          cargo run --locked --release -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index wheelhouse/*.whl
+          wheel_file="$(ls "$PWD"/wheelhouse/*.whl)"
+          results="$PWD/target/python/fixture_results.tsv"
+          root="$PWD"
+          mkdir -p "$RUNNER_TEMP/wheel-run"
+          cd "$RUNNER_TEMP/wheel-run"
+          RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" RICEMATH_UNITS_GLUE_RESULTS="$results" \
+            python -m pytest -q -p no:cacheprovider "$root/python/pyo3/tests/wheel" "$root/python/tests/test_replay.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl

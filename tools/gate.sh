@@ -301,42 +301,6 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
-step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
-  rm -rf target/wheels target/wheel-venv target/wheel-run
-  CARGO_NET_OFFLINE=true python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels ./python
-  shopt -s nullglob
-  wheels=(target/wheels/*.whl)
-  shopt -u nullglob
-  [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
-  wheel_file="${wheels[0]}"
-  case "$(basename "$wheel_file")" in
-    *-any.whl) fail "wheel is not platform specific: $wheel_file" ;;
-    pyrmunitsglue-0.1.0-py3-none-*.whl) ;;
-    *) fail "unexpected wheel name: $wheel_file" ;;
-  esac
-  # Read the whole listing first: `grep -q` in a pipe closes it early (BrokenPipeError under pipefail).
-  wheel_listing="$(python3 -m zipfile -l "$wheel_file")"
-  grep -E '^pyrmunitsglue/_lib/(lib)?ricemath_units_glue_capi\.(so|dylib|dll) ' <<<"$wheel_listing" >/dev/null \
-    || fail "wheel does not hold pyrmunitsglue/_lib/ with the C library: $wheel_file"
-  python3 -m venv --system-site-packages target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
-  mkdir -p target/wheel-run
-  gate_root="$PWD"
-  (
-    cd target/wheel-run
-    unset RICEMATH_UNITS_GLUE_LIB PYTHONPATH
-    venv_python="$gate_root/target/wheel-venv/bin/python"
-    "$venv_python" -c 'import pathlib, sys, pyrmunitsglue
-location = pathlib.Path(pyrmunitsglue.__file__).resolve()
-sys.exit(0 if pathlib.Path(sys.prefix).resolve() in location.parents else f"not the installed wheel: {location}")'
-    PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
-      "$venv_python" -m pytest -q -p no:cacheprovider "$gate_root/python/tests/test_replay.py"
-  )
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
-
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
 root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
@@ -350,7 +314,33 @@ rm -rf target/pyo3-site
 mkdir -p target/pyo3-site
 cp -R python/pyrmunitsglue target/pyo3-site/
 cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmunitsglue/_native_pyo3.abi3.so
-PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider --ignore=python/pyo3/tests/wheel python/pyo3/tests
+
+step "Python: wheel build (maturin, pyo3), install and replay"
+require_tool maturin
+rm -rf target/wheels target/wheel-venv target/wheel-run
+gate_root="$PWD"
+(cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
+shopt -s nullglob
+wheels=(target/wheels/*.whl)
+shopt -u nullglob
+[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
+wheel_file="$gate_root/${wheels[0]}"
+case "$(basename "$wheel_file")" in
+  pyrmunitsglue-0.1.0-cp311-abi3-*.whl) ;;
+  *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
+esac
+python3 -m venv --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+mkdir -p target/wheel-run
+(
+  cd target/wheel-run
+  unset RICEMATH_UNITS_GLUE_LIB PYTHONPATH
+  PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" \
+    RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
+    "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py"
+)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

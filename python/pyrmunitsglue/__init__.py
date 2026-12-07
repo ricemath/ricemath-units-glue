@@ -3,10 +3,17 @@
 
 from typing import TYPE_CHECKING
 
-from ._errors import ErrorKind, UnitsGlueError
-
 if TYPE_CHECKING:
     from dataclasses import dataclass as _dataclass
+    from enum import IntEnum as _IntEnum
+
+    # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
+    # which the wheel does not hold, so the run-time names come from the backend below.
+    class ErrorKind(_IntEnum):
+        """Error kinds of the binding, in status order from 0."""
+
+    class UnitsGlueError(Exception):
+        """Base error of the binding."""
 
     __all__ = [
         "AffineInCompoundError",
@@ -248,9 +255,29 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 else:
-    from . import _errors, _functions
-    from ._native import LIB, LibraryNotFoundError
+    # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
+    try:
+        from . import _native_pyo3 as _backend
+    except ImportError:
+        from . import _errors, _functions
+        from . import _native as _backend
+        from ._native import LIB, LibraryNotFoundError
 
-    __version__ = LIB.rm_unitsglue_version().decode()
-    _exports = {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
-    globals().update(_exports, __all__=list(_exports))
+        __version__ = LIB.rm_unitsglue_version().decode()
+        _exports = (
+            {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
+        )
+    else:
+        from importlib import metadata as _metadata
+
+        _hidden = {"ERRORS", "EXPORTS", "raise_sample"}
+        _exports = {
+            name: getattr(_backend, name)
+            for name in dir(_backend)
+            if not name.startswith("_") and name not in _hidden
+        }
+        try:
+            __version__ = _metadata.version("pyrmunitsglue")
+        except _metadata.PackageNotFoundError:
+            __version__ = "0.1.0"
+    globals().update(_exports, __all__=sorted(_exports))
