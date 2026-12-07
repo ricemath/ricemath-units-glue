@@ -1323,7 +1323,15 @@ fn core_signature_lines(suf: &str, k: &str, f: &str, v: &str, n: &str) -> Vec<St
                 unit_fields(&row.unit)
             );
             out.push(line_of("find_argument", suf, Ok(rec)));
-            let c = check_argument(row, &row.unit).map(|c| conv_text(&c));
+            // An affine row unit does not cross the C struct back: InvalidInput, as for `U` rows.
+            let c = if row.unit.is_affine() {
+                Err(Error::InvalidInput {
+                    name: "unit",
+                    reason: "affine",
+                })
+            } else {
+                check_argument(row, &row.unit).map(|c| conv_text(&c))
+            };
             out.push(line_of("check_argument", suf, c));
         }
     }
