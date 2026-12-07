@@ -236,6 +236,12 @@ function adverseCalls(f) {
       assert.equal(e.code, status === 100 ? 'bad_call' : statusNames[status & 255]);
       assert.equal(e.input, input);
       assert.match(e.reason, reason);
+      if (status !== 100) {
+        const ptr = m.exports.rm_unitsglue_wasm_error_ptr();
+        assert.equal(new DataView(m.exports.memory.buffer).getInt32(ptr, true), status);
+        assert.equal(e.input, ctext(ptr + 48));
+        assert.equal(e.reason, ctext(ptr + 80));
+      }
       assert.equal(e.message, `${e.code}${input ? ` (${input})` : ''}${e.reason ? `: ${e.reason}` : ''}`);
       saved = [e, e.status, e.code, e.input, e.reason];
       return true;
