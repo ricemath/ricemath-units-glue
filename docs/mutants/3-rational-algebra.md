@@ -55,3 +55,8 @@ The full sweep also exposed timeout mutations outside the six supplied cases:
 
 The bit-extension loop has no separate iteration limit either; eventual debug-build
 integer overflow of its exponent is not a bounded-loop protection.
+
+| Additional timeout location | Mutation | Does an iteration limit stop the changed loop? |
+|---|---|---|
+| `src/rational.rs:413`, `to_float` | remainder `<<= 1` to `>>= 1` | No; for a proper fraction the remainder shrinks to zero without ever producing a quotient bit, so the quotient stays zero. |
+| `src/rational.rs:414`, `to_float` | quotient `<<= 1` to `>>= 1` | No; the quotient cannot accumulate the required significant bits when it shifts right on every iteration. |
