@@ -153,7 +153,6 @@ All previously SKIPPED statements were reconsidered against the available tests,
   tests/doc_examples.rs); the per-item units/range/rounding checklist and binding items stay as the gap in each row.
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
-SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
 
 
 ## Wasm named-method and status recheck
@@ -239,3 +238,4 @@ TypeScript interface. The map records those locations; it does not claim the bin
 is exhaustive. SI/NIST sources remain locator missing/read none; this row read no external source
 and introduces no citation. D6.3's unavailable external signature citation remains SKIPPED.
 Non-wasm D5.13/D6/D7.3 proof gaps are unchanged.
+SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
