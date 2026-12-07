@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{Out, unit_of};
+use common::{unit_of, Out};
 use ricemath_units_glue::algebra::factor_value;
 use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::convert::convert;
@@ -168,9 +168,9 @@ fn round_trip_within_bound() {
 // ---- Statements of docs/sverif/dod.md that SVERIF 2 left SKIPPED (fix 1). Values are definitions. ----
 
 use ricemath_units_glue::{
-    ARGUMENTS, BASE_COUNT, Dimension, PREFIXES, Rational, UNITS, arguments, check_argument,
-    conversion, convert_exact, convert_text, find_argument, find_prefix, find_unit, format_base,
-    parse_unit, power, product, quotient, root, symbol_of,
+    arguments, check_argument, conversion, convert_exact, convert_text, find_argument, find_prefix,
+    find_unit, format_base, parse_unit, power, product, quotient, root, symbol_of, Dimension,
+    Rational, ARGUMENTS, BASE_COUNT, PREFIXES, UNITS,
 };
 
 fn kind(e: &Error) -> &'static str {
@@ -211,12 +211,10 @@ fn d1_2_rational_both_floats() {
     assert_eq!(r.to_float::<f64>(), Some(-1.5));
     assert_eq!(r.to_float::<f32>(), Some(-1.5f32));
     assert!(Rational::new(1, 0).is_err());
-    assert!(
-        Rational::new(i128::MAX, 1)
-            .unwrap()
-            .checked_mul(Rational::from_int(2).unwrap())
-            .is_err()
-    );
+    assert!(Rational::new(i128::MAX, 1)
+        .unwrap()
+        .checked_mul(Rational::from_int(2).unwrap())
+        .is_err());
 }
 
 #[test]
@@ -342,12 +340,10 @@ fn d2_12_parse_and_text() {
 #[test]
 fn d2_13_signature_rows() {
     let a = &ARGUMENTS[0];
-    assert!(
-        arguments(a.krate, a.function, a.variant)
-            .unwrap()
-            .iter()
-            .any(|x| x.name == a.name)
-    );
+    assert!(arguments(a.krate, a.function, a.variant)
+        .unwrap()
+        .iter()
+        .any(|x| x.name == a.name));
     assert!(find_argument(a.krate, a.function, a.variant, a.name).is_ok());
     assert_eq!(
         kind(&arguments("nope", a.function, a.variant).unwrap_err()),
@@ -709,6 +705,104 @@ fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
             check_argument(row, &unit_of(a[4])).map(|c| common::conversion_text(&c))
         }
         _ => panic!("unexpected fresh function {function}"),
+    }
+}
+
+#[test]
+fn fresh_text_and_signature_exact_o_and_x() {
+    let fresh = include_str!("sverif/generated/fresh_points.tsv");
+    let old = include_str!("fixtures/exact.tsv");
+    let mut counts = std::collections::BTreeMap::new();
+    for line in fresh.lines().filter(|l| l.starts_with("exact:")) {
+        let f: Vec<&str> = line.split('\t').collect();
+        assert_eq!(f.len(), 8);
+        let function = f[0].strip_prefix("exact:").unwrap();
+        assert!(
+            !old.lines().any(|l| {
+                let fields: Vec<_> = l.split('\t').collect();
+                fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
+            }),
+            "not fresh: {function} {}",
+            f[2]
+        );
+        let result = fresh_exact_result(function, f[2]);
+        let actual = match result {
+            Ok(value) => value,
+            Err(error) => common::code(&error),
+        };
+        assert_eq!(actual, f[4], "{function} {}", f[2]);
+        if f[7] != "-" {
+            let u = match function {
+                "parse_unit" => parse_unit(f[2]).unwrap(),
+                "find_unit" => find_unit(f[2]).unwrap(),
+                _ => panic!("unexpected X for {function}"),
+            };
+            let x: f64 = f[7].parse().unwrap();
+            let value = factor_value::<f64>(&u).unwrap();
+            assert!((value - x).abs() <= 8.0 * f64::EPSILON * x.abs());
+        }
+        *counts.entry(function).or_insert(0) += 1;
+    }
+    for function in [
+        "find_unit",
+        "find_prefix",
+        "format_base",
+        "symbol_of",
+        "parse_unit",
+        "arguments",
+        "find_argument",
+        "check_argument",
+    ] {
+        assert!(
+            counts.get(function).copied().unwrap_or(0) >= 3,
+            "{function}: {counts:?}"
+        );
+    }
+}
+
+fn check_text_source_audit(report: &str) {
+    // Given the scoped public names and pinned source records, the audit names evidence or gaps.
+    for line in include_str!("../src/lib.rs")
+        .lines()
+        .filter(|l| l.starts_with("pub use "))
+    {
+        let Some((_, names)) = line.split_once('{') else {
+            continue;
+        };
+        for name in names.trim_end_matches("};").split(',').map(str::trim) {
+            assert!(report.contains(name), "unclassified public item {name}");
+        }
+    }
+    for line in include_str!("../src/generated/signatures.rs")
+        .lines()
+        .filter(|l| l.starts_with("//! ricemath-"))
+    {
+        let pin = line
+            .split_whitespace()
+            .nth(2)
+            .unwrap()
+            .trim_end_matches(':');
+        assert!(report.contains(pin), "missing pinned source {pin}");
+    }
+    for required in [
+        "### D1.13 and D6.3 source inventory and missing inputs",
+        "### D6.1-D6.5 public item checklist",
+        "### D6.6 proposed corrections (PLAN left untouched)",
+        "Original pinned spec/**/*.yaml",
+        "read direct",
+        "missing/none",
+        ".github/workflows/ci.yml",
+        "present D5 surfaces remain required",
+        "standalone",
+        "gap",
+    ] {
+        assert!(
+            report.contains(required),
+            "missing audit evidence {required}"
+        );
+    }
+}
+
 // ---- Fix R2-1: core numeric verification (D3.2-D3.7, D3.9, D3.10, D3.17, D4.5, D4.7, D4.9, D4.16). ----
 // Given values come from a fixed linear congruential sequence; expected values come from the exact unit
 // definitions (ft = 381/1250 m, in = 127/5000 m, mi = 201168/125 m) and from `convert_exact`, not from the
@@ -934,94 +1028,6 @@ fn properties<T: Float>() {
 }
 
 #[test]
-fn fresh_text_and_signature_exact_o_and_x() {
-    let fresh = include_str!("sverif/generated/fresh_points.tsv");
-    let old = include_str!("fixtures/exact.tsv");
-    let mut counts = std::collections::BTreeMap::new();
-    for line in fresh.lines().filter(|l| l.starts_with("exact:")) {
-        let f: Vec<&str> = line.split('\t').collect();
-        assert_eq!(f.len(), 8);
-        let function = f[0].strip_prefix("exact:").unwrap();
-        assert!(
-            !old.lines().any(|l| {
-                let fields: Vec<_> = l.split('\t').collect();
-                fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
-            }),
-            "not fresh: {function} {}",
-            f[2]
-        );
-        let result = fresh_exact_result(function, f[2]);
-        let actual = match result {
-            Ok(value) => value,
-            Err(error) => common::code(&error),
-        };
-        assert_eq!(actual, f[4], "{function} {}", f[2]);
-        if f[7] != "-" {
-            let u = match function {
-                "parse_unit" => parse_unit(f[2]).unwrap(),
-                "find_unit" => find_unit(f[2]).unwrap(),
-                _ => panic!("unexpected X for {function}"),
-            };
-            let x: f64 = f[7].parse().unwrap();
-            let value = factor_value::<f64>(&u).unwrap();
-            assert!((value - x).abs() <= 8.0 * f64::EPSILON * x.abs());
-        }
-        *counts.entry(function).or_insert(0) += 1;
-    }
-    for function in [
-        "find_unit",
-        "find_prefix",
-        "format_base",
-        "symbol_of",
-        "parse_unit",
-        "arguments",
-        "find_argument",
-        "check_argument",
-    ] {
-        assert!(
-            counts.get(function).copied().unwrap_or(0) >= 3,
-            "{function}: {counts:?}"
-        );
-    }
-}
-
-fn check_text_source_audit(report: &str) {
-    // Given the scoped public names and pinned source records, the audit names evidence or gaps.
-    for line in include_str!("../src/lib.rs")
-        .lines()
-        .filter(|l| l.starts_with("pub use "))
-    {
-        let Some((_, names)) = line.split_once('{') else {
-            continue;
-        };
-        for name in names.trim_end_matches("};").split(',').map(str::trim) {
-            assert!(report.contains(name), "unclassified public item {name}");
-        }
-    }
-    for line in include_str!("../src/generated/signatures.rs")
-        .lines()
-        .filter(|l| l.starts_with("//! ricemath-"))
-    {
-        let pin = line.split_whitespace().nth(2).unwrap();
-        assert!(report.contains(pin), "missing pinned source {pin}");
-    }
-    for required in [
-        "### D1.13 and D6.3 source inventory and missing inputs",
-        "### D6.1-D6.5 public item checklist",
-        "### D6.6 proposed corrections (PLAN left untouched)",
-        "Original pinned spec/**/*.yaml",
-        "read direct",
-        "missing/none",
-        ".github/workflows/ci.yml",
-        "present D5 surfaces remain required",
-        "standalone",
-        "gap",
-    ] {
-        assert!(
-            report.contains(required),
-            "missing audit evidence {required}"
-        );
-    }
 fn r2_round_trip_and_exact_agreement_both_types() {
     properties::<f64>();
     properties::<f32>();
@@ -1039,7 +1045,11 @@ fn monotone<T: Float>() {
     for (a, b) in pairs {
         let (ua, ub) = (unit_of(a), unit_of(b));
         let zero: f64 = if a.starts_with("deg") {
-            if a == "degF" { 32.0 } else { 0.0 }
+            if a == "degF" {
+                32.0
+            } else {
+                0.0
+            }
         } else {
             0.0
         };
