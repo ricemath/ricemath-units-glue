@@ -95,7 +95,7 @@ def test_rust_bits(row: list[str]) -> None:
 
 def test_exports() -> None:
     """Given the package, when inspected, then exports and signatures match the stub."""
-    tree = ast.parse(Path(glue.__file__).with_suffix(".pyi").read_text())
+    tree = ast.parse(Path(glue.__file__).read_text())
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)

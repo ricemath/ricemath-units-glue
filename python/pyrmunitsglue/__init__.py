@@ -1,9 +1,257 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Unit algebra, conversion, text, and signature operations over the C library."""
 
-from . import _errors, _functions
-from ._native import LIB, LibraryNotFoundError
+from typing import TYPE_CHECKING
 
-__version__ = LIB.rm_unitsglue_version().decode()
-_exports = {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
-globals().update(_exports, __all__=list(_exports))
+if TYPE_CHECKING:
+    from dataclasses import dataclass as _dataclass
+
+    from ._errors import ErrorKind as ErrorKind
+    from ._errors import UnitsGlueError as UnitsGlueError
+
+    __all__ = [
+        "AffineInCompoundError",
+        "Argument",
+        "Conversion",
+        "DimensionMismatchError",
+        "ErrorKind",
+        "InvalidInputError",
+        "LibraryNotFoundError",
+        "NoValueError",
+        "NullPointerError",
+        "PanicError",
+        "Prefix",
+        "PrefixNotAllowedError",
+        "Rational",
+        "Unit",
+        "UnitSyntaxError",
+        "UnitsGlueError",
+        "UnknownErrorError",
+        "UnknownUnitError",
+        "arguments",
+        "arguments_f32",
+        "check_argument",
+        "check_argument_f32",
+        "conversion",
+        "conversion_f32",
+        "convert",
+        "convert_exact",
+        "convert_exact_f32",
+        "convert_f32",
+        "convert_text",
+        "convert_text_f32",
+        "factor_value",
+        "factor_value_f32",
+        "find_argument",
+        "find_argument_f32",
+        "find_prefix",
+        "find_prefix_f32",
+        "find_unit",
+        "find_unit_f32",
+        "format_base",
+        "format_base_f32",
+        "parse_unit",
+        "parse_unit_f32",
+        "power",
+        "power_f32",
+        "product",
+        "product_f32",
+        "quotient",
+        "quotient_f32",
+        "root",
+        "root_f32",
+        "symbol_of",
+        "symbol_of_f32",
+    ]
+
+    __version__: str
+
+    class LibraryNotFoundError(OSError):
+        """Error LibraryNotFoundError of the binding."""
+
+    class InvalidInputError(UnitsGlueError, ValueError):
+        """Error InvalidInputError of the binding."""
+
+    class UnitSyntaxError(UnitsGlueError, ValueError):
+        """Error UnitSyntaxError of the binding."""
+
+    class UnknownUnitError(UnitsGlueError, ValueError):
+        """Error UnknownUnitError of the binding."""
+
+    class PrefixNotAllowedError(UnitsGlueError, ValueError):
+        """Error PrefixNotAllowedError of the binding."""
+
+    class AffineInCompoundError(UnitsGlueError, ValueError):
+        """Error AffineInCompoundError of the binding."""
+
+    class DimensionMismatchError(UnitsGlueError, ValueError):
+        """Error DimensionMismatchError of the binding."""
+
+    class NoValueError(UnitsGlueError, ArithmeticError):
+        """Error NoValueError of the binding."""
+
+    class NullPointerError(UnitsGlueError, ValueError):
+        """Error NullPointerError of the binding."""
+
+    class PanicError(UnitsGlueError, ValueError):
+        """Error PanicError of the binding."""
+
+    class UnknownErrorError(UnitsGlueError, ValueError):
+        """Error UnknownErrorError of the binding."""
+
+    @_dataclass(frozen=True)
+    class Rational:
+        """Record Rational of the C library."""
+
+        num: int
+        den: int
+
+    @_dataclass(frozen=True)
+    class Unit:
+        """Record Unit of the C library."""
+
+        exponents: tuple[int, ...]
+        pi: int
+        factor_num: int
+        factor_den: int
+        offset_num: int
+        offset_den: int
+        value: float
+
+    @_dataclass(frozen=True)
+    class Conversion:
+        """Record Conversion of the C library."""
+
+        ratio: Rational
+        pi: int
+        zero: Rational
+
+    def product(a: Unit, b: Unit) -> Unit:
+        """Call the C function rm_unitsglue_product."""
+
+    def product_f32(a: Unit, b: Unit) -> Unit:
+        """Call the C function rm_unitsglue_product_f32."""
+
+    def quotient(a: Unit, b: Unit) -> Unit:
+        """Call the C function rm_unitsglue_quotient."""
+
+    def quotient_f32(a: Unit, b: Unit) -> Unit:
+        """Call the C function rm_unitsglue_quotient_f32."""
+
+    def power(u: Unit, k: int) -> Unit:
+        """Call the C function rm_unitsglue_power."""
+
+    def power_f32(u: Unit, k: int) -> Unit:
+        """Call the C function rm_unitsglue_power_f32."""
+
+    def root(u: Unit, n: int) -> Unit:
+        """Call the C function rm_unitsglue_root."""
+
+    def root_f32(u: Unit, n: int) -> Unit:
+        """Call the C function rm_unitsglue_root_f32."""
+
+    def factor_value(u: Unit) -> float:
+        """Call the C function rm_unitsglue_factor_value."""
+
+    def factor_value_f32(u: Unit) -> float:
+        """Call the C function rm_unitsglue_factor_value_f32."""
+
+    def conversion(from_: Unit, to: Unit) -> Conversion:
+        """Call the C function rm_unitsglue_conversion."""
+
+    def conversion_f32(from_: Unit, to: Unit) -> Conversion:
+        """Call the C function rm_unitsglue_conversion_f32."""
+
+    def convert(value: float, from_: Unit, to: Unit) -> float:
+        """Call the C function rm_unitsglue_convert."""
+
+    def convert_f32(value: float, from_: Unit, to: Unit) -> float:
+        """Call the C function rm_unitsglue_convert_f32."""
+
+    def convert_exact(value: Rational, from_: Unit, to: Unit) -> Rational:
+        """Call the C function rm_unitsglue_convert_exact."""
+
+    def convert_exact_f32(value: Rational, from_: Unit, to: Unit) -> Rational:
+        """Call the C function rm_unitsglue_convert_exact_f32."""
+
+    @_dataclass(frozen=True)
+    class Prefix:
+        """Record Prefix of the C library."""
+
+        symbol: str
+        name: str
+        exponent: int
+
+    @_dataclass(frozen=True)
+    class Argument:
+        """Record Argument of the C library."""
+
+        krate: str
+        function: str
+        variant: str
+        name: str
+        stated: str
+        expression: str
+        role: int
+        unit: Unit
+
+    def format_base(d: tuple[int, ...], buf: bytearray) -> str:
+        """Call the C function rm_unitsglue_format_base."""
+
+    def format_base_f32(d: tuple[int, ...], buf: bytearray) -> str:
+        """Call the C function rm_unitsglue_format_base_f32."""
+
+    def symbol_of(u: Unit) -> str:
+        """Call the C function rm_unitsglue_symbol_of."""
+
+    def symbol_of_f32(u: Unit) -> str:
+        """Call the C function rm_unitsglue_symbol_of_f32."""
+
+    def find_unit(symbol: str) -> Unit:
+        """Call the C function rm_unitsglue_find_unit."""
+
+    def find_unit_f32(symbol: str) -> Unit:
+        """Call the C function rm_unitsglue_find_unit_f32."""
+
+    def find_prefix(symbol: str) -> Prefix:
+        """Call the C function rm_unitsglue_find_prefix."""
+
+    def find_prefix_f32(symbol: str) -> Prefix:
+        """Call the C function rm_unitsglue_find_prefix_f32."""
+
+    def parse_unit(text: str) -> Unit:
+        """Call the C function rm_unitsglue_parse_unit."""
+
+    def parse_unit_f32(text: str) -> Unit:
+        """Call the C function rm_unitsglue_parse_unit_f32."""
+
+    def convert_text(value: float, from_: str, to: str) -> float:
+        """Call the C function rm_unitsglue_convert_text."""
+
+    def convert_text_f32(value: float, from_: str, to: str) -> float:
+        """Call the C function rm_unitsglue_convert_text_f32."""
+
+    def arguments(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
+        """Call the C function rm_unitsglue_arguments."""
+
+    def arguments_f32(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
+        """Call the C function rm_unitsglue_arguments_f32."""
+
+    def find_argument(krate: str, function: str, variant: str, name: str) -> Argument:
+        """Call the C function rm_unitsglue_find_argument."""
+
+    def find_argument_f32(krate: str, function: str, variant: str, name: str) -> Argument:
+        """Call the C function rm_unitsglue_find_argument_f32."""
+
+    def check_argument(argument: Argument, unit: Unit) -> Conversion:
+        """Call the C function rm_unitsglue_check_argument."""
+
+    def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
+        """Call the C function rm_unitsglue_check_argument_f32."""
+else:
+    from . import _errors, _functions
+    from ._native import LIB, LibraryNotFoundError
+
+    __version__ = LIB.rm_unitsglue_version().decode()
+    _exports = {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
+    globals().update(_exports, __all__=list(_exports))

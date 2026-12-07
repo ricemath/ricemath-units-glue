@@ -32,4 +32,4 @@ packages = ["pyrmunitsglue"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-pyrmunitsglue = ["_lib/*", "py.typed", "__init__.pyi"]
+pyrmunitsglue = ["_lib/*", "py.typed"]
