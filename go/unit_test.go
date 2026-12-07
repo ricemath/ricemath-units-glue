@@ -3,6 +3,7 @@ package unitsglue
 import (
 	"errors"
 	"math"
+	"math/big"
 	"testing"
 )
 
@@ -79,4 +80,58 @@ func TestUnitValuesOfFactors(t *testing.T) {
 	check(t, err == nil && zero == 0, err)
 	_, err = scaledValue[float32](Rational{}, 1)
 	check(t, errors.Is(err, ErrNoValue), err)
+}
+
+// Given signed i128 boundary records, when read back, then fields and roles stay exact.
+func TestUnitSignedBoundaryRecords(t *testing.T) {
+	top := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 127), big.NewInt(1)).String()
+	bottom := "-" + top
+	maxR, minR := rationalTest(t, top, "1"), rationalTest(t, bottom, "1")
+	inv := rationalTest(t, "1", top)
+	length := NewDimension(0, 1, 0, 0, 0, 0, 0)
+	u, err := NewUnit(length, maxR, 0)
+	check(t, err == nil && u.Factor().String() == top+"/1" && u.Pi() == 0 && u.Offset().IsZero(), err)
+	check(t, u.Factor().Numer().String() == top && u.Factor().Denom().String() == "1" && u.Dimension() == length, u)
+	small, err := NewUnit(length, inv, 0)
+	check(t, err == nil && small.Factor().String() == "1/"+top, err)
+	// A negative factor stays invalid at the signed boundary.
+	_, err = NewUnit(length, minR, 0)
+	var input *InvalidInputError
+	check(t, errors.As(err, &input) && input.Name == "factor", err)
+	// Conversion fields keep the signed ratio and zero exactly.
+	c := newConversion(minR, 8, maxR)
+	check(t, c.Ratio().String() == bottom+"/1" && c.Zero().String() == top+"/1" && c.Pi() == 8, c)
+	c = newConversion(inv, -8, minR)
+	check(t, c.Ratio().String() == "1/"+top && c.Zero().String() == bottom+"/1" && c.Pi() == -8, c)
+	// Exact conversion keeps the boundary value and reports overflow past it.
+	m, _ := FindUnit("m")
+	km, _ := FindUnit("km")
+	got, err := ConvertExact(maxR, &m, &m)
+	check(t, err == nil && got.String() == top+"/1", err)
+	got, err = ConvertExact(minR, &m, &m)
+	check(t, err == nil && got.String() == bottom+"/1", err)
+	_, err = ConvertExact(maxR, &m, &km)
+	check(t, err == nil, err)
+	_, err = ConvertExact(maxR, &km, &m)
+	check(t, errors.Is(err, ErrNoValue), err)
+	_, err = ConvertExact(minR, &km, &m)
+	check(t, errors.Is(err, ErrNoValue), err)
+}
+
+// Given prefix and argument records, when read, then exponents and role values are exact.
+func TestUnitPrefixAndRoleValues(t *testing.T) {
+	check(t, RoleInput == 0 && RoleOutput == 1 && Role(2).String() == "Role(2)", RoleOutput)
+	for _, c := range []struct {
+		symbol string
+		want   int32
+	}{{"k", 3}, {"m", -3}, {"da", 1}} {
+		p, err := FindPrefix(c.symbol)
+		check(t, err == nil && p.Symbol == c.symbol && p.Exponent == c.want, err)
+	}
+	seen := map[Role]bool{}
+	for _, a := range signatureArguments {
+		check(t, a.Role == RoleInput || a.Role == RoleOutput, a)
+		seen[a.Role] = true
+	}
+	check(t, seen[RoleInput] && seen[RoleOutput], seen)
 }
