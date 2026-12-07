@@ -629,28 +629,18 @@ fn text_and_lookup_adverse_symbols() {
         ("kft", true),
         ("damkg", false),
     ] {
-        let lookup = find_unit(symbol).unwrap_err();
-        if forbidden {
-            assert!(matches!(lookup, Error::PrefixNotAllowed { position: 0 }));
-        } else {
-            assert!(matches!(lookup, Error::UnknownUnit { position: 0 }));
-        }
-        let text = format!("µm / {symbol}");
-        let parsed = parse_unit(&text).unwrap_err();
-        assert!(
-            match parsed {
-                Error::PrefixNotAllowed { position: 6 } => forbidden,
-                Error::UnknownUnit { position: 6 } => !forbidden,
-                _ => false,
-            },
-            "{symbol}: {parsed:?}"
-        );
+        let is = |e: Error, at: usize| match e {
+            Error::PrefixNotAllowed { position } => forbidden && position == at,
+            Error::UnknownUnit { position } => !forbidden && position == at,
+            _ => false,
+        };
+        assert!(is(find_unit(symbol).unwrap_err(), 0), "{symbol}");
+        let parsed = parse_unit(&format!("µm / {symbol}")).unwrap_err();
+        assert!(is(parsed, 6), "{symbol}");
     }
     for symbol in ["", "K", "DA", "µµ", " k"] {
-        assert!(matches!(
-            find_prefix(symbol),
-            Err(Error::UnknownUnit { position: 0 })
-        ));
+        let e = find_prefix(symbol);
+        assert!(matches!(e, Err(Error::UnknownUnit { position: 0 })));
     }
 }
 
