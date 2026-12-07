@@ -31,7 +31,7 @@ KEY_TAIL: SVERIF-FIX-R2-3-C-BINDING
 TITLE: Unitsglue SVERIF: Complete fresh C checks and error detail audit
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1: D5.2-D5.4 and C portion of D5.13/D6.1-D6.5. Preserve all 37 exports and explicitly classify affine-construction and nonexported batch replay exclusions. Ignored tests to turn on: none. Audit per-export output/detail write order and absence of stored error state; do not change the boundary implementation.
+TEXT: F1: D5.2-D5.4, D7.3 and C portion of D5.13/D6.1-D6.5. Preserve all 37 exports and explicitly classify affine-construction and nonexported batch replay exclusions. Ignored tests to turn on: none. Audit per-export output/detail write order and absence of stored error state; do not change the boundary implementation.
 Files it may change: capi/tests/replay.rs, capi/tests/smoke.c, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -44,7 +44,7 @@ KEY_TAIL: SVERIF-FIX-R2-4-WASM-BINDING
 TITLE: Unitsglue SVERIF: Complete fresh wasm named-method and status checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1: D5.6-D5.7 and wasm portion of D5.13/D6.1-D6.5. Raw-dispatch replay covers 17 functions, but only three named adapters have direct comparisons. Add the remaining named-method and fresh independent O/X checks. Ignored tests to turn on: none.
+TEXT: F1: D5.6-D5.7, D7.3 and wasm portion of D5.13/D6.1-D6.5. Raw-dispatch replay covers 17 functions, but only three named adapters have direct comparisons. Add the remaining named-method and fresh independent O/X checks. Ignored tests to turn on: none.
 Files it may change: wasm/tests/replay.mjs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -57,7 +57,7 @@ KEY_TAIL: SVERIF-FIX-R2-5-GO-BINDING
 TITLE: Unitsglue SVERIF: Complete fresh Go and exact-record checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1: D5.8 and Go portion of D5.13/D6.1-D6.5. Existing fixture replays and typed-error checks pass. Add independent fresh checks and complete the documentation inventory. Ignored tests to turn on: none.
+TEXT: F1: D5.8, D7.3 and Go portion of D5.13/D6.1-D6.5. Existing fixture replays and typed-error checks pass. Add independent fresh checks and complete the documentation inventory. Ignored tests to turn on: none.
 Files it may change: go/replay_test.go, go/unit_test.go, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -70,7 +70,7 @@ KEY_TAIL: SVERIF-FIX-R2-6-CTYPES-BINDING
 TITLE: Unitsglue SVERIF: Complete fresh ctypes exception and record checks
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1: D5.11-D5.12 and ctypes portion of D5.13/D6.1-D6.5. Existing replay covers all 17 ordinary/_f32 names; add independent fresh numerical checks and the complete exception/inheritance/detail/library-missing matrix. Ignored tests to turn on: none. Use Rust or C tests for new criteria in this project; existing Python gate replay may be invoked without adding Python tests.
+TEXT: F1: D5.11-D5.12, D7.3 and ctypes portion of D5.13/D6.1-D6.5. Existing replay covers all 17 ordinary/_f32 names; add independent fresh numerical checks and the complete exception/inheritance/detail/library-missing matrix. Ignored tests to turn on: none. Use Rust or C tests for new criteria in this project; existing Python gate replay may be invoked without adding Python tests.
 Files it may change: capi/tests/replay.rs, capi/tests/smoke.c, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
