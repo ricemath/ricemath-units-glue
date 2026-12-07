@@ -66,3 +66,9 @@ The first full cargo-mutants 27.1.0 sweep checked 208 mutations: 170 caught,
 The 11 timeout mutations comprise the six supplied cases and the five additional
 bit-extension mutations. The four new regression tests pass in under 0.01 seconds
 as a group, including with default features disabled.
+
+The repeat run with the new tests reproduced all 11 equivalent survivors; at the
+session deadline it had checked 184 of 208 mutations (153 caught, 13 unviable,
+7 timeouts). Its remaining cases were still running. The gate passed through the
+Excel checks and reached the final XLL lint checks after its writable-cache restart;
+a final `GATE GREEN` was not yet available at handoff.
