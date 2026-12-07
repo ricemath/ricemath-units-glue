@@ -124,19 +124,19 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.12 | yes | Same test: all ten classes (InvalidInput, UnitSyntax, UnknownUnit, PrefixNotAllowed, AffineInCompound, DimensionMismatch, NoValue, NullPointer, Panic, UnknownError) have the stated names and bases (ValueError; ArithmeticError for NoValue), status/position/name/reason and the five marked native detail fields appear only when their set bit is on; unknown code 77 maps to UnknownErrorError; a missing library raises LibraryNotFoundError (an OSError naming the path). Four real C failures (mismatch, unknown unit, syntax, invalid input) are raised in both precisions. |
 | D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; ctypes: the same test round-trips signed i128 values (-2^127, -2^127+1, -(2^64)-1, -1, 0, 1, 2^64, 2^127-1) through the lo/hi limbs, and exact conversion keeps them. Go and C signed-limit matrices: C replay covers i128 endpoints; Go remains as noted. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
-| D6.1 | no | R2-2 item checklist below audits all scoped core functions and named D5 counterparts; signature query summaries rely on module/Argument unit descriptions. The wasm item-by-item units/example, type/constant/range/failure, precision and doctest-mapping checklists (D6.1, D6.2, D6.4, D6.5) are in the wasm sections below; other bindings remain incomplete. |
-| D6.2 | no | R2-2 checklist records named type/constant/function ranges and failures; unrestricted constructed Prefix and Float::from_mantissa contract limits remain explicit documentation gaps. |
+| D6.1 | no | Core, wasm, Go, ctypes and C items are mapped (R3-3 C and Go maps, tests/sverif.rs r3_3_c_and_go_items_map_to_example_or_gap). Perl, MATLAB/Octave and Excel item checklists are not written yet. |
+| D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa contract limit is not stated. |
 | D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
-| D6.4 | no | R2-2 checklist distinguishes exact operations, caller-type arithmetic and cached f64 Unit::value; C precision text needs an explicit staged Rational/pi reference. |
-| D6.5 | no | R2-2 checklist maps doctests and binding examples; names missing standalone record/enum/constant/trait examples and f32 examples explicitly. |
-| D6.6 | no | R2-2 proposed-corrections table names obsolete Later bindings, stub and CI sentences; PLAN untouched and D5 obligations retained. |
+| D6.4 | no | Exact operations, caller-type arithmetic and cached f64 Unit::value are mapped per item; named gap: docs/c-api.md has no explicit staged Rational/pi reference. |
+| D6.5 | no | Every C and Go item maps to a compiling example or a named gap (R3-3 maps, checked by r3_3_c_and_go_items_map_to_example_or_gap); named gaps: 29 C names, 13 Go functions and the core record/enum/constant/trait items listed above have no own example. |
+| D6.6 | no | Proposed corrections table names the obsolete Later, stub and CI sentences; PLAN is outside this row's files, so the finding stays open for an owner-authorized documentation row. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
-| D7.3 | no | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; C/wasm/ctypes bit comparisons add no tolerance. F1: complete Go/binding-specific assertion-to-bound inventory is still missing. |
+| D7.3 | yes | tests/sverif.rs r3_3_fixture_row_tolerance_matches_spec_bound: every float row of values.tsv and values_f32.tsv has k = 0.5/2 (factor_value) or 4/8 (conversions) by pi, error rows have no k, exact.tsv has no k column. float_checks adds abs(x-o) only for X; Go, ctypes, wasm and C binding bounds are listed in the R3-3 D7.3 section. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
 | D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
-| D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
+| D7.7 | yes | 2026-12-07 run: TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh exits 0; the Wine XLL harness starts (0 failures, 17 UDFs) and the last line is GATE GREEN. |
 
 ## R2-1 core numeric additions (D3.2-D3.7, D3.9-D3.10, D3.17, D4.5, D4.7, D4.9, D4.16, D6.1-D6.5)
 - New tests in tests/sverif.rs: r2_algebra_and_conversion_exact_fields, r2_conversion_fields_and_factor_values,
@@ -432,7 +432,6 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
 - followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
 
-
 ## Fix R3-2: fresh per-export checks of the C library
 
 - New test `r3_2_fresh_c_exports_against_oracle_and_core` (`tests/sverif.rs`) builds the C library into the test's private target folder, compiles a C driver with `cc`, and runs it on every fresh O point of `tests/sverif/generated/fresh_points.tsv` and on the fresh `find_argument`/`check_argument` signature rows.
@@ -441,5 +440,94 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - D5.4: before each call the driver fills the output with 0xA5 and the detail with 0x5A. On success the detail is all zero; on error the output is unchanged, `detail.code` equals the return code and `field`/`reason` are 0 ended.
 - D5.3: the kinds reached are those the fresh points produce (OK, InvalidInput, UnknownUnit and others), each equal to the core kind; the full 1..10 matrix (NULL_POINTER, PANIC, UNKNOWN_ERROR) is not added here.
 - Not in this row: a fresh Go driver (D5.8) and fresh Python/wasm record drivers (D5.13 other parts). The row states stay as in Recheck 2 until a recheck grades them. No defect shown.
+
+## R3-3 documentation and tolerance closure (D6.1-D6.6, D7.3, D7.7)
+
+### C public-item example map (D6.5 C part)
+
+Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate, or to a named gap with the test file that exercises it.
+`tests/sverif.rs` `r3_3_c_and_go_items_map_to_example_or_gap` reads the header, docs/go.md and each named file. It fails on a missing item, a false example or a false exercise file.
+Units, ranges, failures and precision of these items are in the binding text audit and the core checklist above (D6.1, D6.2, D6.4).
+
+| C item | Compiling example or gap |
+|---|---|
+| rm_unitsglue_arguments | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_arguments_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_check_argument | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_check_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_conversion | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_conversion_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert | capi/examples/example.c |
+| rm_unitsglue_convert_exact | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_exact_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_text | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_text_f32 | capi/examples/example.c |
+| rm_unitsglue_error_kind | capi/examples/example.c |
+| rm_unitsglue_error_kind_name | capi/examples/example.c |
+| rm_unitsglue_factor_value | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_factor_value_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_argument | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_prefix | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_prefix_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_unit | capi/examples/example.c |
+| rm_unitsglue_find_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_format_base | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_format_base_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_parse_unit | capi/examples/example.c |
+| rm_unitsglue_parse_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_power | capi/examples/example.c |
+| rm_unitsglue_power_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_product | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_product_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_quotient | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_quotient_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_root | capi/examples/example.c |
+| rm_unitsglue_root_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_symbol_of | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_symbol_of_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_version | gap: no documented example; exercised by capi/tests/smoke.c |
+
+### Go public-item example map (D6.5 Go part)
+
+| Go item | Compiling example or gap |
+|---|---|
+| Product | go/example_test.go |
+| Quotient | gap: no Example function; exercised by go/replay_test.go |
+| Power | gap: no Example function; exercised by go/replay_test.go |
+| Root | gap: no Example function; exercised by go/replay_test.go |
+| FactorValue | gap: no Example function; exercised by go/algebra_test.go |
+| NewConversion | gap: no Example function; exercised by go/replay_test.go |
+| Convert | go/example_test.go |
+| ConvertExact | gap: no Example function; exercised by go/convert_test.go |
+| FindUnit | go/example_test.go |
+| FindPrefix | gap: no Example function; exercised by go/lookup_test.go |
+| FormatBase | gap: no Example function; exercised by go/format_test.go |
+| SymbolOf | gap: no Example function; exercised by go/format_test.go |
+| ParseUnit | go/example_test.go |
+| ConvertText | gap: no Example function; exercised by go/parse_test.go |
+| Arguments | gap: no Example function; exercised by go/replay_test.go |
+| FindArgument | gap: no Example function; exercised by go/replay_test.go |
+| CheckArgument | gap: no Example function; exercised by go/replay_test.go |
+
+### D7.3 row tolerance check
+
+`tests/sverif.rs` `r3_3_fixture_row_tolerance_matches_spec_bound` reads every float row of tests/fixtures/values.tsv
+and values_f32.tsv. It requires k = 0.5 (2 when the unit has pi) for factor_value and k = 4 (8 when the conversion
+has pi) for convert, converter, convert_slice and convert_text, taken from the fixture header rule, and k = `-`
+only on error rows. It requires that tests/fixtures/exact.tsv has no k column, so exact rows use text equality.
+The shared checker tests/common/mod.rs float_checks uses the row k with B = k*(eps*scale+tiny) and adds
+abs(x-o) only for route X. Binding bounds: Go fresh checks use 4 eps plus the smallest normal (go/replay_test.go),
+ctypes 1e-12 (f64) and 1e-6 (f32) relative (ctypes recheck above), wasm k = 0.5/2/4/8 as above; the C and wasm
+replays compare bits. These binding bounds are read from the named tests; the Rust test checks the fixture rows only.
+
+### R3-3 gate and SKIPPED retry
+
+- `cargo test --offline --locked -j 2 --test sverif`: 37 passed, 0 failed, 0 ignored.
+- The gate with run-local TMPDIR and XDG_CACHE_HOME exits 0 and prints GATE GREEN; the Wine step starts in this run
+  (XLL replay 2186 rows, 0 differences). tools/gate.sh was not changed. D7.7 is yes.
+- D1.13 and D6.3 retried: the pinned external inventories and signature spec repositories are still not supplied
+  (no network), so both stay SKIPPED.
 
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
