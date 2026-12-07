@@ -1106,9 +1106,12 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
     let report = include_str!("../docs/sverif/report.md");
     let header = include_str!("../capi/include/ricemath_unitsglue.h");
     let mut names: Vec<&str> = header
-        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '('))
-        .filter_map(|w| w.strip_suffix('('))
-        .filter(|w| w.starts_with("rm_unitsglue_"))
+        .match_indices("rm_unitsglue_")
+        .filter_map(|(i, _)| {
+            let rest = &header[i..];
+            let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))?;
+            rest[end..].starts_with('(').then(|| &rest[..end])
+        })
         .collect();
     names.sort_unstable();
     names.dedup();
