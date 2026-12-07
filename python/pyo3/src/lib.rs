@@ -142,12 +142,21 @@ pub fn error_to_py(py: Python<'_>, e: &Error, position: Option<usize>) -> PyErr 
 fn sample(kind: usize, index: usize) -> Option<Error> {
     let reason = "test reason";
     Some(match kind {
-        1 => Error::InvalidInput { name: "value", reason },
-        2 => Error::Syntax { position: index, reason },
+        1 => Error::InvalidInput {
+            name: "value",
+            reason,
+        },
+        2 => Error::Syntax {
+            position: index,
+            reason,
+        },
         3 => Error::UnknownUnit { position: index },
         4 => Error::PrefixNotAllowed { position: index },
         5 => Error::AffineInCompound { position: index },
-        6 => Error::DimensionMismatch { from: Dimension::LENGTH, to: Dimension::TIME },
+        6 => Error::DimensionMismatch {
+            from: Dimension::LENGTH,
+            to: Dimension::TIME,
+        },
         NO_VALUE => Error::NoValue { reason },
         _ => return None,
     })
@@ -155,11 +164,18 @@ fn sample(kind: usize, index: usize) -> Option<Error> {
 
 /// Raises the exception of the test core error of `kind` (1 to 7) through [`error_to_py`].
 #[pyfunction]
-#[pyo3(signature = (kind, position=None, index=0))]
-fn _raise_sample(py: Python<'_>, kind: usize, position: Option<usize>, index: usize) -> PyResult<()> {
+#[pyo3(name = "_raise_sample", signature = (kind, position=None, index=0))]
+fn raise_sample(
+    py: Python<'_>,
+    kind: usize,
+    position: Option<usize>,
+    index: usize,
+) -> PyResult<()> {
     match sample(kind, index) {
         Some(e) => Err(error_to_py(py, &e, position)),
-        None => Err(pyo3::exceptions::PyValueError::new_err("no sample error for this kind")),
+        None => Err(pyo3::exceptions::PyValueError::new_err(
+            "no sample error for this kind",
+        )),
     }
 }
 
@@ -173,7 +189,9 @@ fn new_class<'py>(
     let ns = PyDict::new(py);
     ns.set_item("__module__", MODULE)?;
     ns.set_item("__doc__", doc)?;
-    py.import("builtins")?.getattr("type")?.call1((name, bases, ns))
+    py.import("builtins")?
+        .getattr("type")?
+        .call1((name, bases, ns))
 }
 
 /// The module: `ErrorKind`, `UnitsGlueError`, one class per kind, `ERRORS` and `EXPORTS`.
@@ -198,14 +216,23 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     exports.set_item("UnitsGlueError", &base)?;
     exports.set_item("ErrorKind", &kinds)?;
     for (kind, name) in KINDS.iter().enumerate().skip(1) {
-        let parent = if kind == NO_VALUE { "ArithmeticError" } else { "ValueError" };
+        let parent = if kind == NO_VALUE {
+            "ArithmeticError"
+        } else {
+            "ValueError"
+        };
         let bases = PyTuple::new(py, [base.clone(), builtins.getattr(parent)?])?;
         let cls_name = if *name == "Syntax" {
             "UnitSyntaxError".to_owned()
         } else {
             format!("{name}Error")
         };
-        let cls = new_class(py, &cls_name, &bases, &format!("C error kind {kind}: {name}."))?;
+        let cls = new_class(
+            py,
+            &cls_name,
+            &bases,
+            &format!("C error kind {kind}: {name}."),
+        )?;
         errors.set_item(kind, &cls)?;
         exports.set_item(cls_name, &cls)?;
     }
@@ -214,6 +241,6 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     }
     m.add("ERRORS", errors)?;
     m.add("EXPORTS", exports)?;
-    m.add_function(wrap_pyfunction!(_raise_sample, m)?)?;
+    m.add_function(wrap_pyfunction!(raise_sample, m)?)?;
     Ok(())
 }
