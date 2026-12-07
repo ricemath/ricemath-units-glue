@@ -120,9 +120,9 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.8 | no | F1 proof gap: Go module replay tests cover all 17 named functions, both generic types where applicable; fresh independent O/X cases absent. |
 | D5.9 | yes | Go dimension/rational/unit/table test files compile and exercise typed methods, both rational float types, checked i128 bounds and Kind/Role strings. |
 | D5.10 | yes | go/unitsglue_test.go TestErrors exercises all seven typed errors, errors.Is/errors.As and retained fields; module adverse-call fixture tests pass. |
-| D5.11 | no | F1 proof gap: Python replay TABLE covers all 17 ordinary/_f32 functions; test_exports checks inventory; fresh independent O/X cases absent. |
-| D5.12 | no | F1 proof gap: _errors.py maps all ten classes and inheritance; test_error_details covers selected native details only; full class/field/library-missing matrix remains. |
-| D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; other binding signed-limit matrices remain incomplete. |
+| D5.11 | yes | capi/tests/replay.rs ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks drives the package over the built C library: all 17 functions in both ordinary and _f32 forms are checked against values from the unit definitions (km/m factors, exponents, Fraction results, 1e-12 / 1e-6 relative bounds), not against core output. |
+| D5.12 | yes | Same test: all ten classes (InvalidInput, UnitSyntax, UnknownUnit, PrefixNotAllowed, AffineInCompound, DimensionMismatch, NoValue, NullPointer, Panic, UnknownError) have the stated names and bases (ValueError; ArithmeticError for NoValue), status/position/name/reason and the five marked native detail fields appear only when their set bit is on; unknown code 77 maps to UnknownErrorError; a missing library raises LibraryNotFoundError (an OSError naming the path). Four real C failures (mismatch, unknown unit, syntax, invalid input) are raised in both precisions. |
+| D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; ctypes: the same test round-trips signed i128 values (-2^127, -2^127+1, -(2^64)-1, -1, 0, 1, 2^64, 2^127-1) through the lo/hi limbs, and exact conversion keeps them. Go and C signed-limit matrices: C replay covers i128 endpoints; Go remains as noted. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
 | D6.1 | no | R2-2 item checklist below audits all scoped core functions and named D5 counterparts; signature query summaries rely on module/Argument unit descriptions. The wasm item-by-item units/example, type/constant/range/failure, precision and doctest-mapping checklists (D6.1, D6.2, D6.4, D6.5) are in the wasm sections below; other bindings remain incomplete. |
 | D6.2 | no | R2-2 checklist records named type/constant/function ranges and failures; unrestricted constructed Prefix and Float::from_mantissa contract limits remain explicit documentation gaps. |
@@ -410,4 +410,18 @@ Precision: float items round the ratio and zero to the target type first, then m
 
 Gaps left open: items with example `none` have no compiling example of their own. The final Wine step of the gate
 still needs a writable runtime area, as recorded above.
+
+## ctypes recheck (F1)
+
+Per-item evidence for the public ctypes items. Each item is exercised by the Rust test named in D5.11 (the checker runs product, quotient, power, root, factor_value, conversion, convert, convert_exact, format_base, symbol_of, find_unit, find_prefix, parse_unit, convert_text, arguments, find_argument and check_argument, each also as _f32).
+
+| Item | Documentation | Example evidence |
+|---|---|---|
+| 17 operations and _f32 forms | each has a generated docstring "Call the C <name> operation (<parameters>)" and a signature | one call per operation with a checked result |
+| Rational, Conversion, Unit, Prefix, Argument records | frozen dataclasses built from the C field list | fields read back in the checks above |
+| UnitsGlueError, ErrorKind and ten error classes | class docstring "C error kind N: Name" | raised and inspected in the ten-kind loop |
+| LibraryNotFoundError | module docstring in _native.py | raised in a child process with a missing path |
+| arguments, find_argument, check_argument | affine argument units are refused by the C layer by design (InvalidInput), so the checker uses the first linear run | row count and name compared with the core table |
+
+Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D6.1, D6.2, D6.4 and D6.5 for the ctypes names are covered by the table above, where an item has a docstring and an executed call. Go and C documentation checklists remain open.
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
