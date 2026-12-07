@@ -540,6 +540,7 @@ fn recheck_report_and_followup_contract() {
     assert_eq!(marker[3].len(), 40);
     assert!(marker[3].bytes().all(|b| b.is_ascii_hexdigit()));
     check_followup_contract(marker[1]);
+    check_text_source_audit(report);
 }
 
 fn check_followup_contract(grade: &str) {
@@ -759,6 +760,45 @@ fn fresh_text_and_signature_exact_o_and_x() {
         assert!(
             counts.get(function).copied().unwrap_or(0) >= 3,
             "{function}: {counts:?}"
+        );
+    }
+}
+
+fn check_text_source_audit(report: &str) {
+    // Given the scoped public names and pinned source records, the audit names evidence or gaps.
+    for line in include_str!("../src/lib.rs")
+        .lines()
+        .filter(|l| l.starts_with("pub use "))
+    {
+        let Some((_, names)) = line.split_once('{') else {
+            continue;
+        };
+        for name in names.trim_end_matches("};").split(',').map(str::trim) {
+            assert!(report.contains(name), "unclassified public item {name}");
+        }
+    }
+    for line in include_str!("../src/generated/signatures.rs")
+        .lines()
+        .filter(|l| l.starts_with("//! ricemath-"))
+    {
+        let pin = line.split_whitespace().nth(2).unwrap();
+        assert!(report.contains(pin), "missing pinned source {pin}");
+    }
+    for required in [
+        "### D1.13 and D6.3 source inventory and missing inputs",
+        "### D6.1-D6.5 public item checklist",
+        "### D6.6 proposed corrections (PLAN left untouched)",
+        "Original pinned spec/**/*.yaml",
+        "read direct",
+        "missing/none",
+        ".github/workflows/ci.yml",
+        "present D5 surfaces remain required",
+        "standalone",
+        "gap",
+    ] {
+        assert!(
+            report.contains(required),
+            "missing audit evidence {required}"
         );
     }
 }
