@@ -1,10 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """The package switch (pyo3 module first, ctypes fallback), the wheels workflow and the docs."""
 
+import importlib
 import inspect
-import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -15,34 +13,27 @@ ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "wheels.yml"
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
 
-# Run in a child: block the pyo3 module, import the package, print the backend and the names.
-_FALLBACK = """
-import inspect, json, sys
-sys.modules["pyrmunitsglue._native_pyo3"] = None
-import pyrmunitsglue as glue
-names = {}
-for name in glue.__all__:
-    value = getattr(glue, name)
-    if isinstance(value, type):
-        names[name] = sorted(b.__name__ for b in value.__mro__)
-    else:
-        names[name] = str(inspect.signature(value))
-print(json.dumps([vars(glue)["_backend"].__name__, names]))
-"""
-
 
 def fallback() -> tuple[str, dict[str, object]]:
     """Return the backend name and the public names of the package without the pyo3 module."""
-    result = subprocess.run(
-        [sys.executable, "-c", _FALLBACK],
-        capture_output=True,
-        check=True,
-        env=os.environ.copy(),
-        text=True,
-        timeout=60,
-    )
-    backend, names = json.loads(result.stdout)
-    return backend, names
+    saved = {n: m for n, m in sys.modules.items() if n.split(".")[0] == "pyrmunitsglue"}
+    for name in saved:
+        del sys.modules[name]
+    sys.modules["pyrmunitsglue._native_pyo3"] = None  # type: ignore[assignment]
+    try:
+        package = importlib.import_module("pyrmunitsglue")
+        names: dict[str, object] = {}
+        for name in package.__all__:
+            value = getattr(package, name)
+            if isinstance(value, type):
+                names[name] = sorted(b.__name__ for b in value.__mro__)
+            else:
+                names[name] = str(inspect.signature(value))
+        return vars(package)["_backend"].__name__, names
+    finally:
+        for name in [n for n in sys.modules if n.split(".")[0] == "pyrmunitsglue"]:
+            del sys.modules[name]
+        sys.modules.update(saved)
 
 
 def test_package_uses_pyo3_when_present() -> None:
