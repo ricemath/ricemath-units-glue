@@ -121,7 +121,7 @@ fn common_replay_still_passes() {
 
 #[test]
 fn invalid_value_and_mismatch_codes() {
-    let (m, ft) = (unit_of("m"), unit_of("ft"));
+    let (m, ft, kg) = (unit_of("m"), unit_of("ft"), unit_of("kg"));
     for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_eq!(
             common::code(&convert(v, &m, &ft).unwrap_err()),
