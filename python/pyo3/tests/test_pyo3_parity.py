@@ -22,7 +22,7 @@ ROW = re.compile(r'krate: "([^"]*)", function: "([^"]*)", variant: "([^"]*)", .*
 
 
 def plain(value: object) -> object:
-    """The class name and fields of a record, recursively; floats as their bits."""
+    """Return the class name and fields of a record, recursively; floats as their bits."""
     if dataclasses.is_dataclass(value):
         fields = tuple(plain(getattr(value, f.name)) for f in dataclasses.fields(value))
         return (type(value).__name__, fields)
@@ -34,7 +34,7 @@ def plain(value: object) -> object:
 
 
 def outcome(function: object, *args: object) -> object:
-    """The plain result, or the class name, message and fields of the error."""
+    """Return the plain result, or the class name, message and fields of the error."""
     try:
         return ("ok", plain(function(*args)))
     except (ValueError, TypeError, ArithmeticError, LookupError, AttributeError) as error:
@@ -43,7 +43,7 @@ def outcome(function: object, *args: object) -> object:
 
 
 def both(name: str, *args: object) -> tuple[object, object]:
-    """The outcome of the ctypes form and of the pyo3 form."""
+    """Return the outcome of the ctypes form and of the pyo3 form."""
     return outcome(getattr(ct_layer, name), *args), outcome(getattr(native, name), *args)
 
 
@@ -112,7 +112,10 @@ def test_every_public_name_exists() -> None:
 @pytest.mark.parametrize("name", FUNCTIONS)
 def test_signatures_are_equal(name: str) -> None:
     """Given a function, the parameter names, kinds and defaults are equal."""
-    ours, theirs = inspect.signature(getattr(native, name)), inspect.signature(getattr(ct_layer, name))
+    ours, theirs = (
+        inspect.signature(getattr(native, name)),
+        inspect.signature(getattr(ct_layer, name)),
+    )
     assert [(p.name, p.kind, p.default) for p in ours.parameters.values()] == [
         (p.name, p.kind, p.default) for p in theirs.parameters.values()
     ]

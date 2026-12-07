@@ -1,12 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Type stubs of the pyo3 module `pyrmunitsglue._native_pyo3`."""
 
 from collections.abc import Buffer, Sequence
 from enum import IntEnum
 
 class ErrorKind(IntEnum):
-    """The error kinds, in status order from 0."""
-
     Ok = 0
     InvalidInput = 1
     Syntax = 2
@@ -20,8 +17,6 @@ class ErrorKind(IntEnum):
     UnknownError = 10
 
 class UnitsGlueError(Exception):
-    """A failure, with the parameter position and only the marked numeric details."""
-
     status: int
     kind: ErrorKind | int
     kind_name: str
@@ -29,50 +24,25 @@ class UnitsGlueError(Exception):
     reason: str
     position: int | None
 
-class LibraryNotFoundError(OSError):
-    """The selected C library could not be loaded."""
-
-class InvalidInputError(UnitsGlueError, ValueError):
-    """Error InvalidInputError of the module."""
-
-class UnitSyntaxError(UnitsGlueError, ValueError):
-    """Error UnitSyntaxError of the module."""
-
-class UnknownUnitError(UnitsGlueError, ValueError):
-    """Error UnknownUnitError of the module."""
-
-class PrefixNotAllowedError(UnitsGlueError, ValueError):
-    """Error PrefixNotAllowedError of the module."""
-
-class AffineInCompoundError(UnitsGlueError, ValueError):
-    """Error AffineInCompoundError of the module."""
-
-class DimensionMismatchError(UnitsGlueError, ValueError):
-    """Error DimensionMismatchError of the module."""
-
-class NullPointerError(UnitsGlueError, ValueError):
-    """Error NullPointerError of the module."""
-
-class PanicError(UnitsGlueError, ValueError):
-    """Error PanicError of the module."""
-
-class UnknownErrorError(UnitsGlueError, ValueError):
-    """Error UnknownErrorError of the module."""
-
-class NoValueError(UnitsGlueError, ArithmeticError):
-    """Error NoValueError of the module."""
+class LibraryNotFoundError(OSError): ...
+class InvalidInputError(UnitsGlueError, ValueError): ...
+class UnitSyntaxError(UnitsGlueError, ValueError): ...
+class UnknownUnitError(UnitsGlueError, ValueError): ...
+class PrefixNotAllowedError(UnitsGlueError, ValueError): ...
+class AffineInCompoundError(UnitsGlueError, ValueError): ...
+class DimensionMismatchError(UnitsGlueError, ValueError): ...
+class NullPointerError(UnitsGlueError, ValueError): ...
+class PanicError(UnitsGlueError, ValueError): ...
+class UnknownErrorError(UnitsGlueError, ValueError): ...
+class NoValueError(UnitsGlueError, ArithmeticError): ...
 
 class Rational:
-    """Record Rational of the library."""
-
     num: int
     den: int
 
     def __init__(self, num: int, den: int) -> None: ...
 
 class Conversion:
-    """Record Conversion of the library."""
-
     ratio: Rational
     pi: int
     zero: Rational
@@ -80,8 +50,6 @@ class Conversion:
     def __init__(self, ratio: Rational, pi: int, zero: Rational) -> None: ...
 
 class Unit:
-    """Record Unit of the library."""
-
     exponents: tuple[int, ...]
     pi: int
     factor_num: int
@@ -90,11 +58,18 @@ class Unit:
     offset_den: int
     value: float
 
-    def __init__(self, exponents: tuple[int, ...], pi: int, factor_num: int, factor_den: int, offset_num: int, offset_den: int, value: float) -> None: ...
+    def __init__(
+        self,
+        exponents: tuple[int, ...],
+        pi: int,
+        factor_num: int,
+        factor_den: int,
+        offset_num: int,
+        offset_den: int,
+        value: float,
+    ) -> None: ...
 
 class Prefix:
-    """Record Prefix of the library."""
-
     symbol: str
     name: str
     exponent: int
@@ -102,8 +77,6 @@ class Prefix:
     def __init__(self, symbol: str, name: str, exponent: int) -> None: ...
 
 class Argument:
-    """Record Argument of the library."""
-
     krate: str
     function: str
     variant: str
@@ -113,7 +86,17 @@ class Argument:
     role: int
     unit: Unit
 
-    def __init__(self, krate: str, function: str, variant: str, name: str, stated: str, expression: str, role: int, unit: Unit) -> None: ...
+    def __init__(
+        self,
+        krate: str,
+        function: str,
+        variant: str,
+        name: str,
+        stated: str,
+        expression: str,
+        role: int,
+        unit: Unit,
+    ) -> None: ...
 
 ERRORS: dict[int, type[UnitsGlueError]]
 EXPORTS: dict[str, type]
