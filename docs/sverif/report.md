@@ -1,4 +1,4 @@
-# SVERIF recheck 1: code against docs/sverif/dod.md
+# SVERIF rechecks 1 and R2-2: code against docs/sverif/dod.md
 Date: 2026-12-06. Recheck base: 6182817b0f7a75077d4528f649ae137e7f80a014.
 Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
 
@@ -143,7 +143,9 @@ Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 
 ## R2-2 core text and sources audit (2026-12-06)
 
-This section supersedes only the text/source/documentation findings of recheck 1. The
+This section supersedes only the text/source/documentation findings of recheck 1.
+The report contract test now verifies every root re-export name, all three pinned source
+commits and the named audit sections; this is an inventory check, not proof of unavailable sources. The
 remaining numerical and D5 findings above remain open. No ignored test was enabled;
 there are now 28 active SVERIF tests. Production code, PLAN, source citations and the
 protected oracle outputs were not changed. No upstream units library was read or run.
