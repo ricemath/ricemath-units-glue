@@ -85,9 +85,9 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D3.8 | yes | src/dimension.rs checked_exponents and rational_powers test both endpoints, exact endpoint results, nonintegral powers and zero denominator; gate passes. |
 | D3.9 | no | F1 proof gap: power/conversion fixtures pass; independent checks of both signed unit boundaries and conversion pi +/-8 remain incomplete. |
 | D3.10 | no | F1 proof gap: root_replays and src/algebra.rs exact_roots pass; fresh cases isolating factor/dimension/pi obstructions remain incomplete. |
-| D3.11 | no | F1 proof gap: parse_unit_replays passes; fresh dimensionless +/-99/100 and depth 8/9 position cases including leading zeros are not asserted. |
-| D3.12 | no | F1 proof gap: 41 parser error fixture rows pass; no fresh malformed case per documented syntax rule. |
-| D3.13 | no | F1 proof gap: lookup/parser fixture rows and prefix_rules_and_empty_symbol pass; full named adverse-symbol matrix is not retained as fresh tests. |
+| D3.11 | yes | tests/sverif.rs text_exponent_and_nesting_boundaries proves signed 99/100, leading zeros and depths 8/9 with typed byte positions. |
+| D3.12 | yes | tests/sverif.rs text_malformed_grammar_positions isolates each documented syntax rule and UTF-8 byte offsets. |
+| D3.13 | yes | tests/sverif.rs text_and_lookup_adverse_symbols checks empty/unknown/case/forbidden-prefix failures directly and after a UTF-8 token. |
 | D3.14 | yes | tests/sverif.rs d3_affine_and_byte_positions |
 | D3.15 | yes | tests/format.rs one_byte_short_fails and text_bytes_and_buffer_boundaries include i32 endpoints; format_base_replays includes empty buffers. |
 | D3.16 | yes | tests/signature.rs lookup_errors_follow_signature_order isolates every invalid component; check_argument_replays asserts DimensionMismatch. |
@@ -124,12 +124,12 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.12 | no | F1 proof gap: _errors.py maps all ten classes and inheritance; test_error_details covers selected native details only; full class/field/library-missing matrix remains. |
 | D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; signed-limit cross-language record/role matrix incomplete. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
-| D6.1 | no | F1 proof gap: check_fn_docs passes all scoped core function sections; item-by-item units checklist including binding names incomplete. |
-| D6.2 | no | F1 proof gap: core Errors/Usage sections and endpoint tests present; full type/constant/binding range/failure/not-applicable checklist incomplete. |
+| D6.1 | no | R2-2 item checklist below audits all scoped core functions and named D5 counterparts; signature query summaries rely on module/Argument unit descriptions. |
+| D6.2 | no | R2-2 checklist records named type/constant/function ranges and failures; unrestricted constructed Prefix and Float::from_mantissa contract limits remain explicit documentation gaps. |
 | D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
-| D6.4 | no | F1 proof gap: core factor/scalar/batch docs describe target-type staged rounding; complete public float-method and binding precision checklist incomplete. |
-| D6.5 | no | F1 proof gap: 52 core doctests and tests/doc_examples.rs pass; each public binding item/type/constant is not mapped to a compiling example. |
-| D6.6 | no | F1 documentation gap: PLAN Later still defers Python/C/languages and seed notes claim no CI despite present bindings/workflow; these obsolete statements do not waive D5 checks. |
+| D6.4 | no | R2-2 checklist distinguishes exact operations, caller-type arithmetic and cached f64 Unit::value; C precision text needs an explicit staged Rational/pi reference. |
+| D6.5 | no | R2-2 checklist maps doctests and binding examples; names missing standalone record/enum/constant/trait examples and f32 examples explicitly. |
+| D6.6 | no | R2-2 proposed-corrections table names obsolete Later bindings, stub and CI sentences; PLAN untouched and D5 obligations retained. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
 | D7.3 | no | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; C/wasm/ctypes bit comparisons add no tolerance. F1: complete Go/binding-specific assertion-to-bound inventory is still missing. |
@@ -232,7 +232,7 @@ The checklist records gaps rather than changing public docs in this tests-only r
 | signature::find_argument | First named argument in run; preceding key errors then name error. | Exact metadata; own doctest. Unit semantics refer to Argument fields/module rather than own summary (gap). |
 | signature::check_argument | Exact caller-unit to stated-unit map; mismatch and exact arithmetic errors. | Exact; own doctest, no independent package table X. |
 | Dimension; new, is_dimensionless, mul, div, powi, pow_ratio | Seven i32 exponents kg,m,s,A,K,mol,cd; checked arithmetic and integral rational powers. | Exact; method doctests. Type-level standalone example gap. |
-| Dimension::{DIMENSIONLESS,MASS,LENGTH,TIME,CURRENT,TEMPERATURE,AMOUNT,LUMINOUS_INTENSITY,AREA,VOLUME,VELOCITY,ACCELERATION,FORCE,PRESSURE,ENERGY,POWER} | Named dimensions, units from base exponent order; constants cannot fail. | Exact metadata; no documented example per constant (D6.5 gap). |
+| Dimension::{DIMENSIONLESS,MASS,LENGTH,TIME,CURRENT,TEMPERATURE,AMOUNT,LUMINOUS_INTENSITY,AREA,VOLUME,SPEED,FORCE,PRESSURE,ENERGY,POWER} | Named dimensions, units from base exponent order; constants cannot fail. | Exact metadata; no documented example per constant (D6.5 gap). |
 | Rational; ZERO, ONE, from_int, new, numer, denom, is_zero, is_positive, checked_mul, recip, checked_div, checked_sub, checked_powi, to_float | Reduced signed i128 num/positive den; denominator, overflow and reciprocal errors documented. Physical units N/A. | to_float rounds once to chosen type, returns None outside normal range; method doctests; type/ZERO/ONE standalone example gaps. |
 | Unit; ONE, new, dimension, factor, pi, offset, value, is_affine | SI=(v+offset)*factor*pi^pi; positive exact factor, finite cached value, pi +/-4; constructor errors explicit. | value is stored f64; factor_value<T> is target policy. Method doctests; type and ONE standalone example gaps. |
 | Conversion; ratio, pi, zero | Map target=(source-zero)*ratio*pi^pi; zero in source unit, exact ratio, pi +/-8. | Exact getters; method doctests; type standalone example gap. |

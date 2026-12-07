@@ -108,6 +108,9 @@ def signature_points(existing: set[tuple[str, ...]]) -> list[str]:
     rows: list[str] = []
 
     def add(function: str, args: str, expected: str) -> None:
+        if (function, args) in existing:
+            message = f"not fresh: {function} {args}"
+            raise ValueError(message)
         if sum(row.startswith(f"exact:{function}\t") for row in rows) < 3:
             rows.append(f"exact:{function}\t-\t{args}\t-\t{expected}\t-\t-\t-")
 
@@ -120,12 +123,14 @@ def signature_points(existing: set[tuple[str, ...]]) -> list[str]:
         args = ",".join(key)
         if ("arguments", args) not in existing:
             add("arguments", args, f"{len(run)}|" + ",".join(f"{r[5]}:{r[3]}" for r in run))
+    temperatures: set[str] = set()
     for record in records:
         args = ",".join([*record[:3], record[5]])
         if ("find_argument", args) not in existing:
             expected = f"{record[3]}|{record[6]}|{record[7]}|{fo.parse_unit(record[7]).text()}"
             add("find_argument", args, expected)
-        if record[7] in ("K", "degC", "degF", "degR"):
+        if record[7] in ("K", "degC", "degF", "degR") and record[7] not in temperatures:
+            temperatures.add(record[7])
             ratio, pi, zero = fo.conversion(fo.find_unit("dK"), fo.parse_unit(record[7]))
             add("check_argument", args + ",d|K", gx.CONVERSION_TEXT.format(ratio, pi, zero))
     return rows
