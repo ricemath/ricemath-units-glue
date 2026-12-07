@@ -15,8 +15,6 @@ if TYPE_CHECKING:
     class UnitsGlueError(Exception):
         """Base error of the binding."""
 
-        kind: ErrorKind | int
-
     __all__ = [
         "AffineInCompoundError",
         "Argument",
