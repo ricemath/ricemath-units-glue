@@ -252,6 +252,40 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  rm -rf target/wheels target/wheel-venv target/wheel-run
+  CARGO_NET_OFFLINE=true python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  shopt -s nullglob
+  wheels=(target/wheels/*.whl)
+  shopt -u nullglob
+  [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
+  wheel_file="${wheels[0]}"
+  case "$(basename "$wheel_file")" in
+    *-any.whl) fail "wheel is not platform specific: $wheel_file" ;;
+    pyrmunitsglue-0.1.0-py3-none-*.whl) ;;
+    *) fail "unexpected wheel name: $wheel_file" ;;
+  esac
+  python3 -m zipfile -l "$wheel_file" | grep -Eq '^pyrmunitsglue/_lib/(lib)?ricemath_units_glue_capi\.(so|dylib|dll) ' \
+    || fail "wheel does not hold pyrmunitsglue/_lib/ with the C library: $wheel_file"
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+  mkdir -p target/wheel-run
+  gate_root="$PWD"
+  (
+    cd target/wheel-run
+    unset RICEMATH_UNITS_GLUE_LIB PYTHONPATH
+    venv_python="$gate_root/target/wheel-venv/bin/python"
+    "$venv_python" -c 'import pathlib, sys, pyrmunitsglue
+location = pathlib.Path(pyrmunitsglue.__file__).resolve()
+sys.exit(0 if pathlib.Path(sys.prefix).resolve() in location.parents else f"not the installed wheel: {location}")'
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
+      "$venv_python" -m pytest -q -p no:cacheprovider "$gate_root/python/tests/test_replay.py"
+  )
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
