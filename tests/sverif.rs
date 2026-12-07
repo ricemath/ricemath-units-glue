@@ -677,7 +677,7 @@ fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
             format_base(dimension, &mut buf).map(str::to_string)
         }
         "arguments" => arguments(a[0], a[1], a[2]).map(|rows| {
-            let names: Vec<_> = rows
+            let names = rows
                 .iter()
                 .map(|r| format!("{}:{}", r.name, argument_role(r)));
             format!("{}|{}", rows.len(), names.collect::<Vec<_>>().join(","))
