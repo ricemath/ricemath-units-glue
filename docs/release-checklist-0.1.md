@@ -19,7 +19,8 @@ This row keeps `publish = false`; the commands below are owner steps, not comman
 
 Command run for this checklist: `cargo package --offline --locked --list --allow-dirty`.
 It succeeded. The `include` key of `Cargo.toml` keeps `tests/fixtures/` in the package and
-leaves out `tools/`, the documents and the other language folders. Cargo's generated metadata
+leaves out `tools/` (except `tools/lint/baseline.txt`), the documents, the other language
+folders and the tests that check the repository. Cargo's generated metadata
 entries are included below.
 
 - `.cargo_vcs_info.json`
@@ -83,10 +84,22 @@ Total: 262488 bytes. Archive compression and package overhead are not measured.
 ## crates.io package
 
 Gate step `crates.io package: file list and size` output in this checkout:
-`crates.io package: 51 files, archive 133817 bytes`.
+`crates.io package: GATE_LINE_PENDING`.
 
-Extra paths in the `include` list: none (the gate tuple `EXTRA` is empty). This is an open point:
-see the result of the proof below.
+Extra paths in the `include` list (the gate tuple `EXTRA`): `tools/lint/baseline.txt`, read by
+`include_str!` in the test `narrowing_has_no_lint_exception` of `src/float.rs`. A source file
+cannot be left out of the package, and this row changes no source, so the one file is included.
+
+Files left out with a `!` entry (owner answer 2026-12-07); each checks the repository, not the
+crate's functions:
+
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and the `Cargo.toml` that
+  cargo rewrites.
+- `tests/fn_docs.rs`: runs scripts under `tools/` and reads `tools/gate.sh`.
+- `tests/gen_fixtures.rs`: runs the fixture generators under `tools/oracle`.
+- `tests/lint_standard.rs`: runs `ruff` and the scripts of `tools/lint/`, reads `tools/gate.sh`.
+- `tests/sverif.rs`: reads `docs/sverif/`, `docs/go.md` and `capi/include/ricemath_unitsglue.h`.
+- `examples/validation_report.rs`: reads `docs/validation-report.json`.
 
 Trusted publishing, owner steps after the first publish by hand:
 
@@ -98,16 +111,14 @@ Trusted publishing, owner steps after the first publish by hand:
 
 Proof of the packed files (run once, not a gate step):
 
-- `cargo package --allow-dirty --offline`: passed; last line
-  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.08s``.
-- `cargo test --offline` in the packed folder: failed; last line
-  ``error: could not compile `ricemath-units-glue` (lib test) due to 1 previous error``.
-  The cause: `src/float.rs` (test module) reads `tools/lint/baseline.txt`. Tests under `tests/`
-  also read `tools/gate.sh`, `tools/lint/`, `tools/glue/`, `tools/oracle/`, `docs/guide/`,
-  `docs/sverif/`, `docs/metadata.toml`, `docs/go.md`, `docs/validation-report.json` and
-  `capi/include/ricemath_unitsglue.h`. The test was run in `target/package/` because this
-  session cannot write outside the work tree. The owner decides the include list (see
-  `NEEDS_OWNER.json`).
+- With the first include list (no extra path, no `!` entry), `cargo test --offline` in the packed
+  folder failed: ``error: could not compile `ricemath-units-glue` (lib test) due to 1 previous
+  error``, because `src/float.rs` reads `tools/lint/baseline.txt`.
+- With the list above (one extra path, six `!` entries): NOT RUN. The session that made this
+  change was not permitted to run `cargo` outside `tools/gate.sh`. The owner runs
+  `cargo package --allow-dirty --offline`, copies `package/ricemath-units-glue-0.1.0/` of the
+  target folder to a temporary folder outside the repository, runs `cargo test --offline` there,
+  and writes the last line of each command here.
 
 ## Open points for the owner's decision
 
