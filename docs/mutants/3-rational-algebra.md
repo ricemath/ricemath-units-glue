@@ -60,3 +60,7 @@ integer overflow of its exponent is not a bounded-loop protection.
 |---|---|---|
 | `src/rational.rs:413`, `to_float` | remainder `<<= 1` to `>>= 1` | No; for a proper fraction the remainder shrinks to zero without ever producing a quotient bit, so the quotient stays zero. |
 | `src/rational.rs:414`, `to_float` | quotient `<<= 1` to `>>= 1` | No; the quotient cannot accumulate the required significant bits when it shifts right on every iteration. |
+
+| Additional timeout location | Mutation | Does an iteration limit stop the changed loop? |
+|---|---|---|
+| `src/rational.rs:417`, `to_float` | quotient `|= 1` to `&= 1` | No; a proper fraction starts with quotient zero and the changed assignment can never introduce its first significant bit. |
