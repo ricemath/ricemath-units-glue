@@ -1074,3 +1074,364 @@ fn r2_overflow_and_nan_placements_preserve_slice_bits() {
     run::<f64>();
     run::<f32>();
 }
+
+// ---- R3-2: fresh per-export checks of the C library (D5.2, D5.3, D5.4, D5.8, D5.13). ----
+// The test builds the C library into a private target folder, compiles the C driver below with
+// `cc`, runs every export on the fresh O points, and compares each line with the core record.
+
+const C_DRIVER: &str = r#"
+/* SVERIF fresh driver: calls every C export on the fresh O points (tests/sverif.rs). */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ricemath_unitsglue.h"
+
+static RmUnitsglueErrorDetail det;
+
+static void pre(void *out, size_t n) {
+    memset(out, 0xA5, n);
+    memset(&det, 0x5A, sizeof det);
+}
+
+/* Prints the kind; checks the write order of output and detail (D5.4). */
+static int post(const char *name, int32_t c, const void *out, size_t n) {
+    const unsigned char *p = (const unsigned char *)out;
+    const unsigned char *d = (const unsigned char *)&det;
+    size_t i;
+    printf("%s %d", name, (int)(c & 255));
+    if (c == 0) {
+        for (i = 0; i < sizeof det; i++) {
+            if (d[i] != 0) { printf(" BAD-DETAIL-NOT-ZERO"); break; }
+        }
+    } else {
+        for (i = 0; i < n; i++) {
+            if (p[i] != 0xA5) { printf(" BAD-OUTPUT-WRITTEN"); break; }
+        }
+        if (det.code != c) printf(" BAD-DETAIL-CODE");
+        if (memchr(det.field, 0, sizeof det.field) == NULL || memchr(det.reason, 0, sizeof det.reason) == NULL)
+            printf(" BAD-DETAIL-TEXT");
+    }
+    return c == 0;
+}
+
+static void i128(RmUnitsglueI128 v) { printf("%lld:%llu", (long long)v.hi, (unsigned long long)v.lo); }
+static void rat(RmUnitsglueRational r) { printf(" "); i128(r.num); printf("/"); i128(r.den); }
+static void text(RmUnitsglueText t) { printf(" %.*s", (int)t.len, (const char *)t.ptr); }
+static void conv(const RmUnitsglueConversion *c) { rat(c->ratio); printf(" %d", (int)c->pi); rat(c->zero); }
+static void bits64(double x) { uint64_t b; memcpy(&b, &x, 8); printf(" %016llx", (unsigned long long)b); }
+static void bits32(float x) { uint32_t b; memcpy(&b, &x, 4); printf(" %08lx", (unsigned long)b); }
+static void line(void) { printf("\n"); }
+
+#define UNIT_FIELDS(u) do { int k_; for (k_ = 0; k_ < 7; k_++) printf("%s%d", k_ ? "," : " ", (int)(u).exponents[k_]); \
+    printf(" %d ", (int)(u).pi); i128((u).factor_num); printf("/"); i128((u).factor_den); printf(" "); \
+    i128((u).offset_num); printf("/"); i128((u).offset_den); } while (0)
+
+#define DEFINE_ROW(NAME, SUF, UT, FT, BITS)                                                          \
+static void NAME(const char *from, const char *to, double v64) {                                     \
+    UT a, b, o; FT y; RmUnitsglueConversion c; RmUnitsglueRational r, q = {{7, 0}, {2, 0}};         \
+    RmUnitsgluePrefix px; RmUnitsglueText t; uint8_t buf[128]; size_t len; int ok_a, ok_b;           \
+    FT v = (FT)v64;                                                                                  \
+    pre(&a, sizeof a); ok_a = post("parse_unit" #SUF, rm_unitsglue_parse_unit##SUF((const uint8_t *)from, strlen(from), &a, &det), &a, sizeof a); \
+    if (ok_a) { UNIT_FIELDS(a); BITS(a.value); } line();                                              \
+    pre(&b, sizeof b); ok_b = post("parse_unit" #SUF, rm_unitsglue_parse_unit##SUF((const uint8_t *)to, strlen(to), &b, &det), &b, sizeof b); \
+    if (ok_b) { UNIT_FIELDS(b); BITS(b.value); } line();                                              \
+    pre(&o, sizeof o); if (post("find_unit" #SUF, rm_unitsglue_find_unit##SUF((const uint8_t *)from, strlen(from), &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&px, sizeof px); if (post("find_prefix" #SUF, rm_unitsglue_find_prefix##SUF((const uint8_t *)from, strlen(from), &px, &det), &px, sizeof px)) { text(px.symbol); text(px.name); printf(" %d", (int)px.exponent); } line(); \
+    pre(&y, sizeof y); if (post("convert_text" #SUF, rm_unitsglue_convert_text##SUF(v, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &y, &det), &y, sizeof y)) BITS(y); line(); \
+    if (!ok_a || !ok_b) return;                                                                      \
+    pre(&y, sizeof y); if (post("convert" #SUF, rm_unitsglue_convert##SUF(v, &a, &b, &y, &det), &y, sizeof y)) BITS(y); line(); \
+    pre(&y, sizeof y); if (post("factor_value" #SUF, rm_unitsglue_factor_value##SUF(&a, &y, &det), &y, sizeof y)) BITS(y); line(); \
+    pre(&c, sizeof c); if (post("conversion" #SUF, rm_unitsglue_conversion##SUF(&a, &b, &c, &det), &c, sizeof c)) conv(&c); line(); \
+    pre(&r, sizeof r); if (post("convert_exact" #SUF, rm_unitsglue_convert_exact##SUF(&q, &a, &b, &r, &det), &r, sizeof r)) rat(r); line(); \
+    pre(&o, sizeof o); if (post("product" #SUF, rm_unitsglue_product##SUF(&a, &b, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("quotient" #SUF, rm_unitsglue_quotient##SUF(&a, &b, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("power" #SUF, rm_unitsglue_power##SUF(&a, 2, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("root" #SUF, rm_unitsglue_root##SUF(&a, 2, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&t, sizeof t); if (post("symbol_of" #SUF, rm_unitsglue_symbol_of##SUF(&a, &t, &det), &t, sizeof t)) text(t); line(); \
+    memset(buf, 0, sizeof buf);                                                                      \
+    pre(&len, sizeof len); if (post("format_base" #SUF, rm_unitsglue_format_base##SUF((const int32_t (*)[7])&a.exponents, buf, sizeof buf, &len, &det), &len, sizeof len)) printf(" %.*s", (int)len, (const char *)buf); line(); \
+}
+
+DEFINE_ROW(row64, , RmUnitsglueUnit, double, bits64)
+DEFINE_ROW(row32, _f32, RmUnitsglueUnit_f32, float, bits32)
+
+#define DEFINE_SIG(NAME, SUF, AT)                                                                    \
+static void NAME(const char *k, const char *f, const char *v, const char *n) {                       \
+    AT rows[64], row; RmUnitsglueConversion c; size_t count = 0, i;                                  \
+    pre(&count, sizeof count); if (post("arguments" #SUF, rm_unitsglue_arguments##SUF((const uint8_t *)k, strlen(k), (const uint8_t *)f, strlen(f), (const uint8_t *)v, strlen(v), rows, 64, &count, &det), &count, sizeof count)) { \
+        printf(" %zu", count); for (i = 0; i < count; i++) { text(rows[i].name); printf(":%d", (int)rows[i].role); } } line(); \
+    pre(&row, sizeof row); if (!post("find_argument" #SUF, rm_unitsglue_find_argument##SUF((const uint8_t *)k, strlen(k), (const uint8_t *)f, strlen(f), (const uint8_t *)v, strlen(v), (const uint8_t *)n, strlen(n), &row, &det), &row, sizeof row)) { line(); return; } \
+    printf(" %d", (int)row.role); text(row.stated); text(row.expression); UNIT_FIELDS(row.unit); line(); \
+    pre(&c, sizeof c); if (post("check_argument" #SUF, rm_unitsglue_check_argument##SUF(&row, &row.unit, &c, &det), &c, sizeof c)) conv(&c); line(); \
+}
+
+DEFINE_SIG(sig64, , RmUnitsglueArgument)
+DEFINE_SIG(sig32, _f32, RmUnitsglueArgument_f32)
+
+int main(void) {
+    char l[512];
+    while (fgets(l, sizeof l, stdin)) {
+        char *f[5]; int n = 0; char *s = l;
+        l[strcspn(l, "\n")] = 0;
+        while (n < 5) { f[n++] = s; s = strchr(s, '\t'); if (!s) break; *s++ = 0; }
+        if (n == 4 && l[0] == 'U') { row64(f[1], f[2], strtod(f[3], NULL)); row32(f[1], f[2], strtod(f[3], NULL)); }
+        else if (n == 5 && l[0] == 'S') { sig64(f[1], f[2], f[3], f[4]); sig32(f[1], f[2], f[3], f[4]); }
+        else { printf("BAD-INPUT\n"); return 1; }
+    }
+    return 0;
+}
+"#;
+
+fn c_kind(e: &Error) -> i32 {
+    match kind(e) {
+        "InvalidInput" => 1,
+        "Syntax" => 2,
+        "UnknownUnit" => 3,
+        "PrefixNotAllowed" => 4,
+        "AffineInCompound" => 5,
+        "DimensionMismatch" => 6,
+        "NoValue" => 7,
+        _ => 10,
+    }
+}
+
+fn limbs(n: i128) -> String {
+    let hi = i64::try_from(n >> 64).unwrap();
+    let lo = u64::try_from(n & i128::from(u64::MAX)).unwrap();
+    format!("{hi}:{lo}")
+}
+
+fn rat_text(r: Rational) -> String {
+    format!("{}/{}", limbs(r.numer()), limbs(r.denom()))
+}
+
+fn float_bits<T: Float>(x: T) -> String {
+    let y = x.to_f64();
+    if T::EPSILON.to_f64() > 1e-10 {
+        format!(" {:08x}", f32::from_f64(y).to_bits())
+    } else {
+        format!(" {:016x}", y.to_bits())
+    }
+}
+
+fn unit_fields(u: &ricemath_units_glue::Unit) -> String {
+    let e: Vec<String> = u
+        .dimension()
+        .exponents
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    format!(
+        " {} {} {} {}",
+        e.join(","),
+        u.pi(),
+        rat_text(u.factor()),
+        rat_text(u.offset())
+    )
+}
+
+fn unit_record<T: Float>(u: &ricemath_units_glue::Unit) -> String {
+    let lin = ricemath_units_glue::Unit::new(u.dimension(), u.factor(), u.pi()).unwrap();
+    format!(
+        "{}{}",
+        unit_fields(u),
+        float_bits(factor_value::<T>(&lin).unwrap())
+    )
+}
+
+fn conv_text(c: &ricemath_units_glue::Conversion) -> String {
+    format!(" {} {} {}", rat_text(c.ratio()), c.pi(), rat_text(c.zero()))
+}
+
+fn line_of(name: &str, suf: &str, r: Result<String, Error>) -> String {
+    match r {
+        Ok(p) => format!("{name}{suf} 0{p}"),
+        Err(e) => format!("{name}{suf} {}", c_kind(&e)),
+    }
+}
+
+/// The lines the C driver must print for one `U` row, made by the core.
+fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<String> {
+    let v = T::from_f64(v);
+    let mut out = Vec::new();
+    let (pa, pb) = (parse_unit(from), parse_unit(to));
+    out.push(line_of("parse_unit", suf, pa.map(|u| unit_record::<T>(&u))));
+    out.push(line_of("parse_unit", suf, pb.map(|u| unit_record::<T>(&u))));
+    out.push(line_of("find_unit", suf, find_unit(from).map(|u| unit_record::<T>(&u))));
+    let px = find_prefix(from).map(|p| format!(" {} {} {}", p.symbol, p.name, p.exponent));
+    out.push(line_of("find_prefix", suf, px));
+    let ct = convert_text(v, from, to).map(float_bits);
+    out.push(line_of("convert_text", suf, ct));
+    let (Ok(a), Ok(b)) = (pa, pb) else {
+        return out;
+    };
+    // The C struct carries no affine construction: an affine unit comes back as InvalidInput.
+    let lin = |u: ricemath_units_glue::Unit| {
+        if u.is_affine() {
+            Err(Error::InvalidInput { name: "unit", reason: "affine" })
+        } else {
+            Ok(u)
+        }
+    };
+    let (la, lb) = (lin(a), lin(b));
+    let both = || -> Result<_, Error> { Ok((la?, lb?)) };
+    let rec = |u: ricemath_units_glue::Unit| unit_record::<T>(&u);
+    let half = Rational::new(7, 2).unwrap();
+    out.push(line_of("convert", suf, both().and_then(|(a, b)| convert(v, &a, &b)).map(float_bits)));
+    out.push(line_of("factor_value", suf, la.and_then(|a| factor_value::<T>(&a)).map(float_bits)));
+    let c = both().and_then(|(a, b)| conversion(&a, &b));
+    out.push(line_of("conversion", suf, c.map(|c| conv_text(&c))));
+    let x = both().and_then(|(a, b)| convert_exact(half, &a, &b));
+    out.push(line_of("convert_exact", suf, x.map(|r| format!(" {}", rat_text(r)))));
+    let p = both().and_then(|(a, b)| product(&a, &b));
+    out.push(line_of("product", suf, p.map(rec)));
+    let q = both().and_then(|(a, b)| quotient(&a, &b));
+    out.push(line_of("quotient", suf, q.map(rec)));
+    out.push(line_of("power", suf, la.and_then(|a| power(&a, 2)).map(rec)));
+    out.push(line_of("root", suf, la.and_then(|a| root(&a, 2)).map(rec)));
+    let s = la.and_then(|a| symbol_of(&a)).map(|s| format!(" {s}"));
+    out.push(line_of("symbol_of", suf, s));
+    let mut buf = [0; 128];
+    let f = format_base(a.dimension(), &mut buf).map(|s| format!(" {s}"));
+    out.push(line_of("format_base", suf, f));
+    out
+}
+
+/// The lines the C driver must print for one `S` row, made by the core.
+fn core_signature_lines(suf: &str, k: &str, f: &str, v: &str, n: &str) -> Vec<String> {
+    let role = |a: &ricemath_units_glue::Argument| match argument_role(a) {
+        "input" => 0,
+        _ => 1,
+    };
+    let rows = arguments(k, f, v).map(|rows| {
+        let names: String = rows
+            .iter()
+            .map(|r| format!(" {}:{}", r.name, role(r)))
+            .collect();
+        format!(" {}{names}", rows.len())
+    });
+    let mut out = vec![line_of("arguments", suf, rows)];
+    match find_argument(k, f, v, n) {
+        Err(e) => out.push(line_of("find_argument", suf, Err(e))),
+        Ok(row) => {
+            let rec = format!(
+                " {} {} {}{}",
+                role(row),
+                row.stated,
+                row.expression,
+                unit_fields(&row.unit)
+            );
+            out.push(line_of("find_argument", suf, Ok(rec)));
+            let c = check_argument(row, &row.unit).map(|c| conv_text(&c));
+            out.push(line_of("check_argument", suf, c));
+        }
+    }
+    out
+}
+
+fn run_c_driver(input: &str) -> String {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let root = env!("CARGO_MANIFEST_DIR");
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("sverif-capi");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let status = Command::new(cargo)
+        .args(["build", "--offline", "--locked", "-j", "2", "--release"])
+        .args(["-p", "ricemath-units-glue-capi", "--manifest-path"])
+        .arg(format!("{root}/Cargo.toml"))
+        .env("CARGO_TARGET_DIR", dir.join("target"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "cargo build of the C library failed");
+    let src = dir.join("driver.c");
+    std::fs::write(&src, C_DRIVER).unwrap();
+    let exe = dir.join("driver");
+    let status = Command::new("cc")
+        .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-I"])
+        .arg(format!("{root}/capi/include"))
+        .arg(&src)
+        .arg(dir.join("target/release/libricemath_units_glue_capi.a"))
+        .args(["-ldl", "-lpthread", "-lm", "-o"])
+        .arg(&exe)
+        .status()
+        .unwrap();
+    assert!(status.success(), "cc of the C driver failed");
+    let mut child = Command::new(&exe)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "C driver failed");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn r3_2_fresh_c_exports_against_oracle_and_core() {
+    let fresh = include_str!("sverif/generated/fresh_points.tsv");
+    let mut input = String::new();
+    let mut want = Vec::new();
+    let pts = points();
+    for p in &pts {
+        input.push_str(&format!("U\t{}\t{}\t{:?}\n", p.from, p.to, p.value));
+        want.extend(core_unit_lines::<f64>("", &p.from, &p.to, p.value));
+        want.extend(core_unit_lines::<f32>("_f32", &p.from, &p.to, p.value));
+    }
+    let mut sig_rows = 0;
+    for line in fresh.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        if !matches!(f[0], "exact:find_argument" | "exact:check_argument") {
+            continue;
+        }
+        let a = common::args(f[2]);
+        sig_rows += 1;
+        input.push_str(&format!("S\t{}\t{}\t{}\t{}\n", a[0], a[1], a[2], a[3]));
+        want.extend(core_signature_lines("", a[0], a[1], a[2], a[3]));
+        want.extend(core_signature_lines("_f32", a[0], a[1], a[2], a[3]));
+    }
+    assert!(sig_rows >= 4, "only {sig_rows} fresh signature rows");
+    let got = run_c_driver(&input);
+    let got: Vec<&str> = got.lines().collect();
+    assert!(!got.iter().any(|l| l.contains("BAD-")), "D5.4 write order");
+    assert_eq!(got.len(), want.len(), "C driver line count");
+    let mut names = std::collections::BTreeSet::new();
+    for (g, w) in got.iter().zip(&want) {
+        assert_eq!(*g, w.as_str(), "C export differs from the core record");
+        names.insert(g.split(' ').next().unwrap().to_string());
+    }
+    // Every export with a unit, value, text or signature argument ran (D5.2, D5.3).
+    assert_eq!(names.len(), 34, "exports reached: {names:?}");
+    // D5.2: the C convert results meet the oracle digits of each fresh O point.
+    let mut it = got.iter();
+    let mut checked = 0;
+    for p in &pts {
+        for wide in [true, false] {
+            for l in it.by_ref().take(16) {
+                let w: Vec<&str> = l.split(' ').collect();
+                let name = w[0].trim_end_matches("_f32");
+                if !matches!(name, "convert" | "convert_text") || w[1] != "0" {
+                    continue;
+                }
+                let y = if wide {
+                    f64::from_bits(u64::from_str_radix(w[2], 16).unwrap())
+                } else {
+                    f64::from(f32::from_bits(u32::from_str_radix(w[2], 16).unwrap()))
+                };
+                let b = if wide { bound::<f64>(p) } else { bound::<f32>(p) };
+                if (p.function == "convert") == wide && p.function != "factor_value" {
+                    assert!((y - p.o).abs() <= b, "{l}: oracle {:e}", p.o);
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked >= 20, "only {checked} oracle checks");
+}
