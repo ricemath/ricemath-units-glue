@@ -121,7 +121,7 @@ fn common_replay_still_passes() {
 
 #[test]
 fn invalid_value_and_mismatch_codes() {
-    let (m, ft, kg) = (unit_of("m"), unit_of("ft"), unit_of("kg"));
+    let (m, ft) = (unit_of("m"), unit_of("ft"));
     for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_eq!(
             common::code(&convert(v, &m, &ft).unwrap_err()),
@@ -579,8 +579,8 @@ fn fresh_values(count: usize, seed: u64) -> Vec<(i128, f64)> {
             s = s
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
-            let n = i128::from((s >> 44) as u32 & 0xF_FFFF) - 0x8_0000;
-            (n, n as f64 / 4096.0)
+            let n = i32::try_from((s >> 44) & 0xF_FFFF).unwrap_or(0) - 0x8_0000;
+            (i128::from(n), f64::from(n) / 4096.0)
         })
         .collect()
 }
@@ -611,6 +611,11 @@ fn r2_algebra_and_conversion_exact_fields() {
     assert_eq!(root(&power(&ft, 2).unwrap(), 2).unwrap(), ft);
     assert_eq!(root(&power(&inch, 4).unwrap(), 4).unwrap(), inch);
     assert_eq!(root(&power(&mi, 3).unwrap(), 3).unwrap(), mi);
+}
+
+#[test]
+fn r2_conversion_fields_and_factor_values() {
+    let (ft, inch, mi) = (unit_of("ft"), unit_of("in"), unit_of("mi"));
     // conversion fields
     for (a, b, ratio) in [
         (&mi, &ft, r(5280, 1)),
@@ -629,7 +634,7 @@ fn r2_algebra_and_conversion_exact_fields() {
     }
     // factor_value: three units, both types
     for (u, num, den) in [("ft", 381, 1250), ("in", 127, 5000), ("mi", 201_168, 125)] {
-        let x = num as f64 / den as f64;
+        let x = f64::from(num) / f64::from(den);
         let y = factor_value::<f64>(&unit_of(u)).unwrap();
         assert!((y - x).abs() <= 0.5 * f64::EPSILON * x, "{u}");
         let y = factor_value::<f32>(&unit_of(u)).unwrap().to_f64();
@@ -646,7 +651,7 @@ fn bits<T: Float>(v: &[T]) -> Vec<u64> {
 
 /// Every entry path on one overflowing or invalid input: same error, slice unchanged.
 fn boundary_matrix<T: Float>() {
-    let (m, ft, kg) = (unit_of("m"), unit_of("ft"), unit_of("kg"));
+    let (m, ft) = (unit_of("m"), unit_of("ft"));
     // overflow: MAX metres in feet does not fit
     for big in [T::MAX, -T::MAX] {
         let want = convert(big, &m, &ft).unwrap_err();
@@ -676,6 +681,10 @@ fn boundary_matrix<T: Float>() {
             .to_bits(),
         y.to_f64().to_bits()
     );
+}
+
+fn mismatch_and_zero_points<T: Float>() {
+    let (m, kg) = (unit_of("m"), unit_of("kg"));
     // dimension mismatch: full fields on every path, slice unchanged
     let want = Error::DimensionMismatch {
         from: m.dimension(),
@@ -727,13 +736,15 @@ fn boundary_matrix<T: Float>() {
 fn r2_boundary_matrix_both_types() {
     boundary_matrix::<f64>();
     boundary_matrix::<f32>();
+    mismatch_and_zero_points::<f64>();
+    mismatch_and_zero_points::<f32>();
 }
 
 #[test]
 fn r2_algebra_obstructions_have_error_fields() {
     let (ft, m, mi) = (unit_of("ft"), unit_of("m"), unit_of("mi"));
     // factor overflow: i128 limit reached by repeated powers
-    let big = power(&mi, 10).unwrap_or_else(|_| mi.clone());
+    let big = power(&mi, 10).unwrap_or(mi);
     for k in [20, 40, 80] {
         assert!(
             matches!(power(&big, k), Err(Error::NoValue { .. })),
