@@ -18,43 +18,22 @@ This row keeps `publish = false`; the commands below are owner steps, not comman
 ## Package contents observed with publishing disabled
 
 Command run for this checklist: `cargo package --offline --locked --list --allow-dirty`.
-It succeeded. The output includes `tests/fixtures/` and `tools/`; no package exclusions were added.
-The owner decides whether to retain them. Cargo's generated metadata entries are included below.
+It succeeded. The `include` key of `Cargo.toml` keeps `tests/fixtures/` in the package and
+leaves out `tools/`, the documents and the other language folders. Cargo's generated metadata
+entries are included below.
 
-- `.cargo/config.toml`
 - `.cargo_vcs_info.json`
-- `.gitignore`
-- `AGENTS.md`
 - `CHANGELOG.md`
 - `CITATION.cff`
-- `CLAUDE.md`
 - `Cargo.lock`
 - `Cargo.toml`
 - `Cargo.toml.orig`
 - `LICENSE-APACHE`
 - `LICENSE-MIT`
 - `NOTICE`
-- `PLAN.md`
 - `PROVENANCE.md`
 - `README.md`
-- `deny.toml`
-- `docs/guide/build-unit-products-powers-and-roots.md`
-- `docs/guide/convert-si-and-us-customary-units.md`
-- `docs/guide/convert-temperature-scales-and-differences.md`
-- `docs/guide/parse-unit-text-and-si-prefixes.md`
-- `docs/metadata.toml`
-- `docs/release-checklist-0.1.md`
-- `docs/validation-report.json`
-- `docs/worker-notes/demand-36c56047087f48acb52dc6bfd448d95e.md`
 - `examples/validation_report.rs`
-- `rust-toolchain.toml`
-- `spec/algebra.yaml`
-- `spec/batch.yaml`
-- `spec/convert.yaml`
-- `spec/format.yaml`
-- `spec/lookup.yaml`
-- `spec/parse.yaml`
-- `spec/signature.yaml`
 - `src/algebra.rs`
 - `src/batch.rs`
 - `src/convert.rs`
@@ -82,26 +61,18 @@ The owner decides whether to retain them. Cargo's generated metadata entries are
 - `tests/fixtures/values.tsv`
 - `tests/fixtures/values_f32.tsv`
 - `tests/fixtures.rs`
+- `tests/fn_docs.rs`
 - `tests/format.rs`
+- `tests/gen_fixtures.rs`
+- `tests/lint_standard.rs`
 - `tests/lookup.rs`
+- `tests/mutants_1_rational_parse.rs`
+- `tests/mutants_2_format_unit.rs`
+- `tests/mutants_3_rational_algebra.rs`
 - `tests/parse.rs`
 - `tests/signature.rs`
-- `tools/check_fixtures.py`
-- `tools/check_specs.py`
-- `tools/gate.sh`
-- `tools/glue/gen_signatures.py`
-- `tools/glue/signatures.tsv`
-- `tools/lint/baseline.txt`
-- `tools/lint/check_lints.py`
-- `tools/lint/clang-tidy.yaml`
-- `tools/lint/clippy.toml`
-- `tools/lint/ruff-baseline.toml`
-- `tools/lint/ruff.toml`
-- `tools/lint/tsconfig.lint.json`
-- `tools/oracle/README.md`
-- `tools/oracle/formulas.py`
-- `tools/oracle/gen_fixtures.py`
-- `tools/oracle/rustgen.py`
+- `tests/sverif/generated/fresh_points.tsv`
+- `tests/sverif.rs`
 
 Fixture sizes in this checkout (uncompressed bytes):
 
