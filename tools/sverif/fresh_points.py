@@ -1,7 +1,7 @@
 """Fresh oracle points for SVERIF (fixture generator, like tools/oracle/).
 
-Route O only: Python Fraction (formulas.py) and mpmath at 60 digits. Route X (upstream) is
-used only with `--upstream-src PATH` when scipy imports; otherwise the column is `-`.
+Route O: Python Fraction (formulas.py) and mpmath at 60 digits. Route X uses the
+pinned scipy.constants oracle adapter; no package source is read.
 The inputs are not in tests/fixtures/ (checked after rounding to each float type).
 """
 
@@ -20,6 +20,7 @@ mpmath = importlib.import_module("mpmath")
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 fo = importlib.import_module("formulas")
+gx = importlib.import_module("gen_fixtures")
 
 # (value, from, to, types): main range, near the range ends, each side of a zero point.
 DRAWS = [
@@ -66,18 +67,67 @@ def oracle(v: float, a: str, b: str) -> tuple[float, float]:
     return float(y), float(scale)
 
 
+def exact_points() -> list[str]:
+    """Build fresh exact rows from definitions and retained signature input, never Rust."""
+    existing = {
+        tuple(line.split("\t")[:2])
+        for line in (ROOT / "tests/fixtures/exact.tsv").read_text().splitlines()
+        if not line.startswith("#")
+    }
+    rows: list[str] = []
+
+    def add(function: str, args: str, expected: str, x: float | None = None) -> None:
+        if (function, args) in existing:
+            message = f"not fresh: {function} {args}"
+            raise ValueError(message)
+        upstream = "-" if x is None else repr(x)
+        rows.append(f"exact:{function}\t-\t{args}\t-\t{expected}\t-\t-\t{upstream}")
+
+    for symbol in ("dam", "cPa", "µs"):
+        add("find_unit", symbol, fo.find_unit(symbol).text(), gx.x_symbol(symbol))
+    # These keys are deliberately absent from the retained fixture inventory.
+    for symbol in ("da", "r", "q"):
+        if ("find_prefix", symbol) not in existing:
+            prefix = fo.find_prefix(symbol)
+            add("find_prefix", symbol, "|".join(map(str, prefix)))
+    # Prefix fixtures cover every valid symbol: fresh adverse symbols give exact typed errors.
+    for symbol in ("DA", "micro", "µµ"):
+        add("find_prefix", symbol, "UnknownUnit@0")
+    for dims in ((2, -3, 4, -5, 6, -7, 8), (0, 9, -8, 0, 7, 0, -6), (-3, 0, 2, 0, -1, 4, 0)):
+        add("format_base", ",".join(map(str, (*dims, 128))), fo.format_base(dims))
+    for spec in ("Pa m^3", "N m^-2", "W s^2"):
+        add("symbol_of", spec, fo.symbol_of(gx.spec_unit(spec)) if spec != "W s^2" else "InvalidInput:u")
+    for text in (" (ft / s)^2 ", "µs / (ms)", "Pa * (cm)^3"):
+        add("parse_unit", text, fo.parse_unit(text).text(), gx.x_text(text))
+    source = (ROOT / "tools/glue/signatures.tsv").read_text().splitlines()
+    records = [line.split("\t") for line in source if not line.startswith("#")][1:]
+    triples: dict[tuple[str, str, str], list[list[str]]] = {}
+    for record in records:
+        triples.setdefault(tuple(record[:3]), []).append(record)
+    for key, run in sorted(triples.items()):
+        args = ",".join(key)
+        if ("arguments", args) not in existing:
+            add("arguments", args, f"{len(run)}|" + ",".join(f"{r[5]}:{r[3]}" for r in run))
+    for record in records:
+        args = ",".join([*record[:3], record[5]])
+        if ("find_argument", args) not in existing:
+            add("find_argument", args, f"{record[3]}|{record[6]}|{record[7]}|{fo.parse_unit(record[7]).text()}")
+        if record[7] in ("K", "degC", "degF", "degR"):
+            ratio, pi, zero = fo.conversion(fo.find_unit("dK"), fo.parse_unit(record[7]))
+            add("check_argument", args + ",d|K", gx.CONVERSION_TEXT.format(ratio, pi, zero))
+    return rows
+
+
 def main() -> int:
     """Write the table."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream-src", default=None)
     ap.add_argument("--out", default=str(ROOT / "tests/sverif/generated/fresh_points.tsv"))
     args = ap.parse_args()
-    upstream = "none"
-    if args.upstream_src is not None:
-        try:
-            upstream = importlib.import_module("scipy").__version__
-        except ImportError:
-            sys.stderr.write("SKIPPED: scipy is not installed; upstream column is -\n")
+    upstream = gx.scipy.__version__
+    if (mpmath.__version__, gx.np.__version__, upstream) != ("1.4.1", "2.5.5", "1.18.1"):
+        message = "fresh oracle requires pinned mpmath/numpy/scipy versions"
+        raise ValueError(message)
     fx = {"a": fixture_keys("values.tsv", "a"), "b": fixture_keys("values_f32.tsv", "b")}
     head = (
         f"# generator: tools/sverif/fresh_points.py {dt.datetime.now(dt.UTC).date().isoformat()} "
@@ -93,11 +143,14 @@ def main() -> int:
             o, scale = oracle(vt, a, b)
             name = "convert_f32" if t == "b" else "convert"
             k = 8 if pi != 0 else 4
-            rows.append(f"{name}\t{vt!r}\t{a}\t{b}\t{o:.17g}\t{scale:.17g}\t{k}\t-")
+            x = gx.x_convert(a, b, vt, text=True)
+            rows.append(f"{name}\t{vt!r}\t{a}\t{b}\t{o:.17g}\t{scale:.17g}\t{k}\t{x}")
     for sym in ("ft^2", "mi^-1", "lb^2", "atm^2"):
         u = fo.parse_unit(sym)
         o = float(mpmath.mpf(u.factor.numerator) / u.factor.denominator * mpmath.pi**u.pi)
-        rows.append(f"factor_value\t-\t{sym}\t-\t{o:.17g}\t{abs(o):.17g}\t{2 if u.pi else 0.5}\t-")
+        x = gx.x_text(sym)
+        rows.append(f"factor_value\t-\t{sym}\t-\t{o:.17g}\t{abs(o):.17g}\t{2 if u.pi else 0.5}\t{x}")
+    rows.extend(exact_points())
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(rows) + "\n")
