@@ -53,14 +53,18 @@ The full sweep also exposed timeout mutations outside the six supplied cases:
 | `src/rational.rs:401`, `to_float` | initial quotient `a / b` to `a % b` | No; an integer input can give both quotient and remainder zero, so the bit-extension loop repeatedly shifts zero without gaining a significant bit. |
 | `src/rational.rs:401`, `to_float` | initial remainder `a % b` to `a / b` | No; a positive proper fraction gives both quotient and remainder zero, so the bit-extension loop cannot progress. |
 
-The bit-extension loop has no separate iteration limit either; eventual debug-build
-integer overflow of its exponent is not a bounded-loop protection.
-
-| Additional timeout location | Mutation | Does an iteration limit stop the changed loop? |
-|---|---|---|
 | `src/rational.rs:413`, `to_float` | remainder `<<= 1` to `>>= 1` | No; for a proper fraction the remainder shrinks to zero without ever producing a quotient bit, so the quotient stays zero. |
 | `src/rational.rs:414`, `to_float` | quotient `<<= 1` to `>>= 1` | No; the quotient cannot accumulate the required significant bits when it shifts right on every iteration. |
 
-| Additional timeout location | Mutation | Does an iteration limit stop the changed loop? |
-|---|---|---|
 | `src/rational.rs:417`, `to_float` | quotient `|= 1` to `&= 1` | No; a proper fraction starts with quotient zero and the changed assignment can never introduce its first significant bit. |
+
+The bit-extension loop has no separate iteration limit either; eventual debug-build
+integer overflow of its exponent is not a bounded-loop protection.
+
+## Verification
+
+The first full cargo-mutants 27.1.0 sweep checked 208 mutations: 170 caught,
+16 unviable, 11 timeouts, and exactly the 11 equivalent survivors listed above.
+The 11 timeout mutations comprise the six supplied cases and the five additional
+bit-extension mutations. The four new regression tests pass in under 0.01 seconds
+as a group, including with default features disabled.
