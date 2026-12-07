@@ -140,3 +140,146 @@ All previously SKIPPED statements were reconsidered against the available tests,
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
+
+
+## R2-2 core text and sources audit (2026-12-06)
+
+This section supersedes only the text/source/documentation findings of recheck 1. The
+remaining numerical and D5 findings above remain open. No ignored test was enabled;
+there are now 28 active SVERIF tests. Production code, PLAN, source citations and the
+protected oracle outputs were not changed. No upstream units library was read or run.
+
+### Fresh parser and API evidence
+
+`tests/sverif.rs::text_exponent_and_nesting_boundaries` proves successful dimensionless
+powers 99, +99 and -99, with leading zeros, and Syntax at the integer's first byte for
+100, +100 and -100, also with leading zeros. Eight nested parentheses succeed; the
+ninth opening parenthesis fails at its byte position.
+`text_malformed_grammar_positions` isolates empty text, leading operator, missing right
+operand, duplicate operator, empty group, unclosed group, extra closing delimiter,
+adjacent operands, missing exponent, sign without digit, whitespace after sign, repeated
+power, digit in symbol, tab/newline whitespace, Greek mu (U+03BC, outside the grammar),
+and failures following U+00B5. Each assertion matches Error::Syntax and its byte position.
+`text_and_lookup_adverse_symbols` covers empty lookup, unknown name, case mismatches
+(pa, MOL, Kg), mkg/kft/kdegC forbidden prefixes and the unknown double prefix damkg;
+embedded errors after `µm / ` assert byte 6. Empty parser text is Syntax, as the grammar
+requires, whereas empty lookup is UnknownUnit. Empty/unknown/case/whitespace prefix
+queries assert UnknownUnit at zero. These close D3.11-D3.13 without changing their contracts.
+
+`tools/sverif/fresh_points.py` now requires mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1.
+The retained output is generated, never hand-edited. The generator rejects an exact key
+already in tests/fixtures/exact.tsv; the Rust test independently checks that freshness.
+`fresh_text_and_signature_exact_o_and_x` requires at least three exact O rows each for
+find_unit, find_prefix, format_base, symbol_of, parse_unit, arguments, find_argument and
+check_argument. All valid prefix symbols already occur in the old fixtures, so the three
+fresh prefix rows are adverse queries evaluated by the independent oracle. The old full
+valid-prefix inventory still runs. Signature expectations come from tools/glue/signatures.tsv
+and Fraction conversions, never from the Rust table or functions under test. This checks
+extraction-to-API consistency, not the unavailable original source extraction.
+
+Applicable X values are retained for fresh lookup and parser unit factors (8 eps), and
+for factor_value, convert and convert_text in both precisions (B + abs(x-o)). Formatting,
+symbol canonicalization, prefix text metadata and signature tables have no independent
+scipy text/table equivalent; X is not applicable to those exact records. Fraction exact
+text equality remains required even when X exists. All fresh float paths also retain O
+bounds. The generator uses only permitted oracle value calls, not scipy source.
+
+### D1.13 and D6.3 source inventory and missing inputs
+
+| Permitted input | Available local evidence and classification | Missing input / disposition |
+|---|---|---|
+| ricemath-psychro e24a87679ddd97def8fa84e8f1ab7d02153f86d4 | tools/glue/signatures.tsv records 45 spec files, 314 rows, si/ip. Every retained name is a signature-table input, not an implementation of that external function. | Original pinned spec/**/*.yaml and public-name inventory at this commit. Cannot confirm completeness or direct-read extraction; SKIPPED. |
+| ricemath-fluid-friction dd9d40860a3c75115575ed37d668c92254339555 | Extraction header records 38 specs with no stated units, zero signature rows; D-U8 explicitly documents this gap. | Original 38 pinned specs and public-name inventory. Cannot classify unlisted names; SKIPPED. |
+| ricemath-ht-hx 11b949c9e4d5273c56b61bb6de2b5a7b885978f2 | Extraction header records 9 specs with no stated units, zero signature rows; D-U8 applies. | Original 9 pinned specs and public-name inventory. Cannot classify unlisted names; SKIPPED. |
+| mpmath 1.4.1, numpy 2.5.5, scipy 1.18.1 | Installed value interfaces support O/S/X; they are oracle dependencies, not core API additions. | Pinned documentation inventories were not supplied in the checkout. Imports establish versions, not a complete public-name list. |
+| Python 3.14.4 and PyYAML 6.0.3 documentation | Generator infrastructure, not scoped Rust unit functions. | Pinned documentation inventories absent; no upstream API completeness claim. |
+| SI Brochure / NIST SP 811 | PROVENANCE explicitly says not read. Algebra, convert, batch and lookup specs keep locator missing/read none; format and parse use stated conventions, missing/none. | Source text is not permitted for reading under current provenance; no fabricated section/page. |
+| Signature spec citation | spec/signature.yaml names the three pinned repositories, locator spec/**/*.yaml, read direct by the generator. | Truthfulness of the historical direct-read claim cannot be independently certified from extracted rows. Retain SKIPPED D6.3 for this part. |
+| pint, astropy.units, sympy.physics.units, uom | PROVENANCE forbids reading/running/porting them. uom wrappers and pint adapters are explicitly excluded by D-U1. | No permitted pinned public inventories supplied. Do not infer inventories from prohibited source or tests. |
+
+No network fetch is authorized in this session and no additional provenance permission was
+added. D1.13 remains SKIPPED with the exact missing inventories above; availability of an
+installed oracle package does not close a documentation inventory obligation. Every local
+root name in the following checklist is in scope; excluded functionality remains the exact
+PLAN Later list apart from the obsolete binding deferrals identified below.
+
+### D6.1-D6.5 public item checklist
+
+In this table “doctest” means the item's Rustdoc Examples block, compiled by the gate.
+A prose audit and an ordinary test are distinguished from a compiling documented example.
+N/A means a dimensionless control, exact metadata or an error type, not an omitted scale.
+The checklist records gaps rather than changing public docs in this tests-only row.
+
+| Named public item(s) and documentation | D6.1 units / D6.2 range and failures | D6.4 type policy / D6.5 compiling example or specific gap |
+|---|---|---|
+| algebra::product | Unit operands, exponent sums; linear only, i32/i128 and pi +/-4, a then b errors explicit. | Exact operation; doctest product. |
+| algebra::quotient | Unit quotient; same linear and representation limits, operand errors explicit. | Exact; doctest quotient. |
+| algebra::power | Unit power, dimensionless i32 k; affine refused even at zero, overflow limits explicit. | Exact; doctest power. |
+| algebra::root | Unit root, dimensionless positive n; integral exponents and exact integer factor roots, u/n errors explicit. | Exact; doctest root. |
+| algebra::factor_value | Scale to coherent SI, excludes offset; finite normal factor required. | Rational once to T, staged rounded pi in T; doctest is f64 only, documented f32 example gap. Fresh tests exercise both types. |
+| algebra::conversion | Exact map from source to target, source zero, ratio and pi meaning; mismatch/i128/nonrational affine limits. | Exact; doctest conversion. |
+| convert::convert | Source value to target value with same dimensions; finite inputs, normal ratio, finite result, stated B. | Arithmetic in T, rounded zero/ratio; own doctest plus both-type SVERIF checks. No f64 coefficient-only policy. |
+| convert::convert_exact | Rational source to target; excludes irrational pi ratio and overflow, dimensions checked. | Exact Fraction-style map, float N/A; own doctest. |
+| batch::Converter, converter, convert_slice | Prepared source-to-target map; finite values, normal coefficients, transactional slice failure. | T-rounded coefficients and apply arithmetic; function doctests; Converter type has no standalone Examples block. |
+| Converter::ratio, zero, apply | Ratio includes pi, zero is in source unit, apply returns target value; apply finite input/result failures. | Rounded T accessors and arithmetic; method doctests compiled. |
+| lookup::find_unit | Case-sensitive symbols and exact-prefix precedence; empty/unknown/prefix errors, exact factor limits. | Exact returned Unit plus cached f64 scale; own doctest. |
+| lookup::find_prefix | Text to exact symbol/name/decimal exponent; absent/empty names fail. | Exact metadata, f32 N/A; own doctest. |
+| format::format_base | Dimension to coherent base text in SI base order, dimensionless 1; inadequate byte buffer fails. | Integer/text operation; own doctest. |
+| format::symbol_of | First equal table unit's symbol, not arbitrary expression; no match gives InvalidInput u. | Exact comparison, f32 N/A; own doctest. |
+| parse::parse_unit | Text to Unit, explicit grammar and affine rule; byte errors, depth 8, exponent 99, algebra overflow. | Exact algebra plus stored f64 scale; own doctest. |
+| parse::convert_text | Source text/value to target text/value; finite check, from then to parse errors and conversion errors. | Delegates to T conversion; own doctest is f64, f32 documented example gap. Fresh tests cover both. |
+| signature::arguments | Static run for exact crate/function/variant; ordered InvalidInput names. | Text/table metadata, f32 N/A; own doctest. Returned rows carry units; function summary could explicitly name stated SI/IP semantics (documentation gap). |
+| signature::find_argument | First named argument in run; preceding key errors then name error. | Exact metadata; own doctest. Unit semantics refer to Argument fields/module rather than own summary (gap). |
+| signature::check_argument | Exact caller-unit to stated-unit map; mismatch and exact arithmetic errors. | Exact; own doctest, no independent package table X. |
+| Dimension; new, is_dimensionless, mul, div, powi, pow_ratio | Seven i32 exponents kg,m,s,A,K,mol,cd; checked arithmetic and integral rational powers. | Exact; method doctests. Type-level standalone example gap. |
+| Dimension::{DIMENSIONLESS,MASS,LENGTH,TIME,CURRENT,TEMPERATURE,AMOUNT,LUMINOUS_INTENSITY,AREA,VOLUME,VELOCITY,ACCELERATION,FORCE,PRESSURE,ENERGY,POWER} | Named dimensions, units from base exponent order; constants cannot fail. | Exact metadata; no documented example per constant (D6.5 gap). |
+| Rational; ZERO, ONE, from_int, new, numer, denom, is_zero, is_positive, checked_mul, recip, checked_div, checked_sub, checked_powi, to_float | Reduced signed i128 num/positive den; denominator, overflow and reciprocal errors documented. Physical units N/A. | to_float rounds once to chosen type, returns None outside normal range; method doctests; type/ZERO/ONE standalone example gaps. |
+| Unit; ONE, new, dimension, factor, pi, offset, value, is_affine | SI=(v+offset)*factor*pi^pi; positive exact factor, finite cached value, pi +/-4; constructor errors explicit. | value is stored f64; factor_value<T> is target policy. Method doctests; type and ONE standalone example gaps. |
+| Conversion; ratio, pi, zero | Map target=(source-zero)*ratio*pi^pi; zero in source unit, exact ratio, pi +/-8. | Exact getters; method doctests; type standalone example gap. |
+| UnitDef::{symbol,name,kind,prefixable,unit} | Symbol, name, classification, prefix permission and Unit documented; plain record cannot fail. | Exact metadata and Unit cached f64; no record example (D6.5 gap). |
+| Prefix::{symbol,name,exponent} | Factor 10^exponent explicit; exact metadata, record construction unrestricted. | f32 N/A; no record example or explanation that arbitrary constructed exponents are not table-validated (D6.2/D6.5 gap). |
+| Argument::{krate,function,variant,role,name,stated,expression,unit} | External spec names and original/normalized unit text distinguished; record cannot fail. | Exact fields plus Unit; no complete record example (D6.5 gap). |
+| Kind::{SiBase,SiDerived,SiAccepted,Customary,Temperature}; Role::{Input,Output} | Categories and input/output semantics explicit; physical numeric range N/A. | Exact enums; no documented example per enum/variant (D6.5 gap). |
+| Error::{InvalidInput,Syntax,UnknownUnit,PrefixNotAllowed,AffineInCompound,DimensionMismatch,NoValue}; Display | Names, reasons, zero-based byte positions and from/to dimensions documented. | Non-numeric; no enum/variant compiling example (D6.5 gap); d3_error_variants_reachable exercises behavior. |
+| Float; ZERO, ONE, EPSILON, MAX, MIN_POSITIVE, MANTISSA_DIGITS, MIN_NORMAL_EXP, MAX_FINITE_EXP; from_f64, to_f64, from_mantissa, abs, ldexp, is_finite, pi_power | Sealed f32/f64; numerical constants, exactness limits, ldexp range and pi table +/-8 described. Physical units inherited from caller. | Target type and libm stated; no trait-item examples (D6.5 gap). from_mantissa out-of-contract behavior is unspecified. |
+| BASE_COUNT, BASE_UNITS, MAX_PI_POWER, MAX_UNIT_PI, VERSION | 7/order, pi limits 8/4, Cargo version documented; no physical quantity or failure. | Exact metadata; individual documented example gaps. |
+| UNITS, PREFIXES, ARGUMENTS | Generated counts, unit/prefix/argument meaning and source headers; immutable static metadata. | Exact records with cached f64 unit scale. Individual table example gaps; inventory tests compile and count them. |
+| generated::units::{PI_POWERS_F64,PI_POWERS_F32} | Rounded pi table covers -8..8; dimensionless scale. | Separate target precision arrays; individual documented example gaps. |
+
+D6.1/D6.2/D6.4/D6.5 remain `no` where the named gaps above prevent a universal claim.
+The compiling-example gate does not by itself prove every constant/record/trait item has
+an example. `tests/doc_examples.rs` checks README and guide bodies and indexes root names;
+it does not waive those missing item examples.
+
+### Binding text audit (D5 remains in force)
+
+For all 17 scalar functions above, the C names are `rm_unitsglue_<Rust name>` and
+`rm_unitsglue_<Rust name>_f32`; Python names are `<Rust name>` and `<Rust name>_f32`.
+The mappings apply individually to product, quotient, power, root, factor_value, conversion,
+convert, convert_exact, find_unit, find_prefix, format_base, symbol_of, parse_unit,
+convert_text, arguments, find_argument and check_argument. C has three additional helpers:
+rm_unitsglue_error_kind, rm_unitsglue_error_kind_name and rm_unitsglue_version. Their
+physical units are N/A; docs/c-api.md Codes and details names their status semantics.
+
+| Named surface / docs | Units, limits, precision and compiling evidence / gaps |
+|---|---|
+| C 17 pairs; RmUnitsglueI128, Rational, Unit, Conversion, Prefix, Argument, Text, ErrorDetail and f32 record counterparts in capi/include/ricemath_unitsglue.h | docs/c-api.md Names, arguments and ownership / Function table maps every operation to core meaning; describes UTF-8 lengths, byte capacities, ownership and output ordering. Unit and Conversion equations and base order explicit. double/float distinction stated. Affine record-input limitation explicit. C99/C++11 header checks and capi/examples/example.c compile in gate. A documented compiling call per scalar pair/type/helper is missing; shared example is not per-item D6.5 proof. Precision text should explicitly describe staged Rational/pi conversion by reference to core factor_value<T>. |
+| wasm f64/f32: product, quotient, power, root, factorValue, conversion, convert, convertExact, findUnit, findPrefix, formatBase, symbolOf, parseUnit, convertText, arguments, findArgument, checkArgument; load, STATUS, UnitsGlueError | docs/wasm.md Rules, ABI and wrapper tables describe exact bigint fields, typed arithmetic, max ABI list length, errors/traps. Named JS records mirror C fields; units are inherited via those definitions. node wasm/tests/check-types.mjs and wasm/js/example.mjs compile/run in gate. Per named record/method documented example mapping remains incomplete; raw ABI metadata functions have prose but no individual compiling examples. |
+| Go Product, Quotient, Power, Root, FactorValue, NewConversion, Convert, ConvertExact, FindUnit, FindPrefix, FormatBase, SymbolOf, ParseUnit, ConvertText, Arguments, FindArgument, CheckArgument | docs/go.md API table maps each scalar name; Float supports float32/64 and underlying named types. Dimension, Rational, Unit, Conversion, UnitDef, Prefix, Argument, Kind, Role and typed errors are listed. Exact record equations and i128 checked limits stated. Gate builds/vets/tests module including examples. D6.5 needs individual documented example coverage for each table/type/constant; tests alone are not that mapping. |
+| Python 17 pairs; __version__, Dimension, Rational, Unit, Conversion, Prefix, Argument, Role, ErrorKind, UnitsGlueError and ten mapped errors, LibraryNotFoundError | docs/python.md function/type/error tables and precision rules: Python float widens binary32, exact fields are ints, precision-specific records must match. C limitations inherited and described. Gate runs python/examples/example.py and binding tests. Missing individual compiling example per exact record/error/function pair remains a D6.5 gap. |
+
+This row does not assert fresh binding O/X coverage or close any D5 behavior finding.
+The ordinary C/Node/Go/Python gate checks are evidence of compiling examples only to their
+actual coverage. No pyo3/SIMD surface is inferred from old or future plans.
+
+### D6.6 proposed corrections (PLAN left untouched)
+
+| Existing PLAN location | Precise proposed replacement / classification |
+|---|---|
+| Later, not in 0.1: “a Python package ... a C ABI and other languages” | Replace this fragment with “additional bindings beyond the present unpublished C, ctypes Python, WebAssembly, Go, Perl, MATLAB/Octave, Excel Office.js and XLL surfaces”. Keep calculator pages and D-U1 uom/pint deferrals. Documentation gap; present D5 surfaces remain required. |
+| Not measured or not done in the seed: “The tolerances of the stub functions are not yet met ... (no code exists)” | Prefix the section with “Historical seed limitations; superseded by the completed rows above.” Replace this bullet with “All seven function modules are implemented; current numerical evidence is docs/validation-report.json and the named gate tests. Remaining SVERIF proof gaps are in docs/sverif/report.md.” |
+| Same section: “No CI workflow file: adding one is an owner step. Speed is not measured.” | Replace first sentence with “.github/workflows/ci.yml invokes the offline gate with pinned actions and declared prerequisites.” Replace speed sentence with “No general performance guarantee; per-test durations are recorded by each verification run.” |
+| Same section: unread references and signature direct-read exception | Retain the distinction: SI/NIST remain missing/none, signature generator claims direct access to pinned specs. Add “independent confirmation requires original pinned inputs; extracted TSV alone does not establish this claim.” |
+
+These are proposed documentation corrections, not modifications of the accepted plan.
+D6.6 remains a documentation finding until the owner authorizes a plan/documentation row.
