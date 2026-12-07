@@ -1118,14 +1118,30 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
     assert_eq!(names.len(), 37, "17 pairs and three helpers");
     for name in names {
         let row = r3_3_row(report, "### C public-item example map", name);
-        let stem = name.trim_start_matches("rm_unitsglue_").trim_end_matches("_f32");
+        let stem = name
+            .trim_start_matches("rm_unitsglue_")
+            .trim_end_matches("_f32");
         r3_3_check_row(row, &format!("{name}("), stem);
     }
     let go_docs = include_str!("../docs/go.md");
     for item in [
-        "Product", "Quotient", "Power", "Root", "FactorValue", "NewConversion", "Convert",
-        "ConvertExact", "FindUnit", "FindPrefix", "FormatBase", "SymbolOf", "ParseUnit",
-        "ConvertText", "Arguments", "FindArgument", "CheckArgument",
+        "Product",
+        "Quotient",
+        "Power",
+        "Root",
+        "FactorValue",
+        "NewConversion",
+        "Convert",
+        "ConvertExact",
+        "FindUnit",
+        "FindPrefix",
+        "FormatBase",
+        "SymbolOf",
+        "ParseUnit",
+        "ConvertText",
+        "Arguments",
+        "FindArgument",
+        "CheckArgument",
     ] {
         assert!(go_docs.contains(item), "docs/go.md does not name {item}");
         let row = r3_3_row(report, "### Go public-item example map", item);
@@ -1135,7 +1151,10 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
 
 fn r3_3_check_tolerances(text: &str) -> usize {
     let mut n = 0;
-    for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("function\t")) {
+    for line in text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("function\t"))
+    {
         let f: Vec<&str> = line.split('\t').collect();
         assert_eq!(f.len(), 8, "{line}");
         if f[3] != "-" {
@@ -1163,7 +1182,10 @@ fn r3_3_check_tolerances(text: &str) -> usize {
             _ => panic!("unknown function {line}"),
         };
         let k: f64 = f[6].parse().unwrap();
-        assert!(k.to_bits() == f64::to_bits(want), "row k {k} is not the spec bound {want}: {line}");
+        assert!(
+            k.to_bits() == f64::to_bits(want),
+            "row k {k} is not the spec bound {want}: {line}"
+        );
         n += 1;
     }
     n
