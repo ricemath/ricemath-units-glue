@@ -8,13 +8,12 @@ import re
 import struct
 from array import array
 from pathlib import Path
-
 from types import SimpleNamespace
 
 import pytest
 from pyrmunitsglue import _errors, _functions
-from pyrmunitsglue._native import LibraryNotFoundError
 from pyrmunitsglue import _native_pyo3 as native
+from pyrmunitsglue._native import LibraryNotFoundError
 
 ROOT = Path(__file__).resolve().parents[3]
 STUBS = ROOT / "python" / "pyrmunitsglue" / "_native_pyo3.pyi"

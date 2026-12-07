@@ -42,7 +42,7 @@ def test_wheel_contents() -> None:
     """Given the built wheel, when its file list is read, then it holds pyo3 and ctypes files."""
     names = wheel_names()
     package = {n.removeprefix("pyrmunitsglue/") for n in names if n.startswith("pyrmunitsglue/")}
-    assert CTYPES_FILES <= package, sorted(package)
+    assert package >= CTYPES_FILES, sorted(package)
     compiled = [n for n in package if n.startswith("_native_pyo3.") and not n.endswith(".pyi")]
     assert len(compiled) == 1, sorted(package)
     assert compiled[0].endswith((".abi3.so", ".pyd")), compiled
