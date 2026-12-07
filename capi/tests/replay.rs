@@ -1443,10 +1443,21 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
         .find(|p| p.exists())
         .expect("the built C library is next to the test target directory");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../python");
-    let first = &g::ARGUMENTS[0];
+    // The C layer refuses affine argument units by design, so take the first linear run head.
+    let key = |r: &Argument| (r.krate, r.function, r.variant);
+    let first = g::ARGUMENTS
+        .iter()
+        .enumerate()
+        .find(|(i, r)| {
+            !r.unit.is_affine() && g::ARGUMENTS.iter().position(|x| key(x) == key(r)) == Some(*i)
+        })
+        .map(|(_, r)| r)
+        .unwrap();
     let rows = g::ARGUMENTS
         .iter()
-        .filter(|r| (r.krate, r.function, r.variant) == (first.krate, first.function, first.variant))
+        .filter(|r| {
+            (r.krate, r.function, r.variant) == (first.krate, first.function, first.variant)
+        })
         .count();
     let ok = match g::signature::check_argument(first, &table_unit("m")) {
         Ok(_) => "ok".to_string(),
@@ -1462,8 +1473,17 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
         .output()
         .unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(out.status.success(), "{stdout}\n{}", String::from_utf8_lossy(&out.stderr));
-    for marker in ["NUMERIC 17x2 OK", "I128 LIMITS OK", "TEN KINDS OK", "LIBRARY MISSING OK"] {
+    assert!(
+        out.status.success(),
+        "{stdout}\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for marker in [
+        "NUMERIC 17x2 OK",
+        "I128 LIMITS OK",
+        "TEN KINDS OK",
+        "LIBRARY MISSING OK",
+    ] {
         assert!(stdout.contains(marker), "{marker} missing: {stdout}");
     }
 }
