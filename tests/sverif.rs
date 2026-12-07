@@ -153,3 +153,240 @@ fn round_trip_within_bound() {
         );
     }
 }
+
+// ---- Statements of docs/sverif/dod.md that SVERIF 2 left SKIPPED (fix 1). Values are definitions. ----
+
+use ricemath_units_glue::{
+    ARGUMENTS, BASE_COUNT, Dimension, PREFIXES, Rational, UNITS, arguments, check_argument,
+    conversion, convert_exact, convert_text, find_argument, find_prefix, find_unit, format_base,
+    parse_unit, power, product, quotient, root, symbol_of,
+};
+
+fn kind(e: &Error) -> &'static str {
+    match e {
+        Error::InvalidInput { .. } => "InvalidInput",
+        Error::Syntax { .. } => "Syntax",
+        Error::UnknownUnit { .. } => "UnknownUnit",
+        Error::PrefixNotAllowed { .. } => "PrefixNotAllowed",
+        Error::AffineInCompound { .. } => "AffineInCompound",
+        Error::DimensionMismatch { .. } => "DimensionMismatch",
+        Error::NoValue { .. } => "NoValue",
+        _ => "Other",
+    }
+}
+
+#[test]
+fn d1_1_dimension_const_ops() {
+    const A: Dimension = Dimension::new(1, 2, -3, 0, 0, 0, 0);
+    const B: Dimension = Dimension::new(0, 1, 0, 0, 0, 0, 0);
+    const P: Result<Dimension, Error> = A.mul(B);
+    const Q: Result<Dimension, Error> = A.div(B);
+    const W: Result<Dimension, Error> = B.powi(3);
+    const R: Result<Dimension, Error> = Dimension::new(0, 4, 0, 0, 0, 0, 0).pow_ratio(1, 2);
+    assert_eq!(P.unwrap(), Dimension::new(1, 3, -3, 0, 0, 0, 0));
+    assert_eq!(Q.unwrap(), Dimension::new(1, 1, -3, 0, 0, 0, 0));
+    assert_eq!(W.unwrap(), Dimension::new(0, 3, 0, 0, 0, 0, 0));
+    assert_eq!(R.unwrap(), Dimension::new(0, 2, 0, 0, 0, 0, 0));
+    assert_eq!(BASE_COUNT, 7);
+    assert!(Dimension::new(0, 0, 0, 0, 0, 0, 0).is_dimensionless());
+    let big = Dimension::new(i32::MAX, 0, 0, 0, 0, 0, 0);
+    assert!(matches!(big.powi(2), Err(Error::NoValue { .. })));
+}
+
+#[test]
+fn d1_2_rational_both_floats() {
+    let r = Rational::new(6, -4).unwrap();
+    assert_eq!((r.numer(), r.denom()), (-3, 2));
+    assert_eq!(r.to_float::<f64>(), Some(-1.5));
+    assert_eq!(r.to_float::<f32>(), Some(-1.5f32));
+    assert!(Rational::new(1, 0).is_err());
+    assert!(
+        Rational::new(i128::MAX, 1)
+            .unwrap()
+            .checked_mul(Rational::from_int(2).unwrap())
+            .is_err()
+    );
+}
+
+#[test]
+fn d1_4_table_counts() {
+    assert_eq!(UNITS.len(), 58);
+    assert_eq!(PREFIXES.len(), 25);
+    assert_eq!(ARGUMENTS.len(), 314);
+}
+
+#[test]
+fn d2_1_product_quotient_exact() {
+    let (m, s, ft) = (unit_of("m"), unit_of("s"), unit_of("ft"));
+    let p = product(&m, &s).unwrap();
+    assert_eq!(p.dimension(), Dimension::new(0, 1, 1, 0, 0, 0, 0));
+    assert_eq!(p.factor(), Rational::from_int(1).unwrap());
+    let q = quotient(&ft, &s).unwrap();
+    assert_eq!(q.dimension(), Dimension::new(0, 1, -1, 0, 0, 0, 0));
+    assert_eq!(q.factor(), ft.factor());
+    assert_eq!(product(&m, &s).unwrap(), product(&s, &m).unwrap());
+    let (d, r) = (unit_of("deg"), unit_of("rad"));
+    assert_eq!(product(&d, &d).unwrap().pi(), 2 * d.pi());
+    assert_eq!(quotient(&d, &r).unwrap().pi(), d.pi());
+}
+
+#[test]
+fn d2_2_power_root_exact() {
+    let ft = unit_of("ft");
+    let c = power(&ft, 3).unwrap();
+    assert_eq!(c.factor(), ft.factor().checked_powi(3).unwrap());
+    assert_eq!(c.dimension(), Dimension::new(0, 3, 0, 0, 0, 0, 0));
+    assert_eq!(root(&c, 3).unwrap(), ft);
+    assert_eq!(
+        power(&ft, -2).unwrap().dimension(),
+        Dimension::new(0, -2, 0, 0, 0, 0, 0)
+    );
+    assert_eq!(kind(&root(&ft, 0).unwrap_err()), "InvalidInput");
+    assert_eq!(kind(&root(&ft, 2).unwrap_err()), "InvalidInput");
+}
+
+#[test]
+fn d2_4_conversion_fields_exact() {
+    let (ft, m) = (unit_of("ft"), unit_of("m"));
+    let c = conversion(&ft, &m).unwrap();
+    assert_eq!(c.ratio(), ft.factor().checked_div(m.factor()).unwrap());
+    assert_eq!(c.pi(), 0);
+    assert!(c.zero().is_zero());
+    let (f, k) = (unit_of("degF"), unit_of("K"));
+    let c = conversion(&f, &k).unwrap();
+    let want = k
+        .offset()
+        .checked_mul(k.factor())
+        .unwrap()
+        .checked_div(f.factor())
+        .unwrap()
+        .checked_sub(f.offset())
+        .unwrap();
+    assert_eq!(c.zero(), want);
+}
+
+#[test]
+fn d2_7_convert_exact() {
+    let r = convert_exact(
+        Rational::from_int(32).unwrap(),
+        &unit_of("degF"),
+        &unit_of("degC"),
+    )
+    .unwrap();
+    assert!(r.is_zero());
+    let r = convert_exact(
+        Rational::from_int(1).unwrap(),
+        &unit_of("ft"),
+        &unit_of("m"),
+    )
+    .unwrap();
+    assert_eq!(r, unit_of("ft").factor());
+    let e = convert_exact(
+        Rational::from_int(1).unwrap(),
+        &unit_of("deg"),
+        &unit_of("rad"),
+    );
+    assert!(e.is_err());
+}
+
+#[test]
+fn d2_9_lookup_prefix() {
+    let km = find_unit("km").unwrap();
+    assert_eq!(km.factor(), Rational::from_int(1000).unwrap());
+    let min = find_unit("min").unwrap();
+    assert_eq!(min.factor(), Rational::from_int(60).unwrap());
+    assert!(find_prefix("k").is_ok());
+    assert!(find_prefix("zzz").is_err());
+}
+
+#[test]
+fn d2_10_d2_11_format_symbol() {
+    let mut buf = [0u8; 64];
+    let d = Dimension::new(1, 2, -3, 0, 0, 0, 0);
+    assert_eq!(format_base(d, &mut buf).unwrap(), "kg*m^2*s^-3");
+    assert_eq!(
+        format_base(Dimension::new(0, 1, 0, 0, 0, 0, 0), &mut buf).unwrap(),
+        "m"
+    );
+    assert_eq!(
+        format_base(Dimension::new(0, 0, 0, 0, 0, 0, 0), &mut buf).unwrap(),
+        "1"
+    );
+    assert!(format_base(d, &mut [0u8; 3]).is_err());
+    assert!(format_base(d, &mut []).is_err());
+    assert_eq!(symbol_of(&unit_of("m")).unwrap(), "m");
+}
+
+#[test]
+fn d2_12_parse_and_text() {
+    let a = parse_unit("m/s^2").unwrap();
+    let b = quotient(&unit_of("m"), &power(&unit_of("s"), 2).unwrap()).unwrap();
+    assert_eq!(a, b);
+    let y = convert_text(1.0f64, "ft", "m").unwrap();
+    assert_eq!(y, convert(1.0f64, &unit_of("ft"), &unit_of("m")).unwrap());
+    let y = convert_text(1.0f32, "ft", "m").unwrap();
+    assert_eq!(y, convert(1.0f32, &unit_of("ft"), &unit_of("m")).unwrap());
+}
+
+#[test]
+fn d2_13_signature_rows() {
+    let a = &ARGUMENTS[0];
+    assert!(
+        arguments(a.krate, a.function, a.variant)
+            .unwrap()
+            .iter()
+            .any(|x| x.name == a.name)
+    );
+    assert!(find_argument(a.krate, a.function, a.variant, a.name).is_ok());
+    assert_eq!(
+        kind(&arguments("nope", a.function, a.variant).unwrap_err()),
+        "InvalidInput"
+    );
+    let _ = check_argument;
+}
+
+#[test]
+fn d3_error_variants_reachable() {
+    let seen = [
+        convert(f64::NAN, &unit_of("m"), &unit_of("ft")).unwrap_err(),
+        parse_unit("m/").unwrap_err(),
+        parse_unit("xyz").unwrap_err(),
+        parse_unit("kft").unwrap_err(),
+        parse_unit("m*degC").unwrap_err(),
+        convert(1.0, &unit_of("m"), &unit_of("kg")).unwrap_err(),
+        convert(1.0e308, &unit_of("m"), &unit_of("ft")).unwrap_err(),
+    ];
+    let names: Vec<&str> = seen.iter().map(kind).collect();
+    assert_eq!(
+        names,
+        [
+            "InvalidInput",
+            "Syntax",
+            "UnknownUnit",
+            "PrefixNotAllowed",
+            "AffineInCompound",
+            "DimensionMismatch",
+            "NoValue"
+        ]
+    );
+}
+
+#[test]
+fn d3_affine_and_byte_positions() {
+    let (c, m) = (unit_of("degC"), unit_of("m"));
+    assert_eq!(kind(&product(&c, &m).unwrap_err()), "InvalidInput");
+    assert_eq!(kind(&power(&c, 2).unwrap_err()), "InvalidInput");
+    assert!(matches!(
+        parse_unit("m*xyz"),
+        Err(Error::UnknownUnit { position: 2 })
+    ));
+    // micro sign is two bytes in UTF-8
+    assert!(matches!(
+        parse_unit("\u{b5}m*xyz"),
+        Err(Error::UnknownUnit { position: 4 })
+    ));
+    assert!(matches!(
+        parse_unit("m*degC"),
+        Err(Error::AffineInCompound { position: 2 })
+    ));
+}
