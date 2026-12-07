@@ -77,14 +77,14 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D2.14 | yes | Pinned oracle gen_fixtures.units_rs() checks 58 O/S definitions and both type roundings; distinct mmHg/torr definitions retained; no protected output written. |
 | D3.1 | yes | recheck_float_edges_both_types covers every float entry path, both types, finite signs/zeros and nonfinite error names; fresh negative conversions cover nonidentity maps. |
 | D3.2 | yes | tests/sverif.rs r2_boundary_matrix_both_types: both types, scalar/apply/slice/text, overflow, mismatch and zero-point inputs with full error fields and unchanged slices. |
-| D3.3 | no | F1 proof gap: existing O/X fixtures and batch construction_errors_precede_apply_validation pass; independently constructed normal-boundary neighbor sweep absent. |
+| D3.3 | yes | r3_d3_3_normal_boundary_neighbor_sweep: fresh factors a/(b*2^k) on both sides of 2^-126 and 2^-120*pi^p (p in -4..=4); factor_value, convert, converter and convert_slice give the exact f64 bits, the host-rounded f32 bits, or in f32 NoValue with its reason where f64 succeeds. |
 | D3.4 | yes | r2_boundary_matrix_both_types: MAX/-MAX metres to feet give the same NoValue on scalar/apply/slice/text, both types; slice bits unchanged at every position. |
 | D3.5 | yes | r2_boundary_matrix_both_types: degF->K and degC->K zero points (both signs of zero) agree bitwise across scalar/apply/slice/text, both types. |
-| D3.6 | no | F1 proof gap: retained algebra/parser cases pass; specified operand-name matrix for both binary operands, quotient and root is incomplete. |
-| D3.7 | no | F1 proof gap: NoValue fixture replays pass; fresh independent Fraction proofs for each i128 boundary are not retained as Rust assertions. |
+| D3.6 | yes | r3_d3_6_operand_name_matrix: a 7x7 matrix of linear, delta and affine units through product and quotient gives InvalidInput a or b with its reason, or the Fraction factor and dimension; power and root of an affine unit name u, root with n < 1 names n; five text compounds give AffineInCompound with the byte position. |
+| D3.7 | yes | r3_d3_7_i128_boundaries_against_fraction: an independent test Fraction (own gcd, checked u128) decides each power k in -14..=14 of g, Qm, qm, mi, ft, in, gal, lb and each product, quotient and conversion of Qm, qm, Gm, nm, m, ft, mi; Qm^2, g^13 and Qm to qm give NoValue (too large) on every path, also convert and convert_exact. |
 | D3.8 | yes | src/dimension.rs checked_exponents and rational_powers test both endpoints, exact endpoint results, nonintegral powers and zero denominator; gate passes. |
-| D3.9 | no | F1 proof gap (narrowed): r2_algebra_obstructions_have_error_fields checks the power factor overflow (NoValue); the dimension exponent boundary and conversion pi +/-8 matrix remain. |
-| D3.10 | no | F1 proof gap (narrowed): r2_algebra_obstructions_have_error_fields isolates a factor obstruction (ft, n=2) and a dimension obstruction (m, n=2); the pi obstruction remains. |
+| D3.9 | yes | r3_d3_9_dimension_exponent_and_conversion_pi: exponents at i32::MAX and i32::MIN overflow to NoValue and their neighbors succeed; deg^k is exact for abs(k) <= 4 and NoValue for abs(k) = 5 (also through product and quotient); every conversion pi -8..=8 between deg powers has exact fields, f64 and f32 values within the bound, and convert_exact refuses pi. |
+| D3.10 | yes | r3_d3_10_root_pi_obstruction: with factor 1 and dimension 0, pi alone blocks the root (InvalidInput u, not exact) or gives pi/n; roots of deg^2 and deg^4 succeed, the square root of deg^3 fails; the cube root of gal fails on the factor and (gal^3)^(1/3) is gal. |
 | D3.11 | yes | tests/sverif.rs text_exponent_and_nesting_boundaries proves signed 99/100, leading zeros and depths 8/9 with typed byte positions. |
 | D3.12 | yes | tests/sverif.rs text_malformed_grammar_positions isolates each documented syntax rule and UTF-8 byte offsets. |
 | D3.13 | yes | tests/sverif.rs text_and_lookup_adverse_symbols checks empty/unknown/case/forbidden-prefix failures directly and after a UTF-8 token. |
@@ -431,5 +431,11 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - mpmath imports with `python3 -I`; SKIPPED D1.13 and D6.3 still lack the pinned external inventories (no network), SKIPPED D7.7: the gate again stops at the Wine harness (all earlier steps pass, GATE GREEN not printed).
 - No finding changed state in this row: no new proof was added. F1 stays open (grade B) with the rows D3.3, D3.6, D3.7, D3.9, D3.10, D5.2, D5.3, D5.4, D5.8, D5.13, D6.1, D6.2, D6.4-D6.6, D7.3 still `no`. No defect shown.
 - followups.md now has three R3 rows. Only tests/sverif.rs (the key prefix check), report.md and followups.md changed.
+
+## Fix R3-1 core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10)
+
+- Five Rust tests (`r3_d3_*` in tests/sverif.rs) now hold these proofs; each row above names its test. Expected values come from a test Fraction with its own checked arithmetic, from exact powers of two and from one host rounding, never from the crate.
+- No defect shown: every cell gives the specified typed result or error with its full fields. These five rows change to `yes`; F1 stays open (grade B) for the other rows.
+- tools/sverif/fresh_points.py and its table did not change: the new proofs need no float oracle beyond the exact test Fraction.
 
 SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
