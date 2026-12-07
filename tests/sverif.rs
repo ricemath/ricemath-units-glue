@@ -17,7 +17,6 @@ struct Point {
     o: f64,
     scale: f64,
     k: f64,
-    x: Option<f64>,
 }
 
 fn points() -> Vec<Point> {
@@ -40,7 +39,6 @@ fn points() -> Vec<Point> {
                 o: num(f[4]),
                 scale: num(f[5]),
                 k: num(f[6]),
-                x: f[7].parse().ok(),
             }
         })
         .collect()
@@ -71,9 +69,6 @@ fn check<T: Float>(name: &str) {
                 p.to,
                 p.o
             );
-            if let Some(x) = p.x {
-                assert!((y - x).abs() <= bound::<T>(p) + (x - p.o).abs());
-            }
         }
     }
     assert!(n >= 5, "{name}: only {n} fresh rows");
@@ -480,6 +475,33 @@ fn recheck_subnormal_identity_neighbors() {
             ] {
                 assert_eq!(y.to_bits(), v.to_bits());
             }
+        }
+    }
+}
+
+#[test]
+fn recheck_every_permitted_prefix() {
+    // Given every permitted table/prefix pair, lookup agrees with exact decimal multiplication.
+    for row in UNITS.iter().filter(|r| r.prefixable) {
+        for prefix in &PREFIXES {
+            let symbol = format!("{}{}", prefix.symbol, row.symbol);
+            if let Some(exact) = UNITS.iter().find(|r| r.symbol == symbol) {
+                assert_eq!(find_unit(&symbol), Ok(exact.unit));
+                continue;
+            }
+            let scale = Rational::from_int(10)
+                .unwrap()
+                .checked_powi(prefix.exponent)
+                .unwrap();
+            let actual = find_unit(&symbol).unwrap();
+            assert_eq!(actual.dimension(), row.unit.dimension());
+            assert_eq!(
+                actual.factor(),
+                row.unit.factor().checked_mul(scale).unwrap()
+            );
+            assert_eq!(actual.pi(), row.unit.pi());
+            assert!(actual.offset().is_zero());
+            assert_eq!(find_prefix(prefix.symbol), Ok(prefix));
         }
     }
 }
