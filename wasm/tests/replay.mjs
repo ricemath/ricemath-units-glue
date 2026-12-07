@@ -104,7 +104,7 @@ function namedAdapters(f) {
   }
 }
 for (const f of [m.f64, m.f32]) namedAdapters(f);
-console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 17 named adapters, both precisions`);
+
 
 // Given fresh definition-based inputs, O is independent of dispatch and the named adapters.
 const rational = (num, den = 1n) => ({num, den});
@@ -117,7 +117,7 @@ const dimensionless = [0, 0, 0, 0, 0, 0, 0];
 function exactUnit(actual, expected) {
   const {value: a, ...af} = actual, {value: e, ...ef} = expected;
   assert.deepEqual(af, ef); // Exact records have no numeric tolerance.
-  return [a, e];
+  assert.ok(Number.isFinite(a) && Number.isFinite(e));
 }
 const fixtureRows = readFileSync('tests/fixtures/values.tsv', 'utf8').split('\n')
   .filter(l => !l.startsWith('#')).map(l => l.split('\t'));
@@ -130,14 +130,18 @@ function freshOracles(f, single) {
     assert.ok(Number.isFinite(y) && Math.abs(y - o) <= bound, `O: ${y} vs ${o}, B=${bound}`);
     if (x !== undefined) assert.ok(Math.abs(y - x) <= bound + Math.abs(x - o), `X: ${y} vs ${x}`);
   };
+  const checkUnit = (actual, expected) => {
+    exactUnit(actual, expected);
+    check(actual.value, expected.value, Math.abs(expected.value), expected.pi ? 2 : 0.5);
+  };
   const metre = specUnit(length), foot = specUnit(length, 381n, 1250n);
-  exactUnit(f.findUnit('ft'), foot);
-  exactUnit(f.parseUnit('ft*ft/ft'), foot);
-  exactUnit(f.product(foot, metre), specUnit([0, 2, 0, 0, 0, 0, 0], 381n, 1250n));
-  exactUnit(f.quotient(foot, metre), specUnit(dimensionless, 381n, 1250n));
+  checkUnit(f.findUnit('ft'), foot);
+  checkUnit(f.parseUnit('ft*ft/ft'), foot);
+  checkUnit(f.product(foot, metre), specUnit([0, 2, 0, 0, 0, 0, 0], 381n, 1250n));
+  checkUnit(f.quotient(foot, metre), specUnit(dimensionless, 381n, 1250n));
   const square = specUnit([0, 2, 0, 0, 0, 0, 0], 381n ** 2n, 1250n ** 2n);
-  exactUnit(f.power(foot, 2), square);
-  exactUnit(f.root(square, 2), foot);
+  checkUnit(f.power(foot, 2), square);
+  checkUnit(f.root(square, 2), foot);
   assert.deepEqual(f.conversion(foot, metre), {ratio: rational(381n, 1250n), pi: 0, zero: rational(0n)});
   assert.deepEqual(f.convertExact(rational(-139n, 8n), foot, metre), rational(-139n * 381n, 10000n));
   assert.equal(f.formatBase([1, 2, -3, -1, 0, 0, 0], 64), 'kg*m^2*s^-3*A^-1');
@@ -146,6 +150,10 @@ function freshOracles(f, single) {
   // Structural APIs have exact O checks; a numeric X route is not applicable to text/roles.
   const args = f.arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');
   assert.ok(args.some(a => a.role === 0) && args.some(a => a.role === 1));
+  for (const a of args) {
+    const coherent = f.parseUnit(a.expression);
+    exactUnit(a.unit, coherent);
+  }
   for (const a of args) {
     assert.ok(a.role === 0 || a.role === 1);
     assert.equal(a.krate, 'ricemath-psychro');
@@ -180,6 +188,12 @@ function freshOracles(f, single) {
     const factor = Number(num) / Number(den) * Math.PI ** pi, xFactor = Number(reference[7]);
     const u = f.findUnit(symbol), b = f.findUnit(base);
     check(f.factorValue(u), factor, Math.abs(factor), pi ? 2 : 0.5, xFactor);
+    if (symbol === 'ft') {
+      for (const result of [f.product(u, u), f.power(u, 2), f.parseUnit('ft^2')])
+        check(result.value, factor ** 2, factor ** 2, 0.5, xFactor ** 2);
+      for (const result of [f.quotient(u, b), f.root(f.power(u, 2), 2)])
+        check(result.value, factor, factor, 0.5, xFactor);
+    }
     for (const value of [-77.125, 13.375]) {
       const o = value * factor, x = value * xFactor;
       for (const y of [f.convert(value, u, b), f.convertText(value, symbol, base)])
@@ -285,4 +299,38 @@ function boundaryRecords(f) {
   assert.deepEqual(records.map(a => row(a)), saved);
 }
 for (const f of [m.f64, m.f32]) boundaryRecords(f);
+// Inject only transport statuses that safe ordinary calls cannot produce. The real
+// module supplies memory and names; load's actual throw path must copy every field.
+const instantiate = WebAssembly.instantiate;
+let injectedStatus = 8;
+try {
+  WebAssembly.instantiate = async (...args) => {
+    const instance = await instantiate(...args);
+    const exports = {...instance.exports};
+    for (const name of ['call', 'call_f32']) exports[`rm_unitsglue_wasm_${name}`] = () => {
+      const ptr = exports.rm_unitsglue_wasm_error_ptr();
+      const bytes = new Uint8Array(exports.memory.buffer, ptr, 208);
+      bytes.fill(0);
+      bytes.set(text('transport_input'), 48);
+      bytes.set(text('transport reason'), 80);
+      return injectedStatus;
+    };
+    return {exports};
+  };
+  const injected = await load(module);
+  for (const status of [8, 9, 10]) {
+    injectedStatus = status;
+    for (const f of [injected.f64, injected.f32]) {
+      assert.throws(() => f.findUnit('m'), e => {
+        assert.ok(e instanceof UnitsGlueError);
+        assert.deepEqual([e.status, e.code, e.input, e.reason],
+          [status, statusNames[status], 'transport_input', 'transport reason']);
+        return true;
+      });
+    }
+  }
+} finally {
+  WebAssembly.instantiate = instantiate;
+}
+console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 17 named adapters, both precisions`);
 console.log('wasm fresh O/X, status/error retention and signed record boundaries: both precisions passed');
