@@ -650,6 +650,15 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         cls.setattr("__doc__", format!("Record {name} of the library."))?;
         m.add(name, cls)?;
     }
+    let builtins = py.import("builtins")?;
+    let bases = PyTuple::new(py, [builtins.getattr("OSError")?])?;
+    let ns = pyo3::types::PyDict::new(py);
+    ns.set_item("__module__", crate::MODULE)?;
+    ns.set_item("__doc__", "The selected C library could not be loaded.")?;
+    let missing = builtins
+        .getattr("type")?
+        .call1(("LibraryNotFoundError", bases, ns))?;
+    m.add("LibraryNotFoundError", missing)?;
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
     }
