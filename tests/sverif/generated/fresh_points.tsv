@@ -1,22 +1,49 @@
-# generator: tools/sverif/fresh_points.py 2026-12-06 mpmath 1.3.0 upstream none
+# generator: tools/sverif/fresh_points.py 2026-12-07 python 3.14.4 mpmath 1.4.1 numpy 2.5.5 scipy 1.18.1; O exact Fraction/60 digits; X scipy.constants; exact: rows carry text O in column o
 # function	value	from	to	o	scale	k	upstream
-convert	7.3	m	ft	23.950131233595801	23.950131233595801	4	-
-convert_f32	7.300000190734863	m	ft	23.950131859366348	23.950131859366348	4	-
-convert	-183.77	ft	m	-56.013096000000004	56.013096000000004	4	-
-convert_f32	-183.77000427246094	ft	m	-56.013097302246095	56.013097302246095	4	-
-convert	41.9	psi	Pa	288890.33058375434	288890.33058375434	4	-
-convert_f32	41.900001525878906	psi	Pa	288890.34110431909	288890.34110431909	4	-
-convert	1e-30	m	ft	3.2808398950131234e-30	3.2808398950131234e-30	4	-
-convert	1e-305	m	ft	3.2808398950131233e-305	3.2808398950131233e-305	4	-
-convert	2.5e+306	m	ft	8.2020997375328086e+306	8.2020997375328086e+306	4	-
-convert_f32	3.199999877409012e+37	m	ft	1.0498687261840591e+38	1.0498687261840591e+38	4	-
-convert	32.25	degF	K	273.28888888888889	273.28888888888889	4	-
-convert_f32	32.25	degF	K	273.28888888888889	273.28888888888889	4	-
-convert	31.75	degF	K	273.01111111111112	273.01111111111112	4	-
-convert_f32	31.75	degF	K	273.01111111111112	273.01111111111112	4	-
-convert	-40.5	degF	degC	-40.277777777777779	40.277777777777779	4	-
-convert_f32	-40.5	degF	degC	-40.277777777777779	40.277777777777779	4	-
-factor_value	-	ft^2	-	0.092903040000000006	0.092903040000000006	0.5	-
-factor_value	-	mi^-1	-	0.00062137119223733392	0.00062137119223733392	0.5	-
-factor_value	-	lb^2	-	0.2057460381222169	0.2057460381222169	0.5	-
-factor_value	-	atm^2	-	10266755625	10266755625	0.5	-
+convert	7.3	m	ft	23.950131233595801	23.950131233595801	4	23.950131233595805
+convert_f32	7.300000190734863	m	ft	23.950131859366348	23.950131859366348	4	23.95013185936635
+convert	-183.77	ft	m	-56.013096000000004	56.013096000000004	4	-56.013096
+convert_f32	-183.77000427246094	ft	m	-56.013097302246095	56.013097302246095	4	-56.01309730224609
+convert	41.9	psi	Pa	288890.33058375434	288890.33058375434	4	288890.3305837543
+convert_f32	41.900001525878906	psi	Pa	288890.34110431909	288890.34110431909	4	288890.341104319
+convert	1e-30	m	ft	3.2808398950131234e-30	3.2808398950131234e-30	4	3.280839895013124e-30
+convert	1e-305	m	ft	3.2808398950131233e-305	3.2808398950131233e-305	4	3.280839895013124e-305
+convert	2.5e+306	m	ft	8.2020997375328086e+306	8.2020997375328086e+306	4	8.20209973753281e+306
+convert_f32	3.199999877409012e+37	m	ft	1.0498687261840591e+38	1.0498687261840591e+38	4	1.0498687261840593e+38
+convert	32.25	degF	K	273.28888888888889	273.28888888888889	4	273.2888888888889
+convert_f32	32.25	degF	K	273.28888888888889	273.28888888888889	4	273.2888888888889
+convert	31.75	degF	K	273.01111111111112	273.01111111111112	4	273.01111111111106
+convert_f32	31.75	degF	K	273.01111111111112	273.01111111111112	4	273.01111111111106
+convert	-40.5	degF	degC	-40.277777777777779	40.277777777777779	4	-40.27777777777777
+convert_f32	-40.5	degF	degC	-40.277777777777779	40.277777777777779	4	-40.27777777777777
+factor_value	-	ft^2	-	0.092903040000000006	0.092903040000000006	0.5	0.09290303999999998
+factor_value	-	mi^-1	-	0.00062137119223733392	0.00062137119223733392	0.5	0.000621371192237334
+factor_value	-	lb^2	-	0.2057460381222169	0.2057460381222169	0.5	0.20574603812221687
+factor_value	-	atm^2	-	10266755625	10266755625	0.5	10266755625.0
+exact:find_unit	-	daA	-	0,0,0,1,0,0,0;10/1;0;0/1	-	-	10.0
+exact:find_unit	-	cPa	-	1,-1,-2,0,0,0,0;1/100;0;0/1	-	-	0.01
+exact:find_unit	-	nmol	-	0,0,0,0,0,1,0;1/1000000000;0;0/1	-	-	1e-09
+exact:find_unit	-	kcd	-	0,0,0,0,0,0,1;1000/1;0;0/1	-	-	1000.0
+exact:find_unit	-	rHz	-	0,0,-1,0,0,0,0;1/1000000000000000000000000000;0;0/1	-	-	1e-27
+exact:find_unit	-	qV	-	1,2,-3,-1,0,0,0;1/1000000000000000000000000000000;0;0/1	-	-	1e-30
+exact:find_prefix	-	DA	-	UnknownUnit@0	-	-	-
+exact:find_prefix	-	micro	-	UnknownUnit@0	-	-	-
+exact:find_prefix	-	µµ	-	UnknownUnit@0	-	-	-
+exact:format_base	-	2,-3,4,-5,6,-7,8,128	-	kg^2*m^-3*s^4*A^-5*K^6*mol^-7*cd^8	-	-	-
+exact:format_base	-	0,9,-8,0,7,0,-6,128	-	m^9*s^-8*K^7*cd^-6	-	-	-
+exact:format_base	-	-3,0,2,0,-1,4,0,128	-	kg^-3*s^2*K^-1*mol^4	-	-	-
+exact:symbol_of	-	Pa m^3	-	J	-	-	-
+exact:symbol_of	-	N m^-2	-	Pa	-	-	-
+exact:symbol_of	-	J s^-1 m^0	-	W	-	-	-
+exact:parse_unit	-	 (ft / s)^2 	-	0,2,-2,0,0,0,0;145161/1562500;0;0/1	-	-	0.09290303999999998
+exact:parse_unit	-	µs / (ms)	-	0,0,0,0,0,0,0;1/1000;0;0/1	-	-	0.001
+exact:parse_unit	-	Pa * (cm)^3	-	1,2,-2,0,0,0,0;1/1000000;0;0/1	-	-	1.0000000000000002e-06
+exact:arguments	-	ricemath-psychro,calc_from_rel_hum,si	-	10|t_dry_bulb:input,rel_hum:input,pressure:input,hum_ratio:output,t_wet_bulb:output,t_dew_point:output,vap_pres:output,moist_air_enthalpy:output,moist_air_volume:output,degree_of_saturation:output	-	-	-
+exact:arguments	-	ricemath-psychro,calc_from_t_dew_point,ip	-	10|t_dry_bulb:input,t_dew_point:input,pressure:input,hum_ratio:output,t_wet_bulb:output,rel_hum:output,vap_pres:output,moist_air_enthalpy:output,moist_air_volume:output,degree_of_saturation:output	-	-	-
+exact:arguments	-	ricemath-psychro,calc_from_t_wet_bulb,ip	-	10|t_dry_bulb:input,t_wet_bulb:input,pressure:input,hum_ratio:output,t_dew_point:output,rel_hum:output,vap_pres:output,moist_air_enthalpy:output,moist_air_volume:output,degree_of_saturation:output	-	-	-
+exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,d|K	-	9/50;0;45967/18	-	-	-
+exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,pressure	-	input|psi|psi|1,-1,-2,0,0,0,0;8896443230521/1290320000;0;0/1	-	-	-
+exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,hum_ratio	-	output|lb/lb|lb/lb|0,0,0,0,0,0,0;1/1;0;0/1	-	-	-
+exact:find_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_wet_bulb	-	output|degF|degF|0,0,0,0,1,0,0;5/9;0;45967/100	-	-	-
+exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_wet_bulb,d|K	-	9/50;0;45967/18	-	-	-
+exact:check_argument	-	ricemath-psychro,calc_from_rel_hum,ip,t_dew_point,d|K	-	9/50;0;45967/18	-	-	-

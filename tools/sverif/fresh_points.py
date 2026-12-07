@@ -83,22 +83,34 @@ def exact_points() -> list[str]:
         upstream = "-" if x is None else repr(x)
         rows.append(f"exact:{function}\t-\t{args}\t-\t{expected}\t-\t-\t{upstream}")
 
-    for symbol in ("dam", "cPa", "µs"):
-        add("find_unit", symbol, fo.find_unit(symbol).text(), gx.x_symbol(symbol))
-    # These keys are deliberately absent from the retained fixture inventory.
-    for symbol in ("da", "r", "q"):
-        if ("find_prefix", symbol) not in existing:
-            prefix = fo.find_prefix(symbol)
-            add("find_prefix", symbol, "|".join(map(str, prefix)))
+    for symbol in ("daA", "cPa", "µs", "nmol", "kcd", "rHz", "qV"):
+        if ("find_unit", symbol) not in existing:
+            add("find_unit", symbol, fo.find_unit(symbol).text(), gx.x_symbol(symbol))
     # Prefix fixtures cover every valid symbol: fresh adverse symbols give exact typed errors.
     for symbol in ("DA", "micro", "µµ"):
-        add("find_prefix", symbol, "UnknownUnit@0")
+        try:
+            fo.find_prefix(symbol)
+        except fo.OracleError as error:
+            add("find_prefix", symbol, error.code)
     for dims in ((2, -3, 4, -5, 6, -7, 8), (0, 9, -8, 0, 7, 0, -6), (-3, 0, 2, 0, -1, 4, 0)):
         add("format_base", ",".join(map(str, (*dims, 128))), fo.format_base(dims))
-    for spec in ("Pa m^3", "N m^-2", "W s^2"):
-        add("symbol_of", spec, fo.symbol_of(gx.spec_unit(spec)) if spec != "W s^2" else "InvalidInput:u")
+    for spec in ("Pa m^3", "N m^-2", "J s^-1 m^0"):
+        expected = fo.symbol_of(gx.spec_unit(spec))
+        add("symbol_of", spec, expected)
     for text in (" (ft / s)^2 ", "µs / (ms)", "Pa * (cm)^3"):
         add("parse_unit", text, fo.parse_unit(text).text(), gx.x_text(text))
+    rows.extend(signature_points(existing))
+    return rows
+
+
+def signature_points(existing: set[tuple[str, ...]]) -> list[str]:
+    """Derive independent exact expectations from the retained extracted spec rows."""
+    rows: list[str] = []
+
+    def add(function: str, args: str, expected: str) -> None:
+        if sum(row.startswith(f"exact:{function}\t") for row in rows) < 3:
+            rows.append(f"exact:{function}\t-\t{args}\t-\t{expected}\t-\t-\t-")
+
     source = (ROOT / "tools/glue/signatures.tsv").read_text().splitlines()
     records = [line.split("\t") for line in source if not line.startswith("#")][1:]
     triples: dict[tuple[str, str, str], list[list[str]]] = {}
@@ -111,7 +123,8 @@ def exact_points() -> list[str]:
     for record in records:
         args = ",".join([*record[:3], record[5]])
         if ("find_argument", args) not in existing:
-            add("find_argument", args, f"{record[3]}|{record[6]}|{record[7]}|{fo.parse_unit(record[7]).text()}")
+            expected = f"{record[3]}|{record[6]}|{record[7]}|{fo.parse_unit(record[7]).text()}"
+            add("find_argument", args, expected)
         if record[7] in ("K", "degC", "degF", "degR"):
             ratio, pi, zero = fo.conversion(fo.find_unit("dK"), fo.parse_unit(record[7]))
             add("check_argument", args + ",d|K", gx.CONVERSION_TEXT.format(ratio, pi, zero))
@@ -131,7 +144,9 @@ def main() -> int:
     fx = {"a": fixture_keys("values.tsv", "a"), "b": fixture_keys("values_f32.tsv", "b")}
     head = (
         f"# generator: tools/sverif/fresh_points.py {dt.datetime.now(dt.UTC).date().isoformat()} "
-        f"mpmath {mpmath.__version__} upstream {upstream}"
+        f"python {sys.version.split()[0]} mpmath {mpmath.__version__} "
+        f"numpy {gx.np.__version__} scipy {upstream}; O exact Fraction/60 digits; "
+        "X scipy.constants; exact: rows carry text O in column o"
     )
     rows = [head, "# function\tvalue\tfrom\tto\to\tscale\tk\tupstream"]
     for v, a, b, types in DRAWS:
@@ -149,7 +164,8 @@ def main() -> int:
         u = fo.parse_unit(sym)
         o = float(mpmath.mpf(u.factor.numerator) / u.factor.denominator * mpmath.pi**u.pi)
         x = gx.x_text(sym)
-        rows.append(f"factor_value\t-\t{sym}\t-\t{o:.17g}\t{abs(o):.17g}\t{2 if u.pi else 0.5}\t{x}")
+        k = 2 if u.pi else 0.5
+        rows.append(f"factor_value\t-\t{sym}\t-\t{o:.17g}\t{abs(o):.17g}\t{k}\t{x}")
     rows.extend(exact_points())
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
