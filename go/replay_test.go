@@ -250,50 +250,43 @@ func freshWithin[T Float](t *testing.T, label string, got T, exact *big.Rat) {
 	}
 }
 
-func freshMust[V any](t *testing.T, v V, e error) V {
-	t.Helper()
-	if e != nil {
-		t.Fatal(e)
-	}
-	return v
-}
 
 func freshRat(s string) *big.Rat { r, _ := new(big.Rat).SetString(s); return r }
 
 func freshUnits[T Float](t *testing.T) {
 	t.Helper()
-	ft, km, m := freshMust(t, FindUnit("ft")), freshMust(t, FindUnit("km")), freshMust(t, FindUnit("m"))
-	in, s, min := freshMust(t, FindUnit("in")), freshMust(t, FindUnit("s")), freshMust(t, FindUnit("min"))
+	ft, km, m := fixtureMust(FindUnit("ft")), fixtureMust(FindUnit("km")), fixtureMust(FindUnit("m"))
+	in, s, min := fixtureMust(FindUnit("in")), fixtureMust(FindUnit("s")), fixtureMust(FindUnit("min"))
 	// Convert, ConvertText, NewConversion, ConvertExact, FactorValue.
 	for _, v := range []string{"2.5", "-7", "0", "123456.75"} {
 		x := freshRat(v)
 		xf := freshRound[T](x)
-		got := freshMust(t, Convert(xf, &ft, &km))
+		got := fixtureMust(Convert(xf, &ft, &km))
 		freshWithin(t, "Convert ft->km "+v, got, new(big.Rat).Mul(new(big.Rat).SetFloat64(float64(xf)), freshRat("3048/10000000")))
-		got = freshMust(t, ConvertText(xf, "ft", "km"))
+		got = fixtureMust(ConvertText(xf, "ft", "km"))
 		freshWithin(t, "ConvertText ft->km "+v, got, new(big.Rat).Mul(new(big.Rat).SetFloat64(float64(xf)), freshRat("3048/10000000")))
 	}
-	c := freshMust(t, NewConversion(&in, &ft))
+	c := fixtureMust(NewConversion(&in, &ft))
 	if c.Ratio().String() != "1/12" || c.Pi() != 0 || !c.Zero().IsZero() {
 		t.Errorf("NewConversion in->ft: %v", c)
 	}
-	e := freshMust(t, ConvertExact(freshMust(t, NewRational(big.NewInt(36), big.NewInt(1))), &in, &ft))
+	e := fixtureMust(ConvertExact(fixtureMust(NewRational(big.NewInt(36), big.NewInt(1))), &in, &ft))
 	if e.String() != "3/1" {
 		t.Errorf("ConvertExact 36 in -> ft: %s", e)
 	}
-	fv := freshMust(t, FactorValue[T](&ft))
+	fv := fixtureMust(FactorValue[T](&ft))
 	freshWithin(t, "FactorValue ft", fv, freshRat("3048/10000"))
 	// Product, Quotient, Power, Root.
-	speed := freshMust(t, Quotient(&m, &s))
-	p := freshMust(t, Product(&speed, &s))
+	speed := fixtureMust(Quotient(&m, &s))
+	p := fixtureMust(Product(&speed, &s))
 	if p.Dimension() != m.Dimension() || p.Factor().String() != "1/1" {
 		t.Errorf("Product (m/s)*s: %v", p)
 	}
-	sq := freshMust(t, Power(&km, 2))
-	if sq.Factor().String() != "1000000/1" || sq.Dimension() != freshMust(t, Product(&m, &m)).Dimension() {
+	sq := fixtureMust(Power(&km, 2))
+	if sq.Factor().String() != "1000000/1" || sq.Dimension() != fixtureMust(Product(&m, &m)).Dimension() {
 		t.Errorf("Power km^2: %v", sq)
 	}
-	r := freshMust(t, Root(&sq, 2))
+	r := fixtureMust(Root(&sq, 2))
 	if r.Factor().String() != "1000/1" || r.Dimension() != m.Dimension() {
 		t.Errorf("Root: %v", r)
 	}
@@ -301,8 +294,8 @@ func freshUnits[T Float](t *testing.T) {
 	if !errors.Is(err, ErrNoValue) && !errors.Is(err, ErrDimensionMismatch) {
 		t.Errorf("Root of non-square: %v", err)
 	}
-	mp := freshMust(t, ParseUnit("km min^-1"))
-	got := freshMust(t, Convert(T(120), &mp, &speed))
+	mp := fixtureMust(ParseUnit("km min^-1"))
+	got := fixtureMust(Convert(T(120), &mp, &speed))
 	freshWithin(t, "Convert km/min->m/s", got, freshRat("2000"))
 	_, err = Convert(T(1), &m, &s)
 	if !errors.Is(err, ErrDimensionMismatch) {
@@ -319,33 +312,33 @@ func TestFreshChecksBothFloats(t *testing.T) {
 
 // Given lookup, format and signature functions, when called fresh, then exact fields are as stated.
 func TestFreshExactRecords(t *testing.T) {
-	k := freshMust(t, FindPrefix("k"))
+	k := fixtureMust(FindPrefix("k"))
 	if k.Exponent != 3 || k.Symbol != "k" {
 		t.Errorf("FindPrefix k: %v", k)
 	}
-	m := freshMust(t, FindUnit("m"))
-	sym := freshMust(t, SymbolOf(&m))
+	m := fixtureMust(FindUnit("m"))
+	sym := fixtureMust(SymbolOf(&m))
 	if sym != "m" {
 		t.Errorf("SymbolOf m: %q", sym)
 	}
 	buf := make([]uint8, 64)
-	base := freshMust(t, FormatBase(m.Dimension(), buf))
+	base := fixtureMust(FormatBase(m.Dimension(), buf))
 	if !strings.Contains(base, "m") {
 		t.Errorf("FormatBase m: %q", base)
 	}
 	if _, err := FormatBase(m.Dimension(), buf[:0]); err == nil {
 		t.Error("FormatBase accepted an empty buffer")
 	}
-	args := freshMust(t, Arguments("ricemath-psychro", "humidity_ratio", "si"))
+	args := fixtureMust(Arguments("ricemath-psychro", "humidity_ratio", "si"))
 	if len(args) == 0 {
 		t.Fatal("no arguments")
 	}
-	a := freshMust(t, FindArgument(args[0].Krate, args[0].Function, args[0].Variant, args[0].Name))
+	a := fixtureMust(FindArgument(args[0].Krate, args[0].Function, args[0].Variant, args[0].Name))
 	if a.Role != args[0].Role || a.Expression != args[0].Expression {
 		t.Errorf("FindArgument: %v", a)
 	}
-	id := freshMust(t, ParseUnit(a.Expression))
-	cv := freshMust(t, CheckArgument(a, &id))
+	id := fixtureMust(ParseUnit(a.Expression))
+	cv := fixtureMust(CheckArgument(a, &id))
 	if cv.Ratio().String() != "1/1" || cv.Pi() != 0 || !cv.Zero().IsZero() {
 		t.Errorf("CheckArgument identity: %v", cv)
 	}
