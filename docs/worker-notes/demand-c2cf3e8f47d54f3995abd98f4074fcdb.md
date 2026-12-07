@@ -2,3 +2,4 @@ Plan: read tests/sverif.rs, add core numeric boundary/property tests, extend rep
 wrote tests; running
 done: tests pass, report updated
 - 2026-12-07T02:55:24Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c2cf3e8f47d54f3995abd98f4074fcdb.md, tests/sverif.rs.
+- 2026-12-07T02:56:25Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-c2cf3e8f47d54f3995abd98f4074fcdb.md, tests/sverif.rs.
