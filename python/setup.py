@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from setuptools import setup
+from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
 from setuptools.dist import Distribution
 
@@ -59,7 +60,19 @@ class PlatformDistribution(Distribution):
         return True
 
 
+class PlatformWheel(bdist_wheel):
+    """Tag the wheel py3-none-<platform>: ctypes needs no CPython ABI, only the platform."""
+
+    def get_tag(self) -> tuple[str, str, str]:
+        """Return the py3 and none tags with the platform tag of the build."""
+        _, _, platform = super().get_tag()
+        return "py3", "none", platform
+
+
 for licence in ("LICENSE-MIT", "LICENSE-APACHE"):
     shutil.copyfile(ROOT / licence, HERE / licence)
 
-setup(cmdclass={"build_py": BuildWithLibrary}, distclass=PlatformDistribution)
+setup(
+    cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
+    distclass=PlatformDistribution,
+)
