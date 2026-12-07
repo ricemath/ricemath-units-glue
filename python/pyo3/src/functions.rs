@@ -64,6 +64,12 @@ impl From<PyErr> for Fail {
     }
 }
 
+impl From<core::convert::Infallible> for Fail {
+    fn from(e: core::convert::Infallible) -> Self {
+        match e {}
+    }
+}
+
 impl From<Error> for Fail {
     fn from(e: Error) -> Self {
         Self::Core(e)
@@ -133,7 +139,7 @@ impl Val for f32 {
 fn record<'py>(
     py: Python<'py>,
     name: &str,
-    args: impl IntoPyObject<'py, Target = PyTuple>,
+    args: impl pyo3::call::PyCallArgs<'py>,
 ) -> PyResult<Bound<'py, PyAny>> {
     py.import(crate::MODULE)?.getattr(name)?.call1(args)
 }
