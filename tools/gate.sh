@@ -315,7 +315,9 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
     pyrmunitsglue-0.1.0-py3-none-*.whl) ;;
     *) fail "unexpected wheel name: $wheel_file" ;;
   esac
-  python3 -m zipfile -l "$wheel_file" | grep -Eq '^pyrmunitsglue/_lib/(lib)?ricemath_units_glue_capi\.(so|dylib|dll) ' \
+  # Read the whole listing first: `grep -q` in a pipe closes it early (BrokenPipeError under pipefail).
+  wheel_listing="$(python3 -m zipfile -l "$wheel_file")"
+  grep -E '^pyrmunitsglue/_lib/(lib)?ricemath_units_glue_capi\.(so|dylib|dll) ' <<<"$wheel_listing" >/dev/null \
     || fail "wheel does not hold pyrmunitsglue/_lib/ with the C library: $wheel_file"
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
