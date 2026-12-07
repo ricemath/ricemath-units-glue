@@ -265,7 +265,6 @@ Precision: float items round the ratio and zero to the target type first, then m
 
 Gaps left open: items with example `none` have no compiling example of their own. The final Wine step of the gate
 still needs a writable runtime area, as recorded above.
-SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
 
 ## ctypes recheck (F1)
 
@@ -280,3 +279,4 @@ Per-item evidence for the public ctypes items. Each item is exercised by the Rus
 | arguments, find_argument, check_argument | affine argument units are refused by the C layer by design (InvalidInput), so the checker uses the first linear run | row count and name compared with the core table |
 
 Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D6.1, D6.2, D6.4 and D6.5 for the ctypes names are covered by the table above, where an item has a docstring and an executed call. Go and C documentation checklists remain open.
+SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014
