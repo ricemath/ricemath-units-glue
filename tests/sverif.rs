@@ -1180,5 +1180,255 @@ fn float_paths<T: Float>(u: &Unit) -> [Result<u64, Error>; 4] {
         convert_slice(&mut s, u, &one).map(|()| b(s[0])),
     ]
 }
-//R3-PART-2
+
+#[test]
+fn r3_d3_3_normal_boundary_neighbor_sweep() {
+    // Given fresh factors around 2^-126 (multiples of 2^-150, exact in f64), on every float path.
+    for j in [-8_i128, -4, -2, 0, 1, 2, 3, 4, 8, 64] {
+        let (u, exact) = boundary_unit(j);
+        for y in float_paths::<f64>(&u) {
+            assert_eq!(y, Ok(exact.to_bits()), "f64 j={j}");
+        }
+        // One host rounding to f32; a value below 2^-126 is NoValue with its reason.
+        #[expect(clippy::cast_possible_truncation, reason = "the oracle rounding to f32")]
+        let rounded = exact as f32;
+        let want = if j >= 0 && rounded >= f32::MIN_POSITIVE {
+            Ok(f64::from(rounded).to_bits())
+        } else {
+            Err(no_value(NOT_NORMAL))
+        };
+        for y in float_paths::<f32>(&u) {
+            assert_eq!(y, want, "f32 j={j}");
+        }
+    }
+    // Given a pi power that moves a normal f32 factor across the limit: 2^-120 * pi^p.
+    for p in -4..=4 {
+        let u = dimless(r(1, 1 << 120), p);
+        let exact = 2f64.powi(-120) * std::f64::consts::PI.powi(p);
+        let y = factor_value::<f64>(&u).unwrap();
+        assert!((y - exact).abs() <= 4.0 * f64::EPSILON * exact, "f64 pi {p}");
+        let below = exact < f64::from(f32::MIN_POSITIVE);
+        assert_eq!(below, p == -4, "oracle side of pi {p}");
+        for y in float_paths::<f32>(&u) {
+            if below {
+                assert_eq!(y, Err(no_value(NOT_NORMAL)), "f32 pi {p}");
+            } else {
+                let y = f64::from_bits(y.unwrap());
+                let tol = 4.0 * f64::from(f32::EPSILON) * exact;
+                assert!((y - exact).abs() <= tol, "f32 pi {p}");
+            }
+        }
+    }
+}
+
+fn binary_cell(op: &str, a: &str, b: &str) {
+    let (ua, ub) = (unit_of(a), unit_of(b));
+    let got = if op == "product" {
+        product(&ua, &ub)
+    } else {
+        quotient(&ua, &ub)
+    };
+    if ua.is_affine() {
+        assert_eq!(got.unwrap_err(), bad("a", AFFINE), "{op} {a} {b}");
+        return;
+    }
+    if ub.is_affine() {
+        assert_eq!(got.unwrap_err(), bad("b", AFFINE), "{op} {a} {b}");
+        return;
+    }
+    let (fb, db) = if op == "product" {
+        (Frac::of(ub.factor()), ub.dimension())
+    } else {
+        (Frac::of(ub.factor()).inv(), ub.dimension().powi(-1).unwrap())
+    };
+    let u = got.unwrap();
+    let want = Frac::of(ua.factor()).mul(fb).unwrap();
+    assert_eq!(u.factor(), want.rational(), "{op} {a} {b}");
+    assert_eq!(u.dimension(), ua.dimension().mul(db).unwrap());
+    assert_eq!((u.pi(), u.is_affine()), (0, false));
+}
+
+#[test]
+fn r3_d3_6_operand_name_matrix() {
+    let names = ["m", "ft", "delta_degC", "delta_degF", "degC", "degF", "K"];
+    for a in names {
+        for b in names {
+            binary_cell("product", a, b);
+            binary_cell("quotient", a, b);
+        }
+        let u = unit_of(a);
+        for n in [i32::MIN, -1, 0, 1, 2] {
+            if u.is_affine() {
+                assert_eq!(power(&u, 2).unwrap_err(), bad("u", AFFINE), "power {a}");
+                assert_eq!(root(&u, n).unwrap_err(), bad("u", AFFINE), "root {a} {n}");
+                continue;
+            }
+            let got = root(&power(&u, 2).unwrap(), n);
+            if n < 1 {
+                assert_eq!(got.unwrap_err(), bad("n", "must be 1 or greater"), "{a} {n}");
+            } else if n == 2 {
+                assert_eq!(got.unwrap(), u, "root {a} 2");
+            }
+        }
+    }
+    // text: the byte position of the affine symbol in each compound location
+    for (text, position) in [
+        ("degC*m", 0),
+        ("m*degF", 2),
+        ("m/degC", 2),
+        ("degF/s", 0),
+        ("kg*m/degC", 5),
+    ] {
+        assert_eq!(
+            parse_unit(text).unwrap_err(),
+            Error::AffineInCompound { position },
+            "{text}"
+        );
+    }
+    assert!(parse_unit("degC").unwrap().is_affine());
+    assert!(!parse_unit("delta_degC*m").unwrap().is_affine());
+}
+
+fn power_sweep(s: &str) {
+    let u = unit_of(s);
+    for k in -14..=14 {
+        match Frac::of(u.factor()).pow(k) {
+            Some(f) => assert_eq!(power(&u, k).unwrap().factor(), f.rational(), "{s}^{k}"),
+            None => assert_eq!(power(&u, k).unwrap_err(), no_value(TOO_LARGE), "{s}^{k}"),
+        }
+    }
+}
+
+fn pair_cell(a: &str, b: &str) {
+    let (ua, ub) = (unit_of(a), unit_of(b));
+    let (fa, fb) = (Frac::of(ua.factor()), Frac::of(ub.factor()));
+    match fa.mul(fb) {
+        Some(f) => assert_eq!(product(&ua, &ub).unwrap().factor(), f.rational()),
+        None => assert_eq!(product(&ua, &ub).unwrap_err(), no_value(TOO_LARGE)),
+    }
+    if let Some(f) = fa.mul(fb.inv()) {
+        let c = conversion(&ua, &ub).unwrap();
+        assert_eq!((c.ratio(), c.pi(), c.zero()), (f.rational(), 0, Rational::ZERO));
+        assert_eq!(quotient(&ua, &ub).unwrap().factor(), f.rational());
+    } else {
+        assert_eq!(conversion(&ua, &ub).unwrap_err(), no_value(TOO_LARGE), "{a} {b}");
+        assert_eq!(quotient(&ua, &ub).unwrap_err(), no_value(TOO_LARGE));
+        assert_eq!(convert(1.0, &ua, &ub).unwrap_err(), no_value(TOO_LARGE));
+        let e = convert_exact(Rational::ONE, &ua, &ub).unwrap_err();
+        assert_eq!(e, no_value(TOO_LARGE));
+    }
+}
+
+#[test]
+fn r3_d3_7_i128_boundaries_against_fraction() {
+    assert_eq!(r(i128::MAX, 1).numer(), i128::MAX);
+    assert_eq!(Rational::from_int(i128::MIN).unwrap_err(), no_value(TOO_LARGE));
+    let (p63, p64) = (r(1_i128 << 63, 1), r(1_i128 << 64, 1));
+    assert_eq!(p63.checked_mul(p63).unwrap(), r(1 << 126, 1));
+    assert!(Frac::of(p64).mul(Frac::of(p63)).is_none());
+    assert_eq!(p64.checked_mul(p63).unwrap_err(), no_value(TOO_LARGE));
+    for s in ["g", "Qm", "qm", "mi", "ft", "in", "gal", "lb"] {
+        power_sweep(s);
+    }
+    // The named regimes: Qm squared, g^13 and Qm to qm.
+    let (big, small, g) = (unit_of("Qm"), unit_of("qm"), unit_of("g"));
+    assert!(Frac::of(big.factor()).pow(2).is_none());
+    assert_eq!(power(&big, 2).unwrap_err(), no_value(TOO_LARGE));
+    assert!(Frac::of(g.factor()).pow(13).is_none() && Frac::of(g.factor()).pow(12).is_some());
+    assert_eq!(power(&g, 13).unwrap_err(), no_value(TOO_LARGE));
+    assert!(Frac::of(big.factor()).mul(Frac::of(small.factor()).inv()).is_none());
+    let set = ["Qm", "qm", "Gm", "nm", "m", "ft", "mi"];
+    for a in set {
+        for b in set {
+            pair_cell(a, b);
+        }
+    }
+    assert_eq!(conversion(&big, &small).unwrap_err(), no_value(TOO_LARGE));
+}
+
+#[test]
+fn r3_d3_9_dimension_exponent_and_conversion_pi() {
+    let kg = unit_of("kg");
+    let at = |e: i32| Unit::new(Dimension::new(e, 0, 0, 0, 0, 0, 0), Rational::ONE, 0).unwrap();
+    let (top, bottom) = (at(i32::MAX), at(i32::MIN));
+    assert_eq!(product(&top, &kg).unwrap_err(), no_value(TOO_LARGE));
+    assert_eq!(quotient(&bottom, &kg).unwrap_err(), no_value(TOO_LARGE));
+    assert_eq!(power(&top, 2).unwrap_err(), no_value(TOO_LARGE));
+    assert_eq!(power(&bottom, -1).unwrap_err(), no_value(TOO_LARGE));
+    assert_eq!(product(&at(i32::MAX - 1), &kg).unwrap(), top);
+    assert_eq!(quotient(&at(i32::MIN + 1), &kg).unwrap(), bottom);
+    assert_eq!(power(&top, -1).unwrap(), at(-i32::MAX));
+    assert_eq!(power(&top, 1).unwrap(), top);
+    // Unit pi: deg^k for |k| <= 4 has pi k; |k| = 5 is NoValue, also through product and quotient.
+    let deg = unit_of("deg");
+    let fdeg = Frac::of(deg.factor());
+    for k in -5..=5 {
+        let got = power(&deg, k);
+        if k.abs() <= 4 {
+            let u = got.unwrap();
+            assert_eq!((u.factor(), u.pi()), (fdeg.pow(k).unwrap().rational(), k));
+        } else {
+            assert_eq!(got.unwrap_err(), no_value(PI_UNIT), "deg^{k}");
+        }
+    }
+    let (d4, dm4) = (power(&deg, 4).unwrap(), power(&deg, -4).unwrap());
+    assert_eq!(product(&d4, &deg).unwrap_err(), no_value(PI_UNIT));
+    assert_eq!(quotient(&dm4, &deg).unwrap_err(), no_value(PI_UNIT));
+    // Conversion pi from -8 to 8: exact fields, convert in both types, convert_exact refuses pi.
+    for a in -4..=4 {
+        for b in -4..=4 {
+            let (ua, ub) = (power(&deg, a).unwrap(), power(&deg, b).unwrap());
+            let c = conversion(&ua, &ub).unwrap();
+            let ratio = fdeg.pow(a).unwrap().mul(fdeg.pow(b).unwrap().inv()).unwrap();
+            assert_eq!((c.ratio(), c.pi(), c.zero()), (ratio.rational(), a - b, Rational::ZERO));
+            let exact = 180f64.powi(b - a) * std::f64::consts::PI.powi(a - b);
+            let y = convert(1.0_f64, &ua, &ub).unwrap();
+            assert!((y - exact).abs() <= 16.0 * f64::EPSILON * exact, "{a} {b}");
+            let y = f64::from(convert(1.0_f32, &ua, &ub).unwrap());
+            assert!((y - exact).abs() <= 16.0 * f64::from(f32::EPSILON) * exact);
+            let e = convert_exact(Rational::ONE, &ua, &ub);
+            if a == b {
+                assert_eq!(e.unwrap(), Rational::ONE);
+            } else {
+                let reason = "the conversion contains a nonzero power of pi";
+                assert_eq!(e.unwrap_err(), no_value(reason));
+            }
+        }
+    }
+}
+
+#[test]
+fn r3_d3_10_root_pi_obstruction() {
+    // Factor 1 and dimension 0: only pi can block the root.
+    for (pi, n, want) in [
+        (1, 2, None),
+        (3, 2, None),
+        (-1, 2, None),
+        (4, 3, None),
+        (-3, 4, None),
+        (2, 2, Some(1)),
+        (4, 2, Some(2)),
+        (-4, 4, Some(-1)),
+        (-4, 2, Some(-2)),
+        (3, 3, Some(1)),
+        (0, 7, Some(0)),
+    ] {
+        let got = root(&dimless(Rational::ONE, pi), n);
+        match want {
+            Some(p) => assert_eq!(got.unwrap(), dimless(Rational::ONE, p), "pi {pi} n {n}"),
+            None => assert_eq!(got.unwrap_err(), bad("u", NOT_EXACT), "pi {pi} n {n}"),
+        }
+    }
+    let deg = unit_of("deg");
+    assert_eq!(root(&power(&deg, 2).unwrap(), 2).unwrap(), deg);
+    assert_eq!(root(&power(&deg, 4).unwrap(), 4).unwrap(), deg);
+    assert_eq!(root(&power(&deg, 3).unwrap(), 2).unwrap_err(), bad("u", NOT_EXACT));
+    // The gallon: dimension l^3 divides by 3, the factor parts have no exact cube root.
+    let gal = unit_of("gal");
+    let f = Frac::of(gal.factor());
+    let cube = |x: i128| (1..=x).find(|c| c * c * c >= x).is_some_and(|c| c * c * c == x);
+    assert!(!(cube(f.n) && cube(f.d)));
+    assert_eq!(root(&gal, 3).unwrap_err(), bad("u", NOT_EXACT));
+    assert_eq!(root(&power(&gal, 3).unwrap(), 3).unwrap(), gal);
+}
 
