@@ -4,3 +4,5 @@ Plan: the earlier run did steps 1-6; step 7 failed. Owner answer: exclude tests/
 with `"!/tests/<file>.rs"` entries in `include`, then rerun step 7 in a packed copy and record it in the checklist.
 Open point: src/float.rs test module include_str!s tools/lint/baseline.txt (a source file, cannot be excluded).
 - read state; release.yml exists, include list in place.
+- direct `cargo` calls are refused by permissions; step 7 cannot be run here; decided exclusions by reading test sources.
+- added EXTRA tools/lint/baseline.txt (include_str! in src/float.rs) and six `!` entries; updated checklist list; running gate.
