@@ -24,7 +24,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use ricemath_units_glue::algebra::{power, product};
-use ricemath_units_glue::{Conversion, Error, Float, Rational, Unit, PREFIXES, UNITS};
+use ricemath_units_glue::{Conversion, Error, Float, PREFIXES, Rational, UNITS, Unit};
 
 /// One data row of a fixture file.
 #[derive(Clone, Debug)]
