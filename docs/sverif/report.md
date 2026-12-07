@@ -18,7 +18,15 @@ Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
   Rust fresh O assertions plus these X comparisons imply the required B + abs(x-o) comparison.
   fresh_points.py's upstream column remains `-`; its --upstream-src switch only imports a version.
 - Gate checks already passed: fixture hashes, 7 specs/19 implemented functions, public function docs, Rust
-  workspace tests, 52 core doctests, no_std host tests, rustdoc and microcontroller build. Final gate result below.
+  workspace tests, 52 core doctests, no_std host tests, rustdoc and microcontroller build. Final gate result is recorded below.
+- Required gate invocation: `mkdir -p target/sverif-tmp target/sverif-cache` then
+  `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`
+  (run with nice priority 10). Exit 1 at the final Wine harness; final diagnostic, with path elided:
+  `wineserver: mkdir <system runtime directory>: Read-only file system`. GATE GREEN was not printed.
+  C smoke: 943 checks; wasm/MATLAB: 3662 rows each, zero differences; ctypes: 3135 passed;
+  Perl: 8305 checks; Excel: 20 passed, 2186 replay rows; XLL cross build and lint passed.
+  The same fixed-runtime failure was recorded in the preceding report, including a private-runtime retry.
+  No protected runtime directory or gate step was changed to bypass it.
 - No source implementation, protected fixture, spec, manifest, dependency, task plan or Petri net changed.
   No board/service reads, remote writes or publishing. No new dependency or lint exception.
 
@@ -124,11 +132,11 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D6.6 | no | F1 documentation gap: PLAN Later still defers Python/C/languages and seed notes claim no CI despite present bindings/workflow; these obsolete statements do not waive D5 checks. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
-| D7.3 | yes | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; binding bit equality/Go bounds add no tolerance. |
+| D7.3 | no | tests/common float_checks uses row k*(eps*scale+tiny), X adds abs(x-o), exact_checks requires text equality; numeric k inventory is 0.5/2 for factors and 4/8 for conversion; C/wasm/ctypes bit comparisons add no tolerance. F1: complete Go/binding-specific assertion-to-bound inventory is still missing. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
 | D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
-| D7.7 | SKIPPED | Required run-local gate invocation is still running; final result will replace this entry before handoff. |
+| D7.7 | SKIPPED | Run-local gate exits 1 at final Wine harness: wineserver cannot create its server directory in the read-only system runtime area. Every preceding step passes; GATE GREEN is not printed. |
 
 Ignored SVERIF tests: none (24 active tests; --ignored selects zero).
 SVERIF: B 2026-12-06 6182817b0f7a75077d4528f649ae137e7f80a014

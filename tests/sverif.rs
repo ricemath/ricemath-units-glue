@@ -60,6 +60,9 @@ fn check<T: Float>(name: &str) {
         convert_slice(&mut s, &a, &b).unwrap();
         let y3 = s[0].to_f64();
         let y4 = convert_text(v, &p.from, &p.to).unwrap().to_f64();
+        for y in [y2, y3, y4] {
+            assert_eq!(y.to_bits(), y1.to_bits());
+        }
         for y in [y1, y2, y3, y4] {
             assert!(
                 (y - p.o).abs() <= bound::<T>(p),
