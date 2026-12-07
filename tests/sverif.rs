@@ -520,7 +520,7 @@ fn recheck_report_and_followup_contract() {
         assert_eq!(rows.len(), 1, "{id}");
         let fields: Vec<_> = rows[0].split('|').collect();
         assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
-        assert!(!fields[3].trim().is_empty());
+        assert_ne!(fields[3].trim(), "");
     }
     let marker: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
     assert_eq!(marker.len(), 4);
@@ -529,8 +529,12 @@ fn recheck_report_and_followup_contract() {
     assert_eq!(marker[2].len(), 10);
     assert_eq!(marker[3].len(), 40);
     assert!(marker[3].bytes().all(|b| b.is_ascii_hexdigit()));
+    check_followup_contract(marker[1]);
+}
+
+fn check_followup_contract(grade: &str) {
     let followups = include_str!("../docs/sverif/followups.md");
-    if marker[1] == "A" {
+    if grade == "A" {
         assert_eq!(followups, "No follow-up rows: grade A.\n");
     } else {
         let blocks: Vec<_> = followups.trim().split("\n\n").collect();
