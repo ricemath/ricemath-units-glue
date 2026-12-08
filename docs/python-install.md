@@ -1,7 +1,5 @@
 # Install pyrmathunitsglue
 
-Run this command:
-
 ```sh
 pip install pyrmathunitsglue
 ```
@@ -41,11 +39,7 @@ import pyrmathunitsglue as glue
 print(f"32 degF in degC: {glue.convert_text(32.0, 'degF', 'degC'):.6g}")
 ```
 
-The program prints this line:
-
-```text
-32 degF in degC: 0
-```
+The program prints `32 degF in degC: 0`.
 
 ## Build from source
 
@@ -110,8 +104,6 @@ The value is `None` when you did not set the variable.
 When you set the variable, the package tries only that file.
 
 ## Uninstall
-
-Run this command:
 
 ```sh
 pip uninstall pyrmathunitsglue

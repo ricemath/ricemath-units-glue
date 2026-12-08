@@ -48,12 +48,6 @@ print(glue.convert_exact(glue.Rational(value.numerator, value.denominator), foot
 A conversion function takes one value, not a list or an array.
 Use a loop or a list comprehension for more values.
 
-```python
-import pyrmathunitsglue as glue
-
-print([glue.convert_text(v, "ft", "m") for v in (1.0, 2.0, 3.0)])
-```
-
 ## Sequences and buffers
 
 `format_base` takes the dimension exponents as a sequence, such as a tuple.
@@ -71,18 +65,6 @@ print(text, buffer[: len(text.encode())])
 ## NaN and infinity
 
 A conversion of NaN or infinity raises `InvalidInputError`.
-
-```python
-import math
-
-import pyrmathunitsglue as glue
-
-for value in (math.nan, math.inf):
-    try:
-        glue.convert_text(value, "ft", "m")
-    except glue.InvalidInputError as error:
-        print(error)
-```
 
 ## Errors
 
@@ -121,12 +103,6 @@ except glue.UnitsGlueError as error:
 You can give each argument by position or by name.
 No argument has a default value.
 The source unit has the name `from_`, because `from` is a Python keyword.
-
-```python
-import pyrmathunitsglue as glue
-
-print(glue.convert_text(value=1.0, from_="ft", to="m"))
-```
 
 ## Records
 
@@ -167,9 +143,3 @@ The name `pyrmathunitsglue._native` is the ctypes layer.
 - `arguments` returns a tuple of `Argument` records.
 - `Argument.role` is an integer: 0 for an input and 1 for an output.
 - The package has no `converter` and no `convert_slice`.
-
-```python
-import pyrmathunitsglue as glue
-
-print(glue.find_unit("N").exponents)
-```
