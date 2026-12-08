@@ -57,15 +57,16 @@ def test_fallback_to_ctypes_has_the_same_names_signatures_and_errors() -> None:
 
 
 def test_workflow_builds_with_maturin_without_publish() -> None:
-    """Given wheels.yml, it uses maturin-action for the same platforms, no publish, no secret."""
+    """Given wheels.yml, it uses maturin-action for the same platforms, the publish job uses trusted publishing, no secret."""
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "PyO3/maturin-action@" in text
     assert "cibuildwheel" not in text
     for platform in PLATFORMS:
         assert f"name: {platform}\n" in text, platform
     lowered = text.lower()
-    for word in ("secrets.", "publish", "twine", "upload-pypi", "pypi-token", "id-token"):
-        assert word not in lowered.replace("no publish step", ""), word
+    for word in ("secrets.", "twine", "upload-pypi", "pypi-token"):
+        assert word not in lowered, word
+    assert text.count("id-token: write") == 1
 
 
 def test_docs_describe_pyo3() -> None:
