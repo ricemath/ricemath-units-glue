@@ -43,3 +43,14 @@ in this row; the locations are given for owner follow-up.
 | `src/algebra.rs:149`, `exact_root` | `(hi - lo) / 2` to `(hi - lo) % 2` | No; the midpoint is `lo` or `lo + 1`, so the loop still ends, but only after about one step per unit of the interval (up to about `2^64` steps for a square root of a large `x`), which is the timeout. |
 | `src/algebra.rs:151`, `exact_root` | `mid + 1` to `mid * 1` | No; at width 1 the midpoint is `lo`, and `lo = mid` keeps `lo` unchanged when `lo^n < x`. |
 | `src/rational.rs:352`, `checked_powi` | `n > 0` to `n >= 0` | No; `n` is `u32`, so `n >= 0` is always true and `n >>= 1` keeps 0 forever. |
+
+The sweep at the head of this row (289 mutants: 15 missed, 247 caught, 17 unviable, 10
+timeouts) gives the same 15 missed mutants as above and four more timeouts in the bit loop of
+`to_float`. That loop has no iteration limit either:
+
+| Location | Mutation | Does an iteration limit stop the changed loop? |
+|---|---|---|
+| `src/rational.rs:401`, `to_float` | remainder `a % b` to `a / b` | No; a proper fraction gives quotient 0 and remainder 0, so the loop shifts 0 and never gets a significant bit. |
+| `src/rational.rs:413`, `to_float` | `r <<= 1` to `r >>= 1` | No; for a proper fraction the remainder falls to 0 before it reaches `b`, so the quotient stays 0. |
+| `src/rational.rs:414`, `to_float` | `q <<= 1` to `q >>= 1` | No; the quotient is shifted right on each step and does not collect the `n` bits that end the loop. |
+| `src/rational.rs:417`, `to_float` | `q \|= 1` to `q &= 1` | No; a proper fraction starts with quotient 0 and the changed step cannot set its first significant bit. |
