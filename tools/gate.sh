@@ -50,6 +50,36 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "publish workflow: py-v* trigger, publish job, trusted publishing, version check"
+python3 -I - <<'PY_PUBLISH'
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("publish workflow: " + message)
+
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+require(re.search(r'^    tags: \["py-v\*"\]$', text, re.MULTILINE) is not None, "trigger must be tags py-v*")
+require('"v*"' not in text, "a v* tag trigger must not start this workflow")
+require(re.search(r"^  workflow_dispatch:$", text, re.MULTILINE) is not None, "workflow_dispatch trigger is missing")
+jobs_text = text[text.index("\njobs:\n"):]
+parts = re.split(r"^  (\w[\w-]*):\s*$", jobs_text, flags=re.MULTILINE)
+jobs = dict(zip(parts[1::2], parts[2::2]))
+require("wheels" in jobs and "publish" in jobs, "jobs wheels and publish are required")
+publish = jobs["publish"]
+require(re.search(r"^    needs: wheels$", publish, re.MULTILINE) is not None, "publish must need the build job wheels")
+require("startsWith(github.ref, 'refs/tags/py-v')" in publish, "publish must run only for refs/tags/py-v")
+require(re.search(r"^      name: pypi$", publish, re.MULTILINE) is not None, "publish environment must be pypi")
+require("url: https://pypi.org/p/pyrmathunitsglue" in publish, "publish environment url must name pyrmathunitsglue")
+require(len(re.findall(r"id-token: write", text)) == 1 and "id-token: write" in publish, "id-token: write only in publish")
+require("pyproject.toml" in publish and "GITHUB_REF_NAME#py-v" in publish, "publish needs the version check against the tag")
+require("pypa/gh-action-pypi-publish@" in publish and "packages-dir: dist" in publish, "publish must use pypa/gh-action-pypi-publish")
+print("publish workflow: trigger, publish job, trusted publishing and version check present")
+PY_PUBLISH
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
