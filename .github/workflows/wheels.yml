@@ -1,11 +1,12 @@
 # Build the pyrmathunitsglue wheels with maturin: the compiled pyo3 module (abi3, CPython 3.11 and
 # later) and the Python files of the package, the ctypes layer included.
-# The wheels are uploaded as workflow artifacts only: this workflow has no publish step and no secret.
+# This workflow builds the wheels and publishes them on a `py-v*` tag, through the publish job
+# (PyPI trusted publishing: no token and no secret). Other runs only upload the wheels as artifacts.
 name: wheels
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["py-v*"]
   workflow_dispatch:
 
 permissions:
@@ -65,3 +66,46 @@ jobs:
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
+
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathunitsglue
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: Check the version of python/pyproject.toml against the tag
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' python/pyproject.toml | head -n 1)"
+          tag="${GITHUB_REF_NAME#py-v}"
+          if [ -z "$version" ] || [ "$version" != "$tag" ]; then
+            echo "version in python/pyproject.toml ($version) does not match the tag py-v$tag" >&2
+            exit 1
+          fi
+      - name: Check the file names in dist
+        shell: bash
+        run: |
+          count=0
+          for f in dist/*; do
+            count=$((count + 1))
+            case "$(basename "$f")" in
+              pyrmathunitsglue-*) ;;
+              *) echo "unexpected file in dist: $f" >&2; exit 1 ;;
+            esac
+          done
+          if [ "$count" -eq 0 ]; then echo "no files in dist" >&2; exit 1; fi
+      - name: Publish to PyPI (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist
