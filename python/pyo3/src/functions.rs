@@ -1,4 +1,4 @@
-//! The public functions of the ctypes package `pyrmunitsglue`, grouped by the crate source module.
+//! The public functions of the ctypes package `pyrmathunitsglue`, grouped by the crate source module.
 //!
 //! Each function has the name, the parameter names and the f64 and `_f32` forms of the ctypes
 //! layer. A core error goes through [`crate::error_to_py`] with the C parameter list of the C

@@ -2,9 +2,9 @@
 """The pyo3 exception classes and mapping equal those of the ctypes layer (_errors.py)."""
 
 import pytest
-from pyrmunitsglue import _errors
-from pyrmunitsglue import _native_pyo3 as native
-from pyrmunitsglue._native import Detail
+from pyrmathunitsglue import _errors
+from pyrmathunitsglue import _native_pyo3 as native
+from pyrmathunitsglue._native import Detail
 
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position")
 OPTIONAL = ("expected", "found", "index", "expected_value", "found_value")
@@ -13,7 +13,7 @@ INDEX_BIT = 4
 
 def test_native_module_imports() -> None:
     """Given the built module, the import succeeds and the module name is the package path."""
-    assert native.__name__ == "pyrmunitsglue._native_pyo3"
+    assert native.__name__ == "pyrmathunitsglue._native_pyo3"
 
 
 def test_exception_classes_match() -> None:

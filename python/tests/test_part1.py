@@ -14,11 +14,11 @@ from dataclasses import astuple, is_dataclass
 from pathlib import Path
 from typing import cast
 
-import pyrmunitsglue as glue
+import pyrmathunitsglue as glue
 import pytest
-from pyrmunitsglue import _errors as errors
-from pyrmunitsglue import _native as native
-from pyrmunitsglue._functions import _encode as encode
+from pyrmathunitsglue import _errors as errors
+from pyrmathunitsglue import _native as native
+from pyrmathunitsglue._functions import _encode as encode
 
 _NAMES = [row[0] for row in native.PROTOTYPES[:16:2]]
 _ROWS = [
@@ -107,7 +107,7 @@ def test_exports() -> None:
     if glue.__version__ != version:
         pytest.fail(glue.__version__)
     result = subprocess.run(
-        [sys.executable, "-c", "import pyrmunitsglue"],
+        [sys.executable, "-c", "import pyrmathunitsglue"],
         check=False,
         capture_output=True,
         text=True,

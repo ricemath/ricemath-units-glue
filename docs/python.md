@@ -2,15 +2,15 @@
 
 ## Status
 
-The `pyrmunitsglue` package in `python/` is built with maturin as one abi3 wheel
+The `pyrmathunitsglue` package in `python/` is built with maturin as one abi3 wheel
 per platform (`cp311-abi3-<platform>`, CPython 3.11 and later).
-The wheel uses the compiled module `pyrmunitsglue._native_pyo3` (pyo3, from
+The wheel uses the compiled module `pyrmathunitsglue._native_pyo3` (pyo3, from
 `python/pyo3/`), which calls the Rust core directly. The wheel also holds the Python files of the
 ctypes layer (`_native.py`, `_functions.py`, `_errors.py`). The package exposes
 17 operations, each with an `f64` and an `f32` form; it does not implement a
 separate units engine.
 
-`import pyrmunitsglue` imports `_native_pyo3` when it is present; when it cannot
+`import pyrmathunitsglue` imports `_native_pyo3` when it is present; when it cannot
 be imported, the package uses the ctypes layer over the C library of `capi/`. The
 public names, signatures and error classes are the same in both. The ctypes
 layer needs the C library: the wheel does not hold it, so set
@@ -19,11 +19,11 @@ layer needs the C library: the wheel does not hold it, so set
 ## Install
 
 ```sh
-pip install pyrmunitsglue
+pip install pyrmathunitsglue
 ```
 
 ```python
-import pyrmunitsglue
+import pyrmathunitsglue
 ```
 
 The wheel workflow `.github/workflows/wheels.yml` builds the wheels with

@@ -1,7 +1,7 @@
-//! Python module `pyrmunitsglue._native_pyo3` over `ricemath-units-glue` (pyo3, abi3).
+//! Python module `pyrmathunitsglue._native_pyo3` over `ricemath-units-glue` (pyo3, abi3).
 //!
 //! The exception classes have the names, the bases and the fields of
-//! `python/pyrmunitsglue/_errors.py`. [`error_to_py`] is the one mapping from a core error to
+//! `python/pyrmathunitsglue/_errors.py`. [`error_to_py`] is the one mapping from a core error to
 //! them: it gives the class, the status, the message and the fields that the ctypes layer gives
 //! for the same C status.
 
@@ -14,7 +14,7 @@ use pyo3::types::{IntoPyDict, PyDict, PyTuple};
 use ricemath_units_glue::{Dimension, Error};
 
 /// The full name of this module.
-const MODULE: &str = "pyrmunitsglue._native_pyo3";
+const MODULE: &str = "pyrmathunitsglue._native_pyo3";
 
 /// The members of `ErrorKind`, in status order from 0 (as in `_errors.py`).
 const KINDS: [&str; 11] = [
