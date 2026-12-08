@@ -1,34 +1,37 @@
 # ricemath-units-glue
 
-Rust unit conversion for engineers and scientists: parse SI and US customary units, convert temperature scales, and check dimensions using exact rational definitions from the SI and NIST SP 811 as commonly known.
+This Rust crate converts values between SI and US customary units, for engineers and scientists.
+It reads unit text, converts temperature scales and checks dimensions.
+It uses exact rational definitions from the SI and NIST SP 811, as commonly known.
 
-A pure Go port of every function is in `go/` (package `unitsglue`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+- It supports `no_std`.
+- It does not allocate memory.
+- It has no unsafe code.
+- It has `f32` and `f64` forms.
+- It gives the same bits on every platform.
+- Its only dependency is `libm`.
 
-## What you can compute
+## Install
 
-- [Convert values between SI and US customary units](docs/guide/convert-si-and-us-customary-units.md): scalar, exact rational and slice conversion.
-- [Convert Celsius, Fahrenheit and temperature differences](docs/guide/convert-temperature-scales-and-differences.md): absolute scales and compound units.
-- [Parse unit text and look up SI prefixes](docs/guide/parse-unit-text-and-si-prefixes.md): expressions such as `kg*m/s^2` and `BTU_IT/(h*ft^2*delta_degF)`.
-- [Build unit products, powers and exact roots](docs/guide/build-unit-products-powers-and-roots.md): checked unit and dimension arithmetic.
-- [Format dimensions as SI base units](docs/guide/format-si-base-units.md): caller-owned buffers and table symbols.
-- [Check function argument units](docs/guide/check-function-argument-units.md): units stated by other ricemath crates' specs.
+Run this command:
 
-See the [guide index](docs/guide/index.md) for a question-to-function map.
-Values are plain numbers with runtime units. See the function index below for the current API.
-
-## Install and convert a value
-
-Release 0.1 is ready for the owner’s decision; nothing is on crates.io yet.
-The checkout is unpublished (`publish = false`), with package version `0.1.0`.
-For a local checkout beside your application, add this dependency to your application's `Cargo.toml`:
-
-```toml
-[dependencies]
-ricemath-units-glue = { path = "../ricemath-units-glue-rust" }
+```sh
+cargo add ricemath-units-glue
 ```
 
-This quick start converts Fahrenheit to Celsius and prepares a reusable metre-to-kilometre conversion.
-The numbers are test inputs. The example body runs in [tests/doc_examples.rs](tests/doc_examples.rs).
+Or add this line below `[dependencies]` in `Cargo.toml`:
+
+```toml
+ricemath-units-glue = "0.1"
+```
+
+For `no_std`, set `default-features = false` on this dependency.
+
+## Example
+
+This example converts Fahrenheit to Celsius.
+It also makes a reusable converter from metres to kilometres.
+The numbers are test inputs.
 
 ```rust
 use ricemath_units_glue::{Dimension, Error, convert_text, converter, find_unit};
@@ -43,48 +46,32 @@ assert_eq!(metres.dimension(), Dimension::LENGTH);
 Ok::<(), Error>(())
 ```
 
+## What you can calculate
 
-## Compound conversion and argument checks
+- [Convert values between SI and US customary units](docs/guide/convert-si-and-us-customary-units.md): scalar, exact rational and slice conversion.
+- [Convert Celsius, Fahrenheit and temperature differences](docs/guide/convert-temperature-scales-and-differences.md): absolute scales and compound units.
+- [Parse unit text and look up SI prefixes](docs/guide/parse-unit-text-and-si-prefixes.md): expressions such as `kg*m/s^2` and `BTU_IT/(h*ft^2*delta_degF)`.
+- [Build unit products, powers and exact roots](docs/guide/build-unit-products-powers-and-roots.md): checked unit and dimension arithmetic.
+- [Format dimensions as SI base units](docs/guide/format-si-base-units.md): caller-owned buffers and table symbols.
+- [Check function argument units](docs/guide/check-function-argument-units.md): units stated by other ricemath crates' specs.
 
-These numbers are test numbers. Parse the heat-transfer unit and convert 1 of it
-into `W/(m^2*K)` (about 5.678):
+The [guide index](docs/guide/index.md) connects each question to a function.
 
-```rust,edition2024
-use ricemath_units_glue::{Error, parse_unit};
-let source = parse_unit("BTU_IT/(h*ft^2*delta_degF)")?;
-let target = parse_unit("W/(m^2*K)")?;
-assert_eq!(source.dimension(), target.dimension());
-let value = ricemath_units_glue::convert_text(
-    1.0_f64, "BTU_IT/(h*ft^2*delta_degF)", "W/(m^2*K)",
-)?;
-assert!((5.67..5.69).contains(&value));
-Ok::<(), Error>(())
-```
+## Functions
 
-Find the psychro SI dry-bulb argument, check a Fahrenheit caller unit, then convert
-the test number 32 to the stated Celsius unit. This checks units; it does not run psychro.
+Values are plain numbers. You give the units at run time.
+This table shows every free function that [src/lib.rs](src/lib.rs) exports again.
+All the functions return `Result<…, Error>`.
 
-```rust,edition2024
-use ricemath_units_glue::{Error, check_argument, convert, find_argument, find_unit};
-let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
-let caller_unit = find_unit("degF")?;
-let map = check_argument(argument, &caller_unit)?;
-assert_eq!(map.pi(), 0);
-let value = convert(32.0_f64, &caller_unit, &argument.unit)?;
-assert_eq!(value.to_bits(), 0.0_f64.to_bits());
-Ok::<(), Error>(())
-```
+A `Unit` stores a dimension, an exact rational factor, an offset and an integer power of pi.
+The SI mapping is `si = (value + offset) * factor * pi^pi`.
+A conversion map is `target = (source - zero) * ratio * pi^pi`.
+`zero` is in source units.
+The multiplier is in target units for each source unit.
 
-The function summaries and domains below shorten `summary` and `range_note` in [spec/](spec/).
-Route O errors are the report's `worst`, in units of `eps * scale + tiny`; `exact` means text equality.
-
-## Find a function by task
-
-Every free function re-exported by [src/lib.rs](src/lib.rs) appears here.
-All return `Result<…, Error>`. A `Unit` stores a dimension, exact rational factor and offset,
-and an integer power of pi. The SI mapping is `si = (value + offset) * factor * pi^pi`.
-For a conversion map, `target = (source - zero) * ratio * pi^pi`:
-`zero` is in source units and the multiplier is in target units per source unit.
+The summaries and domains are short forms of `summary` and `range_note` in [spec/](spec/).
+A Route O number is the `worst` error of the validation report, in units of `eps * scale + tiny`.
+`exact` means that the texts are equal.
 
 | Function | Gives | Domain (short form) | Method | Route O f64 | Route O f32 |
 |---|---|---|---|---|---|
@@ -108,16 +95,18 @@ For a conversion map, `target = (source - zero) * ratio * pi^pi`:
 | `find_argument` | One argument and its stated unit | Known crate, function, variant and argument | First name match in the run | exact | exact |
 | `check_argument` | Exact map from caller unit to stated unit | Matching argument dimension; exact map fits | algebra::conversion to stated unit | exact | exact |
 
-Root types include `Dimension`, `Rational`, `Unit`, `Conversion`, `Converter`, `Argument`,
+The root types include `Dimension`, `Rational`, `Unit`, `Conversion`, `Converter`, `Argument`,
 `UnitDef`, `Prefix`, `Kind`, `Role`, `Float` and `Error`.
-`UNITS`, `PREFIXES` and `ARGUMENTS` expose the generated tables.
-The signature table currently contains stated units from `ricemath-psychro` (`si` and `ip`).
-The other source specs state no units; see [PLAN.md, D-U8](PLAN.md).
+`UNITS`, `PREFIXES` and `ARGUMENTS` give the generated tables.
 
-## Handle errors and choose input units
+The signature table contains stated units from `ricemath-psychro` (`si` and `ip`).
+The other source specs state no units.
+The argument functions check units only. They do not run the other crate.
 
-`Error` is a non-exhaustive enum; include a fallback arm when matching it.
-Positions are UTF-8 byte offsets from the start of the unit text.
+## Errors and number types
+
+`Error` is a non-exhaustive enum. Include a fallback arm when you match it.
+A position is a UTF-8 byte offset from the start of the unit text.
 
 | Error | When it is returned |
 |---|---|
@@ -129,53 +118,116 @@ Positions are UTF-8 byte offsets from the start of the unit text.
 | `DimensionMismatch { from, to }` | Conversion or argument checking uses incompatible dimensions. |
 | `NoValue { reason }` | Exact arithmetic or exponents overflow, pi powers exceed the supported table, a required float factor is unrepresentable, a result is nonfinite, or `convert_exact` requires pi. |
 
-Symbols are case-sensitive. Exact symbols win before prefix lookup. Use `mg` for milligrams;
-`kg` takes no prefix. Both `µ` and `u` mean micro.
-The parser accepts `*`, `/` (left to right), `^` with a signed integer, parentheses, `1`,
-and ASCII spaces around tokens. Text exponents have magnitude at most 99; nesting is at most 8.
-Exact factors and offsets must fit `i128`; dimension exponents must fit `i32`.
+Symbols are case-sensitive.
+The lookup tries the exact symbol before it tries a prefix.
+Use `mg` for milligrams, because `kg` takes no prefix.
+`µ` and `u` each mean micro.
 
-Use `degC` and `degF` alone for absolute temperatures. In compounds, use `delta_degC` or
-`delta_degF` for differences. `K` and `degR` are linear units.
-`Btu` means `BTU_IT`, `cal_IT` is the IT calorie, `lb`/`lbm` mean mass, `gal` means US liquid gallon,
-and `hp` means mechanical horsepower. Conventional `mmHg` and `torr` have different definitions.
+The parser accepts these items:
 
-Choose `f32` or `f64` through the input suffix or type parameter. Conversions require finite
-inputs and finite results; subnormal results are accepted. Required nonzero coefficients must
-be normal in the chosen type. The method gives exact zero at the rounded zero point.
+- `*` and `/`, from left to right
+- `^` with a signed integer
+- parentheses and `1`
+- ASCII spaces around tokens
 
-For `no_std`, set `default-features = false` on the dependency above.
-The library allocates nothing, forbids unsafe code, and uses only `libm` as a dependency.
+The magnitude of a text exponent is at most 99.
+The nesting depth is at most 8.
+Exact factors and offsets must fit `i128`.
+Dimension exponents must fit `i32`.
 
-## Understand accuracy and validation
+Use `degC` and `degF` alone for absolute temperatures.
+In compound units, use `delta_degC` or `delta_degF` for differences.
+`K` and `degR` are linear units.
 
-[The validation report](docs/validation-report.json) records 3,662 replayed rows: 708 exact, 1,478 `f64`, and 1,476 `f32`, including 857 expected-error rows; these are replay counts, not distinct inputs.
-Route O compares exact text or high-precision values from Python `Fraction` and mpmath; route S checks a second definition chain and rounding in the generator.
-Route X supplies 2,439 comparisons against `scipy.constants`; it is unavailable for some definitions and text-only results. Route P consists of Rust property tests in each module's integration test file and is not counted in the report.
-The report's largest float `worst` is 1.299 in units of `eps * scale + tiny`, not relative error; conversion fixtures use `scale = |ratio| * (|value| + |zero|)` and bound multiplier 4 (8 with pi).
-Exact rows require text equality; error rows require the specified error. See [the specs](spec/) and [validation methods in PLAN.md](PLAN.md) for per-function rules and tolerances.
+- `Btu` means `BTU_IT`.
+- `cal_IT` is the IT calorie.
+- `lb` and `lbm` mean mass.
+- `gal` means the US liquid gallon.
+- `hp` means mechanical horsepower.
+- Conventional `mmHg` and `torr` have different definitions.
 
-## C library
+Select `f32` or `f64` with the input suffix or the type parameter.
+A conversion needs finite inputs and a finite result.
+It accepts subnormal results.
+Each necessary nonzero coefficient must be normal in the selected type.
+The method gives exact zero at the rounded zero point.
 
-The unpublished `capi/` library exports 37 C functions, including `double` and `float` entry points and stateless error helpers. See [docs/c-api.md](docs/c-api.md) for build and link commands, function signatures, error details and a checked C99 example.
-- [Excel XLL](docs/excel-xll.md)
+## Accuracy and validation
 
-## JavaScript and WebAssembly
+[The validation report](docs/validation-report.json) records 3,662 replayed rows.
+These are 708 exact rows, 1,478 `f64` rows and 1,476 `f32` rows.
+The rows include 857 expected-error rows.
+These numbers count replays, not distinct inputs.
 
-The unpublished `wasm/` module and private JavaScript package expose 17 functions in `f64` and `f32` for Node and browsers.
-See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node example whose output the gate checks.
+- Route O compares exact text, or high-precision values from Python `Fraction` and mpmath.
+- Route S checks a second definition chain and the rounding in the generator.
+- Route X gives 2,439 comparisons against `scipy.constants`.
+  It is not available for some definitions and for results that are only text.
+- Route P is the Rust property tests in the integration test file of each module.
+  The report does not count them.
 
-- [Excel add-in](docs/excel.md)
-## Python
+The largest float `worst` in the report is 1.299, in units of `eps * scale + tiny`.
+It is not a relative error.
+Conversion fixtures use `scale = |ratio| * (|value| + |zero|)`.
+Their bound multiplier is 4, or 8 with pi.
+An exact row needs equal text.
+An error row needs the specified error.
+The [specs](spec/) give the rules and tolerances for each function.
 
-The `pyrmunitsglue` package in `python/` uses standard-library ctypes over the C library; its PyPI package is `pyrmunitsglue` (`pip install pyrmunitsglue`), platform wheels with the C library inside.
-See [docs/python.md](docs/python.md) for setup, the API, thread checks and a checked example.
-The unpublished pure-Perl port in `perl/` needs no compiler; see [docs/perl.md](docs/perl.md) for setup, the API and a checked example.
-- MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md)
+## Other languages
 
-## Check citations and licence
+### Python
 
-The recorded citations describe definitions and provenance; `read: none` means no source text was read.
+The repository of this crate also contains a binding for Python (`pyrmunitsglue`, 17 operations, `f64` and `f32`).
+Status: complete, not yet published.
+See [docs/python.md](docs/python.md).
+
+### C
+
+The repository of this crate also contains a binding for C (37 C functions, `double` and `float`, no batch conversion).
+Status: complete, not yet published.
+See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript (17 functions, `f64` and `f32`).
+Status: complete, not yet published.
+See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a complete port for Go (package `unitsglue`, standard library only, `float32` and `float64`).
+Status: complete, not yet published.
+See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a complete port for Perl (pure Perl, no compiler necessary).
+Status: complete, not yet published.
+See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (Office add-in, 17 functions, `f64` only).
+Status: complete, not yet published.
+See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (XLL add-in, 64-bit Excel for Windows only).
+Status: complete, not yet published.
+See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave.
+Status: complete, not yet published.
+See [docs/matlab.md](docs/matlab.md).
+
+## Citations and licence
+
+These citations give the definitions and their provenance.
+`read: none` means that no person or tool read the source text.
 
 | Source | Recorded read state | Recorded locator |
 |---|---|---|
@@ -184,6 +236,7 @@ The recorded citations describe definitions and provenance; `read: none` means n
 | Engineering unit-text conventions: the stated `* / ^` grammar | `none` | `missing` |
 | Spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx | `direct` (signature generator) | `spec/**/*.yaml` of each crate; commits in [src/generated/signatures.rs](src/generated/signatures.rs) |
 
-See [spec/](spec/) for individual citations and [PROVENANCE.md](PROVENANCE.md) for source permissions and oracle dependencies.
+The [specs](spec/) give the citations for each function.
+[PROVENANCE.md](PROVENANCE.md) gives the source permissions and the oracle dependencies.
 
-Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
+Licence: MIT OR Apache-2.0, as [Cargo.toml](Cargo.toml) declares.
