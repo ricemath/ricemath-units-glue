@@ -8,9 +8,8 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import cast
 
+import pyrmunitsglue as glue
 import pytest
-import ricemath_units_glue as glue
-from ricemath_units_glue import _native as native
 
 RESULTS_VARIABLE = "RICEMATH_UNITS_GLUE_RESULTS"
 MAX_REPORTED = 10
@@ -197,9 +196,11 @@ def test_fixture_rows_replay() -> None:
 def test_every_function_covered() -> None:
     """Given the file, when counted, then every function has an entry and R count equals END."""
     rows, end = read_lines()
-    names = [row[0] for row in native.PROTOTYPES[: 2 * len(TABLE) : 2]]
-    if [entry[0] for _, entry in sorted(TABLE.items())] != names:
-        pytest.fail(f"the table names differ from the package prototypes: {names}")
+    # The package exports f64 and f32 forms of each table function (pyo3 module or ctypes layer).
+    exported = {n for n in glue.__all__ if callable(getattr(glue, n)) and n[0].islower()}
+    names = {entry[0] for entry in TABLE.values()}
+    if exported != names | {n + "_f32" for n in names}:
+        pytest.fail(f"the table names differ from the package functions: {sorted(exported)}")
     if end is None or end != len(rows):
         pytest.fail(f"R lines {len(rows)} != END {end}")
     seen = {int(row[2]) for row in rows}

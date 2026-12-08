@@ -90,6 +90,55 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+# Paths outside src/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
+EXTRA = ("tools/lint/baseline.txt",)
+ALLOWED = {
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+    "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff", *EXTRA,
+}
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    raise SystemExit("crates.io package: " + message)
+
+
+run = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+)
+if run.returncode != 0:
+    fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip())
+listed = [line for line in run.stdout.splitlines() if line]
+for path in listed:
+    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+        fail("path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in listed:
+        fail("required path missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in listed:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail("archive is " + str(size) + " bytes, more than " + str(LIMIT))
+print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -251,6 +300,47 @@ step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+
+step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
+pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
+if [[ "$root_metadata" == *'"name":"pyrmunitsglue-pyo3"'* ]]; then
+  fail "python/pyo3 is a member of the root workspace"
+fi
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --release "${pyo3_cargo[@]}" --all-targets -- -D warnings
+cargo build --offline --locked $J --release "${pyo3_cargo[@]}"
+rm -rf target/pyo3-site
+mkdir -p target/pyo3-site
+cp -R python/pyrmunitsglue target/pyo3-site/
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmunitsglue/_native_pyo3.abi3.so
+PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider --ignore=python/pyo3/tests/wheel python/pyo3/tests
+
+step "Python: wheel build (maturin, pyo3), install and replay"
+require_tool maturin
+rm -rf target/wheels target/wheel-venv target/wheel-run
+gate_root="$PWD"
+(cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
+shopt -s nullglob
+wheels=(target/wheels/*.whl)
+shopt -u nullglob
+[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
+wheel_file="$gate_root/${wheels[0]}"
+case "$(basename "$wheel_file")" in
+  pyrmunitsglue-0.1.0-cp311-abi3-*.whl) ;;
+  *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
+esac
+python3 -m venv --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+mkdir -p target/wheel-run
+(
+  cd target/wheel-run
+  unset RICEMATH_UNITS_GLUE_LIB PYTHONPATH
+  PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" \
+    RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
+    "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py"
+)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

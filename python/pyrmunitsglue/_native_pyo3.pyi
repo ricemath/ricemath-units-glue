@@ -1,11 +1,28 @@
 # Copyright (c) 2026 Kevin J. Rice
 
-from dataclasses import dataclass as _dataclass
+from collections.abc import Buffer, Sequence
+from enum import IntEnum
 
-from ._errors import ErrorKind as ErrorKind
-from ._errors import UnitsGlueError as UnitsGlueError
+class ErrorKind(IntEnum):
+    Ok = 0
+    InvalidInput = 1
+    Syntax = 2
+    UnknownUnit = 3
+    PrefixNotAllowed = 4
+    AffineInCompound = 5
+    DimensionMismatch = 6
+    NoValue = 7
+    NullPointer = 8
+    Panic = 9
+    UnknownError = 10
 
-__version__: str
+class UnitsGlueError(Exception):
+    status: int
+    kind: ErrorKind | int
+    kind_name: str
+    name: str
+    reason: str
+    position: int | None
 
 class LibraryNotFoundError(OSError): ...
 class InvalidInputError(UnitsGlueError, ValueError): ...
@@ -14,17 +31,24 @@ class UnknownUnitError(UnitsGlueError, ValueError): ...
 class PrefixNotAllowedError(UnitsGlueError, ValueError): ...
 class AffineInCompoundError(UnitsGlueError, ValueError): ...
 class DimensionMismatchError(UnitsGlueError, ValueError): ...
-class NoValueError(UnitsGlueError, ArithmeticError): ...
 class NullPointerError(UnitsGlueError, ValueError): ...
 class PanicError(UnitsGlueError, ValueError): ...
 class UnknownErrorError(UnitsGlueError, ValueError): ...
+class NoValueError(UnitsGlueError, ArithmeticError): ...
 
-@_dataclass(frozen=True)
 class Rational:
     num: int
     den: int
 
-@_dataclass(frozen=True)
+    def __init__(self, num: int, den: int) -> None: ...
+
+class Conversion:
+    ratio: Rational
+    pi: int
+    zero: Rational
+
+    def __init__(self, ratio: Rational, pi: int, zero: Rational) -> None: ...
+
 class Unit:
     exponents: tuple[int, ...]
     pi: int
@@ -34,12 +58,50 @@ class Unit:
     offset_den: int
     value: float
 
-@_dataclass(frozen=True)
-class Conversion:
-    ratio: Rational
-    pi: int
-    zero: Rational
+    def __init__(
+        self,
+        exponents: tuple[int, ...],
+        pi: int,
+        factor_num: int,
+        factor_den: int,
+        offset_num: int,
+        offset_den: int,
+        value: float,
+    ) -> None: ...
 
+class Prefix:
+    symbol: str
+    name: str
+    exponent: int
+
+    def __init__(self, symbol: str, name: str, exponent: int) -> None: ...
+
+class Argument:
+    krate: str
+    function: str
+    variant: str
+    name: str
+    stated: str
+    expression: str
+    role: int
+    unit: Unit
+
+    def __init__(
+        self,
+        krate: str,
+        function: str,
+        variant: str,
+        name: str,
+        stated: str,
+        expression: str,
+        role: int,
+        unit: Unit,
+    ) -> None: ...
+
+ERRORS: dict[int, type[UnitsGlueError]]
+EXPORTS: dict[str, type]
+
+def raise_sample(kind: int, position: int | None = None, index: int = 0) -> None: ...
 def product(a: Unit, b: Unit) -> Unit: ...
 def product_f32(a: Unit, b: Unit) -> Unit: ...
 def quotient(a: Unit, b: Unit) -> Unit: ...
@@ -56,26 +118,8 @@ def convert(value: float, from_: Unit, to: Unit) -> float: ...
 def convert_f32(value: float, from_: Unit, to: Unit) -> float: ...
 def convert_exact(value: Rational, from_: Unit, to: Unit) -> Rational: ...
 def convert_exact_f32(value: Rational, from_: Unit, to: Unit) -> Rational: ...
-
-@_dataclass(frozen=True)
-class Prefix:
-    symbol: str
-    name: str
-    exponent: int
-
-@_dataclass(frozen=True)
-class Argument:
-    krate: str
-    function: str
-    variant: str
-    name: str
-    stated: str
-    expression: str
-    role: int
-    unit: Unit
-
-def format_base(d: tuple[int, ...], buf: bytearray) -> str: ...
-def format_base_f32(d: tuple[int, ...], buf: bytearray) -> str: ...
+def format_base(d: Sequence[int] | Buffer, buf: Buffer) -> str: ...
+def format_base_f32(d: Sequence[int] | Buffer, buf: Buffer) -> str: ...
 def symbol_of(u: Unit) -> str: ...
 def symbol_of_f32(u: Unit) -> str: ...
 def find_unit(symbol: str) -> Unit: ...

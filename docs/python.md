@@ -2,17 +2,55 @@
 
 ## Status
 
-The `ricemath_units_glue` package in `python/` is not published. There is no wheel
-or package-index release. It uses only the Python standard library at runtime
-and loads the separately built C shared library. It exposes 17 operations, each
-with an `f64` and an `f32` form; it does not implement a separate units engine.
+The `pyrmunitsglue` package in `python/` is built with maturin as one abi3 wheel
+per platform (`cp311-abi3-<platform>`, CPython 3.11 and later).
+The wheel uses the compiled module `pyrmunitsglue._native_pyo3` (pyo3, from
+`python/pyo3/`), which calls the Rust core directly. The wheel also holds the Python files of the
+ctypes layer (`_native.py`, `_functions.py`, `_errors.py`). The package exposes
+17 operations, each with an `f64` and an `f32` form; it does not implement a
+separate units engine.
+
+`import pyrmunitsglue` imports `_native_pyo3` when it is present; when it cannot
+be imported, the package uses the ctypes layer over the C library of `capi/`. The
+public names, signatures and error classes are the same in both. The ctypes
+layer needs the C library: the wheel does not hold it, so set
+`RICEMATH_UNITS_GLUE_LIB` (see Setup) to use the fallback.
+
+## Install
+
+```sh
+pip install pyrmunitsglue
+```
+
+```python
+import pyrmunitsglue
+```
+
+The wheel workflow `.github/workflows/wheels.yml` builds the wheels with
+maturin-action for Linux x86_64 and aarch64, macOS x86_64 and arm64, and
+Windows AMD64. It uploads them as workflow artifacts only. To build a wheel
+from a checkout (needs cargo and maturin):
+
+```sh
+cd python && maturin build --release --locked --out ../target/wheels
+```
+
+## Call overhead: ctypes and pyo3
+
+A ctypes call converts each argument to a C structure, calls through the C ABI
+and copies the result record back into a Python dataclass. The pyo3 module reads
+the Python values and builds the result in compiled code, so the per-call
+overhead is smaller; the arithmetic in the Rust core is the same. For short calls
+such as `convert` or `find_unit`, the call overhead is most of the time. The
+measured numbers of one machine are in the commit message of this change; they
+are not a guarantee.
 
 ## Why ctypes
 
 `ctypes` calls the existing C ABI without a Python extension build or an added
-runtime dependency. Exact rational arithmetic, parsing and floating-point
-conversion all run in the Rust core through the C library. The wrapper copies
-returned records, text and error details into Python values.
+runtime dependency. It stays as the fallback when the compiled module is not
+present. Exact rational arithmetic, parsing and floating-point conversion all
+run in the Rust core in both layers.
 
 ## Setup
 
@@ -23,8 +61,10 @@ cargo build --offline --locked --release -j 2 -p ricemath-units-glue-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-`PYTHONPATH=python` makes the local package importable. By default it looks in
-`target/release/` for `libricemath_units_glue_capi.so` (Linux),
+`PYTHONPATH=python` makes the local package importable. Without
+`RICEMATH_UNITS_GLUE_LIB` it loads the library from `_lib/` next to
+`_native.py` and, when that file is absent, from
+`target/release/`. The file is `libricemath_units_glue_capi.so` (Linux),
 `libricemath_units_glue_capi.dylib` (macOS), or `ricemath_units_glue_capi.dll`
 (Windows). To select another build, set `RICEMATH_UNITS_GLUE_LIB` to its path
 before importing the package:

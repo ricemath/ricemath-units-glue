@@ -168,7 +168,7 @@ See [docs/wasm.md](docs/wasm.md) for build commands, wrapper rules and a Node ex
 - [Excel add-in](docs/excel.md)
 ## Python
 
-The unpublished `ricemath_units_glue` package in `python/` uses standard-library ctypes over the C library; no wheel is published.
+The `pyrmunitsglue` package in `python/` uses standard-library ctypes over the C library; its PyPI package is `pyrmunitsglue` (`pip install pyrmunitsglue`), platform wheels with the C library inside.
 See [docs/python.md](docs/python.md) for setup, the API, thread checks and a checked example.
 The unpublished pure-Perl port in `perl/` needs no compiler; see [docs/perl.md](docs/perl.md) for setup, the API and a checked example.
 - MATLAB/Octave functions: [docs/matlab.md](docs/matlab.md)

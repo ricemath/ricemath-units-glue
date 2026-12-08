@@ -1,0 +1,6 @@
+# Build output of setup.py and pip wheel; the licence files are copied from the repository root.
+/build/
+/dist/
+/*.egg-info/
+/LICENSE-MIT
+/LICENSE-APACHE

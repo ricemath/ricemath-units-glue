@@ -4,7 +4,7 @@
 
 import sys
 
-import ricemath_units_glue as glue
+import pyrmunitsglue as glue
 
 foot = glue.find_unit("ft")
 sys.stdout.write(f"foot factor: {foot.value:.15g}\n")

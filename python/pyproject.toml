@@ -1,0 +1,35 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmunitsglue"
+version = "0.1.0"
+description = "Python interface to ricemath-units-glue: unit conversion, dimension checks and unit-text parsing (compiled pyo3 module, ctypes fallback)."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-units-glue-rust"
+
+# The wheel holds the compiled module pyrmunitsglue._native_pyo3 (abi3, CPython 3.11 and later)
+# and the Python files of the package, the ctypes layer included.
+[tool.maturin]
+bindings = "pyo3"
+manifest-path = "pyo3/Cargo.toml"
+module-name = "pyrmunitsglue._native_pyo3"
+python-source = "."

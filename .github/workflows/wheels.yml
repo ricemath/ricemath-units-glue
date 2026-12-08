@@ -1,0 +1,67 @@
+# Build the pyrmunitsglue wheels with maturin: the compiled pyo3 module (abi3, CPython 3.11 and
+# later) and the Python files of the package, the ctypes layer included.
+# The wheels are uploaded as workflow artifacts only: this workflow has no publish step and no secret.
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - name: macos-x86_64
+            os: macos-13
+            target: x86_64-apple-darwin
+          - name: macos-arm64
+            os: macos-14
+            target: aarch64-apple-darwin
+          - name: windows-amd64
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: build
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --out ../wheelhouse
+      # The replay runs against the installed wheel, from a folder outside the checkout.
+      - name: Replay the fixture results through the installed wheel
+        shell: bash
+        run: |
+          mkdir -p target/python
+          cargo run --locked --release -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index wheelhouse/*.whl
+          wheel_file="$(ls "$PWD"/wheelhouse/*.whl)"
+          results="$PWD/target/python/fixture_results.tsv"
+          root="$PWD"
+          mkdir -p "$RUNNER_TEMP/wheel-run"
+          cd "$RUNNER_TEMP/wheel-run"
+          RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" RICEMATH_UNITS_GLUE_RESULTS="$results" \
+            python -m pytest -q -p no:cacheprovider "$root/python/pyo3/tests/wheel" "$root/python/tests/test_replay.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl

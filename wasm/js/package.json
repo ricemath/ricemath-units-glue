@@ -1,9 +1,26 @@
 {
   "name": "@ricemath/units-glue",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Exact unit algebra and unit conversion over the ricemath-units-glue WebAssembly module",
   "type": "module",
   "main": "./units-glue.js",
   "types": "./units-glue.d.ts",
   "exports": { ".": { "types": "./units-glue.d.ts", "import": "./units-glue.js" } },
+  "files": [
+    "units-glue.js",
+    "units-glue.d.ts",
+    "units-glue.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-units-glue-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": { "node": ">=22" },
   "license": "MIT OR Apache-2.0"
 }
