@@ -14,7 +14,9 @@ README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 
 def test_readme_example_prints_the_stated_output(tmp_path: Path) -> None:
     """The first python block runs and prints the text block that follows it."""
-    match = re.search(r"^```python\n(.*?)^```$.*?^```text\n(.*?)^```$", README, re.MULTILINE | re.DOTALL)
+    match = re.search(
+        r"^```python\n(.*?)^```$.*?^```text\n(.*?)^```$", README, re.MULTILINE | re.DOTALL
+    )
     assert match is not None
     assert README.index("```python") == match.start()
     code, expected = match.groups()
