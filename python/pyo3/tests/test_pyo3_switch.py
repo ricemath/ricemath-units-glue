@@ -57,7 +57,7 @@ def test_fallback_to_ctypes_has_the_same_names_signatures_and_errors() -> None:
 
 
 def test_workflow_builds_with_maturin_without_publish() -> None:
-    """Given wheels.yml, it uses maturin-action for the same platforms, the publish job uses trusted publishing, no secret."""
+    """Given wheels.yml, it uses maturin-action and the publish job uses trusted publishing."""
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "PyO3/maturin-action@" in text
     assert "cibuildwheel" not in text
