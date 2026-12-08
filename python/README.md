@@ -21,6 +21,7 @@ There are wheels for these platforms:
 
 A wheel has no runtime dependency.
 The [install instructions](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md#install) also tell you how to build from source.
+Read also the [install guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-notes.md).
 
 ## Example
 
