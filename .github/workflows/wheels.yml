@@ -1,4 +1,4 @@
-# Build the pyrmunitsglue wheels with maturin: the compiled pyo3 module (abi3, CPython 3.11 and
+# Build the pyrmathunitsglue wheels with maturin: the compiled pyo3 module (abi3, CPython 3.11 and
 # later) and the Python files of the package, the ctypes layer included.
 # The wheels are uploaded as workflow artifacts only: this workflow has no publish step and no secret.
 name: wheels

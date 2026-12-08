@@ -178,7 +178,7 @@ The [specs](spec/) give the rules and tolerances for each function.
 
 ### Python
 
-The repository of this crate also contains a binding for Python (`pyrmunitsglue`, 17 operations, `f64` and `f32`).
+The repository of this crate also contains a binding for Python (`pyrmathunitsglue`, 17 operations, `f64` and `f32`).
 Status: complete, not yet published.
 See [docs/python.md](docs/python.md).
 

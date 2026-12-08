@@ -1,16 +1,16 @@
-# pyrmunitsglue
+# pyrmathunitsglue
 
 Python interface to the `ricemath-units-glue` Rust crate. The package calls the
 crate's C library through the standard-library `ctypes` module; the platform
-wheel carries that library in `pyrmunitsglue/_lib/`. It has no runtime
+wheel carries that library in `pyrmathunitsglue/_lib/`. It has no runtime
 dependency.
 
 ```sh
-pip install pyrmunitsglue
+pip install pyrmathunitsglue
 ```
 
 ```python
-import pyrmunitsglue
+import pyrmathunitsglue
 ```
 
 The interface is described in `docs/python.md` of the source repository:

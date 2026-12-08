@@ -15,7 +15,7 @@ def test_workspace_excludes_the_pyo3_package() -> None:
     assert workspace["members"] == ["capi", "wasm"]
     members = [ROOT / m / "Cargo.toml" for m in workspace["members"]]
     names = {tomllib.loads(m.read_text(encoding="utf-8"))["package"]["name"] for m in members}
-    assert "pyrmunitsglue-pyo3" not in names
+    assert "pyrmathunitsglue-pyo3" not in names
 
 
 def test_package_is_a_pinned_abi3_cdylib_with_the_root_lints() -> None:
