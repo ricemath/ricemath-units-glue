@@ -1,9 +1,9 @@
 [package]
-name = "pyrmunitsglue-pyo3"
+name = "pyrmathunitsglue-pyo3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Python module pyrmunitsglue._native_pyo3 over ricemath-units-glue (pyo3, abi3)."
+description = "Python module pyrmathunitsglue._native_pyo3 over ricemath-units-glue (pyo3, abi3)."
 license = "MIT OR Apache-2.0"
 publish = false
 

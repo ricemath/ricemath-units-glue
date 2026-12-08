@@ -11,12 +11,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from pyrmunitsglue import _errors, _functions
-from pyrmunitsglue import _native_pyo3 as native
-from pyrmunitsglue._native import LibraryNotFoundError
+from pyrmathunitsglue import _errors, _functions
+from pyrmathunitsglue import _native_pyo3 as native
+from pyrmathunitsglue._native import LibraryNotFoundError
 
 ROOT = Path(__file__).resolve().parents[3]
-STUBS = ROOT / "python" / "pyrmunitsglue" / "_native_pyo3.pyi"
+STUBS = ROOT / "python" / "pyrmathunitsglue" / "_native_pyo3.pyi"
 TABLE = ROOT / "src" / "generated" / "signatures.rs"
 FUNCTIONS = sorted(n for n, v in _functions.EXPORTS.items() if not isinstance(v, type))
 # The ctypes layer itself: the package now exports the pyo3 module when it is present.

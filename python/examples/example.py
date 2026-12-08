@@ -4,7 +4,7 @@
 
 import sys
 
-import pyrmunitsglue as glue
+import pyrmathunitsglue as glue
 
 foot = glue.find_unit("ft")
 sys.stdout.write(f"foot factor: {foot.value:.15g}\n")

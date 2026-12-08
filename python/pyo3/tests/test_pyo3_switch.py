@@ -6,8 +6,8 @@ import inspect
 import sys
 from pathlib import Path
 
-import pyrmunitsglue as glue
-from pyrmunitsglue import _native_pyo3 as native
+import pyrmathunitsglue as glue
+from pyrmathunitsglue import _native_pyo3 as native
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "wheels.yml"
@@ -16,12 +16,12 @@ PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "wi
 
 def fallback() -> tuple[str, dict[str, object]]:
     """Return the backend name and the public names of the package without the pyo3 module."""
-    saved = {n: m for n, m in sys.modules.items() if n.split(".")[0] == "pyrmunitsglue"}
+    saved = {n: m for n, m in sys.modules.items() if n.split(".")[0] == "pyrmathunitsglue"}
     for name in saved:
         del sys.modules[name]
-    sys.modules["pyrmunitsglue._native_pyo3"] = None  # type: ignore[assignment]
+    sys.modules["pyrmathunitsglue._native_pyo3"] = None  # type: ignore[assignment]
     try:
-        package = importlib.import_module("pyrmunitsglue")
+        package = importlib.import_module("pyrmathunitsglue")
         names: dict[str, object] = {}
         for name in package.__all__:
             value = getattr(package, name)
@@ -31,7 +31,7 @@ def fallback() -> tuple[str, dict[str, object]]:
                 names[name] = str(inspect.signature(value))
         return vars(package)["_backend"].__name__, names
     finally:
-        for name in [n for n in sys.modules if n.split(".")[0] == "pyrmunitsglue"]:
+        for name in [n for n in sys.modules if n.split(".")[0] == "pyrmathunitsglue"]:
             del sys.modules[name]
         sys.modules.update(saved)
 
@@ -46,7 +46,7 @@ def test_package_uses_pyo3_when_present() -> None:
 def test_fallback_to_ctypes_has_the_same_names_signatures_and_errors() -> None:
     """Given no pyo3 module, when the package is imported, then ctypes gives the same names."""
     backend, names = fallback()
-    assert backend == "pyrmunitsglue._native"
+    assert backend == "pyrmathunitsglue._native"
     assert sorted(names) == sorted(glue.__all__)
     for name, value in names.items():
         current = getattr(glue, name)
@@ -71,7 +71,7 @@ def test_workflow_builds_with_maturin_without_publish() -> None:
 def test_docs_describe_pyo3() -> None:
     """Given docs/python.md, it says the wheel uses the compiled module and notes call overhead."""
     text = (ROOT / "docs" / "python.md").read_text(encoding="utf-8")
-    assert "pyrmunitsglue._native_pyo3" in text
+    assert "pyrmathunitsglue._native_pyo3" in text
     assert "the wheel uses the compiled module" in text.lower()
     assert "call overhead" in text.lower()
 

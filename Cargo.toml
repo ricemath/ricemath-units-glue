@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-units-glue"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust SI and US customary unit conversion, temperature scales, exact rational factors, dimension checks and unit-text parsing; no allocation, with no_std support."
@@ -16,9 +16,6 @@ include = [
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/gen_fixtures.rs",
     "!/tests/lint_standard.rs", "!/tests/sverif.rs", "!/examples/validation_report.rs",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
-
 [lib]
 name = "ricemath_units_glue"
 

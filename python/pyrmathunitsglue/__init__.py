@@ -277,7 +277,7 @@ else:
             if not name.startswith("_") and name not in _hidden
         }
         try:
-            __version__ = _metadata.version("pyrmunitsglue")
+            __version__ = _metadata.version("pyrmathunitsglue")
         except _metadata.PackageNotFoundError:
             __version__ = "0.1.0"
     globals().update(_exports, __all__=sorted(_exports))
