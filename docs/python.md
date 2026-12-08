@@ -1,5 +1,40 @@
 # Python interface
 
+## Install
+
+Run this command:
+
+```sh
+pip install pyrmathunitsglue
+```
+
+Then import the package:
+
+```python
+import pyrmathunitsglue
+```
+
+The package needs CPython 3.11 or later.
+The workflow `.github/workflows/wheels.yml` builds wheels for these platforms:
+
+- Linux x86_64 and aarch64
+- macOS x86_64 and arm64
+- Windows AMD64
+
+A wheel has no runtime dependency.
+
+### Build from source
+
+You need a checkout of the repository, cargo and maturin.
+
+1. Run this command from the repository root:
+
+```sh
+cd python && maturin build --release --locked --out ../target/wheels
+```
+
+2. Install the wheel file from `target/wheels/` with pip.
+
 ## Status
 
 The `pyrmathunitsglue` package in `python/` is built with maturin as one abi3 wheel
@@ -15,25 +50,6 @@ be imported, the package uses the ctypes layer over the C library of `capi/`. Th
 public names, signatures and error classes are the same in both. The ctypes
 layer needs the C library: the wheel does not hold it, so set
 `RICEMATH_UNITS_GLUE_LIB` (see Setup) to use the fallback.
-
-## Install
-
-```sh
-pip install pyrmathunitsglue
-```
-
-```python
-import pyrmathunitsglue
-```
-
-The wheel workflow `.github/workflows/wheels.yml` builds the wheels with
-maturin-action for Linux x86_64 and aarch64, macOS x86_64 and arm64, and
-Windows AMD64. It uploads them as workflow artifacts only. To build a wheel
-from a checkout (needs cargo and maturin):
-
-```sh
-cd python && maturin build --release --locked --out ../target/wheels
-```
 
 ## Call overhead: ctypes and pyo3
 
