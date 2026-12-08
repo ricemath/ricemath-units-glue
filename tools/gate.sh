@@ -174,6 +174,10 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -304,7 +308,7 @@ PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
 root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
-if [[ "$root_metadata" == *'"name":"pyrmunitsglue-pyo3"'* ]]; then
+if [[ "$root_metadata" == *'"name":"pyrmathunitsglue-pyo3"'* ]]; then
   fail "python/pyo3 is a member of the root workspace"
 fi
 cargo fmt --manifest-path python/pyo3/Cargo.toml --check
@@ -312,8 +316,8 @@ cargo clippy --offline --locked $J --release "${pyo3_cargo[@]}" --all-targets --
 cargo build --offline --locked $J --release "${pyo3_cargo[@]}"
 rm -rf target/pyo3-site
 mkdir -p target/pyo3-site
-cp -R python/pyrmunitsglue target/pyo3-site/
-cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmunitsglue/_native_pyo3.abi3.so
+cp -R python/pyrmathunitsglue target/pyo3-site/
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmathunitsglue/_native_pyo3.abi3.so
 PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider --ignore=python/pyo3/tests/wheel python/pyo3/tests
 
 step "Python: wheel build (maturin, pyo3), install and replay"
@@ -327,7 +331,7 @@ shopt -u nullglob
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
 wheel_file="$gate_root/${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmunitsglue-0.1.0-cp311-abi3-*.whl) ;;
+  pyrmathunitsglue-0.1.0-cp311-abi3-*.whl) ;;
   *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
 esac
 python3 -m venv --system-site-packages target/wheel-venv

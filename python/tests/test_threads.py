@@ -5,7 +5,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
-import pyrmunitsglue as glue
+import pyrmathunitsglue as glue
 import pytest
 from test_replay import TABLE, bits, decode_arguments, read_lines
 
