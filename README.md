@@ -196,7 +196,7 @@ See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
-The repository of this crate also contains a complete port for Go (package `unitsglue`, standard library only, `float32` and `float64`).
+The repository of this crate also contains a complete port for Go (package `unitsglue`, scalar functions, `float32` and `float64`, standard library only).
 Status: complete, not yet published.
 See [docs/go.md](docs/go.md).
 
@@ -208,7 +208,7 @@ See [docs/perl.md](docs/perl.md).
 
 ### Excel (Office add-in)
 
-The repository of this crate also contains a binding over the C library for Excel (Office add-in, 17 functions, `f64` only).
+The repository of this crate also contains a binding for Excel (Office add-in over the WebAssembly module, 17 functions, `f64` only).
 Status: complete, not yet published.
 See [docs/excel.md](docs/excel.md).
 
@@ -227,7 +227,7 @@ See [docs/matlab.md](docs/matlab.md).
 ## Citations and licence
 
 These citations give the definitions and their provenance.
-`read: none` means that no person or tool read the source text.
+`read: none` means that the source text was not read.
 
 | Source | Recorded read state | Recorded locator |
 |---|---|---|
