@@ -47,7 +47,8 @@ def test_readme_sections_and_links() -> None:
     assert links
     assert [link for link in links if not link.startswith("https://")] == []
     for banned in ("factory-progress", "dev-0", "owner", "path/to/"):
-        assert banned not in README.lower()
+        # Case matters: the class name UnknownErrorError holds these letters in another case.
+        assert banned not in README
 
 
 def test_pyproject_readme_and_urls() -> None:
