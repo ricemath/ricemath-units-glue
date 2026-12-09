@@ -563,5 +563,8 @@ the workflows and the wheel document; no source of the library or of a binding c
 - The oracle points were not regenerated: the session did not permit the pinned fallback interpreter, and the
   system interpreter is refused by the version check of tools/sverif/fresh_points.py.
 - No statement changed state. The grade stays B.
+- Second follow-on run, same base: `cargo test --offline --test sverif`: 46 passed, 0 failed, 0 ignored.
+  `bash tools/gate.sh` (default temporary and cache folders) ends with GATE GREEN. The pinned fallback
+  interpreter was again not permitted, so the oracle points stay as committed.
 
 SVERIF: B 2026-12-08 867bf6721d300588e2ebec1ee0ce8bc60736a067
