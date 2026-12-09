@@ -1234,7 +1234,7 @@ fn unit_fields(u: &Unit) -> String {
 }
 
 fn unit_record<T: Float>(u: &Unit) -> String {
-    let lin = ricemath_units_glue::Unit::new(u.dimension(), u.factor(), u.pi()).unwrap();
+    let lin = Unit::new(u.dimension(), u.factor(), u.pi()).unwrap();
     format!(
         "{}{}",
         unit_fields(u),
