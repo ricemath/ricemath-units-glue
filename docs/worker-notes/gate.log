@@ -523,3 +523,420 @@ All checks passed!
    Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
    Compiling ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
    Compiling ricemath-units-glue-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.17s
+     Running unittests src/lib.rs (target/debug/build/ricemath-units-glue/02a49d5edc9f487e/out/ricemath_units_glue-02a49d5edc9f487e)
+
+running 20 tests
+test dimension::tests::rational_powers ... ok
+test dimension::tests::checked_exponents ... ok
+test algebra::tests::exact_roots ... ok
+test error::tests::constructors ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_and_tables_are_used ... ok
+test float::tests::narrowing_preserves_extremes_and_nan_payloads ... ok
+test error::tests::errors_display ... ok
+test rational::tests::arithmetic ... ok
+test rational::tests::display ... ok
+test rational::tests::powers ... ok
+test rational::tests::reduced_form ... ok
+test rational::tests::rounding_to_float ... ok
+test format::tests::exponent_sign_at_zero ... ok
+test dimension::tests::derived_dimensions ... ok
+test float::tests::narrowing_has_no_lint_exception ... ok
+test float::tests::narrowing_rounds_midpoints_and_their_neighbors ... ok
+test tests::version_is_set ... ok
+test unit::tests::values_of_factors ... ok
+test unit::tests::new_units ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/algebra.rs (target/debug/build/ricemath-units-glue/8ce21069a69741d2/out/algebra-8ce21069a69741d2)
+
+running 10 tests
+test conversion_properties ... ok
+test algebra_properties ... ok
+test stored_values_follow_the_method ... ok
+test factor_value_replays_f64 ... ok
+test factor_value_replays_f32 ... ok
+test product_replays ... ok
+test root_replays ... ok
+test quotient_replays ... ok
+test conversion_replays ... ok
+test power_replays ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/batch.rs (target/debug/build/ricemath-units-glue/ad2cad8d874e0101/out/batch-ad2cad8d874e0101)
+
+running 9 tests
+test coefficients_and_apply_validation ... ok
+test construction_errors_precede_apply_validation ... ok
+test slices_match_apply_both_types ... ok
+test empty_slice_checks_conversion ... ok
+test errors_preserve_slices_both_types ... ok
+test converter_replays_f64 ... ok
+test convert_slice_replays_f32 ... ok
+test convert_slice_replays_f64 ... ok
+test converter_replays_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/convert.rs (target/debug/build/ricemath-units-glue/763532dd31bac352/out/convert-763532dd31bac352)
+
+running 8 tests
+test error_precedence_and_exact_pi ... ok
+test temperature_zero_points ... ok
+test float_agrees_with_exact ... ok
+test linear_round_trips ... ok
+test same_unit_preserves_bits ... ok
+test convert_exact_replays ... ok
+test convert_replays_f64 ... ok
+test convert_replays_f32 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-units-glue/a7b0846239741b64/out/doc_examples-a7b0846239741b64)
+
+running 15 tests
+pressure unit: psi
+0 degC; difference 1 K
+1 km; [0.0, 1.0] km; 760/1 torr
+test build_unit_products_powers_and_roots_block_1 ... ok
+test convert_temperature_scales_and_differences_block_1 ... ok
+test convert_si_and_us_customary_units_block_1 ... ok
+test check_function_argument_units_block_1 ... ok
+test format_si_base_units_block_1 ... ok
+test all_documentation_rust_blocks_have_tested_bodies ... ok
+1 km; kilo exponent 3
+test metadata_fields_meet_package_and_search_limits ... ok
+test readme_compound_and_argument_block_2 ... ok
+test readme_quick_start_block_1 ... ok
+test guide_pages_have_sections_and_tested_rust_bodies ... ok
+test parse_unit_text_and_si_prefixes_block_1 ... ok
+test readme_indexes_every_root_function ... ok
+test readme_compound_and_argument_block_1 ... ok
+test readme_and_guide_links_resolve_and_index_covers_tasks ... ok
+test readme_rust_blocks_have_tested_bodies ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-units-glue/0b56eb13a72885e1/out/fixtures-0b56eb13a72885e1)
+
+running 9 tests
+test replay_rejects_a_value_one_ulp_off - should panic ... ok
+test replay_rejects_a_wrong_error_code - should panic ... ok
+test replay_rejects_an_f32_value_off_by_a_small_factor - should panic ... ok
+test replay_rejects_a_wrong_position - should panic ... ok
+test value_rows_have_a_bound_and_error_rows_have_none ... ok
+test replay_rejects_a_wrong_exact_text - should panic ... ok
+test the_files_hold_the_plan ... ok
+test the_hard_cases_have_rows ... ok
+test the_oracle_replays ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-units-glue/8d866a166a06c3a7/out/fn_docs-8d866a166a06c3a7)
+
+running 4 tests
+test missing_sections_fail_with_location ... ok
+test crate_and_gate_keep_documentation_checks ... ok
+test comments_strings_private_items_and_example_headings_are_ignored ... ok
+test qualified_multiline_functions_and_attributes_are_checked ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/format.rs (target/debug/build/ricemath-units-glue/33d692e094cb1f9c/out/format-33d692e094cb1f9c)
+
+running 6 tests
+test every_table_unit_has_its_first_equal_symbol ... ok
+test one_byte_short_fails ... ok
+test text_bytes_and_buffer_boundaries ... ok
+test compound_pressure_has_symbol ... ok
+test symbol_of_replays ... ok
+test format_base_replays ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/gen_fixtures.rs (target/debug/build/ricemath-units-glue/b4a7a26d1f12e45c/out/gen_fixtures-b4a7a26d1f12e45c)
+
+running 1 test
+test route_x_preserves_arithmetic_and_rejects_executable_syntax ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-units-glue/e888743bfb6257ab/out/lint_standard-e888743bfb6257ab)
+
+running 5 tests
+test refactored_python_tools_pass_without_lint_exceptions ... ok
+test ruff_process_preserves_arguments_diagnostics_and_errors ... ok
+test reason_strings_do_not_create_lint_attributes ... ok
+test real_attributes_are_counted_and_require_reasons ... ok
+test repository_standard_and_mutation_self_tests_pass ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+     Running tests/lookup.rs (target/debug/build/ricemath-units-glue/cc14938ccbec30d7/out/lookup-cc14938ccbec30d7)
+
+running 6 tests
+test every_prefix_finds_its_own_row ... ok
+test every_unit_finds_its_own_row ... ok
+test prefixed_units_equal_products ... ok
+test prefix_rules_and_empty_symbol ... ok
+test find_prefix_replays ... ok
+test find_unit_replays ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mutants_1_rational_parse.rs (target/debug/build/ricemath-units-glue/92d4048b94de1bda/out/mutants_1_rational_parse-92d4048b94de1bda)
+
+running 12 tests
+test dimension_is_dimensionless_only_when_all_seven_exponents_are_zero ... ok
+test f32_ratio_below_the_smallest_normal_value_is_refused ... ok
+test parse_refuses_a_lead_byte_that_does_not_start_a_symbol ... ok
+test root_with_a_huge_index_is_refused_without_overflow ... ok
+test to_float_keeps_the_smallest_normal_value_and_refuses_the_next_lower ... ok
+test to_float_rounds_ties_to_even_and_sees_every_lost_bit ... ok
+test rational_accepts_the_largest_magnitude_and_refuses_the_next ... ok
+test f32_ratio_exactly_the_smallest_normal_value_is_accepted ... ok
+test f32_ratio_that_overflows_with_the_power_of_pi_is_refused ... ok
+test zero_to_the_power_zero_is_one_and_zero_to_a_negative_power_is_refused ... ok
+test parse_reports_unit_errors_at_the_offset_of_the_symbol ... ok
+test parse_balances_the_parenthesis_depth ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_format_unit.rs (target/debug/build/ricemath-units-glue/7b6f0fb520cfdd43/out/mutants_2_format_unit-7b6f0fb520cfdd43)
+
+running 3 tests
+test pi_scaling_into_subnormal_range_is_refused ... ok
+test minimum_normal_scale_is_accepted ... ok
+test pi_scaling_into_infinity_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_rational_algebra.rs (target/debug/build/ricemath-units-glue/7dc833e8efcc6ec0/out/mutants_3_rational_algebra-7dc833e8efcc6ec0)
+
+running 4 tests
+test exact_roots_work_at_large_and_small_search_bounds ... ok
+test reduced_parts_accept_the_limit_and_reject_each_excess_separately ... ok
+test rounding_carry_and_quotient_width_boundaries_have_exact_bits ... ok
+test zero_products_are_canonical_in_both_operand_orders ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_rational_float.rs (target/debug/build/ricemath-units-glue/57120d47f8d10f69/out/mutants_4_rational_float-57120d47f8d10f69)
+
+running 3 tests
+test rounding_carry_and_largest_magnitude_give_exact_powers_of_two ... ok
+test quotient_exactly_as_wide_as_the_kept_bits_rounds_to_nearest_even ... ok
+test zero_operands_and_signs_of_products_and_reciprocals_are_canonical ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parse.rs (target/debug/build/ricemath-units-glue/4da5cde96cdd9980/out/parse-4da5cde96cdd9980)
+
+running 8 tests
+test affine_unit_in_a_compound_is_refused ... ok
+test base_form_parses_back ... ok
+test spaces_do_not_change_the_unit ... ok
+test every_table_symbol_parses ... ok
+test operators_go_left_to_right ... ok
+test convert_text_f64_replays ... ok
+test convert_text_f32_replays ... ok
+test parse_unit_replays ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-units-glue/7156c90a99608986/out/readme_for_users-7156c90a99608986)
+
+running 4 tests
+test readme_has_no_text_about_the_work_on_the_repository ... ok
+test readme_starts_with_the_crate_name_and_a_description ... ok
+test readme_has_a_header_status_and_link_for_each_language ... ok
+test readme_has_the_user_sections_in_order ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/signature.rs (target/debug/build/ricemath-units-glue/ca46fab7f3b55c18/out/signature-ca46fab7f3b55c18)
+
+running 7 tests
+test argument_runs_cover_the_table ... ok
+test lookup_errors_follow_signature_order ... ok
+test stated_units_have_identity_maps ... ok
+test arguments_replays ... ok
+test every_argument_is_found ... ok
+test find_argument_replays ... ok
+test check_argument_replays ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-units-glue/9d0b679df00b5ebd/out/sverif-9d0b679df00b5ebd)
+
+running 46 tests
+test d1_1_dimension_const_ops ... ok
+test d1_2_rational_both_floats ... ok
+test d1_4_table_counts ... ok
+test d2_10_d2_11_format_symbol ... ok
+test d2_1_product_quotient_exact ... ok
+test d2_2_power_root_exact ... ok
+test d3_affine_and_byte_positions ... ok
+test d3_error_variants_reachable ... ok
+test d2_13_signature_rows ... ok
+test d2_12_parse_and_text ... ok
+test d2_4_conversion_fields_exact ... ok
+test d2_7_convert_exact ... ok
+test d2_9_lookup_prefix ... ok
+test invalid_value_and_mismatch_codes ... ok
+test fresh_convert_f32 ... ok
+test r2_algebra_obstructions_have_error_fields ... ok
+test r2_boundary_matrix_both_types ... ok
+test r2_conversion_fields_and_factor_values ... ok
+test fresh_convert_f64 ... ok
+test fresh_factor_value ... ok
+test r2_algebra_and_conversion_exact_fields ... ok
+test r2_overflow_and_nan_placements_preserve_slice_bits ... ok
+test common_replay_still_passes ... ok
+test r2_round_trip_and_exact_agreement_both_types ... ok
+test r2_ordered_and_zero_neighbor_maps_are_nondecreasing ... ok
+test r3_d3_10_root_pi_obstruction ... ok
+test r3_3_c_and_go_items_map_to_example_or_gap ... ok
+test fresh_text_and_signature_exact_o_and_x ... ok
+test r3_3_fixture_row_tolerance_matches_spec_bound ... ok
+test r3_d3_3_normal_boundary_neighbor_sweep ... ok
+test r3_d3_9_dimension_exponent_and_conversion_pi ... ok
+test r3_d3_6_operand_name_matrix ... ok
+test r3_d3_7_i128_boundaries_against_fraction ... ok
+test recheck_float_edges_both_types ... ok
+test recheck_subnormal_identity_neighbors ... ok
+test text_and_lookup_adverse_symbols ... ok
+test text_exponent_and_nesting_boundaries ... ok
+test text_malformed_grammar_positions ... ok
+test zero_points_are_exact ... ok
+test round_trip_within_bound ... ok
+test recheck_every_permitted_prefix ... ok
+test recheck_report_and_followup_contract ... ok
+   Compiling libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+   Compiling ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
+   Compiling ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
+   Compiling ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
+    Finished `release` profile [optimized] target(s) in 10.05s
+   Compiling ricemath-units-glue-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/wasm)
+test r3_2_fresh_python_ctypes_against_oracle_and_core ... ok
+    Finished `release` profile [optimized] target(s) in 11.11s
+test r3_2_fresh_c_exports_against_oracle_and_core ... ok
+    Finished `release` profile [optimized] target(s) in 11.90s
+test r3_2_fresh_wasm_against_oracle_and_core ... ok
+test r3_2_fresh_go_against_oracle_and_core ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.00s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-units-glue-capi/8c4df4729e1fa49d/out/ricemath_units_glue_capi-8c4df4729e1fa49d)
+
+running 23 tests
+test tests::copied_text_respects_exact_capacity_and_utf8_boundaries ... ok
+test tests::copied_text_truncates_inside_first_multibyte_character ... ok
+test tests::fixed_functions ... ok
+test tests::fns::arguments ... ok
+test tests::fns::check_argument ... ok
+test tests::fns::conversion ... ok
+test tests::fns::convert ... ok
+test tests::fns::convert_exact ... ok
+test tests::fns::convert_text ... ok
+test tests::fns::factor_value ... ok
+test tests::fns::find_argument ... ok
+test tests::fns::parse_unit ... ok
+test tests::fns::format_base ... ok
+test tests::fns::power ... ok
+test tests::layout ... ok
+test tests::fns::symbol_of ... ok
+test tests::fns::quotient ... ok
+test tests::fns::root ... ok
+test tests::product_f32 ... ok
+test tests::layout_new ... ok
+test tests::fns::find_unit ... ok
+test tests::product_f64 ... ok
+test tests::fns::find_prefix ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_detail_fault.rs (target/debug/build/ricemath-units-glue-capi/00c6385b96421c35/out/mutants_1_detail_fault-00c6385b96421c35)
+
+running 4 tests
+test all_exported_kind_codes_and_names_are_exact ... ok
+test no_value_preserves_core_reason_and_output_bits ... ok
+test syntax_index_bit_is_exact_even_at_byte_zero ... ok
+test null_detail_and_success_clear_are_caller_visible ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_get.rs (target/debug/build/ricemath-units-glue-capi/f412a7052b26cf61/out/mutants_2_get-f412a7052b26cf61)
+
+running 1 test
+test split_integer_boundaries_match_core_exact_conversion ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_get.rs (target/debug/build/ricemath-units-glue-capi/ae9f2d564ed4baee/out/mutants_3_get-ae9f2d564ed4baee)
+
+running 1 test
+test signed_halves_and_denominator_boundaries_match_core ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_get.rs (target/debug/build/ricemath-units-glue-capi/2f90bfd4ac63b76e/out/mutants_4_get-2f90bfd4ac63b76e)
+
+running 1 test
+test independent_integer_halves_match_core ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_get.rs (target/debug/build/ricemath-units-glue-capi/e15612c58f4a8be5/out/mutants_6_get-e15612c58f4a8be5)
+
+running 1 test
+test i128_halves_sign_and_extremes_round_trip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/python_version_check.rs (target/debug/build/ricemath-units-glue-capi/aef893aa0cb2a4ab/out/python_version_check-aef893aa0cb2a4ab)
+
+running 4 tests
+test check_fails_when_pyproject_version_differs ... ok
+test check_passes_on_the_head ... ok
+test check_passes_when_versions_are_equal ... ok
+test check_fails_when_pyproject_version_is_missing ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/replay.rs (target/debug/build/ricemath-units-glue-capi/cb942187f133348d/out/replay-cb942187f133348d)
+
+running 16 tests
+test fresh_independent_f32::algebra_and_limits ... ok
+test fresh_independent_f32::fresh_x_points ... ok
+test fresh_independent_f32::fresh_o_points ... ok
+test fresh_independent_f32::independent_details_and_minimum ... ok
+test fresh_independent_f32::signature_records ... ok
+test fresh_independent_f32::text_records ... ok
+test fresh_independent_f64::fresh_x_points ... ok
+test fresh_independent_f64::independent_details_and_minimum ... ok
+test fresh_independent_f64::signature_records ... ok
+test fresh_independent_f64::text_records ... ok
+test fresh_independent_f64::algebra_and_limits ... ok
+test fresh_independent_f64::fresh_o_points ... ok
+exact.tsv F64: used 24, skipped 684
+exact.tsv F32: used 24, skipped 684
+values.tsv F64: used 0, skipped 1478
+values_f32.tsv F32: used 0, skipped 1476
+replay: 42 failures, 21.137865ms
+test a_wrong_core_function_fails_and_names_the_function ... ok
+exact.tsv F64: used 679, skipped 29
+test four_threads_give_the_serial_codes_and_bits ... ok
+exact.tsv F32: used 679, skipped 29
+values.tsv F64: used 468, skipped 1010
+values_f32.tsv F32: used 468, skipped 1008
+replay: 0 failures, 111.839347ms
+test every_row_gives_the_core_bits_or_the_expected_code ... ok
