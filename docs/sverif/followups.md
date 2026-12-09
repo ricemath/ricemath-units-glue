@@ -13,7 +13,7 @@ KEY_TAIL: SVERIF-FIX-R4-2-CORE-DOC-TEXT
 TITLE: Unitsglue SVERIF: State the missing range and precision text
 SIZE: m
 DEPENDS_ON: none
-TEXT: Findings F1, D6.2 and D6.4. State that building a Prefix record is not checked against the table, state the Float::from_mantissa limit, and describe the staged Rational and pi rounding for C. Change comments and documents only. Retry the SKIPPED D1.13 and D6.3 if their inputs are supplied (no ignored test: no defect shown).
+TEXT: Findings F1, D6.2 and D6.4. State that building a Prefix record is not checked against the table, state what Float::from_mantissa does with m of 2^MANTISSA_DIGITS or more, and describe the staged Rational and pi rounding for C. Change comments and documents only. Retry the SKIPPED D1.13 and D6.3 if their inputs are supplied (no ignored test: no defect shown).
 Files it may change: src/table.rs, src/float.rs, docs/c-api.md, docs/sverif/report.md, tests/sverif.rs.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:

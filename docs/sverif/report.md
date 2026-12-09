@@ -3,6 +3,7 @@ Date: 2026-12-06. Recheck base: 6182817b0f7a75077d4528f649ae137e7f80a014.
 Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
 
 ## Recheck evidence
+History of recheck 1. The current state is in "Findings" and in "Recheck 3" at the end.
 - `cargo test --offline --locked -j 2 --test sverif`: 24 passed, 0 failed, 0 ignored, 0.02 s.
   `-- --ignored`: 0 tests. No ignore attribute needed removal. Fresh convert checks now include convert_text.
   New tests cover float input errors, signed zeros/extremes, subnormal identity neighbors and all allowed prefixes.
@@ -126,7 +127,7 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.13 | yes | tests/sverif.rs r3_2 tests for C, Go, wasm and Python ctypes compare unit, conversion, rational, prefix and argument records (both roles) with the core; signed i128 limits: r3_2_fresh_go_against_oracle_and_core (Go), capi replay (C), wasm boundaryRecords, ctypes limit round trip. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
 | D6.1 | no | Core, wasm, Go, ctypes and C items are mapped (R3-3 C and Go maps, tests/sverif.rs r3_3_c_and_go_items_map_to_example_or_gap). Perl, MATLAB/Octave and Excel item checklists are not written yet. |
-| D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa contract limit is not stated. |
+| D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa doc states exactness below 2^MANTISSA_DIGITS but nothing for a larger m. |
 | D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
 | D6.4 | no | Exact operations, caller-type arithmetic and cached f64 Unit::value are mapped per item; named gap: docs/c-api.md has no explicit staged Rational/pi reference. |
 | D6.5 | no | Every C and Go item maps to a compiling example or a named gap (R3-3 maps, checked by r3_3_c_and_go_items_map_to_example_or_gap); named gaps: 29 C names, 13 Go functions and the core record/enum/constant/trait items listed above have no own example. |
@@ -548,11 +549,19 @@ Date: 2026-12-08. Base: 8d048d5df40537c93fba54ab6d878ba944b16c78.
   this session, so the oracle points were NOT regenerated. The evidence uses the committed
   tests/sverif/generated/fresh_points.tsv, which is unchanged.
 - D6.1, D6.2, D6.4, D6.5, D6.6: no change since R3-3 (that row was limited to tests). Read again: `Prefix` in
-  src/table.rs states no table validation; docs/c-api.md has no match for pi or rational; PLAN.md still defers
+  src/table.rs states no table validation; docs/c-api.md names the exact rational fields and the pi exponent but has no text on the staged rounding; PLAN.md still defers
   "a Python package ... a C ABI and other languages", says "no code exists" and "No CI workflow file" although
   .github/workflows/ci.yml exists. The example gaps are the C and Go maps above.
 - D1.13 and D6.3: the external inventories and signature spec inputs are still not supplied. SKIPPED.
 - The contract test in tests/sverif.rs now requires the `SVERIF-FIX-R4-` key prefix.
 - `bash tools/gate.sh` exits 0 and its last line is GATE GREEN.
 
-SVERIF: B 2026-12-08 8d048d5df40537c93fba54ab6d878ba944b16c78
+Follow-on check on base 867bf6721d300588e2ebec1ee0ce8bc60736a067 (it adds a macOS runner change to the gate,
+the workflows and the wheel document; no source of the library or of a binding changed):
+
+- `cargo test --offline --locked -j 2 --test sverif`: 46 passed, 0 failed, 0 ignored, 11.31 s.
+- The oracle points were not regenerated: the session did not permit the pinned fallback interpreter, and the
+  system interpreter is refused by the version check of tools/sverif/fresh_points.py.
+- No statement changed state. The grade stays B.
+
+SVERIF: B 2026-12-08 867bf6721d300588e2ebec1ee0ce8bc60736a067
