@@ -69,7 +69,7 @@ await test("Given manifest, when validated, then bad namespace, XML, and resourc
     ["</Host>", "</Wrong>", "XML"],
     ["localhost is a sideload", "localhost -- is a sideload", "XML"],
     [">ricemath<", ">rice]]>math<", "XML"],
-    ["0.1.0.0", "0.2.0.0", "Version"],
+    ["0.1.1.0", "0.2.0.0", "Version"],
   ]) {
     assert.match(
       changed("excel/manifest.xml", before ?? "", after ?? "", "check-manifest"),

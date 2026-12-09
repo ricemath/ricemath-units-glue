@@ -327,7 +327,7 @@ int main(void)
     CHECK(rm_unitsglue_error_kind(520) == 8);
     CHECK(strcmp(rm_unitsglue_error_kind_name(257), "invalid_input") == 0);
     CHECK(strcmp(rm_unitsglue_error_kind_name(255), "unknown") == 0);
-    CHECK(strcmp(rm_unitsglue_version(), "0.1.0") == 0);
+    CHECK(strcmp(rm_unitsglue_version(), "0.1.1") == 0);
     (void)printf("%zu checks\n", checks);
     return result;
 }
