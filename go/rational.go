@@ -149,7 +149,10 @@ func (r Rational) CheckedPowi(k int32) (Rational, error) {
 	if n < 0 {
 		n = -n
 	}
-	out, _ := RationalFromInt(big.NewInt(1))
+	out, err := RationalFromInt(big.NewInt(1))
+	if err != nil {
+		return Rational{}, err
+	}
 	for n > 0 {
 		if n&1 != 0 {
 			out, err = out.CheckedMul(base)

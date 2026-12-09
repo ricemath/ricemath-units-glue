@@ -46,7 +46,10 @@ func lookupUnitRow(symbol string) *UnitDef {
 }
 
 func prefixedLookupUnit(row *UnitDef, exponent int32) (Unit, error) {
-	ten, _ := RationalFromInt(big.NewInt(10))
+	ten, err := RationalFromInt(big.NewInt(10))
+	if err != nil {
+		return Unit{}, err
+	}
 	scale, err := ten.CheckedPowi(exponent)
 	if err != nil {
 		return Unit{}, err
