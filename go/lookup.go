@@ -17,7 +17,7 @@ func FindUnit(symbol string) (Unit, error) {
 		return row.Unit, nil
 	}
 	for _, deca := range []bool{true, false} {
-		for _, p := range lookupPrefixes {
+		for _, p := range &lookupPrefixes {
 			if (deca && p.Symbol != "da") || (!deca && utf8.RuneCountInString(p.Symbol) != 1) {
 				continue
 			}

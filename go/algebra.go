@@ -23,12 +23,12 @@ func algebraUnit(d Dimension, f Rational, pi int32, checks ...error) (Unit, erro
 }
 
 // Product returns SI a*b. InvalidInputError names affine a then b; NoValueError rejects exponent, rational or pi overflow.
-func Product(a *Unit, b *Unit) (Unit, error) {
+func Product(a, b *Unit) (Unit, error) {
 	return algebraBinary(a, b, Dimension.Mul, Rational.CheckedMul, 1)
 }
 
 // Quotient returns SI a/b. InvalidInputError names affine a then b; NoValueError rejects exponent, rational or pi overflow.
-func Quotient(a *Unit, b *Unit) (Unit, error) {
+func Quotient(a, b *Unit) (Unit, error) {
 	return algebraBinary(a, b, Dimension.Div, Rational.CheckedDiv, -1)
 }
 
@@ -94,7 +94,7 @@ func FactorValue[T Float](u *Unit) (T, error) { return factorValue[T](u.Factor()
 // NewConversion maps source to target units: (v-zero)*ratio*pi^pi, ratio=from.factor/to.factor,
 // zero=to.offset/ratio-from.offset. DimensionMismatchError rejects unlike SI dimensions;
 // NoValueError rejects rational overflow or affine maps with differing pi powers.
-func NewConversion(from *Unit, to *Unit) (Conversion, error) {
+func NewConversion(from, to *Unit) (Conversion, error) {
 	if from.Dimension() != to.Dimension() {
 		return Conversion{}, &DimensionMismatchError{From: fmt.Sprint(from.Dimension().Exponents), To: fmt.Sprint(to.Dimension().Exponents)}
 	}
