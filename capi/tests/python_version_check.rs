@@ -14,12 +14,17 @@ fn repo_root() -> PathBuf {
 
 fn run_check(root: &Path) -> Result<Output, Box<dyn Error>> {
     let script = repo_root().join("tools/check_python_version.py");
-    Ok(Command::new("python3").arg("-I").arg(script).arg(root).output()?)
+    Ok(Command::new("python3")
+        .arg("-I")
+        .arg(script)
+        .arg(root)
+        .output()?)
 }
 
 /// Writes a scratch tree with the two manifests and runs the check on it.
 fn run_on_tree(name: &str, cargo: &str, pyproject: &str) -> Result<Output, Box<dyn Error>> {
-    let dir = std::env::temp_dir().join(format!("unitsglue-pyversion-{}-{name}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("unitsglue-pyversion-{}-{name}", std::process::id()));
     fs::create_dir_all(dir.join("python"))?;
     fs::write(dir.join("Cargo.toml"), cargo)?;
     fs::write(dir.join("python/pyproject.toml"), pyproject)?;
@@ -34,7 +39,11 @@ const CARGO: &str = "[package]\nname = \"ricemath-units-glue\"\nversion = \"0.1.
 fn check_passes_on_the_head() -> TestResult {
     // Given the head, when the check runs, then pyproject and Cargo.toml agree.
     let output = run_check(&repo_root())?;
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let cargo = fs::read_to_string(repo_root().join("Cargo.toml"))?;
     let pyproject = fs::read_to_string(repo_root().join("python/pyproject.toml"))?;
     assert!(cargo.contains("\nversion = \"0.1.1\"\n"));
@@ -46,17 +55,31 @@ fn check_passes_on_the_head() -> TestResult {
 #[test]
 fn check_passes_when_versions_are_equal() -> TestResult {
     // Given equal versions, when the check runs, then it exits 0.
-    let output = run_on_tree("equal", CARGO, "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.1.1\"\n")?;
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let output = run_on_tree(
+        "equal",
+        CARGO,
+        "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.1.1\"\n",
+    )?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     Ok(())
 }
 
 #[test]
 fn check_fails_when_pyproject_version_differs() -> TestResult {
     // Given a pyproject version that differs from Cargo.toml, when the check runs, then it fails.
-    let output = run_on_tree("differs", CARGO, "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.0.9\"\n")?;
+    let output = run_on_tree(
+        "differs",
+        CARGO,
+        "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.0.9\"\n",
+    )?;
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("differs from Cargo.toml version 0.1.1"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("differs from Cargo.toml version 0.1.1")
+    );
     Ok(())
 }
 
