@@ -50,6 +50,10 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflow action pins: no known-bad pin, every uses sha is 40 hex characters"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "workflow runners: no retired macOS runner (macos-13, macos-14)"
 if grep -nE 'macos-1[34]([^0-9]|$)' .github/workflows/*.yml; then
   fail "a workflow names a retired macOS runner (macos-13 or macos-14): use macos-15-intel or macos-15"
