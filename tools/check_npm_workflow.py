@@ -154,7 +154,9 @@ def self_test() -> int:
         "no-environment": (GOOD.replace("    environment: npm\n", ""), True),
         "tag-pattern": (GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"), True),
         "no-version-check": (
-            GOOD.replace("npm-v$version", "x$version").replace("wasm/js/package.json", "other.json"),
+            GOOD.replace("npm-v$version", "x$version").replace(
+                "wasm/js/package.json", "other.json"
+            ),
             True,
         ),
         "short-sha": (GOOD.replace("11bd71901bbe5b1630ceea73d27597364c9af683", "11bd719"), True),
@@ -170,7 +172,7 @@ def self_test() -> int:
                 print(f"self-test {case}: expected {expected}, got {errors}")
                 failures += 1
             elif should_fail and not any(f"{path}:" in error for error in errors):
-                print(f"self-test {case}: a failure does not name the file and line: {errors}")
+                print(f"self-test {case}: a failure does not name file and line: {errors}")
                 failures += 1
     if failures:
         return 1
