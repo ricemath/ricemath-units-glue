@@ -133,7 +133,18 @@ export line has a later number and is called on the Rust core directly; none exi
 kinds plus `BAD_CALL: 100`), `UnitsGlueError`, and `load(source)`. No imports or network access
 are needed by the wrapper. Pass an `ArrayBuffer`, a typed array (its byte offset and length are
 respected), or a compiled `WebAssembly.Module`. Each load creates an independent instance.
-The private package has handwritten declarations in `units-glue.d.ts` and no dependencies.
+`load()` with no argument loads `units-glue.wasm` next to `units-glue.js` (`new URL(..., import.meta.url)`:
+read from the file system in Node, fetched in a browser).
+The package has handwritten declarations in `units-glue.d.ts` and no dependencies.
+
+### npm package
+
+`wasm/js/` is the npm package `@ricemath/units-glue` (`npm install @ricemath/units-glue`).
+`bash wasm/build-npm.sh` builds the module for `wasm32-unknown-unknown` and copies it and the
+licence files into `wasm/js/` (git-ignored). `node --test wasm/tests/package.mjs` packs the package,
+unpacks it into a temporary `node_modules`, and checks `load()` and `load(bytes)` against the
+recorded fixture results. `.github/workflows/npm.yml` publishes on a tag `npm-v*` with npm trusted
+publishing (OIDC); it uses no token secret.
 
 `load` resolves to exactly `version`, `exports` (the instance exports), `functionNames`, `f64`,
 and `f32`. Function numbers are discovered from the module names. Both precision objects have

@@ -50,6 +50,36 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "publish workflow: py-v* trigger, publish job, trusted publishing, version check"
+python3 -I - <<'PY_PUBLISH'
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("publish workflow: " + message)
+
+
+text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+require(re.search(r'^    tags: \["py-v\*"\]$', text, re.MULTILINE) is not None, "trigger must be tags py-v*")
+require('"v*"' not in text, "a v* tag trigger must not start this workflow")
+require(re.search(r"^  workflow_dispatch:$", text, re.MULTILINE) is not None, "workflow_dispatch trigger is missing")
+jobs_text = text[text.index("\njobs:\n"):]
+parts = re.split(r"^  (\w[\w-]*):\s*$", jobs_text, flags=re.MULTILINE)
+jobs = dict(zip(parts[1::2], parts[2::2]))
+require("wheels" in jobs and "publish" in jobs, "jobs wheels and publish are required")
+publish = jobs["publish"]
+require(re.search(r"^    needs: wheels$", publish, re.MULTILINE) is not None, "publish must need the build job wheels")
+require("startsWith(github.ref, 'refs/tags/py-v')" in publish, "publish must run only for refs/tags/py-v")
+require(re.search(r"^      name: pypi$", publish, re.MULTILINE) is not None, "publish environment must be pypi")
+require("url: https://pypi.org/p/pyrmathunitsglue" in publish, "publish environment url must name pyrmathunitsglue")
+require(len(re.findall(r"id-token: write", text)) == 1 and "id-token: write" in publish, "id-token: write only in publish")
+require("pyproject.toml" in publish and "GITHUB_REF_NAME#py-v" in publish, "publish needs the version check against the tag")
+require("pypa/gh-action-pypi-publish@" in publish and "packages-dir: dist" in publish, "publish must use pypa/gh-action-pypi-publish")
+print("publish workflow: trigger, publish job, trusted publishing and version check present")
+PY_PUBLISH
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY_RELEASE'
 import json
@@ -90,6 +120,55 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", ".zenodo.json creator orcid must be empty")
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+# Paths outside src/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
+EXTRA = ("tools/lint/baseline.txt",)
+ALLOWED = {
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+    "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff", *EXTRA,
+}
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5000000
+
+
+def fail(message):
+    raise SystemExit("crates.io package: " + message)
+
+
+run = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+)
+if run.returncode != 0:
+    fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip())
+listed = [line for line in run.stdout.splitlines() if line]
+for path in listed:
+    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+        fail("path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in listed:
+        fail("required path missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in listed:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    fail("archive is " + str(size) + " bytes, more than " + str(LIMIT))
+print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -125,6 +204,10 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -252,6 +335,47 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
+pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
+root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
+if [[ "$root_metadata" == *'"name":"pyrmathunitsglue-pyo3"'* ]]; then
+  fail "python/pyo3 is a member of the root workspace"
+fi
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --release "${pyo3_cargo[@]}" --all-targets -- -D warnings
+cargo build --offline --locked $J --release "${pyo3_cargo[@]}"
+rm -rf target/pyo3-site
+mkdir -p target/pyo3-site
+cp -R python/pyrmathunitsglue target/pyo3-site/
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3-site/pyrmathunitsglue/_native_pyo3.abi3.so
+PYTHONPATH=target/pyo3-site PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -m pytest -q -p no:cacheprovider --ignore=python/pyo3/tests/wheel python/pyo3/tests
+
+step "Python: wheel build (maturin, pyo3), install and replay"
+require_tool maturin
+rm -rf target/wheels target/wheel-venv target/wheel-run
+gate_root="$PWD"
+(cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
+shopt -s nullglob
+wheels=(target/wheels/*.whl)
+shopt -u nullglob
+[ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
+wheel_file="$gate_root/${wheels[0]}"
+case "$(basename "$wheel_file")" in
+  pyrmathunitsglue-0.1.0-cp311-abi3-*.whl) ;;
+  *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
+esac
+python3 -m venv --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+mkdir -p target/wheel-run
+(
+  cd target/wheel-run
+  unset RICEMATH_UNITS_GLUE_LIB PYTHONPATH
+  PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" \
+    RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
+    "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
+    "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py"
+)
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
@@ -272,7 +396,7 @@ cargo build --offline --locked $J --release -p ricemath-units-glue-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_units_glue_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_unitsglue_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath(fullfile(pwd, 'matlab', 'src'), fullfile(pwd, 'matlab', 'generated'), fullfile(pwd, 'target', 'matlab'), fullfile(pwd, 'matlab', 'tests')); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then

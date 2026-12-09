@@ -62,19 +62,31 @@ PROTOTYPES += [
 
 
 def load() -> ct.CDLL:
-    """Load the environment path, or the repository release library, and bind its ABI."""
+    """Load the environment path, the installed wheel library or the repository release library.
+
+    An explicit `RICEMATH_UNITS_GLUE_LIB` takes precedence and is not replaced by a fallback.
+    Without it, the library in `_lib/` next to this module (installed wheel) is used when it
+    exists, else the repository `target/release/` library.
+    """
     extension = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
     filename = ("" if sys.platform == "win32" else "lib") + "ricemath_units_glue_capi" + extension
-    default = Path(__file__).resolve().parents[2] / "target" / "release" / filename
+    here = Path(__file__).resolve().parent
+    bundled = here / "_lib" / filename
+    default = here.parents[1] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_UNITS_GLUE_LIB")
+    fallback = bundled if bundled.is_file() else default
+    path = Path(selected).resolve() if selected else fallback
     try:
-        library = ct.CDLL(str(Path(selected).resolve() if selected else default))
+        library = ct.CDLL(str(path))
     except OSError as error:
-        message = f"RICEMATH_UNITS_GLUE_LIB={selected!r}; repository library={default}: {error}"
+        message = (
+            f"RICEMATH_UNITS_GLUE_LIB={selected!r}; wheel library={bundled}; "
+            f"repository library={default}: {error}"
+        )
         raise LibraryNotFoundError(message) from error
     for name, args, result in PROTOTYPES:
-        function = getattr(library, "rm_unitsglue_" + name)
-        function.argtypes, function.restype = args, result
+        symbol = "rm_unitsglue_" + name
+        setattr(library, symbol, ct.CFUNCTYPE(result, *args)((symbol, library)))
     return library
 
 

@@ -60,4 +60,5 @@ export interface Loaded {
   readonly f64: Functions;
   readonly f32: Functions;
 }
-export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Loaded>;
+/** With no argument, loads units-glue.wasm packaged next to units-glue.js. */
+export function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Loaded>;

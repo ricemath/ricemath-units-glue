@@ -18,43 +18,22 @@ This row keeps `publish = false`; the commands below are owner steps, not comman
 ## Package contents observed with publishing disabled
 
 Command run for this checklist: `cargo package --offline --locked --list --allow-dirty`.
-It succeeded. The output includes `tests/fixtures/` and `tools/`; no package exclusions were added.
-The owner decides whether to retain them. Cargo's generated metadata entries are included below.
+It succeeded. The `include` key of `Cargo.toml` keeps `tests/fixtures/` in the package and
+leaves out `tools/` (except `tools/lint/baseline.txt`), the documents, the other language
+folders and the tests that check the repository. Cargo's generated metadata
+entries are included below.
 
-- `.cargo/config.toml`
 - `.cargo_vcs_info.json`
-- `.gitignore`
-- `AGENTS.md`
 - `CHANGELOG.md`
 - `CITATION.cff`
-- `CLAUDE.md`
 - `Cargo.lock`
 - `Cargo.toml`
 - `Cargo.toml.orig`
 - `LICENSE-APACHE`
 - `LICENSE-MIT`
 - `NOTICE`
-- `PLAN.md`
 - `PROVENANCE.md`
 - `README.md`
-- `deny.toml`
-- `docs/guide/build-unit-products-powers-and-roots.md`
-- `docs/guide/convert-si-and-us-customary-units.md`
-- `docs/guide/convert-temperature-scales-and-differences.md`
-- `docs/guide/parse-unit-text-and-si-prefixes.md`
-- `docs/metadata.toml`
-- `docs/release-checklist-0.1.md`
-- `docs/validation-report.json`
-- `docs/worker-notes/demand-36c56047087f48acb52dc6bfd448d95e.md`
-- `examples/validation_report.rs`
-- `rust-toolchain.toml`
-- `spec/algebra.yaml`
-- `spec/batch.yaml`
-- `spec/convert.yaml`
-- `spec/format.yaml`
-- `spec/lookup.yaml`
-- `spec/parse.yaml`
-- `spec/signature.yaml`
 - `src/algebra.rs`
 - `src/batch.rs`
 - `src/convert.rs`
@@ -76,7 +55,6 @@ The owner decides whether to retain them. Cargo's generated metadata entries are
 - `tests/batch.rs`
 - `tests/common/mod.rs`
 - `tests/convert.rs`
-- `tests/doc_examples.rs`
 - `tests/fixtures/MANIFEST`
 - `tests/fixtures/exact.tsv`
 - `tests/fixtures/values.tsv`
@@ -84,24 +62,13 @@ The owner decides whether to retain them. Cargo's generated metadata entries are
 - `tests/fixtures.rs`
 - `tests/format.rs`
 - `tests/lookup.rs`
+- `tests/mutants_1_rational_parse.rs`
+- `tests/mutants_2_format_unit.rs`
+- `tests/mutants_3_rational_algebra.rs`
 - `tests/parse.rs`
 - `tests/signature.rs`
-- `tools/check_fixtures.py`
-- `tools/check_specs.py`
-- `tools/gate.sh`
-- `tools/glue/gen_signatures.py`
-- `tools/glue/signatures.tsv`
+- `tests/sverif/generated/fresh_points.tsv`
 - `tools/lint/baseline.txt`
-- `tools/lint/check_lints.py`
-- `tools/lint/clang-tidy.yaml`
-- `tools/lint/clippy.toml`
-- `tools/lint/ruff-baseline.toml`
-- `tools/lint/ruff.toml`
-- `tools/lint/tsconfig.lint.json`
-- `tools/oracle/README.md`
-- `tools/oracle/formulas.py`
-- `tools/oracle/gen_fixtures.py`
-- `tools/oracle/rustgen.py`
 
 Fixture sizes in this checkout (uncompressed bytes):
 
@@ -113,6 +80,45 @@ Fixture sizes in this checkout (uncompressed bytes):
 | `tests/fixtures/values_f32.tsv` | 116520 |
 
 Total: 262488 bytes. Archive compression and package overhead are not measured.
+
+## crates.io package
+
+Gate step `crates.io package: file list and size` output in this checkout:
+`crates.io package: 46 files, archive 109010 bytes`.
+
+Extra paths in the `include` list (the gate tuple `EXTRA`): `tools/lint/baseline.txt`, read by
+`include_str!` in the test `narrowing_has_no_lint_exception` of `src/float.rs`. A source file
+cannot be left out of the package, and this row changes no source, so the one file is included.
+
+Files left out with a `!` entry (owner answer 2026-12-07); each checks the repository, not the
+crate's functions:
+
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and the `Cargo.toml` that
+  cargo rewrites.
+- `tests/fn_docs.rs`: runs scripts under `tools/` and reads `tools/gate.sh`.
+- `tests/gen_fixtures.rs`: runs the fixture generators under `tools/oracle`.
+- `tests/lint_standard.rs`: runs `ruff` and the scripts of `tools/lint/`, reads `tools/gate.sh`.
+- `tests/sverif.rs`: reads `docs/sverif/`, `docs/go.md` and `capi/include/ricemath_unitsglue.h`.
+- `examples/validation_report.rs`: reads `docs/validation-report.json`.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io, crate `ricemath-units-glue`, Settings, Trusted Publishing: add GitHub repository
+   `ricemath/ricemath-units-glue-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: create `crates-io` with required reviewers.
+3. Push a tag `v<version>` that is equal to the `Cargo.toml` version. The workflow
+   `.github/workflows/release.yml` publishes nothing when that version is on crates.io.
+
+Proof of the packed files (run once, not a gate step):
+
+- With the first include list (no extra path, no `!` entry), `cargo test --offline` in the packed
+  folder failed: ``error: could not compile `ricemath-units-glue` (lib test) due to 1 previous
+  error``, because `src/float.rs` reads `tools/lint/baseline.txt`.
+- With the list above (one extra path, six `!` entries): NOT RUN. The session that made this
+  change was not permitted to run `cargo` outside `tools/gate.sh`. The owner runs
+  `cargo package --allow-dirty --offline`, copies `package/ricemath-units-glue-0.1.0/` of the
+  target folder to a temporary folder outside the repository, runs `cargo test --offline` there,
+  and writes the last line of each command here.
 
 ## Open points for the owner's decision
 

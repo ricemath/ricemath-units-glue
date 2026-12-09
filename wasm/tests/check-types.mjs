@@ -16,7 +16,7 @@ const body = declarations.match(/export interface Functions\s*\{([^}]+)\}/)?.[1]
 assert.ok(body, 'Functions declaration is missing');
 const members = names(body, /^\s+(\w+)\(/gm);
 for (const precision of [m.f64, m.f32]) assert.deepEqual(members, Object.keys(precision).sort());
-assert.equal(pkg.private, true);
+assert.equal(Object.hasOwn(pkg, 'private'), false, 'the npm package is public');
 for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
   assert.deepEqual(Object.keys(pkg[key] ?? {}), [], key);
 }

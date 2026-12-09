@@ -128,14 +128,36 @@ class Reader {
   }
 }
 
+/** File name of the module packaged next to this file (written by wasm/build-npm.sh). */
+const PACKAGED = 'units-glue.wasm';
+
 /**
- * Instantiate bytes or a compiled module without imports or network access.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * Read the packaged module: from the file system for a file: URL (Node), else with fetch (browser).
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packaged() {
+  const url = new URL(PACKAGED, import.meta.url);
+  if (url.protocol === 'file:') {
+    // Module names in variables, so that a browser bundler does not resolve the Node modules.
+    const fsName = 'node:fs/promises', urlName = 'node:url';
+    const [fs, nodeUrl] = await Promise.all([import(fsName), import(urlName)]);
+    return /** @type {ArrayBufferView} */ (await fs.readFile(nodeUrl.fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) bad(`cannot fetch ${url.href}: status ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Instantiate bytes or a compiled module without imports. With no argument, load the module
+ * packaged next to this file (the only read; the module itself makes no network access).
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<Loaded>}
  */
 export async function load(source) {
-  const module = source instanceof WebAssembly.Module ? source :
-    await WebAssembly.compile(/** @type {BufferSource} */ (source));
+  const input = source ?? await packaged();
+  const module = input instanceof WebAssembly.Module ? input :
+    await WebAssembly.compile(/** @type {BufferSource} */ (input));
   const instance = await WebAssembly.instantiate(module, {});
   const exports = instance.exports;
   const memory = /** @type {WebAssembly.Memory} */ (exports.memory);
