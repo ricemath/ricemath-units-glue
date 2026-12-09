@@ -1495,3 +1495,28 @@ perl/t/12-dimension.t .. ok
 perl/t/13-rational.t ... ok
 perl/t/14-unit.t ....... ok
 perl/t/15-algebra.t .... ok
+perl/t/16-convert.t .... ok
+perl/t/17-parse.t ...... ok
+perl/t/20-docs.t ....... ok
+perl/t/21-dist.t ....... ok
+All tests successful.
+Files=9, Tests=8305, 91 wallclock secs ( 1.10 usr  0.07 sys + 82.59 cusr  0.84 csys = 84.60 CPU)
+Result: PASS
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.06s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1305 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+   Compiling libm v0.2.16
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
