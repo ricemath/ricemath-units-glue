@@ -1434,3 +1434,37 @@ ok  	github.com/ricemath/ricemath-units-glue-rust/go	0.033s
 ?   	github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Algebra.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Convert.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Dimension.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Error.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Format.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Lookup.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Parse.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Rational.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Signature.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Table.pm syntax OK
+perl/lib/Math/RiceMath/UnitsGlue/Unit.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/12-dimension.t syntax OK
+perl/t/13-rational.t syntax OK
+perl/t/14-unit.t syntax OK
+perl/t/15-algebra.t syntax OK
+perl/t/16-convert.t syntax OK
+perl/t/17-parse.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Fixture.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/UnitsGlue/Algebra.pm source OK
+perl/lib/Math/RiceMath/UnitsGlue/Convert.pm source OK
+perl/lib/Math/RiceMath/UnitsGlue/Dimension.pm source OK
+perl/lib/Math/RiceMath/UnitsGlue/Error.pm source OK
+perl/lib/Math/RiceMath/UnitsGlue/Format.pm source OK
