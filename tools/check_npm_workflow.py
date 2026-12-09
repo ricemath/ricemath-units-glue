@@ -44,9 +44,14 @@ def check_text(name: str, text: str) -> list[str]:
         if match and "@" in match.group(1):
             ref = match.group(1).split("@", 1)[1]
             if not FULL_SHA.match(ref):
-                errors.append(f"{name}:{number}: action is not pinned by a 40-character sha: {line.strip()}")
+                errors.append(
+                    f"{name}:{number}: action is not pinned by a 40-character sha: {line.strip()}"
+                )
     errors.extend(_check_publish_steps(name, lines))
-    if not any("npm-v" in line and "package.json" in text_block(lines, n) for n, line in enumerate(lines)):
+    if not any(
+        "npm-v" in line and "package.json" in text_block(lines, n)
+        for n, line in enumerate(lines)
+    ):
         errors.append(f"{name}:1: tag/version check is missing (npm-v plus wasm/js/package.json)")
     return errors
 
@@ -85,7 +90,10 @@ def _check_publish_steps(name: str, lines: list[str]) -> list[str]:
         # The guard may sit on the step or on its job.
         block = text_block(lines, number) + "\n" + job_if.get(job_of[number], "")
         if TAG_GUARD not in block or NPM_TAG_GUARD not in block:
-            errors.append(f"{name}:{number + 1}: npm publish can run on workflow_dispatch (its step needs {TAG_GUARD} and {NPM_TAG_GUARD})")
+            errors.append(
+                f"{name}:{number + 1}: npm publish can run on workflow_dispatch "
+                f"(its step needs {TAG_GUARD} and {NPM_TAG_GUARD})"
+            )
         if not job_env.get(job_of[number], False):
             errors.append(f"{name}:{number + 1}: the publish job has no environment: npm")
     return errors
@@ -132,14 +140,23 @@ def self_test() -> int:
     """Check the good file and one bad file for each rule; each bad file must fail."""
     cases = {
         "good": (GOOD, False),
-        "dispatch-publish": (GOOD.replace(
-            "        run: npm publish --provenance --access public",
-            "        run: npm publish --access public").replace(
-            "  publish:\n    needs: test\n    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n",
-            "  publish:\n    needs: test\n"), True),
+        "dispatch-publish": (
+            GOOD.replace(
+                "        run: npm publish --provenance --access public",
+                "        run: npm publish --access public",
+            ).replace(
+                "  publish:\n    needs: test\n    if: github.ref_type == 'tag' "
+                "&& startsWith(github.ref_name, 'npm-v')\n",
+                "  publish:\n    needs: test\n",
+            ),
+            True,
+        ),
         "no-environment": (GOOD.replace("    environment: npm\n", ""), True),
         "tag-pattern": (GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"), True),
-        "no-version-check": (GOOD.replace("npm-v$version", "x$version").replace("wasm/js/package.json", "other.json"), True),
+        "no-version-check": (
+            GOOD.replace("npm-v$version", "x$version").replace("wasm/js/package.json", "other.json"),
+            True,
+        ),
         "short-sha": (GOOD.replace("11bd71901bbe5b1630ceea73d27597364c9af683", "11bd719"), True),
     }
     failures = 0
@@ -149,7 +166,8 @@ def self_test() -> int:
             path.write_text(text, encoding="utf-8")
             errors = check_text(str(path), text)
             if bool(errors) != should_fail:
-                print(f"self-test {case}: expected {'failures' if should_fail else 'no failure'}, got {errors}")
+                expected = "failures" if should_fail else "no failure"
+                print(f"self-test {case}: expected {expected}, got {errors}")
                 failures += 1
             elif should_fail and not any(f"{path}:" in error for error in errors):
                 print(f"self-test {case}: a failure does not name the file and line: {errors}")
