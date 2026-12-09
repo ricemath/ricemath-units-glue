@@ -1,4 +1,4 @@
-# SVERIF rechecks 1 and R2-2: code against docs/sverif/dod.md
+# SVERIF rechecks: code against docs/sverif/dod.md
 Date: 2026-12-06. Recheck base: 6182817b0f7a75077d4528f649ae137e7f80a014.
 Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
 
@@ -31,14 +31,15 @@ Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
   No board/service reads, remote writes or publishing. No new dependency or lint exception.
 
 ## Findings
-- F1 (grade B, OPEN, narrowed): the original missing-package blocker is CLOSED by the pinned O/S/X runs above.
-  Full-table properties and several API/error checks are CLOSED with the tests named in the table.
-  Remaining `no` rows identify proof gaps or obsolete documentation, not demonstrated numerical failures.
-  D1.13 and the external signature citation part of D6.3 remain SKIPPED for unavailable source inputs.
-  Full fresh per-function/per-binding checks and the remaining boundary/documentation matrices are still required.
-  No grade C/D/F behavior defect was demonstrated, so there is no ignored failing regression test.
-- Grade remains B: passing fixture replays alone do not close missing fresh or exhaustive checks.
-  The follow-up file groups the remaining F1 work into six rows.
+Current state (recheck 3). Sections below that are dated earlier are history.
+- F1 (grade B, OPEN, narrowed to documentation). No numerical or binding defect was shown, so no test is ignored.
+  - CLOSED in recheck 3: D5.2, D5.3, D5.4, D5.8, D5.13 (evidence in the table).
+  - CLOSED before and still passing: D3.3, D3.6, D3.7, D3.9, D3.10 (r3_d3_* tests), D7.3 (r3_3 tolerance test).
+  - OPEN, grade B: D6.1 (Perl, MATLAB/Octave and Excel item checklists absent), D6.2 (Prefix and Float::from_mantissa
+    text), D6.4 (docs/c-api.md has no staged Rational/pi reference), D6.5 (items without an own example),
+    D6.6 (obsolete PLAN sentences).
+- SKIPPED: D1.13 and the external citation part of D6.3 (inputs not supplied).
+- Grade B: the open statements above are not met. docs/sverif/followups.md groups them into six R4 rows.
 
 ## Statement results
 `yes` means the named check passed. `no` means the stated proof obligation is not fully met, with its exact
@@ -111,18 +112,18 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D4.15 | yes | tests/algebra.rs stored_values_follow_the_method compares all 58 cached f64 values bitwise. |
 | D4.16 | yes | r2_ordered_and_zero_neighbor_maps_are_nondecreasing: 5 unit pairs incl. affine, 100 ordered values plus 33 zero-point neighbors, both types. |
 | D5.1 | yes | capi/tests/replay.rs dispatch lists all 17 operations for both precisions; gate compares all 37 header/export names and compiles C99/C++11 headers. |
-| D5.2 | no | F1 proof gap: C replay covers all 17 operations in both precisions against core bits; fresh independent O/X binding cases absent; affine construction skips and batch nonexports are explicit. |
-| D5.3 | no | F1 proof gap: capi replay checks core codes and parameter mappings; smoke tests check helpers. Complete 1..10 mapping/adverse-call matrix not established. |
-| D5.4 | no | F1 proof gap: capi sentinel/null-detail/thread tests pass; per-export read establishing output/detail write ordering and no stored state remains incomplete. |
+| D5.2 | yes | tests/sverif.rs r3_2_fresh_c_exports_against_oracle_and_core: 34 C functions in f64 and f32 equal the core record; fresh convert and factor_value bits meet the route O digits within the row bound (route X agrees with O, see D2.6). capi replay passes the fixture rows. Batch nonexports and affine inputs the C unit struct refuses are explicit. |
+| D5.3 | yes | Real C calls give core error kinds and null pointer kind 8 (capi/src/lib.rs probe tests, capi/tests/smoke.c adverse, capi/tests/mutants_1_detail_fault.rs, capi/tests/replay.rs compares core codes); the helpers map kinds 0-10 and unknown codes to the stated numbers and names (smoke.c main, all_exported_kind_codes_and_names_are_exact). PANIC (9) and UNKNOWN_ERROR (10) are shown through the helpers and a read of capi/src/lib.rs run and error_code; no panic is forced. |
+| D5.4 | yes | Boundary read of capi/src/lib.rs: every export goes through the export macro and run: null checks, then the core call, put only after success, then finish writes the detail once (zero on success, skipped when null); arguments checks every row before it writes; format_base checks the length before it writes (src/format.rs); field is a C parameter name or empty; the only static is the version text. r3_2 C driver sentinels and the capi tests pass. |
 | D5.5 | yes | wasm wrapper loads ABI args/call/call_f32/result/error/function/status/version exports; replay exercises both dispatch paths and metadata; gate builds and checks types. |
 | D5.6 | yes | wasm/tests/replay.mjs namedAdapters inventories and compares all 17 adapters with raw dispatch in both modes; freshOracles checks independent exact O, generated fresh O floats and fresh inputs using propagated generated SciPy X factors. See wasm recheck below. |
 | D5.7 | yes | replay.mjs checks every STATUS constant, native status_name (also parameter-encoded codes), UnitsGlueError constructor fields/message, actual core kinds 1-7 and BAD_CALL failures, and injected 8/9/10 through the real load throw path in both modes. |
-| D5.8 | no | F1 proof gap: Go module replay tests cover all 17 named functions, both generic types where applicable; fresh independent O/X cases absent. |
+| D5.8 | yes | tests/sverif.rs r3_2_fresh_go_against_oracle_and_core: 17 Go functions, float64 and float32 where generic, equal the core on every fresh input; convert and factor_value meet route O (route X as D2.6). go/replay_test.go replays the fixtures in the gate. |
 | D5.9 | yes | Go dimension/rational/unit/table test files compile and exercise typed methods, both rational float types, checked i128 bounds and Kind/Role strings. |
 | D5.10 | yes | go/unitsglue_test.go TestErrors exercises all seven typed errors, errors.Is/errors.As and retained fields; module adverse-call fixture tests pass. |
 | D5.11 | yes | capi/tests/replay.rs ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks drives the package over the built C library: all 17 functions in both ordinary and _f32 forms are checked against values from the unit definitions (km/m factors, exponents, Fraction results, 1e-12 / 1e-6 relative bounds), not against core output. |
 | D5.12 | yes | Same test: all ten classes (InvalidInput, UnitSyntax, UnknownUnit, PrefixNotAllowed, AffineInCompound, DimensionMismatch, NoValue, NullPointer, Panic, UnknownError) have the stated names and bases (ValueError; ArithmeticError for NoValue), status/position/name/reason and the five marked native detail fields appear only when their set bit is on; unknown code 77 maps to UnknownErrorError; a missing library raises LibraryNotFoundError (an OSError naming the path). Four real C failures (mismatch, unknown unit, syntax, invalid input) are raised in both precisions. |
-| D5.13 | no | F1 proof gap: C split-i128, wasm bigint, Python limbs and Go big.Int preserve fixture exact records; wasm boundaryRecords now checks signed i128 limits, i32 dimensions, bigint rational/unit/conversion fields, pi/offsets and both roles; ctypes: the same test round-trips signed i128 values (-2^127, -2^127+1, -(2^64)-1, -1, 0, 1, 2^64, 2^127-1) through the lo/hi limbs, and exact conversion keeps them. Go and C signed-limit matrices: C replay covers i128 endpoints; Go remains as noted. |
+| D5.13 | yes | tests/sverif.rs r3_2 tests for C, Go, wasm and Python ctypes compare unit, conversion, rational, prefix and argument records (both roles) with the core; signed i128 limits: r3_2_fresh_go_against_oracle_and_core (Go), capi replay (C), wasm boundaryRecords, ctypes limit round trip. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
 | D6.1 | no | Core, wasm, Go, ctypes and C items are mapped (R3-3 C and Go maps, tests/sverif.rs r3_3_c_and_go_items_map_to_example_or_gap). Perl, MATLAB/Octave and Excel item checklists are not written yet. |
 | D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa contract limit is not stated. |
@@ -534,4 +535,23 @@ replays compare bits. These binding bounds are read from the named tests; the Ru
 - D1.13 and D6.3 retried: the pinned external inventories and signature spec repositories are still not supplied
   (no network), so both stay SKIPPED.
 
-SVERIF: B 2026-12-06 bc07fb41caf5281acc76fa1895e11d5d5562ba9d
+## Recheck 3
+
+Date: 2026-12-08. Base: 8d048d5df40537c93fba54ab6d878ba944b16c78.
+
+- `cargo test --offline --test sverif`: 46 passed, 0 failed, 0 ignored. No `#[ignore]` existed.
+- `cargo build --offline --release -p ricemath-units-glue-capi`, then
+  `cargo test --offline -p ricemath-units-glue-capi`: 47 tests pass, 0 fail. Without the release build the ctypes
+  checker fails because the library is not there.
+- `python3 -I -c 'import mpmath'` imports 1.3.0. `python3 -I tools/sverif/fresh_points.py` stops with
+  "fresh oracle requires pinned mpmath/numpy/scipy versions". The pinned fallback interpreter was not permitted in
+  this session, so the oracle points were NOT regenerated. The evidence uses the committed
+  tests/sverif/generated/fresh_points.tsv, which is unchanged.
+- D6.1, D6.2, D6.4, D6.5, D6.6: no change since R3-3 (that row was limited to tests). Read again: `Prefix` in
+  src/table.rs states no table validation; docs/c-api.md has no match for pi or rational; PLAN.md still defers
+  "a Python package ... a C ABI and other languages", says "no code exists" and "No CI workflow file" although
+  .github/workflows/ci.yml exists. The example gaps are the C and Go maps above.
+- D1.13 and D6.3: the external inventories and signature spec inputs are still not supplied. SKIPPED.
+- The contract test in tests/sverif.rs now requires the `SVERIF-FIX-R4-` key prefix.
+
+SVERIF: B 2026-12-08 8d048d5df40537c93fba54ab6d878ba944b16c78
