@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["units", "unit-conversion", "dimensions", "parser", "no-std"]
 categories = ["science", "parser-implementations", "no-std"]
-repository = "https://github.com/ricemath/ricemath-units-glue-rust"
+repository = "https://github.com/ricemath/ricemath-units-glue"
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
