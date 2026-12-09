@@ -191,8 +191,8 @@ See [docs/c-api.md](docs/c-api.md).
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript (17 functions, `f64` and `f32`).
-Status: complete. The package is on npm.
-Install it with this command:
+Status: complete, not yet published.
+For JavaScript, install the npm package with this command:
 
 ```sh
 npm install @ricemath/units-glue
