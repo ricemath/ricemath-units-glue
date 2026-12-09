@@ -1,7 +1,7 @@
 //! Tests of the gate check `tools/check_python_version.py`: the version in
 //! python/pyproject.toml must equal the version in the root Cargo.toml.
 
-use std::error::Error;
+use core::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -54,7 +54,7 @@ fn check_passes_when_versions_are_equal() -> TestResult {
 #[test]
 fn check_fails_when_pyproject_version_differs() -> TestResult {
     // Given a pyproject version that differs from Cargo.toml, when the check runs, then it fails.
-    let output = run_on_tree("differs", CARGO, "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.1.0\"\n")?;
+    let output = run_on_tree("differs", CARGO, "[project]\nname = \"pyrmathunitsglue\"\nversion = \"0.0.9\"\n")?;
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("differs from Cargo.toml version 0.1.1"));
     Ok(())
