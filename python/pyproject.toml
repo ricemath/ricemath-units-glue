@@ -28,6 +28,10 @@ Homepage = "https://github.com/ricemath/ricemath-units-glue"
 Documentation = "https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-units-glue"
 Issues = "https://github.com/ricemath/ricemath-units-glue/issues"
+Install = "https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md"
 
 # The wheel holds the compiled module pyrmathunitsglue._native_pyo3 (abi3, CPython 3.11 and later)
 # and the Python files of the package, the ctypes layer included.
