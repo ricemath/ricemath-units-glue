@@ -1075,7 +1075,6 @@ fn r2_overflow_and_nan_placements_preserve_slice_bits() {
     run::<f32>();
 }
 
-<<<<<<< HEAD
 // ---- R3-2: fresh per-export checks of the C library (D5.2, D5.3, D5.4, D5.8, D5.13). ----
 // The test builds the C library into a private target folder, compiles the C driver below with
 // `cc`, runs every export on the fresh O points, and compares each line with the core record.
@@ -1218,7 +1217,7 @@ fn float_bits<T: Float>(x: T) -> String {
     }
 }
 
-fn unit_fields(u: &ricemath_units_glue::Unit) -> String {
+fn unit_fields(u: &Unit) -> String {
     let e: Vec<String> = u
         .dimension()
         .exponents
@@ -1234,7 +1233,7 @@ fn unit_fields(u: &ricemath_units_glue::Unit) -> String {
     )
 }
 
-fn unit_record<T: Float>(u: &ricemath_units_glue::Unit) -> String {
+fn unit_record<T: Float>(u: &Unit) -> String {
     let lin = ricemath_units_glue::Unit::new(u.dimension(), u.factor(), u.pi()).unwrap();
     format!(
         "{}{}",
@@ -1274,7 +1273,7 @@ fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<Str
         return out;
     };
     // The C struct carries no affine construction: an affine unit comes back as InvalidInput.
-    let lin = |u: ricemath_units_glue::Unit| {
+    let lin = |u: Unit| {
         if u.is_affine() {
             Err(Error::InvalidInput {
                 name: "unit",
@@ -1286,7 +1285,7 @@ fn core_unit_lines<T: Float>(suf: &str, from: &str, to: &str, v: f64) -> Vec<Str
     };
     let (la, lb) = (lin(a), lin(b));
     let both = || -> Result<_, Error> { Ok((la?, lb?)) };
-    let rec = |u: ricemath_units_glue::Unit| unit_record::<T>(&u);
+    let rec = |u: Unit| unit_record::<T>(&u);
     let half = Rational::new(7, 2).unwrap();
     out.push(line_of(
         "convert",
@@ -1482,7 +1481,8 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
     // Every export with a unit, value, text or signature argument ran (D5.2, D5.3).
     assert_eq!(names.len(), 34, "exports reached: {names:?}");
     check_c_against_oracle(&pts, &sizes, &got);
-=======
+}
+
 // ---- Fix R3-1: core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10). ----
 // Expected values come from `Frac` (own gcd, checked u128; no code shared with `Rational`), exact
 // powers of two and one host rounding, never from the code under test.
@@ -1862,7 +1862,6 @@ fn r3_d3_10_root_pi_obstruction() {
     assert!(!(cube(f.n) && cube(f.d)));
     assert_eq!(root(&gal, 3).unwrap_err(), bad("u", NOT_EXACT));
     assert_eq!(root(&power(&gal, 3).unwrap(), 3).unwrap(), gal);
->>>>>>> origin/dev-001
 }
 
 /// The second column of the report row `| <item> |` in the section that starts at `head`.
