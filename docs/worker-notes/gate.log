@@ -940,3 +940,106 @@ values.tsv F64: used 468, skipped 1010
 values_f32.tsv F32: used 468, skipped 1008
 replay: 0 failures, 111.839347ms
 test every_row_gives_the_core_bits_or_the_expected_code ... ok
+test ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-units-glue-wasm/0844efd689087702/out/ricemath_units_glue_wasm-0844efd689087702)
+
+running 5 tests
+test tests::a_bad_call_gives_100_and_an_empty_result ... ok
+test tests::a_core_error_gives_its_c_code_and_detail ... ok
+test tests::every_function_gives_the_core_bits ... ok
+test tests::function_names_count_the_c_export_lines ... ok
+test tests::unit_record_round_trips ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests ricemath_units_glue
+
+running 52 tests
+test src/algebra.rs - algebra::factor_value (line 223) ... ok
+test src/algebra.rs - algebra::conversion (line 258) ... ok
+test src/algebra.rs - algebra::power (line 124) ... ok
+test src/algebra.rs - algebra::root (line 176) ... ok
+test src/algebra.rs - algebra::quotient (line 89) ... ok
+test src/algebra.rs - algebra::product (line 53) ... ok
+test src/dimension.rs - dimension::Dimension::div (line 132) ... ok
+test src/batch.rs - batch::Converter<T>::apply (line 107) ... ok
+test src/batch.rs - batch::Converter<T>::zero (line 89) ... ok
+test src/batch.rs - batch::Converter<T>::ratio (line 72) ... ok
+test src/convert.rs - convert::convert (line 60) ... ok
+test src/batch.rs - batch::converter (line 137) ... ok
+test src/convert.rs - convert::convert_exact (line 102) ... ok
+test src/dimension.rs - dimension::Dimension::powi (line 148) ... ok
+test src/batch.rs - batch::convert_slice (line 172) ... ok
+test src/dimension.rs - dimension::Dimension::mul (line 116) ... ok
+test src/lib.rs - (line 31) ... ok
+test src/format.rs - format::symbol_of (line 137) ... ok
+test src/format.rs - format::format_base (line 79) ... ok
+test src/dimension.rs - dimension::Dimension::pow_ratio (line 168) ... ok
+test src/lib.rs - (line 24) ... ok
+test src/dimension.rs - dimension::Dimension::new (line 60) ... ok
+test src/dimension.rs - dimension::Dimension::is_dimensionless (line 75) ... ok
+test src/parse.rs - parse::convert_text (line 276) ... ok
+test src/parse.rs - parse::parse_unit (line 233) ... ok
+test src/lookup.rs - lookup::find_unit (line 60) ... ok
+test src/rational.rs - rational::Rational::checked_powi (line 339) ... ok
+test src/rational.rs - rational::Rational::checked_sub (line 300) ... ok
+test src/rational.rs - rational::Rational::is_positive (line 172) ... ok
+test src/rational.rs - rational::Rational::checked_div (line 269) ... ok
+test src/rational.rs - rational::Rational::is_zero (line 159) ... ok
+test src/rational.rs - rational::Rational::numer (line 133) ... ok
+test src/rational.rs - rational::Rational::from_int (line 78) ... ok
+test src/rational.rs - rational::Rational::checked_mul (line 196) ... ok
+test src/rational.rs - rational::Rational::denom (line 146) ... ok
+test src/signature.rs - signature::find_argument (line 85) ... ok
+test src/signature.rs - signature::check_argument (line 114) ... ok
+test src/unit.rs - unit::Conversion::ratio (line 228) ... ok
+test src/unit.rs - unit::Conversion::pi (line 241) ... ok
+test src/rational.rs - rational::Rational::new (line 108) ... ok
+test src/signature.rs - signature::arguments (line 53) ... ok
+test src/rational.rs - rational::Rational::recip (line 233) ... ok
+test src/unit.rs - unit::Unit::dimension (line 103) ... ok
+test src/unit.rs - unit::Unit::is_affine (line 170) ... ok
+test src/unit.rs - unit::Unit::new (line 74) ... ok
+test src/unit.rs - unit::Conversion::zero (line 254) ... ok
+test src/lookup.rs - lookup::find_prefix (line 105) ... ok
+test src/unit.rs - unit::Unit::value (line 157) ... ok
+test src/unit.rs - unit::Unit::offset (line 143) ... ok
+test src/unit.rs - unit::Unit::pi (line 130) ... ok
+test src/rational.rs - rational::Rational::to_float (line 383) ... ok
+test src/unit.rs - unit::Unit::factor (line 116) ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+all doctests ran in 0.81s; merged doctests compilation took 0.72s
+   Doc-tests ricemath_units_glue_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_units_glue_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report matches docs/validation-report.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.89s
+     Running unittests examples/validation_report.rs (target/debug/build/ricemath-units-glue/634600ce9fda8a64/out/validation_report-634600ce9fda8a64)
+
+running 2 tests
+test tests::report_contains_all_function_types_in_module_order ... ok
+test tests::report_is_deterministic_and_matches_committed_output ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
