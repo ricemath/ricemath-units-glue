@@ -54,6 +54,10 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "npm workflow: publish only on tag npm-v*, environment npm, dry run on manual run, pinned actions"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "workflow runners: no retired macOS runner (macos-13, macos-14)"
 if grep -nE 'macos-1[34]([^0-9]|$)' .github/workflows/*.yml; then
   fail "a workflow names a retired macOS runner (macos-13 or macos-14): use macos-15-intel or macos-15"
