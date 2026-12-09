@@ -73,7 +73,7 @@ func (r Rational) IsZero() bool { return r.num.Sign() == 0 }
 // IsPositive reports num > 0 for the unitless value; it cannot fail.
 func (r Rational) IsPositive() bool { return r.num.Sign() > 0 }
 
-// CheckedMul returns r*other without unit metadata, cancelling crosswise before
+// CheckedMul returns r*other without unit metadata, canceling crosswise before
 // multiplication. NoValueError reports reduced magnitudes above 2^127-1.
 func (r Rational) CheckedMul(other Rational) (Rational, error) {
 	if r.IsZero() || other.IsZero() {
@@ -149,7 +149,10 @@ func (r Rational) CheckedPowi(k int32) (Rational, error) {
 	if n < 0 {
 		n = -n
 	}
-	out, _ := RationalFromInt(big.NewInt(1))
+	out, err := RationalFromInt(big.NewInt(1))
+	if err != nil {
+		return Rational{}, err
+	}
 	for n > 0 {
 		if n&1 != 0 {
 			out, err = out.CheckedMul(base)

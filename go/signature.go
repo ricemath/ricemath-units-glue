@@ -7,7 +7,7 @@ import (
 
 // Arguments selects stated SI=(v+offset)*factor*pi^pi metadata by exact names.
 // InvalidInputError names the first absent key: krate, function, then variant.
-func Arguments(krate string, function string, variant string) ([]Argument, error) {
+func Arguments(krate, function, variant string) ([]Argument, error) {
 	run := signatureArguments
 	for i, key := range []string{krate, function, variant} {
 		matches := func(r Argument) bool { return []string{r.Krate, r.Function, r.Variant}[i] == key }
@@ -29,7 +29,7 @@ func signatureMissing(name string) error {
 
 // FindArgument returns the first named row with SI=(v+offset)*factor*pi^pi units.
 // It returns Arguments' errors, then InvalidInputError naming name.
-func FindArgument(krate string, function string, variant string, name string) (*Argument, error) {
+func FindArgument(krate, function, variant, name string) (*Argument, error) {
 	run, err := Arguments(krate, function, variant)
 	if err != nil {
 		return nil, err
