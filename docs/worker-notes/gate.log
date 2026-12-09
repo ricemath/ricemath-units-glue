@@ -1494,3 +1494,4 @@ perl/t/00-dist.t ....... ok
 perl/t/12-dimension.t .. ok
 perl/t/13-rational.t ... ok
 perl/t/14-unit.t ....... ok
+perl/t/15-algebra.t .... ok
