@@ -1484,3 +1484,13 @@ perl/t/15-algebra.t source OK
 perl/t/16-convert.t source OK
 perl/t/17-parse.t source OK
 perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Fixture.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+perl/t/00-dist.t ....... ok
+perl/t/12-dimension.t .. ok
+perl/t/13-rational.t ... ok
+perl/t/14-unit.t ....... ok
