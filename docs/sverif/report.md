@@ -439,7 +439,11 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 - D5.2: the C `convert`/`convert_text` bits of each fresh O point meet the oracle digits within the row bound (f64 rows wide, f32 rows narrow).
 - D5.4: before each call the driver fills the output with 0xA5 and the detail with 0x5A. On success the detail is all zero; on error the output is unchanged, `detail.code` equals the return code and `field`/`reason` are 0 ended.
 - D5.3: the kinds reached are those the fresh points produce (OK, InvalidInput, UnknownUnit and others), each equal to the core kind; the full 1..10 matrix (NULL_POINTER, PANIC, UNKNOWN_ERROR) is not added here.
-- Not in this row: a fresh Go driver (D5.8) and fresh Python/wasm record drivers (D5.13 other parts). The row states stay as in Recheck 2 until a recheck grades them. No defect shown.
+- Go (D5.8, D5.13 Go part): `r3_2_fresh_go_against_oracle_and_core` runs the 17 functions on the same fresh inputs, with `float64` and `float32` where generic, and compares each line with the core. Signed 128 bit values at and near the limits pass through `RationalFromInt` and `ConvertExact` with the same result or error as the core.
+- wasm and Python ctypes (D5.13): `r3_2_fresh_wasm_against_oracle_and_core` and `r3_2_fresh_python_ctypes_against_oracle_and_core` run the 17 operations in f64 and f32 and compare the exact records with the core.
+- All four drivers also take the inputs of every fresh exact row. Convert and factor_value results meet the oracle digits within the row bound. The other operations equal the core, and `fresh_text_and_signature_exact_o_and_x` compares the core with the oracle rows. Product, quotient, power, root, conversion and convert_exact have no oracle row: their reference is the core.
+- Not covered: the compiled pyo3 module (it needs a maturin build), and the C kinds NULL_POINTER, PANIC and UNKNOWN_ERROR (D5.3). The row states stay as in Recheck 2 until a recheck grades them. No defect shown.
+- The tests need `cc`, `go`, `node`, `python3` and the `wasm32-unknown-unknown` target.
 
 ## R3-3 documentation and tolerance closure (D6.1-D6.6, D7.3, D7.7)
 
