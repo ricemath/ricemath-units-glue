@@ -44,6 +44,30 @@ test('package.json: public, versioned like the crate, files list complete', () =
     'units-glue.d.ts', 'units-glue.js', 'units-glue.wasm']);
 });
 
+test('package.json: repository, homepage, bugs and version match the root Cargo.toml', () => {
+  const crate = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repo = crate.match(/^repository = "([^"]+)"$/m);
+  assert.ok(repo, 'repository: no repository field in Cargo.toml');
+  const base = repo[1];
+  assert.equal(pkg.repository?.url, 'git+' + base + '.git', 'repository.url');
+  assert.equal(pkg.repository?.directory, 'wasm/js', 'repository.directory');
+  assert.ok(String(pkg.homepage).startsWith(base), 'homepage');
+  assert.ok(String(pkg.bugs?.url).startsWith(base), 'bugs.url');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'keywords');
+  const version = crate.match(/^version = "([^"]+)"$/m);
+  assert.equal(pkg.version, version[1], 'version');
+});
+
+test('npm pack contains no old repository name', () => {
+  const dir = join(tmp, 'node_modules', '@ricemath', 'units-glue-check');
+  mkdirSync(dir, { recursive: true });
+  execFileSync('tar', ['-xzf', join(tmp, packed.filename), '-C', dir, '--strip-components=1']);
+  for (const f of packed.files) {
+    const text = readFileSync(join(dir, f.path), 'latin1');
+    assert.ok(!text.includes('ricemath-units-glue-rust'), `file ${f.path} names ricemath-units-glue-rust`);
+  }
+});
+
 test('npm pack lists the .wasm file and no file outside "files"', () => {
   const listed = packed.files.map(f => f.path).sort();
   assert.ok(listed.includes('units-glue.wasm'), 'tarball has no .wasm file');
