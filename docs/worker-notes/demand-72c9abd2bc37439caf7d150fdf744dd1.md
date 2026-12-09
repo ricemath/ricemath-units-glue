@@ -1,2 +1,3 @@
 Plan: fix listed Go lint sites in go/*.go by reading code; keep behaviour; check baseline for go entries.
 Fixed paramTypeCombine, misspell (code+docs/go.md), range copies, errcheck, regexp. Left receiver hugeParam and table name spellings (public API/behaviour).
+- 2026-12-09T12:21:13Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/go.md, docs/worker-notes/demand-72c9abd2bc37439caf7d150fdf744dd1.md, go/algebra.go, go/convert.go, go/docs/worker-notes/demand-23d8f623ba6e4223a0f8bb130a183a5e.md, go/example_test.go, go/format.go, go/lookup.go, go/parse.go, go/rational.go, go/signature.go.
