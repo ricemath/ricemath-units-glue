@@ -10,8 +10,8 @@ Its Python tag is `cp311` and its ABI tag is `abi3`.
 |---|---|---|---|
 | Linux | x86_64 | `ubuntu-24.04` | `manylinux` |
 | Linux | aarch64 | `ubuntu-24.04-arm` | `manylinux` |
-| macOS | x86_64 | `macos-13` | `macosx` |
-| macOS | arm64 | `macos-14` | `macosx` |
+| macOS | x86_64 | `macos-15-intel` | `macosx` |
+| macOS | arm64 | `macos-15` | `macosx` |
 | Windows | amd64 | `windows-2022` | `win_amd64` |
 
 The workflow sets `manylinux: auto` for the Linux wheels.
@@ -23,14 +23,14 @@ A wheel file name has this form: `pyrmathunitsglue-<version>-cp311-abi3-<platfor
 
 ## What is inside a wheel
 
-A wheel for version 0.1.0 holds these parts:
+A wheel for version 0.1.1 holds these parts:
 
 - The compiled pyo3 module `pyrmathunitsglue._native_pyo3`.
   On Linux, the file is `pyrmathunitsglue/_native_pyo3.abi3.so`.
 - The ctypes layer: `_native.py`, `_functions.py` and `_errors.py`.
 - The package file `__init__.py`.
 - The marker file `py.typed` and the stub file `_native_pyo3.pyi`.
-- The package metadata and a software bill of materials in the folder `pyrmathunitsglue-0.1.0.dist-info`.
+- The package metadata and a software bill of materials in the folder `pyrmathunitsglue-0.1.1.dist-info`.
 
 A wheel does not hold the C library of `capi/`.
 The pyo3 module calls the Rust core directly.
@@ -57,7 +57,7 @@ The workflow keeps each wheel as a workflow artifact named `wheels-<name>`.
 
 ## How a version is released
 
-The workflow `wheels.yml` starts on a push of a tag that matches `py-v*`, for example `py-v0.1.0`.
+The workflow `wheels.yml` starts on a push of a tag that matches `py-v*`, for example `py-v0.1.1`.
 A Rust tag `v*` does not start it.
 When you start the workflow by hand (`workflow_dispatch`), it builds and tests the wheels only.
 On a `py-v*` tag, the job `publish` runs after the job `wheels`.

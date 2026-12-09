@@ -50,6 +50,11 @@ for wf in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "workflow runners: no retired macOS runner (macos-13, macos-14)"
+if grep -nE 'macos-1[34]([^0-9]|$)' .github/workflows/*.yml; then
+  fail "a workflow names a retired macOS runner (macos-13 or macos-14): use macos-15-intel or macos-15"
+fi
+
 step "publish workflow: py-v* trigger, publish job, trusted publishing, version check"
 python3 -I - <<'PY_PUBLISH'
 import re
@@ -168,6 +173,9 @@ if size > LIMIT:
     fail("archive is " + str(size) + " bytes, more than " + str(LIMIT))
 print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
+
+step "python/pyproject.toml version equals the root Cargo.toml version (standard-library check)"
+python3 -I tools/check_python_version.py
 
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
@@ -361,7 +369,7 @@ shopt -u nullglob
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
 wheel_file="$gate_root/${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathunitsglue-0.1.0-cp311-abi3-*.whl) ;;
+  pyrmathunitsglue-0.1.1-cp311-abi3-*.whl) ;;
   *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
 esac
 python3 -m venv --system-site-packages target/wheel-venv

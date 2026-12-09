@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-units-glue-wasm"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "WebAssembly module over ricemath-units-glue: a plain C ABI with numbered calls on f64 lists. Not published."

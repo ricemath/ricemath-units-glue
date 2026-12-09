@@ -2,7 +2,7 @@
 
 ## Status
 
-`Math::RiceMath::UnitsGlue` version 0.1.0 in `perl/` is not on CPAN.
+`Math::RiceMath::UnitsGlue` version 0.1.1 in `perl/` is not on CPAN.
 Nothing is published. Its runtime dependencies are all Perl core modules;
 Test2::V0 is needed only for tests.
 

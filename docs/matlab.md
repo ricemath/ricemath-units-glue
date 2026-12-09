@@ -30,7 +30,7 @@ pkg('load', 'ricemath-unitsglue');
 
 `build_pkg(out_dir, mex_file)` stages the sources, generated namespace, supplied
 MEX binary, DESCRIPTION, generated INDEX and both licence files under `out_dir`.
-It returns `ricemath-unitsglue-0.1.0.tar.gz` there and refuses an output directory
+It returns `ricemath-unitsglue-0.1.1.tar.gz` there and refuses an output directory
 inside the checkout. The archive contains a binary for the host Octave ABI and
 platform; rebuild it for another host. `test_pkg.m` installs into a temporary
 prefix and package list, loads the installed functions, calls a conversion,

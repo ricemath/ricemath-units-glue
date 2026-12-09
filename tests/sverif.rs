@@ -1075,6 +1075,935 @@ fn r2_overflow_and_nan_placements_preserve_slice_bits() {
     run::<f32>();
 }
 
+// ---- R3-2: fresh per-export checks of the C library (D5.2, D5.3, D5.4, D5.8, D5.13). ----
+// The test builds the C library into a private target folder, compiles the C driver below with
+// `cc`, runs every export on the fresh O points, and compares each line with the core record.
+
+use core::fmt::Write as _;
+use std::collections::BTreeSet;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+const C_DRIVER: &str = r#"
+/* SVERIF fresh driver: calls every C export on the fresh O points (tests/sverif.rs). */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ricemath_unitsglue.h"
+
+static RmUnitsglueErrorDetail det;
+
+static void pre(void *out, size_t n) {
+    memset(out, 0xA5, n);
+    memset(&det, 0x5A, sizeof det);
+}
+
+/* Prints the kind; checks the write order of output and detail (D5.4). */
+static int post(const char *name, int32_t c, const void *out, size_t n) {
+    const unsigned char *p = (const unsigned char *)out;
+    const unsigned char *d = (const unsigned char *)&det;
+    size_t i;
+    printf("%s %d", name, (int)(c & 255));
+    if (c == 0) {
+        for (i = 0; i < sizeof det; i++) {
+            if (d[i] != 0) { printf(" BAD-DETAIL-NOT-ZERO"); break; }
+        }
+    } else {
+        for (i = 0; i < n; i++) {
+            if (p[i] != 0xA5) { printf(" BAD-OUTPUT-WRITTEN"); break; }
+        }
+        if (det.code != c) printf(" BAD-DETAIL-CODE");
+        if (memchr(det.field, 0, sizeof det.field) == NULL || memchr(det.reason, 0, sizeof det.reason) == NULL)
+            printf(" BAD-DETAIL-TEXT");
+    }
+    return c == 0;
+}
+
+static void i128(RmUnitsglueI128 v) { printf("%lld:%llu", (long long)v.hi, (unsigned long long)v.lo); }
+static void rat(RmUnitsglueRational r) { printf(" "); i128(r.num); printf("/"); i128(r.den); }
+static void text(RmUnitsglueText t) { printf(" %.*s", (int)t.len, (const char *)t.ptr); }
+static void conv(const RmUnitsglueConversion *c) { rat(c->ratio); printf(" %d", (int)c->pi); rat(c->zero); }
+static void bits64(double x) { uint64_t b; memcpy(&b, &x, 8); printf(" %016llx", (unsigned long long)b); }
+static void bits32(float x) { uint32_t b; memcpy(&b, &x, 4); printf(" %08lx", (unsigned long)b); }
+static void line(void) { printf("\n"); }
+
+#define UNIT_FIELDS(u) do { int k_; for (k_ = 0; k_ < 7; k_++) printf("%s%d", k_ ? "," : " ", (int)(u).exponents[k_]); \
+    printf(" %d ", (int)(u).pi); i128((u).factor_num); printf("/"); i128((u).factor_den); printf(" "); \
+    i128((u).offset_num); printf("/"); i128((u).offset_den); } while (0)
+
+#define DEFINE_ROW(NAME, SUF, UT, FT, BITS)                                                          \
+static void NAME(const char *from, const char *to, double v64) {                                     \
+    UT a, b, o; FT y; RmUnitsglueConversion c; RmUnitsglueRational r, q = {{7, 0}, {2, 0}};         \
+    RmUnitsgluePrefix px; RmUnitsglueText t; uint8_t buf[128]; size_t len; int ok_a, ok_b;           \
+    FT v = (FT)v64;                                                                                  \
+    pre(&a, sizeof a); ok_a = post("parse_unit" #SUF, rm_unitsglue_parse_unit##SUF((const uint8_t *)from, strlen(from), &a, &det), &a, sizeof a); \
+    if (ok_a) { UNIT_FIELDS(a); BITS(a.value); } line();                                              \
+    pre(&b, sizeof b); ok_b = post("parse_unit" #SUF, rm_unitsglue_parse_unit##SUF((const uint8_t *)to, strlen(to), &b, &det), &b, sizeof b); \
+    if (ok_b) { UNIT_FIELDS(b); BITS(b.value); } line();                                              \
+    pre(&o, sizeof o); if (post("find_unit" #SUF, rm_unitsglue_find_unit##SUF((const uint8_t *)from, strlen(from), &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&px, sizeof px); if (post("find_prefix" #SUF, rm_unitsglue_find_prefix##SUF((const uint8_t *)from, strlen(from), &px, &det), &px, sizeof px)) { text(px.symbol); text(px.name); printf(" %d", (int)px.exponent); } line(); \
+    pre(&y, sizeof y); if (post("convert_text" #SUF, rm_unitsglue_convert_text##SUF(v, (const uint8_t *)from, strlen(from), (const uint8_t *)to, strlen(to), &y, &det), &y, sizeof y)) BITS(y); line(); \
+    if (!ok_a || !ok_b) return;                                                                      \
+    pre(&y, sizeof y); if (post("convert" #SUF, rm_unitsglue_convert##SUF(v, &a, &b, &y, &det), &y, sizeof y)) BITS(y); line(); \
+    pre(&y, sizeof y); if (post("factor_value" #SUF, rm_unitsglue_factor_value##SUF(&a, &y, &det), &y, sizeof y)) BITS(y); line(); \
+    pre(&c, sizeof c); if (post("conversion" #SUF, rm_unitsglue_conversion##SUF(&a, &b, &c, &det), &c, sizeof c)) conv(&c); line(); \
+    pre(&r, sizeof r); if (post("convert_exact" #SUF, rm_unitsglue_convert_exact##SUF(&q, &a, &b, &r, &det), &r, sizeof r)) rat(r); line(); \
+    pre(&o, sizeof o); if (post("product" #SUF, rm_unitsglue_product##SUF(&a, &b, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("quotient" #SUF, rm_unitsglue_quotient##SUF(&a, &b, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("power" #SUF, rm_unitsglue_power##SUF(&a, 2, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&o, sizeof o); if (post("root" #SUF, rm_unitsglue_root##SUF(&a, 2, &o, &det), &o, sizeof o)) { UNIT_FIELDS(o); BITS(o.value); } line(); \
+    pre(&t, sizeof t); if (post("symbol_of" #SUF, rm_unitsglue_symbol_of##SUF(&a, &t, &det), &t, sizeof t)) text(t); line(); \
+    memset(buf, 0, sizeof buf);                                                                      \
+    pre(&len, sizeof len); if (post("format_base" #SUF, rm_unitsglue_format_base##SUF((const int32_t (*)[7])&a.exponents, buf, sizeof buf, &len, &det), &len, sizeof len)) printf(" %.*s", (int)len, (const char *)buf); line(); \
+}
+
+DEFINE_ROW(row64, , RmUnitsglueUnit, double, bits64)
+DEFINE_ROW(row32, _f32, RmUnitsglueUnit_f32, float, bits32)
+
+#define DEFINE_SIG(NAME, SUF, AT)                                                                    \
+static void NAME(const char *k, const char *f, const char *v, const char *n) {                       \
+    AT rows[64], row; RmUnitsglueConversion c; size_t count = 0, i;                                  \
+    pre(&count, sizeof count); if (post("arguments" #SUF, rm_unitsglue_arguments##SUF((const uint8_t *)k, strlen(k), (const uint8_t *)f, strlen(f), (const uint8_t *)v, strlen(v), rows, 64, &count, &det), &count, sizeof count)) { \
+        printf(" %zu", count); for (i = 0; i < count; i++) { text(rows[i].name); printf(":%d", (int)rows[i].role); } } line(); \
+    pre(&row, sizeof row); if (!post("find_argument" #SUF, rm_unitsglue_find_argument##SUF((const uint8_t *)k, strlen(k), (const uint8_t *)f, strlen(f), (const uint8_t *)v, strlen(v), (const uint8_t *)n, strlen(n), &row, &det), &row, sizeof row)) { line(); return; } \
+    printf(" %d", (int)row.role); text(row.stated); text(row.expression); UNIT_FIELDS(row.unit); line(); \
+    pre(&c, sizeof c); if (post("check_argument" #SUF, rm_unitsglue_check_argument##SUF(&row, &row.unit, &c, &det), &c, sizeof c)) conv(&c); line(); \
+}
+
+DEFINE_SIG(sig64, , RmUnitsglueArgument)
+DEFINE_SIG(sig32, _f32, RmUnitsglueArgument_f32)
+
+int main(void) {
+    char l[512];
+    while (fgets(l, sizeof l, stdin)) {
+        char *f[5]; int n = 0; char *s = l;
+        l[strcspn(l, "\n")] = 0;
+        while (n < 5) { f[n++] = s; s = strchr(s, '\t'); if (!s) break; *s++ = 0; }
+        if (n == 4 && l[0] == 'U') { row64(f[1], f[2], strtod(f[3], NULL)); row32(f[1], f[2], strtod(f[3], NULL)); }
+        else if (n == 5 && l[0] == 'S') { sig64(f[1], f[2], f[3], f[4]); sig32(f[1], f[2], f[3], f[4]); }
+        else { printf("BAD-INPUT\n"); return 1; }
+    }
+    return 0;
+}
+"#;
+
+fn c_kind(e: &Error) -> i32 {
+    match kind(e) {
+        "InvalidInput" => 1,
+        "Syntax" => 2,
+        "UnknownUnit" => 3,
+        "PrefixNotAllowed" => 4,
+        "AffineInCompound" => 5,
+        "DimensionMismatch" => 6,
+        "NoValue" => 7,
+        _ => 10,
+    }
+}
+
+fn limbs(n: i128) -> String {
+    let hi = i64::try_from(n >> 64).unwrap();
+    let lo = u64::try_from(n & i128::from(u64::MAX)).unwrap();
+    format!("{hi}:{lo}")
+}
+
+fn rat_text(r: Rational) -> String {
+    format!("{}/{}", limbs(r.numer()), limbs(r.denom()))
+}
+
+fn float_bits<T: Float>(x: T) -> String {
+    let y = x.to_f64();
+    if T::EPSILON.to_f64() > 1e-10 {
+        format!(" {:08x}", f32::from_f64(y).to_bits())
+    } else {
+        format!(" {:016x}", y.to_bits())
+    }
+}
+
+fn unit_fields(u: &Unit) -> String {
+    let e: Vec<String> = u
+        .dimension()
+        .exponents
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    format!(
+        " {} {} {} {}",
+        e.join(","),
+        u.pi(),
+        rat_text(u.factor()),
+        rat_text(u.offset())
+    )
+}
+
+fn unit_record<T: Float>(u: &Unit) -> String {
+    let lin = Unit::new(u.dimension(), u.factor(), u.pi()).unwrap();
+    format!(
+        "{}{}",
+        unit_fields(u),
+        float_bits(factor_value::<T>(&lin).unwrap())
+    )
+}
+
+fn conv_text(c: &ricemath_units_glue::Conversion) -> String {
+    format!(" {} {} {}", rat_text(c.ratio()), c.pi(), rat_text(c.zero()))
+}
+
+fn line_of(name: &str, suf: &str, r: Result<String, Error>) -> String {
+    match r {
+        Ok(p) => format!("{name}{suf} 0{p}"),
+        Err(e) => format!("{name}{suf} {}", c_kind(&e)),
+    }
+}
+
+/// The lines a driver must print for one `U` row, made by the core. `c_abi`: the C struct rule.
+fn core_unit_lines<T: Float>(c_abi: bool, suf: &str, from: &str, to: &str, v: f64) -> Vec<String> {
+    let v = T::from_f64(v);
+    let mut out = Vec::new();
+    let (pa, pb) = (parse_unit(from), parse_unit(to));
+    out.push(line_of("parse_unit", suf, pa.map(|u| unit_record::<T>(&u))));
+    out.push(line_of("parse_unit", suf, pb.map(|u| unit_record::<T>(&u))));
+    out.push(line_of(
+        "find_unit",
+        suf,
+        find_unit(from).map(|u| unit_record::<T>(&u)),
+    ));
+    let px = find_prefix(from).map(|p| format!(" {} {} {}", p.symbol, p.name, p.exponent));
+    out.push(line_of("find_prefix", suf, px));
+    let ct = convert_text(v, from, to).map(float_bits);
+    out.push(line_of("convert_text", suf, ct));
+    let (Ok(a), Ok(b)) = (pa, pb) else {
+        return out;
+    };
+    // The C struct carries no affine construction: an affine unit comes back as InvalidInput.
+    let lin = |u: Unit| {
+        if c_abi && u.is_affine() {
+            Err(Error::InvalidInput {
+                name: "unit",
+                reason: "affine",
+            })
+        } else {
+            Ok(u)
+        }
+    };
+    let (la, lb) = (lin(a), lin(b));
+    let both = || -> Result<_, Error> { Ok((la?, lb?)) };
+    let rec = |u: Unit| unit_record::<T>(&u);
+    let half = Rational::new(7, 2).unwrap();
+    out.push(line_of(
+        "convert",
+        suf,
+        both().and_then(|(a, b)| convert(v, &a, &b)).map(float_bits),
+    ));
+    out.push(line_of(
+        "factor_value",
+        suf,
+        la.and_then(|a| factor_value::<T>(&a)).map(float_bits),
+    ));
+    let c = both().and_then(|(a, b)| conversion(&a, &b));
+    out.push(line_of("conversion", suf, c.map(|c| conv_text(&c))));
+    let x = both().and_then(|(a, b)| convert_exact(half, &a, &b));
+    out.push(line_of(
+        "convert_exact",
+        suf,
+        x.map(|r| format!(" {}", rat_text(r))),
+    ));
+    let p = both().and_then(|(a, b)| product(&a, &b));
+    out.push(line_of("product", suf, p.map(rec)));
+    let q = both().and_then(|(a, b)| quotient(&a, &b));
+    out.push(line_of("quotient", suf, q.map(rec)));
+    out.push(line_of(
+        "power",
+        suf,
+        la.and_then(|a| power(&a, 2)).map(rec),
+    ));
+    out.push(line_of("root", suf, la.and_then(|a| root(&a, 2)).map(rec)));
+    let s = la.and_then(|a| symbol_of(&a)).map(|s| format!(" {s}"));
+    out.push(line_of("symbol_of", suf, s));
+    let mut buf = [0; 128];
+    let f = format_base(a.dimension(), &mut buf).map(|s| format!(" {s}"));
+    out.push(line_of("format_base", suf, f));
+    out
+}
+
+/// The lines a driver must print for one `S` row, made by the core.
+fn core_signature_lines(c_abi: bool, suf: &str, [k, f, v, n]: [&str; 4]) -> Vec<String> {
+    let role = |a: &ricemath_units_glue::Argument| match argument_role(a) {
+        "input" => 0,
+        _ => 1,
+    };
+    let rows = arguments(k, f, v).map(|rows| {
+        let names = rows.iter().fold(String::new(), |mut acc, r| {
+            let _ = write!(acc, " {}:{}", r.name, role(r));
+            acc
+        });
+        format!(" {}{names}", rows.len())
+    });
+    let mut out = vec![line_of("arguments", suf, rows)];
+    match find_argument(k, f, v, n) {
+        Err(e) => out.push(line_of("find_argument", suf, Err(e))),
+        Ok(row) => {
+            let rec = format!(
+                " {} {} {}{}",
+                role(row),
+                row.stated,
+                row.expression,
+                unit_fields(&row.unit)
+            );
+            out.push(line_of("find_argument", suf, Ok(rec)));
+            // An affine row unit does not cross the C struct back: InvalidInput, as for `U` rows.
+            let c = if c_abi && row.unit.is_affine() {
+                Err(Error::InvalidInput {
+                    name: "unit",
+                    reason: "affine",
+                })
+            } else {
+                check_argument(row, &row.unit).map(|c| conv_text(&c))
+            };
+            out.push(line_of("check_argument", suf, c));
+        }
+    }
+    out
+}
+
+/// Runs `command` with `input` on stdin and returns its stdout.
+fn pipe(command: &mut Command, input: &str) -> String {
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "driver failed: {command:?}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+fn driver_dir(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// Release build of one workspace library into the private target folder `dir/target`.
+fn build_library(dir: &Path, args: &[&str]) {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let status = Command::new(cargo)
+        .args(["build", "--offline", "--locked", "-j", "2", "--release"])
+        .args(args)
+        .arg("--manifest-path")
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .env("CARGO_TARGET_DIR", dir.join("target"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "cargo build {args:?} failed");
+}
+
+fn run_c_driver(input: &str) -> String {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let dir = driver_dir("sverif-capi");
+    build_library(&dir, &["-p", "ricemath-units-glue-capi"]);
+    let src = dir.join("driver.c");
+    std::fs::write(&src, C_DRIVER).unwrap();
+    let exe = dir.join("driver");
+    let status = Command::new("cc")
+        .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-I"])
+        .arg(format!("{root}/capi/include"))
+        .arg(&src)
+        .arg(dir.join("target/release/libricemath_units_glue_capi.a"))
+        .args(["-ldl", "-lpthread", "-lm", "-o"])
+        .arg(&exe)
+        .status()
+        .unwrap();
+    assert!(status.success(), "cc of the C driver failed");
+    pipe(&mut Command::new(&exe), input)
+}
+
+/// D5.2, D5.8: the binding results meet the oracle digits of each fresh O point.
+fn check_against_oracle(pts: &[Point], sizes: &[[usize; 2]], got: &[&str]) {
+    let mut it = got.iter();
+    let mut checked = 0;
+    for (p, size) in pts.iter().zip(sizes) {
+        for (wide, n) in [(true, size[0]), (false, size[1])] {
+            for l in it.by_ref().take(n) {
+                let w: Vec<&str> = l.split(' ').collect();
+                let name = w[0].trim_end_matches("_f32");
+                let wanted: &[&str] = if p.function == "factor_value" {
+                    &["factor_value"]
+                } else {
+                    &["convert", "convert_text"]
+                };
+                if !wanted.contains(&name) || w[1] != "0" {
+                    continue;
+                }
+                let y = if wide {
+                    f64::from_bits(u64::from_str_radix(w[2], 16).unwrap())
+                } else {
+                    f64::from(f32::from_bits(u32::from_str_radix(w[2], 16).unwrap()))
+                };
+                let b = if wide {
+                    bound::<f64>(p)
+                } else {
+                    bound::<f32>(p)
+                };
+                if p.function == "factor_value" || (p.function == "convert") == wide {
+                    assert!((y - p.o).abs() <= b, "{l}: oracle {:e}", p.o);
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked >= 28, "only {checked} oracle checks");
+}
+
+/// The input of every driver and the lines the core expects: all fresh O points first, then the
+/// inputs of all fresh exact rows.
+struct Fresh {
+    input: String,
+    want: Vec<String>,
+    points: Vec<Point>,
+    sizes: Vec<[usize; 2]>,
+}
+
+impl Fresh {
+    fn unit_row(&mut self, c_abi: bool, from: &str, to: &str, v: f64) -> [usize; 2] {
+        let _ = writeln!(self.input, "U\t{from}\t{to}\t{v:?}");
+        let w64 = core_unit_lines::<f64>(c_abi, "", from, to, v);
+        let w32 = core_unit_lines::<f32>(c_abi, "_f32", from, to, v);
+        let size = [w64.len(), w32.len()];
+        self.want.extend(w64);
+        self.want.extend(w32);
+        size
+    }
+
+    fn new(c_abi: bool) -> Self {
+        let mut fresh = Self {
+            input: String::new(),
+            want: Vec::new(),
+            points: Vec::new(),
+            sizes: Vec::new(),
+        };
+        let all = points();
+        for p in &all {
+            // A factor_value point has one unit and no value.
+            let (to, v) = if p.function == "factor_value" {
+                (&p.from, 1.0)
+            } else {
+                (&p.to, p.value)
+            };
+            let size = fresh.unit_row(c_abi, &p.from, to, v);
+            fresh.sizes.push(size);
+        }
+        fresh.points = all;
+        let mut signature_rows = 0;
+        for line in include_str!("sverif/generated/fresh_points.tsv").lines() {
+            let f: Vec<&str> = line.split('\t').collect();
+            let Some(function) = f[0].strip_prefix("exact:") else {
+                continue;
+            };
+            match function {
+                "arguments" | "find_argument" | "check_argument" => {
+                    let a = common::args(f[2]);
+                    let row = [a[0], a[1], a[2], a.get(3).copied().unwrap_or("-")];
+                    signature_rows += 1;
+                    let _ = writeln!(fresh.input, "S\t{}", row.join("\t"));
+                    fresh.want.extend(core_signature_lines(c_abi, "", row));
+                    fresh.want.extend(core_signature_lines(c_abi, "_f32", row));
+                }
+                // The unit with the stated dimensions or product: its text goes to every operation.
+                "format_base" => {
+                    fresh.unit_row(c_abi, f[4], f[4], 1.0);
+                }
+                "symbol_of" => {
+                    let text = f[2].replace(' ', "*");
+                    fresh.unit_row(c_abi, &text, &text, 1.0);
+                }
+                _ => {
+                    fresh.unit_row(c_abi, f[2], f[2], 1.0);
+                }
+            }
+        }
+        assert!(signature_rows >= 7, "only {signature_rows} signature rows");
+        fresh
+    }
+
+    fn check(&self, got: &str) {
+        let got: Vec<&str> = got.lines().collect();
+        assert!(!got.iter().any(|l| l.contains("BAD-")), "D5.4 write order");
+        let mut names = BTreeSet::new();
+        for (g, w) in got.iter().zip(&self.want) {
+            assert_eq!(*g, w.as_str(), "binding differs from the core record");
+            names.insert(g.split(' ').next().unwrap().to_string());
+        }
+        assert_eq!(got.len(), self.want.len(), "driver line count");
+        // Every operation with a unit, value, text or signature argument ran, in both types.
+        assert_eq!(names.len(), 34, "operations reached: {names:?}");
+        check_against_oracle(&self.points, &self.sizes, &got);
+    }
+}
+
+#[test]
+fn r3_2_fresh_c_exports_against_oracle_and_core() {
+    let fresh = Fresh::new(true);
+    fresh.check(&run_c_driver(&fresh.input));
+}
+
+#[test]
+fn r3_2_fresh_python_ctypes_against_oracle_and_core() {
+    let fresh = Fresh::new(true);
+    let dir = driver_dir("sverif-python");
+    build_library(&dir, &["-p", "ricemath-units-glue-capi"]);
+    let script = dir.join("driver.py");
+    std::fs::write(&script, PYTHON_DRIVER).unwrap();
+    let library = dir.join(format!(
+        "target/release/{}ricemath_units_glue_capi{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_SUFFIX
+    ));
+    let got = pipe(
+        Command::new("python3")
+            .args(["-I", "-B"])
+            .arg(&script)
+            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/python"))
+            .env("RICEMATH_UNITS_GLUE_LIB", library),
+        &fresh.input,
+    );
+    fresh.check(&got);
+}
+
+#[test]
+fn r3_2_fresh_wasm_against_oracle_and_core() {
+    let fresh = Fresh::new(true);
+    let dir = driver_dir("sverif-wasm");
+    let target = "wasm32-unknown-unknown";
+    let package = "ricemath-units-glue-wasm";
+    build_library(&dir, &["--target", target, "-p", package]);
+    let script = dir.join("driver.mjs");
+    std::fs::write(&script, WASM_DRIVER).unwrap();
+    let module = format!("target/{target}/release/ricemath_units_glue_wasm.wasm");
+    let got = pipe(
+        Command::new("node")
+            .arg(&script)
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/wasm/js/units-glue.js"
+            ))
+            .arg(dir.join(module)),
+        &fresh.input,
+    );
+    fresh.check(&got);
+}
+
+/// D5.13: signed 128 bit integers at and near the limits, as driver input and core lines.
+fn signed_limits(input: &mut String) -> Vec<String> {
+    let metre = parse_unit("m").unwrap();
+    let wide = i128::from(u64::MAX) + 1;
+    let near = [-wide - 1, -1, 0, 1, wide];
+    [i128::MIN, i128::MIN + 1, i128::MAX]
+        .into_iter()
+        .chain(near)
+        .map(|n| {
+            let _ = writeln!(input, "X\t{n}");
+            let r = Rational::new(n, 1).and_then(|r| convert_exact(r, &metre, &metre));
+            line_of("exact", "", r.map(|r| format!(" {}", rat_text(r))))
+        })
+        .collect()
+}
+
+#[test]
+fn r3_2_fresh_go_against_oracle_and_core() {
+    // Go takes its own unit values: no C struct rule for affine units.
+    let mut fresh = Fresh::new(false);
+    let exact = signed_limits(&mut fresh.input);
+    let dir = driver_dir("sverif-go");
+    let module = "github.com/ricemath/ricemath-units-glue-rust/go";
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/go");
+    let go_mod = format!(
+        "module sverifdriver\n\ngo 1.24\n\nrequire {module} v0.0.0\n\nreplace {module} => {path:?}\n"
+    );
+    std::fs::write(dir.join("go.mod"), go_mod).unwrap();
+    std::fs::write(dir.join("main.go"), GO_DRIVER).unwrap();
+    let got = pipe(
+        Command::new("go")
+            .args(["run", "."])
+            .current_dir(&dir)
+            .env("GOWORK", "off")
+            .env("GOPROXY", "off")
+            .env("GOFLAGS", "-mod=mod"),
+        &fresh.input,
+    );
+    let (exact_got, rest): (Vec<&str>, Vec<&str>) =
+        got.lines().partition(|l| l.starts_with("exact "));
+    assert_eq!(exact_got, exact, "Go signed limits");
+    fresh.check(&rest.join("\n"));
+}
+
+const PYTHON_DRIVER: &str = r#"
+import struct
+import sys
+
+sys.path.insert(0, sys.argv[1])
+sys.modules["pyrmathunitsglue._native_pyo3"] = None  # the ctypes layer over the C library
+import pyrmathunitsglue as g
+
+
+def limbs(n):
+    return f"{n >> 64}:{n & (2**64 - 1)}"
+
+
+def rat(r):
+    return f" {limbs(r.num)}/{limbs(r.den)}"
+
+
+def conv(c):
+    return f"{rat(c.ratio)} {c.pi}{rat(c.zero)}"
+
+
+def fields(u):
+    exps = ",".join(map(str, u.exponents))
+    return (
+        f" {exps} {u.pi} {limbs(u.factor_num)}/{limbs(u.factor_den)}"
+        f" {limbs(u.offset_num)}/{limbs(u.offset_den)}"
+    )
+
+
+def string(s):
+    return " " + s
+
+
+def run(suf, op, text, *args):
+    try:
+        out = getattr(g, op + suf)(*args)
+    except g.UnitsGlueError as e:
+        print(f"{op}{suf} {e.status & 255}")
+        return None
+    print(f"{op}{suf} 0{text(out)}")
+    return out
+
+
+def unit_row(suf, f):
+    def bits(x):
+        return " " + struct.pack(">f" if suf else ">d", x).hex()
+
+    def unit(u):
+        return fields(u) + bits(u.value)
+
+    a_text, b_text, v = f[1], f[2], float(f[3])
+    a = run(suf, "parse_unit", unit, a_text)
+    b = run(suf, "parse_unit", unit, b_text)
+    run(suf, "find_unit", unit, a_text)
+    run(suf, "find_prefix", lambda p: f" {p.symbol} {p.name} {p.exponent}", a_text)
+    run(suf, "convert_text", bits, v, a_text, b_text)
+    if a is None or b is None:
+        return
+    run(suf, "convert", bits, v, a, b)
+    run(suf, "factor_value", bits, a)
+    run(suf, "conversion", conv, a, b)
+    run(suf, "convert_exact", rat, g.Rational(7, 2), a, b)
+    run(suf, "product", unit, a, b)
+    run(suf, "quotient", unit, a, b)
+    run(suf, "power", unit, a, 2)
+    run(suf, "root", unit, a, 2)
+    run(suf, "symbol_of", string, a)
+    run(suf, "format_base", string, a.exponents, bytearray(128))
+
+
+def signature_row(suf, f):
+    def rows(found):
+        return f" {len(found)}" + "".join(f" {r.name}:{r.role}" for r in found)
+
+    run(suf, "arguments", rows, *f[1:4])
+    row = run(
+        suf,
+        "find_argument",
+        lambda r: f" {r.role} {r.stated} {r.expression}{fields(r.unit)}",
+        *f[1:5],
+    )
+    if row is not None:
+        run(suf, "check_argument", conv, row, row.unit)
+
+
+for line in sys.stdin.buffer.read().decode().split("\n")[:-1]:
+    f = line.split("\t")
+    for suf in ("", "_f32"):
+        (unit_row if f[0] == "U" else signature_row)(suf, f)
+"#;
+
+const WASM_DRIVER: &str = r"
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const glue = await import(pathToFileURL(process.argv[2]).href);
+const loaded = await glue.load(readFileSync(process.argv[3]));
+const limbs = n => `${BigInt.asIntN(64, n >> 64n)}:${BigInt.asUintN(64, n)}`;
+const rat = r => ` ${limbs(r.num)}/${limbs(r.den)}`;
+const conv = c => `${rat(c.ratio)} ${c.pi}${rat(c.zero)}`;
+const fields = u => ` ${u.exponents.join(',')} ${u.pi} ${limbs(u.factor_num)}/${limbs(u.factor_den)}`
+  + ` ${limbs(u.offset_num)}/${limbs(u.offset_den)}`;
+const string = s => ` ${s}`;
+
+for (const line of readFileSync(0, 'utf8').split('\n').slice(0, -1)) {
+  const f = line.split('\t');
+  for (const [suf, api] of [['', loaded.f64], ['_f32', loaded.f32]]) {
+    const bits = x => {
+      const view = new DataView(new ArrayBuffer(8));
+      if (suf) {
+        view.setFloat32(0, x);
+        return ` ${view.getUint32(0).toString(16).padStart(8, '0')}`;
+      }
+      view.setFloat64(0, x);
+      return ` ${view.getBigUint64(0).toString(16).padStart(16, '0')}`;
+    };
+    const unit = u => fields(u) + bits(u.value);
+    const run = (op, member, text, ...args) => {
+      let out;
+      try {
+        out = api[member](...args);
+      } catch (e) {
+        if (!(e instanceof glue.UnitsGlueError)) throw e;
+        console.log(`${op}${suf} ${e.status & 255}`);
+        return undefined;
+      }
+      console.log(`${op}${suf} 0${text(out)}`);
+      return out;
+    };
+    if (f[0] === 'U') {
+      const [, from, to] = f;
+      const v = Number(f[3]);
+      const a = run('parse_unit', 'parseUnit', unit, from);
+      const b = run('parse_unit', 'parseUnit', unit, to);
+      run('find_unit', 'findUnit', unit, from);
+      run('find_prefix', 'findPrefix', p => ` ${p.symbol} ${p.name} ${p.exponent}`, from);
+      run('convert_text', 'convertText', bits, v, from, to);
+      if (a === undefined || b === undefined) continue;
+      run('convert', 'convert', bits, v, a, b);
+      run('factor_value', 'factorValue', bits, a);
+      run('conversion', 'conversion', conv, a, b);
+      run('convert_exact', 'convertExact', rat, { num: 7n, den: 2n }, a, b);
+      run('product', 'product', unit, a, b);
+      run('quotient', 'quotient', unit, a, b);
+      run('power', 'power', unit, a, 2);
+      run('root', 'root', unit, a, 2);
+      run('symbol_of', 'symbolOf', string, a);
+      run('format_base', 'formatBase', string, [...a.exponents], 128);
+    } else {
+      const key = f.slice(1, 4);
+      run('arguments', 'arguments',
+        rows => ` ${rows.length}${rows.map(r => ` ${r.name}:${r.role}`).join('')}`, ...key);
+      const row = run('find_argument', 'findArgument',
+        r => ` ${r.role} ${r.stated} ${r.expression}${fields(r.unit)}`, ...key, f[4]);
+      if (row !== undefined) run('check_argument', 'checkArgument', conv, row, row.unit);
+    }
+  }
+}
+";
+
+const GO_DRIVER: &str = r#"
+package main
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"math"
+	"math/big"
+	"os"
+	"strconv"
+	"strings"
+
+	g "github.com/ricemath/ricemath-units-glue-rust/go"
+)
+
+func is[E error](err error) bool {
+	var target E
+	return errors.As(err, &target)
+}
+
+func code(err error) int {
+	switch {
+	case is[*g.InvalidInputError](err):
+		return 1
+	case is[*g.SyntaxError](err):
+		return 2
+	case is[*g.UnknownUnitError](err):
+		return 3
+	case is[*g.PrefixNotAllowedError](err):
+		return 4
+	case is[*g.AffineInCompoundError](err):
+		return 5
+	case is[*g.DimensionMismatchError](err):
+		return 6
+	case is[*g.NoValueError](err):
+		return 7
+	}
+	return 10
+}
+
+func line(name string, text string, err error) {
+	if err != nil {
+		fmt.Printf("%s %d\n", name, code(err))
+		return
+	}
+	fmt.Printf("%s 0%s\n", name, text)
+}
+
+func limbs(n *big.Int) string {
+	hi := new(big.Int).Rsh(n, 64)
+	lo := new(big.Int).And(n, new(big.Int).SetUint64(math.MaxUint64))
+	return hi.String() + ":" + lo.String()
+}
+
+func rat(r g.Rational) string { return " " + limbs(r.Numer()) + "/" + limbs(r.Denom()) }
+
+func conv(c g.Conversion) string {
+	return fmt.Sprintf("%s %d%s", rat(c.Ratio()), c.Pi(), rat(c.Zero()))
+}
+
+func bits[T g.Float](x T) string {
+	switch v := any(x).(type) {
+	case float32:
+		return fmt.Sprintf(" %08x", math.Float32bits(v))
+	default:
+		return fmt.Sprintf(" %016x", math.Float64bits(float64(x)))
+	}
+}
+
+func fields(u g.Unit) string {
+	exps := make([]string, 0, 7)
+	for _, e := range u.Dimension().Exponents {
+		exps = append(exps, strconv.Itoa(int(e)))
+	}
+	return fmt.Sprintf(" %s %d%s%s", strings.Join(exps, ","), u.Pi(), rat(u.Factor()), rat(u.Offset()))
+}
+
+// unit checks the stored float64 value and prints the factor of the linear part in T.
+func unit[T g.Float](name string, u g.Unit, err error) {
+	if err != nil {
+		line(name, "", err)
+		return
+	}
+	linear, err := g.NewUnit(u.Dimension(), u.Factor(), u.Pi())
+	if err != nil {
+		panic(err)
+	}
+	wide, err := g.FactorValue[float64](&linear)
+	if err != nil || wide != u.Value() {
+		fmt.Println(name, "BAD-VALUE")
+		return
+	}
+	value, err := g.FactorValue[T](&linear)
+	if err != nil {
+		panic(err)
+	}
+	line(name, fields(u)+bits(value), nil)
+}
+
+func unitRow[T g.Float](s, from, to string, v T) {
+	a, errA := g.ParseUnit(from)
+	unit[T]("parse_unit"+s, a, errA)
+	b, errB := g.ParseUnit(to)
+	unit[T]("parse_unit"+s, b, errB)
+	found, err := g.FindUnit(from)
+	unit[T]("find_unit"+s, found, err)
+	prefix, err := g.FindPrefix(from)
+	text := ""
+	if err == nil {
+		text = fmt.Sprintf(" %s %s %d", prefix.Symbol, prefix.Name, prefix.Exponent)
+	}
+	line("find_prefix"+s, text, err)
+	y, err := g.ConvertText(v, from, to)
+	line("convert_text"+s, bits(y), err)
+	if errA != nil || errB != nil {
+		return
+	}
+	y, err = g.Convert(v, &a, &b)
+	line("convert"+s, bits(y), err)
+	y, err = g.FactorValue[T](&a)
+	line("factor_value"+s, bits(y), err)
+	c, err := g.NewConversion(&a, &b)
+	line("conversion"+s, conv(c), err)
+	half, err := g.NewRational(big.NewInt(7), big.NewInt(2))
+	if err != nil {
+		panic(err)
+	}
+	r, err := g.ConvertExact(half, &a, &b)
+	line("convert_exact"+s, rat(r), err)
+	u, err := g.Product(&a, &b)
+	unit[T]("product"+s, u, err)
+	u, err = g.Quotient(&a, &b)
+	unit[T]("quotient"+s, u, err)
+	u, err = g.Power(&a, 2)
+	unit[T]("power"+s, u, err)
+	u, err = g.Root(&a, 2)
+	unit[T]("root"+s, u, err)
+	symbol, err := g.SymbolOf(&a)
+	line("symbol_of"+s, " "+symbol, err)
+	base, err := g.FormatBase(a.Dimension(), make([]byte, 128))
+	line("format_base"+s, " "+base, err)
+}
+
+func signatureRow(s string, f []string) {
+	rows, err := g.Arguments(f[1], f[2], f[3])
+	text := fmt.Sprintf(" %d", len(rows))
+	for _, r := range rows {
+		text += fmt.Sprintf(" %s:%d", r.Name, int(r.Role))
+	}
+	line("arguments"+s, text, err)
+	row, err := g.FindArgument(f[1], f[2], f[3], f[4])
+	if err != nil {
+		line("find_argument"+s, "", err)
+		return
+	}
+	text = fmt.Sprintf(" %d %s %s%s", int(row.Role), row.Stated, row.Expression, fields(row.Unit))
+	line("find_argument"+s, text, nil)
+	c, err := g.CheckArgument(row, &row.Unit)
+	line("check_argument"+s, conv(c), err)
+}
+
+func exact(text string) {
+	n, ok := new(big.Int).SetString(text, 10)
+	if !ok {
+		panic(text)
+	}
+	metre, err := g.ParseUnit("m")
+	if err != nil {
+		panic(err)
+	}
+	r, err := g.RationalFromInt(n)
+	if err == nil {
+		r, err = g.ConvertExact(r, &metre, &metre)
+	}
+	line("exact", rat(r), err)
+}
+
+func main() {
+	input := bufio.NewScanner(os.Stdin)
+	for input.Scan() {
+		f := strings.Split(input.Text(), "\t")
+		switch f[0] {
+		case "U":
+			v, err := strconv.ParseFloat(f[3], 64)
+			if err != nil {
+				panic(err)
+			}
+			unitRow("", f[1], f[2], v)
+			unitRow("_f32", f[1], f[2], float32(v))
+		case "S":
+			signatureRow("", f)
+			signatureRow("_f32", f)
+		case "X":
+			exact(f[1])
+		}
+	}
+}
+"#;
+
 // ---- Fix R3-1: core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10). ----
 // Expected values come from `Frac` (own gcd, checked u128; no code shared with `Rational`), exact
 // powers of two and one host rounding, never from the code under test.
