@@ -1258,13 +1258,7 @@ fn line_of(name: &str, suf: &str, r: Result<String, Error>) -> String {
 }
 
 /// The lines a driver must print for one `U` row, made by the core. `c_abi`: the C struct rule.
-fn core_unit_lines<T: Float>(
-    c_abi: bool,
-    suf: &str,
-    from: &str,
-    to: &str,
-    v: f64,
-) -> Vec<String> {
+fn core_unit_lines<T: Float>(c_abi: bool, suf: &str, from: &str, to: &str, v: f64) -> Vec<String> {
     let v = T::from_f64(v);
     let mut out = Vec::new();
     let (pa, pb) = (parse_unit(from), parse_unit(to));
