@@ -136,7 +136,7 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D7.3 | yes | tests/sverif.rs r3_3_fixture_row_tolerance_matches_spec_bound: every float row of values.tsv and values_f32.tsv has k = 0.5/2 (factor_value) or 4/8 (conversions) by pi, error rows have no k, exact.tsv has no k column. float_checks adds abs(x-o) only for X; Go, ctypes, wasm and C binding bounds are listed in the R3-3 D7.3 section. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
-| D7.6 | yes | 24 SVERIF tests finish in 0.02 s including four new tests; every D1-D7 statement has a result and evidence/proof gap below. |
+| D7.6 | yes | 46 SVERIF tests finish in about 13 s in total (recheck 3), each under one minute; every D1-D7 statement has a result and evidence or an unavailable explanation. |
 | D7.7 | yes | 2026-12-07 run: TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh exits 0; the Wine XLL harness starts (0 failures, 17 UDFs) and the last line is GATE GREEN. |
 
 ## R2-1 core numeric additions (D3.2-D3.7, D3.9-D3.10, D3.17, D4.5, D4.7, D4.9, D4.16, D6.1-D6.5)
@@ -553,5 +553,6 @@ Date: 2026-12-08. Base: 8d048d5df40537c93fba54ab6d878ba944b16c78.
   .github/workflows/ci.yml exists. The example gaps are the C and Go maps above.
 - D1.13 and D6.3: the external inventories and signature spec inputs are still not supplied. SKIPPED.
 - The contract test in tests/sverif.rs now requires the `SVERIF-FIX-R4-` key prefix.
+- `bash tools/gate.sh` exits 0 and its last line is GATE GREEN.
 
 SVERIF: B 2026-12-08 8d048d5df40537c93fba54ab6d878ba944b16c78
