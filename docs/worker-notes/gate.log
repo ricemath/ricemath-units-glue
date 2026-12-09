@@ -1604,3 +1604,20 @@ All checks passed!
    Compiling once_cell v1.21.4
    Compiling pyo3 v0.30.1
    Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+   Compiling pyrmathunitsglue-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 17.78s
+........................................................................ [ 42%]
+........................................................................ [ 85%]
+.........................                                                [100%]
+169 passed in 0.49s
+
+== Python: wheel build (maturin, pyo3), install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options bindings from pyproject.toml
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling pyrmathunitsglue-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 12.19s
+📦 Built wheel for abi3 Python ≥ 3.11 to /home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/target/wheels/pyrmathunitsglue-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
