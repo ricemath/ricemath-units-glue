@@ -490,3 +490,20 @@ public function docs: OK
 
 == cargo clippy -D warnings
    Compiling libm v0.2.16
+    Checking ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+    Checking ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
+    Checking ricemath-units-glue-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.35s
+
+== lint standard v1
+lint standard v1: ok, 6 baseline exceptions
+lint standard v1: ok, 6 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-units-glue v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work)
+   Compiling ricemath-units-glue-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi)
+    Finished `release` profile [optimized] target(s) in 8.58s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi/examples/example.c.
+1756 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117593-0ac2bc1813c64e14b3449f2d74246796/demand-a160070a9e1347cb8e80f677d9c55d95-20261208-224803/work/capi/tests/smoke.c.
