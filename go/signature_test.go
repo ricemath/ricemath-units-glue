@@ -2,7 +2,6 @@ package unitsglue
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -48,7 +47,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"find_unit": FindUnit, "find_prefix": FindPrefix, "parse_unit": ParseUnit, "convert_text": ConvertText[float64],
 		"arguments": Arguments, "find_argument": FindArgument, "check_argument": CheckArgument,
 	}
-	data := fixtureMust(os.ReadFile("../src/lib.rs"))
+	data := repoFile(t, "src/lib.rs")
 	exports := map[string]bool{}
 	re := regexp.MustCompile(`(?m)^pub use ([\w:]+)::(?:\{([^}]+)\}|(\w+));`)
 	for _, m := range re.FindAllStringSubmatch(string(data), -1) {

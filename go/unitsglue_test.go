@@ -14,8 +14,7 @@ import (
 )
 
 func TestModule(t *testing.T) {
-	cargo, err := os.ReadFile("../Cargo.toml")
-	check(t, err == nil, err)
+	cargo := repoFile(t, "Cargo.toml")
 	check(t, strings.Contains(string(cargo), "version = \""+Version+"\""), "version differs from Cargo.toml")
 	mod, err := os.ReadFile("go.mod")
 	check(t, err == nil, err)

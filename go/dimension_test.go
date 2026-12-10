@@ -3,7 +3,6 @@ package unitsglue
 import (
 	"errors"
 	"math"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -145,10 +144,7 @@ func TestDimensionFloatHelpers(t *testing.T) {
 }
 
 func TestDimensionPiTableReplay(t *testing.T) {
-	source, err := os.ReadFile("../src/generated/units.rs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	source := repoFile(t, "src/generated/units.rs")
 	for _, bits := range []int{32, 64} {
 		section := strings.SplitN(string(source), "pub const PI_POWERS_F"+strconv.Itoa(bits)+":", 2)[1]
 		section = strings.SplitN(section, "];", 2)[0]
