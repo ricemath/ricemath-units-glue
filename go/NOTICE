@@ -1,0 +1,29 @@
+ricemath-units-glue
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the definitions.
+
+1. The exact definitions of the SI units and of the non-SI units (SI Brochure, BIPM; NIST
+   Special Publication 811), as the seed author recalls them. No brochure, book or paper was
+   read for the seed (every citation is read: none). No code of a units library (pint,
+   astropy.units, sympy.physics.units, uom or other) was read.
+
+2. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures. No code of it is in this
+   repository; the generator imports it.
+
+3. numpy (Python package), version 2.5.5, BSD-3-Clause, and scipy (Python package), version
+   1.18.1, BSD-3-Clause
+   Used only by the generator: the float mirror of the stated method (numpy), and route X
+   (scipy.constants, called for values). Their source code was not read.
+
+4. PyYAML (Python package), version 6.0.3, MIT
+   Used only by tools/glue/gen_signatures.py to read the spec files of other ricemath crates.
+
+5. The spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx (same
+   copyright holder), read by tools/glue/gen_signatures.py for the stated argument units.
+
+6. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
