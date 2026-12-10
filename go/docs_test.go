@@ -7,7 +7,6 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -212,7 +211,7 @@ var markdownLink = regexp.MustCompile(`\]\(([^)]*)\)`)
 // Given the go/ documents, when links are read, then each is https or a relative existing file.
 func TestGoDocumentLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		text := string(fixtureMust(os.ReadFile(name)))
+		text := string(fixtureMust(fs.ReadFile(os.DirFS("."), name)))
 		for _, m := range markdownLink.FindAllStringSubmatch(text, -1) {
 			link, _, _ := strings.Cut(m[1], "#")
 			if strings.HasPrefix(link, "https://") {
@@ -222,7 +221,7 @@ func TestGoDocumentLinks(t *testing.T) {
 				t.Errorf("%s: bad link %q", name, m[1])
 				continue
 			}
-			if _, err := os.Stat(link); err != nil {
+			if _, err := fs.Stat(os.DirFS("."), link); err != nil {
 				t.Errorf("%s: link %q: no such file", name, m[1])
 			}
 		}
@@ -240,14 +239,14 @@ func TestChangelogTopVersion(t *testing.T) {
 // Given the files in go/, when they are read, then none names a replace line or the old path.
 func TestNoReplaceLine(t *testing.T) {
 	old := "github.com/ricemath/ricemath-units-glue-rust" + "/go"
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(os.DirFS("."), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
 		if strings.HasSuffix(path, "docs_test.go") || strings.Contains(path, "testdata") || strings.Contains(path, "worker-notes") {
 			return nil
 		}
-		data, err := os.ReadFile(path)
+		data, err := fs.ReadFile(os.DirFS("."), path)
 		if err != nil {
 			return err
 		}
