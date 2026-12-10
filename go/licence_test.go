@@ -3,7 +3,7 @@ package unitsglue
 import (
 	"bytes"
 	"os"
-	"path/filepath"
+	"io/fs"
 	"testing"
 )
 
@@ -13,7 +13,7 @@ var licenceNames = []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"}
 // TestLicenceFilesPresent checks that each licence file is in the module folder and is not empty.
 func TestLicenceFilesPresent(t *testing.T) {
 	for _, name := range licenceNames {
-		data, err := os.ReadFile(filepath.Join(".", name))
+		data, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -28,7 +28,7 @@ func TestLicenceFilesPresent(t *testing.T) {
 func TestLicenceFilesEqualRoot(t *testing.T) {
 	for _, name := range licenceNames {
 		root := repoFile(t, name)
-		copied, err := os.ReadFile(filepath.Join(".", name))
+		copied, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
