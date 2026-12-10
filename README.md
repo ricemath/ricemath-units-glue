@@ -204,6 +204,8 @@ See [docs/wasm.md](docs/wasm.md).
 
 The repository of this crate also contains a complete port for Go (package `unitsglue`, scalar functions, `float32` and `float64`, standard library only).
 Status: complete, not yet published.
+Install: `go get ricemath.com/units-glue@latest`.
+Documentation: https://pkg.go.dev/ricemath.com/units-glue
 See [docs/go.md](docs/go.md).
 
 ### Perl
