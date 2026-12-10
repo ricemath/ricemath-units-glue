@@ -3,13 +3,12 @@ package unitsglue
 import (
 	"errors"
 	"math"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
+	"ricemath.com/units-glue/internal/fixture"
 )
 
 func TestDimensionDerivedDimensions(t *testing.T) {
@@ -145,10 +144,7 @@ func TestDimensionFloatHelpers(t *testing.T) {
 }
 
 func TestDimensionPiTableReplay(t *testing.T) {
-	source, err := os.ReadFile("../src/generated/units.rs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	source := repoFile(t, "src/generated/units.rs")
 	for _, bits := range []int{32, 64} {
 		section := strings.SplitN(string(source), "pub const PI_POWERS_F"+strconv.Itoa(bits)+":", 2)[1]
 		section = strings.SplitN(section, "];", 2)[0]
@@ -190,7 +186,7 @@ func TestDimensionFloatFixtureInputs(t *testing.T) {
 
 func replayFloatInputs[T Float](t *testing.T, name string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,16 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
+	"ricemath.com/units-glue/internal/fixture"
 )
 
 func TestModule(t *testing.T) {
-	cargo, err := os.ReadFile("../Cargo.toml")
-	check(t, err == nil, err)
+	cargo := repoFile(t, "Cargo.toml")
 	check(t, strings.Contains(string(cargo), "version = \""+Version+"\""), "version differs from Cargo.toml")
 	mod, err := os.ReadFile("go.mod")
 	check(t, err == nil, err)
-	check(t, string(mod) == "module github.com/ricemath/ricemath-units-glue-rust/go\n\ngo 1.24\n", fmt.Sprintf("unexpected module: %s", mod))
+	check(t, string(mod) == "module ricemath.com/units-glue\n\ngo 1.24\n", fmt.Sprintf("unexpected module: %s", mod))
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("go.sum: %v", err)
 	}
@@ -63,7 +62,7 @@ func TestFixtures(t *testing.T) {
 		{"values_f32.tsv", 1476, "function,value,units,error,o,scale,k,x"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			table, err := fixture.Read("../tests/fixtures/" + tc.name)
+			table, err := fixture.Read("testdata/fixtures/" + tc.name)
 			check(t, err == nil, err)
 			check(t, len(table.Rows) == tc.rows && strings.Join(table.Columns, ",") == tc.columns, fmt.Sprintf("rows=%d columns=%v", len(table.Rows), table.Columns))
 			for i, col := range table.Columns {

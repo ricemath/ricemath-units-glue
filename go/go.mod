@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-units-glue-rust/go
+module ricemath.com/units-glue
 
 go 1.24

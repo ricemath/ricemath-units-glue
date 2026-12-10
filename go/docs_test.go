@@ -12,7 +12,7 @@ import (
 
 // Given the marked examples, when the document is checked, then code and output agree.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	text := string(fixtureMust(os.ReadFile("../docs/go.md")))
+	text := string(repoFile(t, "docs/go.md"))
 	source := fixtureMust(os.ReadFile("example_test.go"))
 	if err := checkGoExamples(text, source); err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func checkGoOutput(text, expected string) error {
 
 // Given the scalar port map, when the document is read, then every Go function is named.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	text := string(fixtureMust(os.ReadFile("../docs/go.md")))
+	text := string(repoFile(t, "docs/go.md"))
 	for _, name := range []string{
 		"Product", "Quotient", "Power", "Root", "FactorValue", "NewConversion",
 		"Convert", "ConvertExact", "FormatBase", "SymbolOf", "FindUnit", "FindPrefix",

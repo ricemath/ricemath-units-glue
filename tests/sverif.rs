@@ -1622,7 +1622,7 @@ fn r3_2_fresh_go_against_oracle_and_core() {
     let mut fresh = Fresh::new(false);
     let exact = signed_limits(&mut fresh.input);
     let dir = driver_dir("sverif-go");
-    let module = "github.com/ricemath/ricemath-units-glue-rust/go";
+    let module = "ricemath.com/units-glue";
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/go");
     let go_mod = format!(
         "module sverifdriver\n\ngo 1.24\n\nrequire {module} v0.0.0\n\nreplace {module} => {path:?}\n"
@@ -1817,7 +1817,7 @@ import (
 	"strconv"
 	"strings"
 
-	g "github.com/ricemath/ricemath-units-glue-rust/go"
+	g "ricemath.com/units-glue"
 )
 
 func is[E error](err error) bool {
