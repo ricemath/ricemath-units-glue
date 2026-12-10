@@ -57,14 +57,14 @@ SI pressure factor: 6894.757293
 | `FindUnit` | Look up a unit by symbol. |
 | `FindPrefix` | Look up a prefix by symbol. |
 | `Convert` | Convert a float value between two units. |
-| `ConvertExact` | Convert a value that is given as text, with an exact result. |
-| `FormatBase` | Write a unit in base units as text. |
-| `SymbolOf` | Get the symbol of a unit. |
+| `ConvertExact` | Convert a `Rational` value exactly. |
+| `FormatBase` | Write a dimension as text. |
+| `SymbolOf` | Get the symbol of a unit, if it has one. |
 | `ParseUnit` | Read a unit expression such as `kg*m/s^2`. |
-| `ConvertText` | Convert a value between two unit texts. |
-| `Arguments` | List the arguments of a function signature. |
-| `FindArgument` | Find one argument of a function signature. |
-| `CheckArgument` | Check the unit of an argument. |
+| `ConvertText` | Convert a float value between two unit texts. |
+| `Arguments` | List the arguments of a function of the signature table. |
+| `FindArgument` | Find one argument by name. |
+| `CheckArgument` | Check a unit against an argument. It returns a `Conversion`. |
 | `Dimension`, `Rational`, `Unit`, `Conversion` | The value types. |
 | `Float` | The type set `~float32 | ~float64`. |
 

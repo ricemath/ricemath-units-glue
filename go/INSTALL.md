@@ -57,4 +57,4 @@ Some tests run only in a clone of the repository.
 
 ## For maintainers
 
-The release is the git tag `go/v<version>`. If a `go/cgo` folder exists, its tests use the build tag `ricemath_capi`.
+The release is the git tag `go/v<version>`.
