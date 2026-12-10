@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	unitsglue "github.com/ricemath/ricemath-units-glue-rust/go"
+	unitsglue "ricemath.com/units-glue"
 )
 
 func ExampleProduct() {
