@@ -23,14 +23,13 @@ The module path is `ricemath.com/units-glue`, and the
 package name is `unitsglue`. Use Go 1.24 or newer. The package uses only the
 standard library, with no third-party module dependencies.
 
-The module is not published. Use a local clone and add these lines to your
-application's `go.mod` (adjust the clone path):
+Install the module from the module proxy:
 
-```go.mod
-require ricemath.com/units-glue v0.0.0
-
-replace ricemath.com/units-glue => ../ricemath-units-glue-rust/go
+```sh
+go get ricemath.com/units-glue@latest
 ```
+
+See [go/README.md](../go/README.md) for the package overview.
 
 Import it with:
 
