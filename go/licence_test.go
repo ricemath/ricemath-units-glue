@@ -2,8 +2,8 @@ package unitsglue
 
 import (
 	"bytes"
-	"os"
 	"io/fs"
+	"os"
 	"testing"
 )
 
