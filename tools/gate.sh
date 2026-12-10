@@ -8,7 +8,8 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$JS_TOOLS/node_modules/.bin:$PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
 export CARGO_NET_OFFLINE=true
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
 J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -249,6 +250,10 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
+for copy in go/testdata/fixtures/*; do
+  original="tests/fixtures/${copy##*/}"
+  cmp -s "$copy" "$original" || fail "$copy differs from $original"
+done
 (cd go && go build ./... && go vet ./...)
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
@@ -268,6 +273,20 @@ for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
     (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
   fi
 done
+step "Go: the module alone (a copy of go/ outside the repository)"
+alone=$(mktemp -d)
+git archive --format=tar HEAD go | tar -xf - -C "$alone"
+(
+  cd "$alone/go"
+  unset RICEMATH_REPO_TESTS
+  export CGO_ENABLED=0
+  test "$(go list -m)" = ricemath.com/units-glue
+  go build ./...
+  go vet ./...
+  go test -count=1 ./...
+  go mod tidy -diff
+)
+rm -rf "$alone"
 
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
