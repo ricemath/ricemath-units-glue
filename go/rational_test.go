@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
+	"ricemath.com/units-glue/internal/fixture"
 )
 
 func rationalInteger(s string) *big.Int { n, _ := new(big.Int).SetString(s, 10); return n }
@@ -146,7 +146,7 @@ func TestRationalDisplay(t *testing.T) {
 
 // Given generated exact results, when replayed, then text and rounding agree.
 func TestRationalFixtureReplay(t *testing.T) {
-	table, err := fixture.Read("../tests/fixtures/exact.tsv")
+	table, err := fixture.Read("testdata/fixtures/exact.tsv")
 	rationalCheck(t, err == nil, err)
 	pattern, count := regexp.MustCompile(`-?[0-9]+/[0-9]+`), 0
 	for _, row := range table.Rows {

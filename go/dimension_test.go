@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
+	"ricemath.com/units-glue/internal/fixture"
 )
 
 func TestDimensionDerivedDimensions(t *testing.T) {
@@ -190,7 +190,7 @@ func TestDimensionFloatFixtureInputs(t *testing.T) {
 
 func replayFloatInputs[T Float](t *testing.T, name string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ricemath/ricemath-units-glue-rust/go/internal/fixture"
+	"ricemath.com/units-glue/internal/fixture"
 )
 
 type (
@@ -53,12 +53,12 @@ func fileOf[T Float]() string {
 	return map[bool]string{false: "values.tsv", true: "values_f32.tsv"}[is32[T]()]
 }
 
-var exactRows = sync.OnceValue(func() *fixture.Table { return fixtureMust(fixture.Read("../tests/fixtures/exact.tsv")) })
+var exactRows = sync.OnceValue(func() *fixture.Table { return fixtureMust(fixture.Read("testdata/fixtures/exact.tsv")) })
 
 func rows(name, function string) [][]string {
 	table := exactRows()
 	if name != "exact.tsv" {
-		table = fixtureMust(fixture.Read("../tests/fixtures/" + name))
+		table = fixtureMust(fixture.Read("testdata/fixtures/" + name))
 	}
 	return slices.DeleteFunc(slices.Clone(table.Rows), func(r []string) bool { return r[0] != function })
 }

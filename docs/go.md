@@ -19,7 +19,7 @@ exports are excluded from that map; Go callers loop over scalar functions.
 
 ## Use
 
-The module path is `github.com/ricemath/ricemath-units-glue-rust/go`, and the
+The module path is `ricemath.com/units-glue`, and the
 package name is `unitsglue`. Use Go 1.24 or newer. The package uses only the
 standard library, with no third-party module dependencies.
 
@@ -27,15 +27,15 @@ The module is not published. Use a local clone and add these lines to your
 application's `go.mod` (adjust the clone path):
 
 ```go.mod
-require github.com/ricemath/ricemath-units-glue-rust/go v0.0.0
+require ricemath.com/units-glue v0.0.0
 
-replace github.com/ricemath/ricemath-units-glue-rust/go => ../ricemath-units-glue-rust/go
+replace ricemath.com/units-glue => ../ricemath-units-glue-rust/go
 ```
 
 Import it with:
 
 ```go
-import unitsglue "github.com/ricemath/ricemath-units-glue-rust/go"
+import unitsglue "ricemath.com/units-glue"
 ```
 
 ## API
