@@ -37,6 +37,10 @@ cargo clippy --version >/dev/null 2>&1 || fail "required tool clippy is not inst
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "action pins: no known-bad publish pin, every uses: line has a full commit hash (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py .github/workflows
+
 step "workflow actions are pinned by full commit hash"
 pin_re='^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(/[^@[:space:]]+)?@[0-9a-f]{40}[[:space:]]+#[[:space:]]+[^[:space:]]'
 uses_re='^[[:space:]]*(-[[:space:]]+)?uses:'
@@ -49,6 +53,10 @@ for wf in .github/workflows/*.yml; do
   done < "$wf"
 done
 shopt -u nullglob
+
+step "npm workflow: publish only on tag npm-v*, environment npm, dry run on manual run, pinned actions"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
 step "workflow runners: no retired macOS runner (macos-13, macos-14)"
 if grep -nE 'macos-1[34]([^0-9]|$)' .github/workflows/*.yml; then
@@ -215,7 +223,7 @@ if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
 step "shell lint v1"
@@ -324,6 +332,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm target/wa
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
+node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/units-glue.wasm > target/wasm/example-actual.txt

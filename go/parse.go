@@ -77,7 +77,7 @@ func (p *unitParser) atom() (Unit, error) {
 	}
 }
 
-var unitExponent = regexp.MustCompile(`^[+-]?[0-9]+`)
+var unitExponent = regexp.MustCompile(`^[+-]?\d+`)
 
 func (p *unitParser) integer() (int32, error) {
 	p.peek()
@@ -143,7 +143,7 @@ func ParseUnit(text string) (Unit, error) {
 
 // ConvertText computes (value-zero)*ratio*pi^pi in the target unit. Errors are
 // InvalidInputError for nonfinite value, then from/to parse errors, then Convert errors.
-func ConvertText[T Float](value T, from string, to string) (T, error) {
+func ConvertText[T Float](value T, from, to string) (T, error) {
 	if !isFinite(value) {
 		return 0, &InvalidInputError{Name: "value", Reason: "must be finite"}
 	}

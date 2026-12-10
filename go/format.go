@@ -36,7 +36,7 @@ func FormatBase(d Dimension, buf []uint8) (string, error) {
 // including dimension, factor, pi power, offset and stored value. InvalidInputError
 // names u when no row is equal. Table order resolves aliases.
 func SymbolOf(u *Unit) (string, error) {
-	for _, row := range lookupUnits {
+	for _, row := range &lookupUnits {
 		if equalLookupUnit(row.Unit, *u) {
 			return row.Symbol, nil
 		}

@@ -17,7 +17,7 @@ func FindUnit(symbol string) (Unit, error) {
 		return row.Unit, nil
 	}
 	for _, deca := range []bool{true, false} {
-		for _, p := range lookupPrefixes {
+		for _, p := range &lookupPrefixes {
 			if (deca && p.Symbol != "da") || (!deca && utf8.RuneCountInString(p.Symbol) != 1) {
 				continue
 			}
@@ -46,7 +46,10 @@ func lookupUnitRow(symbol string) *UnitDef {
 }
 
 func prefixedLookupUnit(row *UnitDef, exponent int32) (Unit, error) {
-	ten, _ := RationalFromInt(big.NewInt(10))
+	ten, err := RationalFromInt(big.NewInt(10))
+	if err != nil {
+		return Unit{}, err
+	}
 	scale, err := ten.CheckedPowi(exponent)
 	if err != nil {
 		return Unit{}, err

@@ -13,6 +13,18 @@ the C library `capi/` (see `c-api.md`).
 | 3 | The gate step with the types check and the fixture replay | done |
 | 4 | The document and the example of the wrapper | done |
 
+## Install from npm
+
+Run this command:
+
+```sh
+npm install @ricemath/units-glue
+```
+
+Use Node 22 or later.
+The npm page is <https://www.npmjs.com/package/@ricemath/units-glue>.
+The source is <https://github.com/ricemath/ricemath-units-glue>.
+
 ## Build
 
 The owner installs the Rust target once (this step may need network access):

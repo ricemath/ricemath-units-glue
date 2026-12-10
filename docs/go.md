@@ -213,7 +213,7 @@ fmt.Printf("SI pressure factor: %.10g\n", pressure.Value())
 ```
 
 ```go
-metres, err := unitsglue.FindUnit("m")
+meters, err := unitsglue.FindUnit("m")
 if err != nil {
 	panic(err)
 }
@@ -221,7 +221,7 @@ feet, err := unitsglue.FindUnit("ft")
 if err != nil {
 	panic(err)
 }
-_, err = unitsglue.Convert(1.7e308, &metres, &feet)
+_, err = unitsglue.Convert(1.7e308, &meters, &feet)
 fmt.Printf("NoValue: %t\n", errors.Is(err, unitsglue.ErrNoValue))
 var detail *unitsglue.NoValueError
 if errors.As(err, &detail) {
