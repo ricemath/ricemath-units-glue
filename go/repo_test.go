@@ -1,6 +1,7 @@
 package unitsglue
 
 import (
+	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -43,4 +44,26 @@ func repoDir(t *testing.T, rel string) fs.FS {
 		missing(t, rel)
 	}
 	return os.DirFS(path)
+}
+
+// TestFixtureCopies checks that go/testdata/fixtures holds the same bytes as tests/fixtures.
+func TestFixtureCopies(t *testing.T) {
+	dir := repoDir(t, "tests/fixtures")
+	entries, err := os.ReadDir("testdata/fixtures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		original, err := fs.ReadFile(dir, e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		copied, err := os.ReadFile(filepath.Join("testdata/fixtures", e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(original, copied) {
+			t.Errorf("%s differs from tests/fixtures/%s", e.Name(), e.Name())
+		}
+	}
 }
