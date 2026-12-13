@@ -95,29 +95,29 @@ Names start with `rm_unitsglue_`, followed by the function name in snake case. E
 
 | Function | What it does |
 | --- | --- |
-| [`rm_unitsglue_product`](#rm_unitsglue_product) | Tells you the unit that you get when you multiply two units. |
-| [`rm_unitsglue_quotient`](#rm_unitsglue_quotient) | Tells you the unit that you get when you divide one unit by another. |
-| [`rm_unitsglue_power`](#rm_unitsglue_power) | Tells you the unit that you get when you multiply a unit by itself several times. |
-| [`rm_unitsglue_root`](#rm_unitsglue_root) | Tells you the unit whose power is the unit that you give. |
-| [`rm_unitsglue_find_unit`](#rm_unitsglue_find_unit) | Finds the unit for one symbol, for example `km` or `psi`. |
-| [`rm_unitsglue_find_prefix`](#rm_unitsglue_find_prefix) | Finds an SI prefix by its symbol, for example `k` or `m`. |
-| [`rm_unitsglue_parse_unit`](#rm_unitsglue_parse_unit) | Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. |
-| [`rm_unitsglue_convert`](#rm_unitsglue_convert) | Changes a number from one unit to another unit of the same kind. |
-| [`rm_unitsglue_convert_exact`](#rm_unitsglue_convert_exact) | Changes a number from one unit to another with no rounding error. |
-| [`rm_unitsglue_convert_text`](#rm_unitsglue_convert_text) | Changes a number from one unit text to another. |
-| [`rm_unitsglue_factor_value`](#rm_unitsglue_factor_value) | Gives you the number that you multiply by to change a unit to its SI unit. |
-| [`rm_unitsglue_conversion`](#rm_unitsglue_conversion) | Tells you the exact rule to change one unit to another. |
-| [`rm_unitsglue_format_base`](#rm_unitsglue_format_base) | Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. |
-| [`rm_unitsglue_symbol_of`](#rm_unitsglue_symbol_of) | Gives you the symbol of a unit from the table. |
-| [`rm_unitsglue_arguments`](#rm_unitsglue_arguments) | Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. |
-| [`rm_unitsglue_find_argument`](#rm_unitsglue_find_argument) | Finds one argument of a function of another ricemath library by its name. |
-| [`rm_unitsglue_check_argument`](#rm_unitsglue_check_argument) | Tells you if the unit of your value fits an argument, and how to convert it. |
+| [`rm_unitsglue_product`](#product-rm_unitsglue_product) | Tells you the unit that you get when you multiply two units. |
+| [`rm_unitsglue_quotient`](#quotient-rm_unitsglue_quotient) | Tells you the unit that you get when you divide one unit by another. |
+| [`rm_unitsglue_power`](#power-rm_unitsglue_power) | Tells you the unit that you get when you multiply a unit by itself several times. |
+| [`rm_unitsglue_root`](#root-rm_unitsglue_root) | Tells you the unit whose power is the unit that you give. |
+| [`rm_unitsglue_find_unit`](#find_unit-rm_unitsglue_find_unit) | Finds the unit for one symbol, for example `km` or `psi`. |
+| [`rm_unitsglue_find_prefix`](#find_prefix-rm_unitsglue_find_prefix) | Finds an SI prefix by its symbol, for example `k` or `m`. |
+| [`rm_unitsglue_parse_unit`](#parse_unit-rm_unitsglue_parse_unit) | Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. |
+| [`rm_unitsglue_convert`](#convert-rm_unitsglue_convert) | Changes a number from one unit to another unit of the same kind. |
+| [`rm_unitsglue_convert_exact`](#convert_exact-rm_unitsglue_convert_exact) | Changes a number from one unit to another with no rounding error. |
+| [`rm_unitsglue_convert_text`](#convert_text-rm_unitsglue_convert_text) | Changes a number from one unit text to another. |
+| [`rm_unitsglue_factor_value`](#factor_value-rm_unitsglue_factor_value) | Gives you the number that you multiply by to change a unit to its SI unit. |
+| [`rm_unitsglue_conversion`](#conversion-rm_unitsglue_conversion) | Tells you the exact rule to change one unit to another. |
+| [`rm_unitsglue_format_base`](#format_base-rm_unitsglue_format_base) | Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. |
+| [`rm_unitsglue_symbol_of`](#symbol_of-rm_unitsglue_symbol_of) | Gives you the symbol of a unit from the table. |
+| [`rm_unitsglue_arguments`](#arguments-rm_unitsglue_arguments) | Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. |
+| [`rm_unitsglue_find_argument`](#find_argument-rm_unitsglue_find_argument) | Finds one argument of a function of another ricemath library by its name. |
+| [`rm_unitsglue_check_argument`](#check_argument-rm_unitsglue_check_argument) | Tells you if the unit of your value fits an argument, and how to convert it. |
 
 The three fixed helpers are `rm_unitsglue_error_kind`, `rm_unitsglue_error_kind_name` and `rm_unitsglue_version`. They have no detail argument. `rm_unitsglue_version` returns the package version as a static text with a trailing zero.
 
 Not in this language: converter, ratio, zero, apply, convert_slice
 
-### `rm_unitsglue_product`
+### `product` (`rm_unitsglue_product`)
 
 - **In plain words:** Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy.
 - **Call:** `int32_t rm_unitsglue_product(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_product_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -146,7 +146,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 
 - **Method:** It adds the exponents of the dimensions and multiplies the factors, with exact fractions.
 
-### `rm_unitsglue_quotient`
+### `quotient` (`rm_unitsglue_quotient`)
 
 - **In plain words:** Tells you the unit that you get when you divide one unit by another. Use it for rates, for example metres divided by seconds gives a speed.
 - **Call:** `int32_t rm_unitsglue_quotient(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_quotient_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -175,7 +175,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 
 - **Method:** It subtracts the exponents of the dimensions and divides the factors, with exact fractions.
 
-### `rm_unitsglue_power`
+### `power` (`rm_unitsglue_power`)
 
 - **In plain words:** Tells you the unit that you get when you multiply a unit by itself several times. Use it for area (length squared) or volume (length cubed).
 - **Call:** `int32_t rm_unitsglue_power(const RmUnitsglueUnit *u, int32_t k, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_power_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -203,7 +203,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 
 - **Method:** It multiplies the exponents of the dimension by `k` and raises the factor to the power `k`, with exact fractions.
 
-### `rm_unitsglue_root`
+### `root` (`rm_unitsglue_root`)
 
 - **In plain words:** Tells you the unit whose power is the unit that you give. Use it to go back from an area unit to a length unit.
 - **Call:** `int32_t rm_unitsglue_root(const RmUnitsglueUnit *u, int32_t n, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_root_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -232,7 +232,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 
 - **Method:** It divides the exponents by `n` and takes the exact root of the factor.
 
-### `rm_unitsglue_find_unit`
+### `find_unit` (`rm_unitsglue_find_unit`)
 
 - **In plain words:** Finds the unit for one symbol, for example `km` or `psi`. Use it when you have a name from the user and you need the unit.
 - **Call:** `int32_t rm_unitsglue_find_unit(const uint8_t *symbol, size_t symbol_len, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_find_unit_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -259,7 +259,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 
 - **Method:** It looks for the whole symbol in the unit table first, and then tries each prefix before a table symbol.
 
-### `rm_unitsglue_find_prefix`
+### `find_prefix` (`rm_unitsglue_find_prefix`)
 
 - **In plain words:** Finds an SI prefix by its symbol, for example `k` or `m`. Use it when you need the power of ten and the name of the prefix.
 - **Call:** `int32_t rm_unitsglue_find_prefix(const uint8_t *symbol, size_t symbol_len, RmUnitsgluePrefix *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_find_prefix_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -286,7 +286,7 @@ kilo 3
 
 - **Method:** It looks for the exact symbol in the prefix table.
 
-### `rm_unitsglue_parse_unit`
+### `parse_unit` (`rm_unitsglue_parse_unit`)
 
 - **In plain words:** Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. Use it when a person types the unit.
 - **Call:** `int32_t rm_unitsglue_parse_unit(const uint8_t *text, size_t text_len, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_parse_unit_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -313,7 +313,7 @@ kilo 3
 
 - **Method:** It reads the text from left to right, finds each symbol with `find_unit`, and combines the units as it goes.
 
-### `rm_unitsglue_convert`
+### `convert` (`rm_unitsglue_convert`)
 
 - **In plain words:** Changes a number from one unit to another unit of the same kind. Use it for a single value, for example feet to metres or Fahrenheit to Celsius.
 - **Call:** `int32_t rm_unitsglue_convert(double value, const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, double *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_convert_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -344,7 +344,7 @@ kilo 3
 
 - **Method:** It subtracts the zero point and multiplies by the conversion factor, which the library first computes exactly.
 
-### `rm_unitsglue_convert_exact`
+### `convert_exact` (`rm_unitsglue_convert_exact`)
 
 - **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
 - **Call:** `int32_t rm_unitsglue_convert_exact(const RmUnitsglueRational *value, const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, RmUnitsglueRational *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_convert_exact_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -375,7 +375,7 @@ kilo 3
 
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
 
-### `rm_unitsglue_convert_text`
+### `convert_text` (`rm_unitsglue_convert_text`)
 
 - **In plain words:** Changes a number from one unit text to another. Use it when both units come as text from a person, for example `"m"` and `"km"`.
 - **Call:** `int32_t rm_unitsglue_convert_text(double value, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, double *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_convert_text_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -405,7 +405,7 @@ kilo 3
 
 - **Method:** It reads both texts with `parse_unit` and then calls `convert`.
 
-### `rm_unitsglue_factor_value`
+### `factor_value` (`rm_unitsglue_factor_value`)
 
 - **In plain words:** Gives you the number that you multiply by to change a unit to its SI unit. Use it when you want to show the scale of a unit, for example 0.0254 for the inch.
 - **Call:** `int32_t rm_unitsglue_factor_value(const RmUnitsglueUnit *u, double *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_factor_value_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -433,7 +433,7 @@ kilo 3
 
 - **Method:** It rounds the exact fraction once to the number type.
 
-### `rm_unitsglue_conversion`
+### `conversion` (`rm_unitsglue_conversion`)
 
 - **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.
 - **Call:** `int32_t rm_unitsglue_conversion(const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, RmUnitsglueConversion *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_conversion_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -463,7 +463,7 @@ kilo 3
 
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
 
-### `rm_unitsglue_format_base`
+### `format_base` (`rm_unitsglue_format_base`)
 
 - **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
 - **Call:** `int32_t rm_unitsglue_format_base(const int32_t (*d)[7], uint8_t *buf, size_t buf_len, size_t *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_format_base_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -493,7 +493,7 @@ kg*m^-1*s^-2
 
 - **Method:** It writes the SI base symbols that have an exponent, joined by `*`, with `^` and the exponent when it is not 1.
 
-### `rm_unitsglue_symbol_of`
+### `symbol_of` (`rm_unitsglue_symbol_of`)
 
 - **In plain words:** Gives you the symbol of a unit from the table. Use it to find the name that you show for a unit that you computed.
 - **Call:** `int32_t rm_unitsglue_symbol_of(const RmUnitsglueUnit *u, RmUnitsglueText *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_symbol_of_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -521,7 +521,7 @@ L
 
 - **Method:** It returns the first table row that equals the unit in dimension, factor, power of pi and offset.
 
-### `rm_unitsglue_arguments`
+### `arguments` (`rm_unitsglue_arguments`)
 
 - **In plain words:** Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to know which units that function expects.
 - **Call:** `int32_t rm_unitsglue_arguments(const uint8_t *krate, size_t krate_len, const uint8_t *function, size_t function_len, const uint8_t *variant, size_t variant_len, RmUnitsglueArgument *buf, size_t buf_cap, size_t *count, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_arguments_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -556,7 +556,7 @@ L
 
 - **Method:** It looks for the package, the function and the variant in the table, in this order.
 
-### `rm_unitsglue_find_argument`
+### `find_argument` (`rm_unitsglue_find_argument`)
 
 - **In plain words:** Finds one argument of a function of another ricemath library by its name. Use it when you need the unit of one input.
 - **Call:** `int32_t rm_unitsglue_find_argument(const uint8_t *krate, size_t krate_len, const uint8_t *function, size_t function_len, const uint8_t *variant, size_t variant_len, const uint8_t *name, size_t name_len, RmUnitsglueArgument *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_find_argument_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
@@ -586,7 +586,7 @@ pressure Pa 0
 
 - **Method:** It calls `arguments` and takes the first argument with that name.
 
-### `rm_unitsglue_check_argument`
+### `check_argument` (`rm_unitsglue_check_argument`)
 
 - **In plain words:** Tells you if the unit of your value fits an argument, and how to convert it. Use it before you pass a value to a function of another library.
 - **Call:** `int32_t rm_unitsglue_check_argument(const RmUnitsglueArgument *argument, const RmUnitsglueUnit *unit, RmUnitsglueConversion *out, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_check_argument_f32` has the same call with `float` and the `_f32` struct types (single precision, binary32).
