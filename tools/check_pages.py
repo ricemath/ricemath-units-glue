@@ -160,12 +160,12 @@ def self_test() -> None:
     good += "None.\n\n" + FOOTER + "\n"
     plain = function_paragraphs(good, 3)
     assert plain == {"rafterlength": "How long.", "slope": "How steep."}
-    assert check_functions(good, names) == []
+    assert not check_functions(good, names)
     assert check_functions(good.replace("### `slope`", "### `other`"), names)
     assert check_functions(good.replace(PLAIN, "Steep."), names)
-    assert check_page("p.md", good, names, plain) == []
+    assert not check_page("p.md", good, names, plain)
     renamed = good.replace("rafter_length", "RafterLength").replace("slope", "NewSlope")
-    assert check_page("p.md", renamed, names, plain) == []
+    assert not check_page("p.md", renamed, names, plain)
     cases = {
         "missing function": good.replace("### `slope`", "### `x`"),
         "changed plain words": good.replace("How long.", "How far."),
@@ -176,12 +176,12 @@ def self_test() -> None:
     }
     for label, text in cases.items():
         result = check_page("p.md", text, names, plain)
-        assert len(result) > 0, label
+        assert result, label
         assert all(line.startswith("p.md: ") for line in result), label
     tail = "\n## Technical notes\n\nPLAN.md\n"
-    assert check_page("p.md", good + tail, names, plain) == []
+    assert not check_page("p.md", good + tail, names, plain)
     left = good.replace("### `slope`", "### `x`") + "\nNot in this language: slope\n"
-    assert check_page("p.md", left, names, plain) == []
+    assert not check_page("p.md", left, names, plain)
     print("check_pages: self-test passed")
 
 
