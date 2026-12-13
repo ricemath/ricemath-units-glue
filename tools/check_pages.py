@@ -34,10 +34,8 @@ FOOTER = (
     + "LICENSE-APACHE), at your option.\n\n"
     + MARK
 )
-BANNED = (
-    *("factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture"),
-    *("route O", "route X", "not yet published", "names no overlap"),
-)
+BANNED = "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X".split("|")
+BANNED += ["not yet published", "names no overlap"]
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
