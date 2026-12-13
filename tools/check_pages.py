@@ -155,33 +155,27 @@ def check_repo() -> list[str]:
 def self_test() -> None:
     """Run each fault case on a small page and check the message."""
     names = ["rafter_length", "slope"]
-    good = "# T\n" + LANGUAGES + "\n\n### `rafter_length`\n\n" + PLAIN + " How long.\n\n"
-    good += "**Result:** x\n\n### `slope`\n\n" + PLAIN + " How steep.\n\n## Release notes\n\n"
-    good += "None.\n\n" + FOOTER + "\n"
+    good = "# T\n" + LANGUAGES + "\n\n### `rafter_length`\n" + PLAIN + " How long.\n\n"
+    good += "### `slope`\n" + PLAIN + " How steep.\n\n## Release notes\nNone.\n\n" + FOOTER + "\n"
     plain = function_paragraphs(good, 3)
     assert plain == {"rafterlength": "How long.", "slope": "How steep."}
     assert not check_functions(good, names)
     assert check_functions(good.replace("### `slope`", "### `other`"), names)
     assert check_functions(good.replace(PLAIN, "Steep."), names)
-    assert not check_page("p.md", good, names, plain)
     renamed = good.replace("rafter_length", "RafterLength").replace("slope", "NewSlope")
     assert not check_page("p.md", renamed, names, plain)
-    cases = {
-        "missing function": good.replace("### `slope`", "### `x`"),
-        "changed plain words": good.replace("How long.", "How far."),
-        "missing footer": good.replace("Kevin J. Rice", "Someone"),
-        "missing Languages line": good.replace("**Languages:**", "**Tongues:**"),
-        "missing Release notes": good.replace("## Release notes", "## News"),
-        "banned text": good.replace("None.", "See PLAN.md."),
-    }
-    for label, text in cases.items():
-        result = check_page("p.md", text, names, plain)
-        assert result, label
-        assert all(line.startswith("p.md: ") for line in result), label
-    tail = "\n## Technical notes\n\nPLAN.md\n"
-    assert not check_page("p.md", good + tail, names, plain)
-    left = good.replace("### `slope`", "### `x`") + "\nNot in this language: slope\n"
-    assert not check_page("p.md", left, names, plain)
+    cases = (
+        (good.replace("### `slope`", "### `x`"), good.replace("### `slope`", "### `x`") + "Not in this language: slope\n"),
+        (good.replace("How long.", "How far."), good),
+        (good.replace("Kevin J. Rice", "Someone"), good),
+        (good.replace("**Languages:**", "**Tongues:**"), good),
+        (good.replace("## Release notes", "## News"), good),
+        (good.replace("None.", "See PLAN.md."), good + "\n## Technical notes\nPLAN.md\n"),
+    )
+    for bad, fine in cases:
+        result = check_page("p.md", bad, names, plain)
+        assert result and all(line.startswith("p.md: ") for line in result), bad
+        assert not check_page("p.md", fine, names, plain)
     print("check_pages: self-test passed")
 
 
