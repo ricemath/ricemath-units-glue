@@ -9,16 +9,22 @@ MARK = "<!-- user-page -->"
 BASE = "https://github.com/ricemath/ricemath-units-glue/blob/main/"
 UC = BASE + "docs/pages/under-construction.md#"
 _LINKS = (
-    ("Rust", BASE + "README.md"), ("Go", BASE + "go/README.md"),
+    ("Rust", BASE + "README.md"),
+    ("Go", BASE + "go/README.md"),
     ("Python", BASE + "python/README.md"),
-    ("JavaScript and TypeScript", BASE + "wasm/js/README.md"), ("C", BASE + "docs/c-api.md"),
-    ("R (under construction)", UC + "r"), ("Perl", BASE + "docs/perl.md"),
-    ("Java (under construction)", UC + "java"), ("Ada (under construction)", UC + "ada"),
+    ("JavaScript and TypeScript", BASE + "wasm/js/README.md"),
+    ("C", BASE + "docs/c-api.md"),
+    ("R (under construction)", UC + "r"),
+    ("Perl", BASE + "docs/perl.md"),
+    ("Java (under construction)", UC + "java"),
+    ("Ada (under construction)", UC + "ada"),
     ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran (under construction)", UC + "fortran"),
     ("MATLAB and Octave", BASE + "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"), ("Excel", BASE + "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
+    ("C# and .NET (under construction)", UC + "csharp"),
+    ("Excel", BASE + "docs/excel.md"),
+    ("PHP (under construction)", UC + "php"),
+    ("Swift (under construction)", UC + "swift"),
     ("Visual Basic (under construction)", UC + "vb"),
 )
 LANGUAGES = "**Languages:** " + " | ".join("[" + a + "](" + b + ")" for a, b in _LINKS)
@@ -87,7 +93,11 @@ def header_name(title: str) -> str:
 
 def function_paragraphs(text: str, level: int) -> dict[str, str]:
     """Map each normalised header name of one level to its In plain words paragraph."""
-    return {norm(header_name(t)): plain_paragraph(b) for lv, t, b in sections(text) if lv == level}
+    return {
+        norm(header_name(t)): plain_paragraph(b)
+        for lv, t, b in sections(text)
+        if lv == level
+    }
 
 
 def check_functions(text: str, names: list[str]) -> list[str]:
@@ -96,15 +106,22 @@ def check_functions(text: str, names: list[str]) -> list[str]:
     missing = [n for n in names if norm(n) not in found]
     empty = [n for n in names if norm(n) in found and not found[norm(n)]]
     return ["functions.md: no ### header for the function " + n for n in missing] + [
-        "functions.md: no 'In plain words' paragraph for the function " + n for n in empty
+        "functions.md: no 'In plain words' paragraph for the function " + n
+        for n in empty
     ]
 
 
 def check_common(name: str, text: str) -> list[str]:
     """Check the Languages line, the footer, Release notes and the banned text."""
-    errors = [name + ": the " + w + " is missing or changed" for w, t in
-              (("Languages line", LANGUAGES), ("footer text", FOOTER)) if t not in text]
-    if name.rsplit("/", 1)[-1] not in NO_FUNCTIONS and "\n## Release notes" not in "\n" + text:
+    errors = [
+        name + ": the " + w + " is missing or changed"
+        for w, t in (("Languages line", LANGUAGES), ("footer text", FOOTER))
+        if t not in text
+    ]
+    if (
+        name.rsplit("/", 1)[-1] not in NO_FUNCTIONS
+        and "\n## Release notes" not in "\n" + text
+    ):
         errors.append(name + ": the section '## Release notes' is missing")
     main, _, tech = ("\n" + text).partition("\n## Technical notes")
     if re.search(r"^## ", tech, re.MULTILINE):
@@ -113,7 +130,9 @@ def check_common(name: str, text: str) -> list[str]:
     return errors + [name + ": banned text: " + word for word in BANNED if word in main]
 
 
-def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) -> list[str]:
+def check_page(
+    name: str, text: str, names: list[str], plain: dict[str, str]
+) -> list[str]:
     """Return the faults of one page; a page without the user-page line has none."""
     if MARK not in text:
         return []
@@ -129,9 +148,14 @@ def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) ->
         if word in plain:
             seen.add(word)
             if plain[word] not in " ".join(body.split()):
-                errors.append(name + ": the 'In plain words' text of " + word + " changed")
+                errors.append(
+                    name + ": the 'In plain words' text of " + word + " changed"
+                )
     return errors + [
-        name + ": the function " + n + " has no section and no 'Not in this language' line"
+        name
+        + ": the function "
+        + n
+        + " has no section and no 'Not in this language' line"
         for n in names
         if norm(n) not in seen and norm(n) not in left
     ]
@@ -144,7 +168,9 @@ def check_repo() -> list[str]:
     errors = check_functions(ftext, names)
     plain = function_paragraphs(ftext, 3)
     paths = [ROOT / p for p in PAGES]
-    paths += sorted((ROOT / "docs").glob("*.md")) + sorted((ROOT / "docs/pages").glob("*.md"))
+    paths += sorted((ROOT / "docs").glob("*.md")) + sorted(
+        (ROOT / "docs/pages").glob("*.md")
+    )
     for path in paths:
         if path.is_file():
             rel = path.relative_to(ROOT).as_posix()
@@ -156,7 +182,13 @@ def self_test() -> None:
     """Run each fault case on a small page and check the message."""
     names = ["rafter_length", "slope"]
     good = "# T\n" + LANGUAGES + "\n\n### `rafter_length`\n" + PLAIN + " How long.\n\n"
-    good += "### `slope`\n" + PLAIN + " How steep.\n\n## Release notes\nNone.\n\n" + FOOTER + "\n"
+    good += (
+        "### `slope`\n"
+        + PLAIN
+        + " How steep.\n\n## Release notes\nNone.\n\n"
+        + FOOTER
+        + "\n"
+    )
     plain = function_paragraphs(good, 3)
     assert plain == {"rafterlength": "How long.", "slope": "How steep."}
     assert not check_functions(good, names)
@@ -165,12 +197,18 @@ def self_test() -> None:
     renamed = good.replace("rafter_length", "RafterLength").replace("slope", "NewSlope")
     assert not check_page("p.md", renamed, names, plain)
     cases = (
-        (good.replace("### `slope`", "### `x`"), good.replace("### `slope`", "### `x`") + "Not in this language: slope\n"),
+        (
+            good.replace("### `slope`", "### `x`"),
+            good.replace("### `slope`", "### `x`") + "Not in this language: slope\n",
+        ),
         (good.replace("How long.", "How far."), good),
         (good.replace("Kevin J. Rice", "Someone"), good),
         (good.replace("**Languages:**", "**Tongues:**"), good),
         (good.replace("## Release notes", "## News"), good),
-        (good.replace("None.", "See PLAN.md."), good + "\n## Technical notes\nPLAN.md\n"),
+        (
+            good.replace("None.", "See PLAN.md."),
+            good + "\n## Technical notes\nPLAN.md\n",
+        ),
     )
     for bad, fine in cases:
         result = check_page("p.md", bad, names, plain)
@@ -185,7 +223,10 @@ def main() -> int:
         self_test()
         return 0
     errors = check_repo()
-    print("\n".join("check_pages: " + line for line in errors) or "check_pages: pages correct")
+    print(
+        "\n".join("check_pages: " + line for line in errors)
+        or "check_pages: pages correct"
+    )
     return 1 if errors else 0
 
 
