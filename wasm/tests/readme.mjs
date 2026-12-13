@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const readmePath = join(root, 'wasm', 'js', 'README.md');
 const OLD_NAME = 'ricemath-units-glue-' + 'rust';
-const SECTIONS = ['# @ricemath/units-glue', '## Install', '## Example (Node)', '## Example (browser)',
-  '## Functions', '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence'];
+const SECTIONS = ['# @ricemath/units-glue, for JavaScript and TypeScript', '## Install', '## Quick start',
+  '## Functions', '## Errors', '## Number types', '## Accuracy', '## Release notes', '## Help', '## Technical notes'];
 
 function headings(text) {
   const found = [];
@@ -34,24 +34,20 @@ function badLinks(text) {
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(/\]\(([^)]*)\)|<(\w+:[^>]*)>|(?<![\w(<])(https?:\/\/[^\s)>]*)/g)) {
       const target = m[1] ?? m[2] ?? m[3];
-      if (!target.startsWith('https://')) bad.push(`line ${i + 1}: ${target}`);
+      if (!target.startsWith('https://') && !target.startsWith('#')) bad.push(`line ${i + 1}: ${target}`);
     }
   });
   return bad;
 }
 
-function nodeExample(text) {
-  const start = text.indexOf('## Example (Node)');
-  const open = text.indexOf('```js\n', start);
-  const close = text.indexOf('\n```', open + 6);
-  assert.ok(start >= 0 && open > start && close > open, 'no Node example block');
-  return text.slice(open + 6, close + 1);
+// Each js block that is followed by a text block is an example: the text block is its printed output.
+function pairs(text) {
+  return [...text.matchAll(/```js\n((?:(?!```)[\s\S])*?)```\n\n```text\n([\s\S]*?)```/g)].map(m => [m[1], m[2].trimEnd().split('\n')]);
 }
 
-test('Node example runs on the built package and prints the commented output', () => {
-  const code = nodeExample(readFileSync(readmePath, 'utf8'));
-  const expected = [...code.matchAll(/\/\/ output: (.*)$/gm)].map(m => m[1]);
-  assert.ok(expected.length >= 2, 'example gives no expected output');
+test('every example runs on the built package and prints the text block after it', () => {
+  const found = pairs(readFileSync(readmePath, 'utf8'));
+  assert.ok(found.length >= 15, 'too few examples');
   const wasm = ['target/wasm/units-glue.wasm', 'wasm/js/units-glue.wasm',
     'target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm']
     .map(p => join(root, p)).find(existsSync);
@@ -64,9 +60,11 @@ test('Node example runs on the built package and prints the commented output', (
       copyFileSync(join(root, 'wasm', 'js', f), join(pkg, f));
     }
     copyFileSync(wasm, join(pkg, 'units-glue.wasm'));
-    writeFileSync(join(tmp, 'example.mjs'), code);
-    const out = execFileSync('node', [join(tmp, 'example.mjs')], { cwd: tmp, encoding: 'utf8' });
-    assert.deepEqual(out.trimEnd().split('\n'), expected);
+    found.forEach(([code, expected], i) => {
+      writeFileSync(join(tmp, `example${i}.mjs`), code);
+      const out = execFileSync('node', [join(tmp, `example${i}.mjs`)], { cwd: tmp, encoding: 'utf8' });
+      assert.deepEqual(out.trimEnd().split('\n'), expected, `example ${i}`);
+    });
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
