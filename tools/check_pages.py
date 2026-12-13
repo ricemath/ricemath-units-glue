@@ -98,12 +98,20 @@ def check_functions(text: str, names: list[str]) -> list[str]:
     """Check that each function has a ### header and an In plain words paragraph."""
     found = function_paragraphs(text, 3)
     kind = ["no ### header", "no 'In plain words' paragraph"]
-    return [f"functions.md: {kind[norm(n) in found]} for the function {n}" for n in names if not found.get(norm(n))]
+    return [
+        f"functions.md: {kind[norm(n) in found]} for the function {n}"
+        for n in names
+        if not found.get(norm(n))
+    ]
 
 
 def check_common(name: str, text: str) -> list[str]:
     """Check the Languages line, the footer, Release notes and the banned text."""
-    errors = [f"{name}: the {w} is missing or changed" for w, t in (("Languages line", LANGUAGES), ("footer text", FOOTER)) if t not in text]
+    errors = [
+        f"{name}: the {w} is missing or changed"
+        for w, t in (("Languages line", LANGUAGES), ("footer text", FOOTER))
+        if t not in text
+    ]
     if name.rsplit("/", 1)[-1] not in NO_FUNCTIONS and "\n## Release notes" not in "\n" + text:
         errors.append(name + ": the section '## Release notes' is missing")
     main, _, tech = ("\n" + text).partition("\n## Technical notes")
@@ -132,8 +140,7 @@ def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) ->
                 errors.append(f"{name}: the 'In plain words' text of {word} changed")
     gone = [n for n in names if norm(n) not in seen | left]
     return errors + [
-        f"{name}: the function {n} has no section and no 'Not in this language' line"
-        for n in gone
+        f"{name}: the function {n} has no section and no 'Not in this language' line" for n in gone
     ]
 
 
@@ -144,9 +151,7 @@ def check_repo() -> list[str]:
     errors = check_functions(ftext, names)
     plain = function_paragraphs(ftext, 3)
     paths = [ROOT / p for p in PAGES]
-    paths += sorted((ROOT / "docs").glob("*.md")) + sorted(
-        (ROOT / "docs/pages").glob("*.md")
-    )
+    paths += sorted((ROOT / "docs").glob("*.md")) + sorted((ROOT / "docs/pages").glob("*.md"))
     for path in paths:
         if path.is_file():
             rel = path.relative_to(ROOT).as_posix()
@@ -190,10 +195,7 @@ def main() -> int:
         self_test()
         return 0
     errors = check_repo()
-    print(
-        "\n".join("check_pages: " + line for line in errors)
-        or "check_pages: pages correct"
-    )
+    print("\n".join("check_pages: " + line for line in errors) or "check_pages: pages correct")
     return 1 if errors else 0
 
 
