@@ -148,7 +148,7 @@ func TestRationalDisplay(t *testing.T) {
 func TestRationalFixtureReplay(t *testing.T) {
 	table, err := fixture.Read("testdata/fixtures/exact.tsv")
 	rationalCheck(t, err == nil, err)
-	pattern, count := regexp.MustCompile(`-?[0-9]+/[0-9]+`), 0
+	pattern, count := regexp.MustCompile(`-?\d+/\d+`), 0
 	for _, row := range table.Rows {
 		if row[table.Col("error")] != "-" {
 			continue

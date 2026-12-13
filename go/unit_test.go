@@ -104,8 +104,10 @@ func TestUnitSignedBoundaryRecords(t *testing.T) {
 	c = newConversion(inv, -8, minR)
 	check(t, c.Ratio().String() == "1/"+top && c.Zero().String() == bottom+"/1" && c.Pi() == -8, c)
 	// Exact conversion keeps the boundary value and reports overflow past it.
-	m, _ := FindUnit("m")
-	km, _ := FindUnit("km")
+	m, err := FindUnit("m")
+	check(t, err == nil, err)
+	km, err := FindUnit("km")
+	check(t, err == nil, err)
 	got, err := ConvertExact(maxR, &m, &m)
 	check(t, err == nil && got.String() == top+"/1", err)
 	got, err = ConvertExact(minR, &m, &m)

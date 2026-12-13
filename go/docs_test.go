@@ -232,7 +232,7 @@ func TestGoDocumentLinks(t *testing.T) {
 func TestChangelogTopVersion(t *testing.T) {
 	text := string(fixtureMust(os.ReadFile("CHANGELOG.md")))
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
-	check(t, m != nil && m[1] == Version, "top version differs from Version")
+	check(t, len(m) > 1 && m[1] == Version, "top version differs from Version")
 	check(t, strings.Contains(text, "go/v<version>"), "CHANGELOG.md: tag form missing")
 }
 
