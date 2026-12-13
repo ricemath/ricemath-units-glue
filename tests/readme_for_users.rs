@@ -15,7 +15,13 @@ fn readme_starts_with_the_crate_name_and_a_description() {
     assert!(
         lines
             .next()
-            .is_some_and(|line| line.contains("converts values between SI and US customary units"))
+            .is_some_and(|line| line.starts_with("**Languages:**"))
+    );
+    assert_eq!(lines.next(), Some(""));
+    assert!(
+        lines
+            .next()
+            .is_some_and(|line| line.contains("Numbers in engineering have units"))
     );
 }
 
