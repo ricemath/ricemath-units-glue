@@ -32,7 +32,7 @@ Then add this line to your program:
 import pyrmathunitsglue as glue
 ```
 
-To build from source, read the [Python guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md#install). That guide also holds the technical details.
+To build from source, read the [Python guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md#install). That guide also holds the technical details. Read also the [install guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-notes.md).
 
 ## Quick start
 
