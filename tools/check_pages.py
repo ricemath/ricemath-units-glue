@@ -1,7 +1,4 @@
-"""Gate check: docs/pages/functions.md and every page with the user-page line.
-
-Usage: python3 -I tools/check_pages.py [--self-test]. Standard library only.
-"""
+"""Gate check of docs/pages/functions.md and each user page: check_pages.py [--self-test]."""
 
 import re
 import sys
@@ -39,7 +36,6 @@ BANNED = (
 )
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
-MODULES = "algebra|batch|convert|format|lookup|parse|signature"
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
 
 
@@ -50,7 +46,7 @@ def norm(name: str) -> str:
 
 def root_functions(lib: str) -> list[str]:
     """Return the public function names that src/lib.rs re-exports at the crate root."""
-    pattern = r"^pub use (?:" + MODULES + r")::(\{[^}]*\}|\w+);"
+    pattern = r"^pub use (?:algebra|batch|convert|format|lookup|parse|signature)::(\{[^}]*\}|\w+);"
     groups = re.findall(pattern, lib, re.MULTILINE)
     return [n for g in groups for n in re.findall(r"\w+", g) if n[0].islower()]
 
@@ -124,8 +120,7 @@ def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) ->
     errors = check_common(name, text)
     if name.rsplit("/", 1)[-1] in NO_FUNCTIONS:
         return errors
-    pattern = r"^Not in this language: (.*)$"
-    lines = re.findall(pattern, text, re.MULTILINE)
+    lines = re.findall(r"^Not in this language: (.*)$", text, re.MULTILINE)
     left = {norm(n) for line in lines for n in re.findall(r"\w+", line)}
     seen: set[str] = set()
     for _, title, body in sections(text):
