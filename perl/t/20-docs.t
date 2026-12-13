@@ -28,7 +28,7 @@ my ($code) = $text =~ m{^```perl\n(.*?)^```$}xmsg;
 is( $code, read_text($script), 'documented Perl block equals example script' );
 
 for my $name (@Math::RiceMath::UnitsGlue::EXPORT_OK) {
-    like( $text, qr{^\|\s`\Q$name\E`\s\|}xms, "API table documents $name" );
+    like( $text, qr{^\|\s\[?`\Q$name\E`}xms, "API table documents $name" );
 }
 
 open my $pipe, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $script
