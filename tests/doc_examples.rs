@@ -811,3 +811,15 @@ fn readme_function_example_check_argument() {
         "ACTUAL check_argument:\n{out}"
     );
 }
+
+#[test]
+fn readme_quick_start_error_block() {
+    // Given the error example in the README, when it runs, then it gives a dimension mismatch.
+    let outcome = (|| {
+        use ricemath_units_glue::{Error, convert_text};
+        let result = convert_text(1.0_f64, "ft", "kg");
+        assert!(matches!(result, Err(Error::DimensionMismatch { .. })));
+        Ok::<(), Error>(())
+    })();
+    outcome.unwrap();
+}

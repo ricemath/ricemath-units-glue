@@ -601,7 +601,12 @@ use ricemath_units_glue::{Error, converter, find_unit};
 let metre = find_unit("m")?;
 let kilometre = find_unit("km")?;
 let to_km = converter::<f64>(&metre, &kilometre)?;
-println!("{} {} {}", to_km.ratio(), to_km.zero(), to_km.apply(2500.0)?);
+println!(
+"{} {} {}",
+to_km.ratio(),
+to_km.zero(),
+to_km.apply(2500.0)?
+);
 Ok::<(), Error>(())
 ```
 
@@ -838,7 +843,13 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 use ricemath_units_glue::{Error, arguments};
 let rows = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
 println!("{}", rows.len());
-println!("{}", rows.iter().map(|row| row.name).collect::<Vec<_>>().join(" "));
+println!(
+"{}",
+rows.iter()
+.map(|row| row.name)
+.collect::<Vec<_>>()
+.join(" ")
+);
 Ok::<(), Error>(())
 ```
 
