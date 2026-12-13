@@ -147,7 +147,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  1.355817948
   ```
 
 - **Method:** It adds the exponents of the dimensions and multiplies the factors, with exact fractions.
@@ -174,7 +174,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  [0 1 -1 0 0 0 0]
   ```
 
 - **Method:** It subtracts the exponents of the dimensions and divides the factors, with exact fractions.
@@ -200,7 +200,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  0.09290304
   ```
 
 - **Method:** It multiplies the exponents of the dimension by `k` and raises the factor to the power `k`, with exact fractions.
@@ -227,7 +227,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  0.3048
   ```
 
 - **Method:** It divides the exponents by `n` and takes the exact root of the factor.
@@ -253,7 +253,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  0.0254 0.02539999969
   ```
 
 - **Method:** It rounds the exact fraction once to the number type.
@@ -280,7 +280,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  ratio 5/9, zero 32/1
   ```
 
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
@@ -304,7 +304,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  1000
   ```
 
 - **Method:** It looks for the whole symbol in the unit table first, and then tries each prefix before a table symbol.
@@ -328,7 +328,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  kilo 3
   ```
 
 - **Method:** It looks for the exact symbol in the prefix table.
@@ -356,7 +356,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  206842.7188
   ```
 
 - **Method:** It subtracts the zero point and multiplies by the conversion factor, which the library first computes exactly.
@@ -385,7 +385,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  1143/1250
   ```
 
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
@@ -412,7 +412,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  kg*m^-1*s^-2
   ```
 
 - **Method:** It writes the SI base symbols that have an exponent, joined by `*`, with `^` and the exponent when it is not 1.
@@ -437,7 +437,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  L
   ```
 
 - **Method:** It returns the first table row that equals the unit in dimension, factor, power of pi and offset.
@@ -461,7 +461,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  [1 -1 -2 0 0 0 0] 6894.757293
   ```
 
 - **Method:** It reads the text from left to right, finds each symbol with `FindUnit`, and combines the units as it goes.
@@ -487,7 +487,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  212
   ```
 
 - **Method:** It reads both texts with `ParseUnit` and then calls `Convert`.
@@ -515,7 +515,16 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  input t_dry_bulb degC
+  input rel_hum 1
+  input pressure Pa
+  output hum_ratio kg/kg
+  output t_wet_bulb degC
+  output t_dew_point degC
+  output vap_pres Pa
+  output moist_air_enthalpy J/kg
+  output moist_air_volume m3/kg
+  output degree_of_saturation 1
   ```
 
 - **Method:** It looks for the package, the function and the variant in the table, in this order.
@@ -540,7 +549,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  t_dry_bulb degC
   ```
 
 - **Method:** It calls `Arguments` and takes the first argument with that name.
@@ -567,7 +576,7 @@ Not in this language: converter, ratio, zero, apply, convert_slice. Go has no ba
   ```
 
   ```text
-  ?
+  ratio 5/9, zero 32/1
   ```
 
 - **Method:** It calls `NewConversion` from your unit to the unit of the argument.
