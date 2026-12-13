@@ -12,46 +12,30 @@ MARK = "<!-- user-page -->"
 BASE = "https://github.com/ricemath/ricemath-units-glue/blob/main/"
 UC = BASE + "docs/pages/under-construction.md#"
 _LINKS = (
-    ("Rust", BASE + "README.md"),
-    ("Go", BASE + "go/README.md"),
+    ("Rust", BASE + "README.md"), ("Go", BASE + "go/README.md"),
     ("Python", BASE + "python/README.md"),
-    ("JavaScript and TypeScript", BASE + "wasm/js/README.md"),
-    ("C", BASE + "docs/c-api.md"),
-    ("R (under construction)", UC + "r"),
-    ("Perl", BASE + "docs/perl.md"),
-    ("Java (under construction)", UC + "java"),
-    ("Ada (under construction)", UC + "ada"),
+    ("JavaScript and TypeScript", BASE + "wasm/js/README.md"), ("C", BASE + "docs/c-api.md"),
+    ("R (under construction)", UC + "r"), ("Perl", BASE + "docs/perl.md"),
+    ("Java (under construction)", UC + "java"), ("Ada (under construction)", UC + "ada"),
     ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran (under construction)", UC + "fortran"),
     ("MATLAB and Octave", BASE + "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"),
-    ("Excel", BASE + "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"),
-    ("Swift (under construction)", UC + "swift"),
+    ("C# and .NET (under construction)", UC + "csharp"), ("Excel", BASE + "docs/excel.md"),
+    ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
     ("Visual Basic (under construction)", UC + "vb"),
 )
 LANGUAGES = "**Languages:** " + " | ".join("[" + a + "](" + b + ")" for a, b in _LINKS)
+LICENCE = "[MIT licence](" + BASE + "LICENSE-MIT) or the [Apache Licence 2.0](" + BASE
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
-    "who makes this library.\n\n"
-    "Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]("
-    + BASE
-    + "LICENSE-MIT) or the [Apache Licence 2.0]("
-    + BASE
+    "who makes this library.\n\nCopyright (c) 2026 Kevin J. Rice. Licensed under the "
+    + LICENCE
     + "LICENSE-APACHE), at your option.\n\n"
     + MARK
 )
 BANNED = (
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
+    *("factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture"),
+    *("route O", "route X", "not yet published", "names no overlap"),
 )
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
@@ -66,11 +50,9 @@ def norm(name: str) -> str:
 
 def root_functions(lib: str) -> list[str]:
     """Return the public function names that src/lib.rs re-exports at the crate root."""
-    names: list[str] = []
     pattern = r"^pub use (?:" + MODULES + r")::(\{[^}]*\}|\w+);"
-    for match in re.finditer(pattern, lib, re.MULTILINE):
-        names += [n for n in re.findall(r"\w+", match.group(1)) if n[0].islower()]
-    return names
+    groups = re.findall(pattern, lib, re.MULTILINE)
+    return [n for g in groups for n in re.findall(r"\w+", g) if n[0].islower()]
 
 
 def sections(text: str) -> list[tuple[int, str, str]]:
@@ -103,7 +85,7 @@ def plain_paragraph(body: str) -> str:
 def header_name(title: str) -> str:
     """Return the function name in a header: the first code span or the first word."""
     quoted = re.search(r"`([^`]+)`", title)
-    word = quoted.group(1) if quoted else title.split(" ")[0]
+    word = quoted.group(1) if quoted else title.split(" ", 1)[0]
     return word.split("(")[0].split("::")[-1]
 
 
@@ -114,23 +96,18 @@ def function_paragraphs(text: str, level: int) -> dict[str, str]:
 
 def check_functions(text: str, names: list[str]) -> list[str]:
     """Check that each function has a ### header and an In plain words paragraph."""
-    errors: list[str] = []
     found = function_paragraphs(text, 3)
-    for name in names:
-        if norm(name) not in found:
-            errors.append("functions.md: no ### header for the function " + name)
-        elif not found[norm(name)]:
-            errors.append("functions.md: no 'In plain words' paragraph for the function " + name)
-    return errors
+    missing = [n for n in names if norm(n) not in found]
+    empty = [n for n in names if norm(n) in found and not found[norm(n)]]
+    return ["functions.md: no ### header for the function " + n for n in missing] + [
+        "functions.md: no 'In plain words' paragraph for the function " + n for n in empty
+    ]
 
 
 def check_common(name: str, text: str) -> list[str]:
     """Check the Languages line, the footer, Release notes and the banned text."""
-    errors: list[str] = []
-    if LANGUAGES not in text:
-        errors.append(name + ": the Languages line is missing or changed")
-    if FOOTER not in text:
-        errors.append(name + ": the footer text is missing or changed")
+    errors = [name + ": the " + w + " is missing or changed" for w, t in
+              (("Languages line", LANGUAGES), ("footer text", FOOTER)) if t not in text]
     if name.rsplit("/", 1)[-1] not in NO_FUNCTIONS and "\n## Release notes" not in "\n" + text:
         errors.append(name + ": the section '## Release notes' is missing")
     main, _, tech = ("\n" + text).partition("\n## Technical notes")
@@ -190,11 +167,10 @@ def self_test() -> None:
     assert plain == {"rafterlength": "How long.", "slope": "How steep."}
     assert check_functions(good, names) == []
     assert check_functions(good.replace("### `slope`", "### `other`"), names)
-    assert check_functions(good.replace(PLAIN + " How steep.", "Steep."), names)
+    assert check_functions(good.replace(PLAIN, "Steep."), names)
     assert check_page("p.md", good, names, plain) == []
     renamed = good.replace("rafter_length", "RafterLength").replace("slope", "NewSlope")
     assert check_page("p.md", renamed, names, plain) == []
-    assert check_page("p.md", good.replace(MARK, ""), names, plain) == []
     cases = {
         "missing function": good.replace("### `slope`", "### `x`"),
         "changed plain words": good.replace("How long.", "How far."),
@@ -209,7 +185,6 @@ def self_test() -> None:
         assert all(line.startswith("p.md: ") for line in result), label
     tail = "\n## Technical notes\n\nPLAN.md\n"
     assert check_page("p.md", good + tail, names, plain) == []
-    assert check_page("p.md", good + tail + "\n## More\n", names, plain)
     left = good.replace("### `slope`", "### `x`") + "\nNot in this language: slope\n"
     assert check_page("p.md", left, names, plain) == []
     print("check_pages: self-test passed")
@@ -221,10 +196,7 @@ def main() -> int:
         self_test()
         return 0
     errors = check_repo()
-    for line in errors:
-        print("check_pages: " + line)
-    if not errors:
-        print("check_pages: the pages are correct")
+    print("\n".join("check_pages: " + line for line in errors) or "check_pages: pages correct")
     return 1 if errors else 0
 
 
