@@ -366,13 +366,13 @@ fn readme_function_example_product() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit, format_base, product};
-            let force = find_unit("N")?;
-            let length = find_unit("m")?;
-            let energy = product(&force, &length)?;
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(energy.dimension(), &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit, format_base, product};
+        let force = find_unit("N")?;
+        let length = find_unit("m")?;
+        let energy = product(&force, &length)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(energy.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("product"), "ACTUAL product:\n{out}");
@@ -389,13 +389,13 @@ fn readme_function_example_quotient() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit, format_base, quotient};
-            let length = find_unit("m")?;
-            let time = find_unit("s")?;
-            let speed = quotient(&length, &time)?;
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(speed.dimension(), &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit, format_base, quotient};
+        let length = find_unit("m")?;
+        let time = find_unit("s")?;
+        let speed = quotient(&length, &time)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(speed.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("quotient"), "ACTUAL quotient:\n{out}");
@@ -412,12 +412,12 @@ fn readme_function_example_power() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit, format_base, power};
-            let length = find_unit("m")?;
-            let volume = power(&length, 3)?;
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(volume.dimension(), &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit, format_base, power};
+        let length = find_unit("m")?;
+        let volume = power(&length, 3)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(volume.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("power"), "ACTUAL power:\n{out}");
@@ -434,13 +434,13 @@ fn readme_function_example_root() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit, format_base, power, root};
-            let length = find_unit("m")?;
-            let area = power(&length, 2)?;
-            let side = root(&area, 2)?;
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(side.dimension(), &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit, format_base, power, root};
+        let length = find_unit("m")?;
+        let area = power(&length, 2)?;
+        let side = root(&area, 2)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(side.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("root"), "ACTUAL root:\n{out}");
@@ -457,10 +457,10 @@ fn readme_function_example_find_unit() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit};
-            let kilometre = find_unit("km")?;
-            println!("{}", kilometre.factor());
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit};
+        let kilometre = find_unit("km")?;
+        println!("{}", kilometre.factor());
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("find_unit"), "ACTUAL find_unit:\n{out}");
@@ -477,13 +477,17 @@ fn readme_function_example_find_prefix() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_prefix};
-            let prefix = find_prefix("k")?;
-            println!("{} {} {}", prefix.symbol, prefix.name, prefix.exponent);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_prefix};
+        let prefix = find_prefix("k")?;
+        println!("{} {} {}", prefix.symbol, prefix.name, prefix.exponent);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("find_prefix"), "ACTUAL find_prefix:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("find_prefix"),
+        "ACTUAL find_prefix:\n{out}"
+    );
 }
 
 #[test]
@@ -497,14 +501,18 @@ fn readme_function_example_parse_unit() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, format_base, parse_unit};
-            let newton = parse_unit("kg*m/s^2")?;
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(newton.dimension(), &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, format_base, parse_unit};
+        let newton = parse_unit("kg*m/s^2")?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(newton.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("parse_unit"), "ACTUAL parse_unit:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("parse_unit"),
+        "ACTUAL parse_unit:\n{out}"
+    );
 }
 
 #[test]
@@ -518,12 +526,12 @@ fn readme_function_example_convert() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, convert, find_unit};
-            let psi = find_unit("psi")?;
-            let pascal = find_unit("Pa")?;
-            let value = convert(30.0_f64, &psi, &pascal)?;
-            println!("{value:.1}");
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, convert, find_unit};
+        let psi = find_unit("psi")?;
+        let pascal = find_unit("Pa")?;
+        let value = convert(30.0_f64, &psi, &pascal)?;
+        println!("{value:.1}");
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("convert"), "ACTUAL convert:\n{out}");
@@ -540,15 +548,19 @@ fn readme_function_example_convert_exact() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, Rational, convert_exact, find_unit};
-            let foot = find_unit("ft")?;
-            let metre = find_unit("m")?;
-            let one = Rational::from_int(1)?;
-            println!("{}", convert_exact(one, &foot, &metre)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, Rational, convert_exact, find_unit};
+        let foot = find_unit("ft")?;
+        let metre = find_unit("m")?;
+        let one = Rational::from_int(1)?;
+        println!("{}", convert_exact(one, &foot, &metre)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("convert_exact"), "ACTUAL convert_exact:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("convert_exact"),
+        "ACTUAL convert_exact:\n{out}"
+    );
 }
 
 #[test]
@@ -562,13 +574,17 @@ fn readme_function_example_convert_text() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, convert_text};
-            let fahrenheit = convert_text(100.0_f64, "degC", "degF")?;
-            println!("{fahrenheit}");
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, convert_text};
+        let fahrenheit = convert_text(100.0_f64, "degC", "degF")?;
+        println!("{fahrenheit}");
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("convert_text"), "ACTUAL convert_text:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("convert_text"),
+        "ACTUAL convert_text:\n{out}"
+    );
 }
 
 #[test]
@@ -582,12 +598,17 @@ fn readme_function_example_converter() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, converter, find_unit};
-            let metre = find_unit("m")?;
-            let kilometre = find_unit("km")?;
-            let to_km = converter::<f64>(&metre, &kilometre)?;
-            println!("{} {} {}", to_km.ratio(), to_km.zero(), to_km.apply(2500.0)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, converter, find_unit};
+        let metre = find_unit("m")?;
+        let kilometre = find_unit("km")?;
+        let to_km = converter::<f64>(&metre, &kilometre)?;
+        println!(
+            "{} {} {}",
+            to_km.ratio(),
+            to_km.zero(),
+            to_km.apply(2500.0)?
+        );
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("converter"), "ACTUAL converter:\n{out}");
@@ -604,16 +625,20 @@ fn readme_function_example_convert_slice() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, convert_slice, find_unit};
-            let celsius = find_unit("degC")?;
-            let fahrenheit = find_unit("degF")?;
-            let mut values = [0.0_f64, 100.0];
-            convert_slice(&mut values, &celsius, &fahrenheit)?;
-            println!("{values:?}");
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, convert_slice, find_unit};
+        let celsius = find_unit("degC")?;
+        let fahrenheit = find_unit("degF")?;
+        let mut values = [0.0_f64, 100.0];
+        convert_slice(&mut values, &celsius, &fahrenheit)?;
+        println!("{values:?}");
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("convert_slice"), "ACTUAL convert_slice:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("convert_slice"),
+        "ACTUAL convert_slice:\n{out}"
+    );
 }
 
 #[test]
@@ -627,13 +652,17 @@ fn readme_function_example_factor_value() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, factor_value, find_unit};
-            let inch = find_unit("in")?;
-            println!("{}", factor_value::<f64>(&inch)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, factor_value, find_unit};
+        let inch = find_unit("in")?;
+        println!("{}", factor_value::<f64>(&inch)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("factor_value"), "ACTUAL factor_value:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("factor_value"),
+        "ACTUAL factor_value:\n{out}"
+    );
 }
 
 #[test]
@@ -647,15 +676,19 @@ fn readme_function_example_conversion() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, conversion, find_unit};
-            let fahrenheit = find_unit("degF")?;
-            let celsius = find_unit("degC")?;
-            let map = conversion(&fahrenheit, &celsius)?;
-            println!("{} {} {}", map.ratio(), map.zero(), map.pi());
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, conversion, find_unit};
+        let fahrenheit = find_unit("degF")?;
+        let celsius = find_unit("degC")?;
+        let map = conversion(&fahrenheit, &celsius)?;
+        println!("{} {} {}", map.ratio(), map.zero(), map.pi());
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("conversion"), "ACTUAL conversion:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("conversion"),
+        "ACTUAL conversion:\n{out}"
+    );
 }
 
 #[test]
@@ -669,13 +702,17 @@ fn readme_function_example_format_base() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Dimension, Error, format_base};
-            let mut buffer = [0_u8; 32];
-            println!("{}", format_base(Dimension::PRESSURE, &mut buffer)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Dimension, Error, format_base};
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(Dimension::PRESSURE, &mut buffer)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("format_base"), "ACTUAL format_base:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("format_base"),
+        "ACTUAL format_base:\n{out}"
+    );
 }
 
 #[test]
@@ -689,10 +726,10 @@ fn readme_function_example_symbol_of() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_unit, symbol_of};
-            let unit = find_unit("Btu")?;
-            println!("{}", symbol_of(&unit)?);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_unit, symbol_of};
+        let unit = find_unit("Btu")?;
+        println!("{}", symbol_of(&unit)?);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("symbol_of"), "ACTUAL symbol_of:\n{out}");
@@ -709,11 +746,17 @@ fn readme_function_example_arguments() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, arguments};
-            let rows = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
-            println!("{}", rows.len());
-            println!("{}", rows.iter().map(|row| row.name).collect::<Vec<_>>().join(" "));
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, arguments};
+        let rows = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
+        println!("{}", rows.len());
+        println!(
+            "{}",
+            rows.iter()
+                .map(|row| row.name)
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        Ok::<(), Error>(())
     })();
     result.unwrap();
     assert_eq!(out, readme_output("arguments"), "ACTUAL arguments:\n{out}");
@@ -730,13 +773,17 @@ fn readme_function_example_find_argument() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, find_argument};
-            let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
-            println!("{} {}", argument.name, argument.stated);
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, find_argument};
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+        println!("{} {}", argument.name, argument.stated);
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("find_argument"), "ACTUAL find_argument:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("find_argument"),
+        "ACTUAL find_argument:\n{out}"
+    );
 }
 
 #[test]
@@ -750,13 +797,17 @@ fn readme_function_example_check_argument() {
         }};
     }
     let result = (|| {
-            use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
-            let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
-            let caller = find_unit("degF")?;
-            let map = check_argument(argument, &caller)?;
-            println!("{} {}", map.ratio(), map.zero());
-            Ok::<(), Error>(())
+        use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+        let caller = find_unit("degF")?;
+        let map = check_argument(argument, &caller)?;
+        println!("{} {}", map.ratio(), map.zero());
+        Ok::<(), Error>(())
     })();
     result.unwrap();
-    assert_eq!(out, readme_output("check_argument"), "ACTUAL check_argument:\n{out}");
+    assert_eq!(
+        out,
+        readme_output("check_argument"),
+        "ACTUAL check_argument:\n{out}"
+    );
 }
