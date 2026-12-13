@@ -8,26 +8,24 @@ ROOT = Path(__file__).resolve().parent.parent
 MARK = "<!-- user-page -->"
 BASE = "https://github.com/ricemath/ricemath-units-glue/blob/main/"
 UC = BASE + "docs/pages/under-construction.md#"
-_LINKS = (
-    ("Rust", BASE + "README.md"),
-    ("Go", BASE + "go/README.md"),
-    ("Python", BASE + "python/README.md"),
-    ("JavaScript and TypeScript", BASE + "wasm/js/README.md"),
-    ("C", BASE + "docs/c-api.md"),
-    ("R (under construction)", UC + "r"),
-    ("Perl", BASE + "docs/perl.md"),
-    ("Java (under construction)", UC + "java"),
-    ("Ada (under construction)", UC + "ada"),
-    ("Kotlin (under construction)", UC + "kotlin"),
-    ("Fortran (under construction)", UC + "fortran"),
-    ("MATLAB and Octave", BASE + "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"),
-    ("Excel", BASE + "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"),
-    ("Swift (under construction)", UC + "swift"),
-    ("Visual Basic (under construction)", UC + "vb"),
+_LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
+    *("Rust|README.md", "Go|go/README.md", "Python|python/README.md"),
+    *("JavaScript and TypeScript|wasm/js/README.md", "C|docs/c-api.md"),
+    *(
+        "R (under construction)|#r",
+        "Perl|docs/perl.md",
+        "Java (under construction)|#java",
+    ),
+    *("Ada (under construction)|#ada", "Kotlin (under construction)|#kotlin"),
+    *("Fortran (under construction)|#fortran", "MATLAB and Octave|docs/matlab.md"),
+    *("C# and .NET (under construction)|#csharp", "Excel|docs/excel.md"),
+    *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
+    "Visual Basic (under construction)|#vb",
 )
-LANGUAGES = "**Languages:** " + " | ".join("[" + a + "](" + b + ")" for a, b in _LINKS)
+_PAIRS = [x.split("|") for x in _LINKS]
+LANGUAGES = "**Languages:** " + " | ".join(
+    f"[{a}]({UC + b[1:] if b[0] == '#' else BASE + b})" for a, b in _PAIRS
+)
 LICENCE = "[MIT licence](" + BASE + "LICENSE-MIT) or the [Apache Licence 2.0](" + BASE
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
@@ -93,35 +91,20 @@ def header_name(title: str) -> str:
 
 def function_paragraphs(text: str, level: int) -> dict[str, str]:
     """Map each normalised header name of one level to its In plain words paragraph."""
-    return {
-        norm(header_name(t)): plain_paragraph(b)
-        for lv, t, b in sections(text)
-        if lv == level
-    }
+    return {norm(header_name(t)): plain_paragraph(b) for lv, t, b in sections(text) if lv == level}
 
 
 def check_functions(text: str, names: list[str]) -> list[str]:
     """Check that each function has a ### header and an In plain words paragraph."""
     found = function_paragraphs(text, 3)
-    missing = [n for n in names if norm(n) not in found]
-    empty = [n for n in names if norm(n) in found and not found[norm(n)]]
-    return ["functions.md: no ### header for the function " + n for n in missing] + [
-        "functions.md: no 'In plain words' paragraph for the function " + n
-        for n in empty
-    ]
+    kind = ["no ### header", "no 'In plain words' paragraph"]
+    return [f"functions.md: {kind[norm(n) in found]} for the function {n}" for n in names if not found.get(norm(n))]
 
 
 def check_common(name: str, text: str) -> list[str]:
     """Check the Languages line, the footer, Release notes and the banned text."""
-    errors = [
-        name + ": the " + w + " is missing or changed"
-        for w, t in (("Languages line", LANGUAGES), ("footer text", FOOTER))
-        if t not in text
-    ]
-    if (
-        name.rsplit("/", 1)[-1] not in NO_FUNCTIONS
-        and "\n## Release notes" not in "\n" + text
-    ):
+    errors = [f"{name}: the {w} is missing or changed" for w, t in (("Languages line", LANGUAGES), ("footer text", FOOTER)) if t not in text]
+    if name.rsplit("/", 1)[-1] not in NO_FUNCTIONS and "\n## Release notes" not in "\n" + text:
         errors.append(name + ": the section '## Release notes' is missing")
     main, _, tech = ("\n" + text).partition("\n## Technical notes")
     if re.search(r"^## ", tech, re.MULTILINE):
@@ -130,9 +113,7 @@ def check_common(name: str, text: str) -> list[str]:
     return errors + [name + ": banned text: " + word for word in BANNED if word in main]
 
 
-def check_page(
-    name: str, text: str, names: list[str], plain: dict[str, str]
-) -> list[str]:
+def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) -> list[str]:
     """Return the faults of one page; a page without the user-page line has none."""
     if MARK not in text:
         return []
@@ -148,16 +129,11 @@ def check_page(
         if word in plain:
             seen.add(word)
             if plain[word] not in " ".join(body.split()):
-                errors.append(
-                    name + ": the 'In plain words' text of " + word + " changed"
-                )
+                errors.append(f"{name}: the 'In plain words' text of {word} changed")
+    gone = [n for n in names if norm(n) not in seen | left]
     return errors + [
-        name
-        + ": the function "
-        + n
-        + " has no section and no 'Not in this language' line"
-        for n in names
-        if norm(n) not in seen and norm(n) not in left
+        f"{name}: the function {n} has no section and no 'Not in this language' line"
+        for n in gone
     ]
 
 
@@ -181,14 +157,8 @@ def check_repo() -> list[str]:
 def self_test() -> None:
     """Run each fault case on a small page and check the message."""
     names = ["rafter_length", "slope"]
-    good = "# T\n" + LANGUAGES + "\n\n### `rafter_length`\n" + PLAIN + " How long.\n\n"
-    good += (
-        "### `slope`\n"
-        + PLAIN
-        + " How steep.\n\n## Release notes\nNone.\n\n"
-        + FOOTER
-        + "\n"
-    )
+    body = "### `rafter_length`\n" + PLAIN + " How long.\n\n### `slope`\n" + PLAIN
+    good = f"# T\n{LANGUAGES}\n\n{body} How steep.\n\n## Release notes\nNone.\n\n{FOOTER}\n"
     plain = function_paragraphs(good, 3)
     assert plain == {"rafterlength": "How long.", "slope": "How steep."}
     assert not check_functions(good, names)
@@ -196,23 +166,20 @@ def self_test() -> None:
     assert check_functions(good.replace(PLAIN, "Steep."), names)
     renamed = good.replace("rafter_length", "RafterLength").replace("slope", "NewSlope")
     assert not check_page("p.md", renamed, names, plain)
+    nofn = good.replace("### `slope`", "### `x`")
+    tech = "\n## Technical notes\nPLAN.md\n"
     cases = (
-        (
-            good.replace("### `slope`", "### `x`"),
-            good.replace("### `slope`", "### `x`") + "Not in this language: slope\n",
-        ),
+        (nofn, nofn + "Not in this language: slope\n"),
         (good.replace("How long.", "How far."), good),
         (good.replace("Kevin J. Rice", "Someone"), good),
         (good.replace("**Languages:**", "**Tongues:**"), good),
         (good.replace("## Release notes", "## News"), good),
-        (
-            good.replace("None.", "See PLAN.md."),
-            good + "\n## Technical notes\nPLAN.md\n",
-        ),
+        (good.replace("None.", "See PLAN.md."), good + tech),
     )
     for bad, fine in cases:
         result = check_page("p.md", bad, names, plain)
-        assert result and all(line.startswith("p.md: ") for line in result), bad
+        assert result, bad
+        assert all(line.startswith("p.md: ") for line in result), bad
         assert not check_page("p.md", fine, names, plain)
     print("check_pages: self-test passed")
 
