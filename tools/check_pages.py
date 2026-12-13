@@ -71,7 +71,7 @@ def plain_paragraph(body: str) -> str:
     for line in body.split("\n"):
         if line.startswith(PLAIN):
             lines.append(line[len(PLAIN) :].strip())
-        elif lines and line.strip() and not line.startswith("**"):
+        elif lines and line.strip() and line[0] not in "*-":
             lines.append(line.strip())
         elif lines:
             break
