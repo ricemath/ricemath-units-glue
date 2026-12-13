@@ -26,7 +26,7 @@ func TestLicenceFilesPresent(t *testing.T) {
 
 // TestLicenceFilesEqualRoot checks that each copy is equal to the file in the repository root.
 func TestLicenceFilesEqualRoot(t *testing.T) {
-	for _, name := range licenceNames {
+	for _, name := range licenseNames {
 		root := repoFile(t, name)
 		copied, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
