@@ -37,7 +37,13 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
     if !archive.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
         let status = Command::new(cargo)
-            .args(["build", "--offline", "--release", "-p", "ricemath-units-glue-capi"])
+            .args([
+                "build",
+                "--offline",
+                "--release",
+                "-p",
+                "ricemath-units-glue-capi",
+            ])
             .current_dir(root())
             .status()?;
         if !status.success() {
@@ -72,10 +78,18 @@ fn every_c_example_prints_the_text_after_it() -> TestResult {
             .args(["-ldl", "-lpthread", "-lm", "-o"])
             .arg(&program)
             .output()?;
-        assert!(build.status.success(), "example {n} does not build: {}", String::from_utf8_lossy(&build.stderr));
+        assert!(
+            build.status.success(),
+            "example {n} does not build: {}",
+            String::from_utf8_lossy(&build.stderr)
+        );
         let run = Command::new(&program).output()?;
         assert!(run.status.success(), "example {n} fails");
-        assert_eq!(String::from_utf8(run.stdout)?.trim_end(), expected, "example {n}");
+        assert_eq!(
+            String::from_utf8(run.stdout)?.trim_end(),
+            expected,
+            "example {n}"
+        );
     }
     fs::remove_dir_all(&dir)?;
     Ok(())
