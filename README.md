@@ -147,7 +147,7 @@ Each section documents `f32` and `f64` together: use the type parameter or a num
 - **In plain words:** Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy.
 - **Call:**
 
-```rust
+```text
 pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error>
 ```
 
@@ -196,7 +196,7 @@ The exponents are for `kg`, `m`, `s`, `A`, `K`, `mol` and `cd`, in this order.
 - **In plain words:** Tells you the unit that you get when you divide one unit by another. Use it for rates, for example metres divided by seconds gives a speed.
 - **Call:**
 
-```rust
+```text
 pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error>
 ```
 
@@ -238,7 +238,7 @@ m*s^-1
 - **In plain words:** Tells you the unit that you get when you multiply a unit by itself several times. Use it for area (length squared) or volume (length cubed).
 - **Call:**
 
-```rust
+```text
 pub fn power(u: &Unit, k: i32) -> Result<Unit, Error>
 ```
 
@@ -279,7 +279,7 @@ m^3
 - **In plain words:** Tells you the unit whose power is the unit that you give. Use it to go back from an area unit to a length unit.
 - **Call:**
 
-```rust
+```text
 pub fn root(u: &Unit, n: i32) -> Result<Unit, Error>
 ```
 
@@ -320,7 +320,7 @@ m
 - **In plain words:** Finds the unit for one symbol, for example `km` or `psi`. Use it when you have a name from the user and you need the unit.
 - **Call:**
 
-```rust
+```text
 pub fn find_unit(symbol: &str) -> Result<Unit, Error>
 ```
 
@@ -362,7 +362,7 @@ Printed result:
 - **In plain words:** Finds an SI prefix by its symbol, for example `k` or `m`. Use it when you need the power of ten and the name of the prefix.
 - **Call:**
 
-```rust
+```text
 pub fn find_prefix(symbol: &str) -> Result<&'static Prefix, Error>
 ```
 
@@ -399,7 +399,7 @@ k kilo 3
 - **In plain words:** Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. Use it when a person types the unit.
 - **Call:**
 
-```rust
+```text
 pub fn parse_unit(text: &str) -> Result<Unit, Error>
 ```
 
@@ -441,7 +441,7 @@ kg*m*s^-2
 - **In plain words:** Changes a number from one unit to another unit of the same kind. Use it for a single value, for example feet to metres or Fahrenheit to Celsius.
 - **Call:**
 
-```rust
+```text
 pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error>
 ```
 
@@ -486,7 +486,7 @@ Printed result:
 - **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
 - **Call:**
 
-```rust
+```text
 pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error>
 ```
 
@@ -532,7 +532,7 @@ Make one with `Rational::new(num, den)` or `Rational::from_int(n)`. Read it with
 - **In plain words:** Changes a number from one unit text to another. Use it when both units come as text from a person, for example `"m"` and `"km"`.
 - **Call:**
 
-```rust
+```text
 pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error>
 ```
 
@@ -577,7 +577,7 @@ Printed result:
 - **In plain words:** Prepares one conversion that you use many times. Use it when you convert a large amount of numbers between the same two units.
 - **Call:**
 
-```rust
+```text
 pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error>
 ```
 
@@ -618,7 +618,7 @@ Printed result:
 - **In plain words:** Converts a whole list of numbers in place. Use it for a column of data. Either all numbers change or none changes.
 - **Call:**
 
-```rust
+```text
 pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error>
 ```
 
@@ -662,7 +662,7 @@ Printed result:
 - **In plain words:** Gives you the number that you multiply by to change a unit to its SI unit. Use it when you want to show the scale of a unit, for example 0.0254 for the inch.
 - **Call:**
 
-```rust
+```text
 pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error>
 ```
 
@@ -699,7 +699,7 @@ Printed result:
 - **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.
 - **Call:**
 
-```rust
+```text
 pub fn conversion(from: &Unit, to: &Unit) -> Result<Conversion, Error>
 ```
 
@@ -740,7 +740,7 @@ Printed result:
 - **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
 - **Call:**
 
-```rust
+```text
 pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error>
 ```
 
@@ -778,7 +778,7 @@ kg*m^-1*s^-2
 - **In plain words:** Gives you the symbol of a unit from the table. Use it to find the name that you show for a unit that you computed.
 - **Call:**
 
-```rust
+```text
 pub fn symbol_of(u: &Unit) -> Result<&'static str, Error>
 ```
 
@@ -815,7 +815,7 @@ BTU_IT
 - **In plain words:** Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to know which units that function expects.
 - **Call:**
 
-```rust
+```text
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error>
 ```
 
@@ -856,7 +856,7 @@ t_dry_bulb rel_hum pressure hum_ratio t_wet_bulb t_dew_point vap_pres moist_air_
 - **In plain words:** Finds one argument of a function of another ricemath library by its name. Use it when you need the unit of one input.
 - **Call:**
 
-```rust
+```text
 pub fn find_argument(krate: &str, function: &str, variant: &str, name: &str) -> Result<&'static Argument, Error>
 ```
 
@@ -894,7 +894,7 @@ t_dry_bulb degC
 - **In plain words:** Tells you if the unit of your value fits an argument, and how to convert it. Use it before you pass a value to a function of another library.
 - **Call:**
 
-```rust
+```text
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error>
 ```
 
