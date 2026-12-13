@@ -6,16 +6,46 @@ function test_docs()
     script_path = fullfile(root, 'matlab', 'examples', 'example.m');
     document = fileread(doc_path);
     script = fileread(script_path);
-    assert(strcmp(fenced_block(document, 'matlab'), script), ...
-           'docs/matlab.md matlab block differs from example.m');
-    [expected, start] = expected_output(document);
-    actual = evalc(script);
-    compare_lines(expected, actual, start);
+    pairs = example_pairs(document);
+    found = false;
+    for index = 1:numel(pairs)
+        % Run each example and compare its printed text with the block after it.
+        found = found || strcmp(pairs(index).code, script);
+        compare_lines(pairs(index).expected, evalc(pairs(index).code), pairs(index).start);
+    end
+    assert(found, 'docs/matlab.md matlab block differs from example.m');
+    assert(numel(pairs) >= 15, 'docs/matlab.md has too few checked examples');
     names = listed_functions(root);
     for index = 1:numel(names)
-        token = ['`', names{index}, '`'];
-        assert(~isempty(strfind(document, token)), ...
-               'docs/matlab.md omits %s', names{index});
+        header = ['### `', names{index}, '`'];
+        assert(~isempty(strfind(document, header)), ...
+               'docs/matlab.md has no section for %s', names{index});
+    end
+end
+
+function pairs = example_pairs(document)
+    % Return each matlab block that a text block follows: code, expected output, line.
+    % Copyright (c) 2026 Kevin J. Rice
+    fence = '```';
+    pattern = ['\n( *)', fence, 'matlab\n((?:(?!', fence, ').)*?)\n *', fence, ...
+               '\s*(?:<!--[^\n]*-->\s*)?', fence, 'text\n((?:(?!', fence, ').)*?)\n *', fence];
+    [tokens, extents] = regexp(document, pattern, 'tokens', 'tokenExtents');
+    pairs = struct('code', {}, 'expected', {}, 'start', {});
+    for index = 1:numel(tokens)
+        indent = tokens{index}{1};
+        code = strip_indent(tokens{index}{2}, indent);
+        expected = strip_indent(tokens{index}{3}, indent);
+        line = numel(strfind(document(1:extents{index}(3, 1) - 1), sprintf('\n'))) + 1;
+        pairs(end + 1) = struct('code', [code, sprintf('\n')], ...
+                                'expected', [expected, sprintf('\n')], 'start', line);
+    end
+end
+
+function text = strip_indent(text, indent)
+    % Remove the list indent that a nested block has.
+    % Copyright (c) 2026 Kevin J. Rice
+    if ~isempty(indent)
+        text = regexprep(text, ['(^|\n)', indent], '$1');
     end
 end
 
@@ -24,35 +54,6 @@ function root = repo_root()
     % Copyright (c) 2026 Kevin J. Rice
     here = fileparts(mfilename('fullpath'));
     root = canonicalize_file_name(fullfile(here, '..', '..'));
-end
-
-function code = fenced_block(document, lang)
-    % Return the first fenced block of lang, including its trailing newline.
-    % Copyright (c) 2026 Kevin J. Rice
-    opener = ['```', lang, sprintf('\n')];
-    at = strfind(document, opener);
-    assert(~isempty(at), 'docs/matlab.md has no %s block', lang);
-    body = document(at(1) + numel(opener):end);
-    close_at = strfind(body, [sprintf('\n'), '```']);
-    assert(~isempty(close_at), 'docs/matlab.md %s block is not closed', lang);
-    code = body(1:close_at(1));
-end
-
-function [text, start] = expected_output(document)
-    % Return the text block after the example marker and its first line number.
-    % Copyright (c) 2026 Kevin J. Rice
-    marker = '<!-- expected output of matlab/examples/example.m -->';
-    at = strfind(document, marker);
-    assert(numel(at) == 1, 'expected-output marker');
-    tail = document(at(1) + numel(marker):end);
-    opener = [sprintf('\n'), '```text', sprintf('\n')];
-    assert(strncmp(tail, opener, numel(opener)), 'text block must follow the marker');
-    body = tail(numel(opener) + 1:end);
-    close_at = strfind(body, [sprintf('\n'), '```']);
-    assert(~isempty(close_at), 'text block is not closed');
-    text = body(1:close_at(1));
-    head = document(1:at(1) - 1);
-    start = numel(strfind(head, sprintf('\n'))) + 3;
 end
 
 function compare_lines(expected, actual, start)
