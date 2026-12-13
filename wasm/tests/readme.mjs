@@ -61,7 +61,8 @@ test('every example runs on the built package and prints the text block after it
     }
     copyFileSync(wasm, join(pkg, 'units-glue.wasm'));
     found.forEach(([code, expected], i) => {
-      writeFileSync(join(tmp, `example${i}.mjs`), code);
+      const head = /^import /m.test(code) ? '' : "import { load, UnitsGlueError } from '@ricemath/units-glue';\nconst m = await load();\n";
+      writeFileSync(join(tmp, `example${i}.mjs`), head + code);
       const out = execFileSync('node', [join(tmp, `example${i}.mjs`)], { cwd: tmp, encoding: 'utf8' });
       assert.deepEqual(out.trimEnd().split('\n'), expected, `example ${i}`);
     });
