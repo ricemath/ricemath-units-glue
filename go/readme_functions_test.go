@@ -146,6 +146,7 @@ func TestReadmeFunctionExamples(t *testing.T) {
 			t.Errorf("README.md: section %s has no output block", name)
 			continue
 		}
+		want = strings.TrimPrefix(strings.ReplaceAll(strings.TrimRight(want, " "), "\n  ", "\n"), "  ")
 		if got := replay(); got != want {
 			t.Errorf("README.md: section %s: output %q, replay %q", name, want, got)
 		}

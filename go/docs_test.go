@@ -112,8 +112,8 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 }
 
 var readmeSections = []string{
-	"# unitsglue", "## Install", "## Example", "## Functions", "## Errors",
-	"## Accuracy", "## Versions", "## Documentation", "## Licence",
+	"# unitsglue, for Go", "## Install", "## Quick start", "## Functions", "## Errors",
+	"## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes",
 }
 
 // Given go/README.md, when the headings are read, then the sections are in order.
@@ -214,7 +214,7 @@ func TestGoDocumentLinks(t *testing.T) {
 		text := string(fixtureMust(fs.ReadFile(os.DirFS("."), name)))
 		for _, m := range markdownLink.FindAllStringSubmatch(text, -1) {
 			link, _, _ := strings.Cut(m[1], "#")
-			if strings.HasPrefix(link, "https://") {
+			if strings.HasPrefix(m[1], "#") || strings.HasPrefix(link, "https://") {
 				continue
 			}
 			if link == "" || strings.Contains(link, "://") || strings.HasPrefix(link, "/") {
