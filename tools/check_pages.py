@@ -34,8 +34,8 @@ FOOTER = (
     + "LICENSE-APACHE), at your option.\n\n"
     + MARK
 )
-BANNED = "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X".split("|")
-BANNED += ["not yet published", "names no overlap"]
+BANNED = r"factory-progress|dev-0|PLAN\.md|mutants|lint standard|fixture|route [OX]"
+BANNED += r"|not yet published|names no overlap"
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
@@ -116,7 +116,7 @@ def check_common(name: str, text: str) -> list[str]:
     if re.search(r"^## ", tech, re.MULTILINE):
         main = text
         errors.append(name + ": '## Technical notes' is not the last section")
-    return errors + [name + ": banned text: " + word for word in BANNED if word in main]
+    return errors + [f"{name}: banned text: {word}" for word in re.findall(BANNED, main)]
 
 
 def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) -> list[str]:
