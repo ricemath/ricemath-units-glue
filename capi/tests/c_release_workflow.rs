@@ -13,7 +13,13 @@ fn is_sha(s: &str) -> bool {
 }
 
 fn check(text: &str) -> Result<(), String> {
-    for needle in ["'v*'", "'c-v*'", "workflow_dispatch:", "SHA256SUMS.txt", "contents: read"] {
+    for needle in [
+        "'v*'",
+        "'c-v*'",
+        "workflow_dispatch:",
+        "SHA256SUMS.txt",
+        "contents: read",
+    ] {
         if !text.contains(needle) {
             return Err(format!("missing {needle}"));
         }
@@ -30,10 +36,19 @@ fn check(text: &str) -> Result<(), String> {
         }
     }
     let mut uses = 0;
-    for line in text.lines().filter(|l| l.trim_start().trim_start_matches("- ").starts_with("uses:")) {
+    for line in text
+        .lines()
+        .filter(|l| l.trim_start().trim_start_matches("- ").starts_with("uses:"))
+    {
         uses += 1;
         let spec = line.split("uses:").nth(1).unwrap_or("").trim();
-        let sha = spec.split('@').nth(1).unwrap_or("").split_whitespace().next().unwrap_or("");
+        let sha = spec
+            .split('@')
+            .nth(1)
+            .unwrap_or("")
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
         if !is_sha(sha) {
             return Err(format!("unpinned: {line}"));
         }
@@ -41,8 +56,14 @@ fn check(text: &str) -> Result<(), String> {
     if uses == 0 {
         return Err("no uses lines".into());
     }
-    let release = text.split("\n  release:\n").nth(1).ok_or("no release job")?;
-    let gate = release.lines().find(|l| l.trim_start().starts_with("if:")).ok_or("release has no if")?;
+    let release = text
+        .split("\n  release:\n")
+        .nth(1)
+        .ok_or("no release job")?;
+    let gate = release
+        .lines()
+        .find(|l| l.trim_start().starts_with("if:"))
+        .ok_or("release has no if")?;
     if !gate.contains("github.event_name == 'push' &&") {
         return Err("release job is not gated on push".into());
     }
@@ -64,7 +85,11 @@ fn workflow_passes() -> Result<(), String> {
 #[test]
 fn removed_sha_pin_fails() -> Result<(), String> {
     let text = workflow().map_err(|e| e.to_string())?;
-    let bad = text.replacen("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", 1);
+    let bad = text.replacen(
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "actions/checkout@v7",
+        1,
+    );
     assert!(check(&bad).is_err());
     Ok(())
 }
