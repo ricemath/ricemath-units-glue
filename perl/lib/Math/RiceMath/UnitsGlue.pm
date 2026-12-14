@@ -97,10 +97,9 @@ Nothing is exported by default. Import C<@EXPORT_OK> names with C<use Math::Rice
 
 =head1 FUNCTIONS
 
-Import the functions used in each example. Unit operands are Unit objects. Exact values are Rational objects. The
-optional C<$type> is C<'f64'> (default) or C<'f32'>; both return Perl scalars. See L</NUMBER TYPES AND ACCURACY> for
-shared limits. Error names refer to L</ERRORS> subclasses. The ten type-name functions take no arguments and throw no
-errors. They return fully qualified class names.
+Import names used in examples. Unit operands are Unit objects; exact values are Rational objects.
+C<$type> is C<'f64'> (default) or C<'f32'>; both return Perl scalars. Shared limits are in L</NUMBER TYPES AND ACCURACY>.
+Error names refer to L</ERRORS>. Type-name functions take no arguments, throw no errors and return class names.
 
 =head2 product
 
@@ -253,23 +252,21 @@ Errors derive from C<Math::RiceMath::UnitsGlue::Error>. Subclasses and their fie
     DimensionMismatch  from, to       Incompatible Dimension objects.
     NoValue            reason         Integer overflow, pi limit or unrepresentable result.
 
-C<new(%fields)> constructs an error. C<throw> throws it. C<kind> returns the subclass suffix.
-C<name>, C<reason>, C<position>, C<from> and C<to> read fields; absent fields return C<undef>.
-C<message> supplies stringification. Catch with C<eval>; save C<$@>, then check C<blessed> and C<isa>.
+C<new(%fields)> constructs an error; C<throw> throws it; C<kind> returns the subclass suffix. C<message> stringifies it.
+Field methods are C<name>, C<reason>, C<position>, C<from>, C<to>; absent fields return C<undef>.
+Catch with C<eval>; save C<$@>, then check C<blessed> and C<isa>.
 Positions are zero-based UTF-8 byte offsets. Unknown Kind or Role names and table I/O throw plain exceptions.
 
 =head1 NUMBER TYPES AND ACCURACY
 
-Pass large exact integers as strings to avoid prior Perl rounding. Rational numerators and denominators have
-magnitude at most C<2**127 - 1>. Dimension operations check i32 intermediate results in kg, m, s, A, K, mol, cd order.
-Unit pi powers have magnitude at most four; conversion pi powers have magnitude at most eight.
-
-SI mapping: C<(v + offset) * factor * pi**pi>. Conversion: C<(value - zero) * ratio * pi**pi>.
-Rational C<to_f64> and C<to_f32> round to nearest, ties to even; outside the supported range they return C<undef>.
-Factors round the rational, the pi power, then their product. Conversions subtract the rounded zero point first.
-Results are exactly zero at that point. C<f32> explicitly rounds to single precision. Inputs must be finite.
-Nonzero conversion coefficients must be normal in the selected precision. Operations follow the Rust order.
-Floating results have rounding error. Bundled replay tests check generated exact values and float tolerances.
+Pass large exact integers as strings to avoid prior rounding. Rational integer magnitudes are at most C<2**127 - 1>.
+Dimensions check i32 intermediate results in kg, m, s, A, K, mol, cd order. Unit pi powers are at most four in
+magnitude; conversion pi powers are at most eight. SI mapping: C<(v + offset) * factor * pi**pi>.
+Conversion: C<(value - zero) * ratio * pi**pi>. Rational C<to_f64> and C<to_f32> round to nearest, ties to even;
+outside the supported range they return C<undef>. Factors round the rational, pi power, then their product.
+Conversions subtract the rounded zero point first. Results are exactly zero there. C<f32> rounds to single precision.
+Inputs must be finite. Nonzero conversion coefficients must be normal in the selected precision.
+Operations follow the Rust order. Floating results have rounding error. Replay tests check generated tolerances.
 
 =head1 SEE ALSO
 

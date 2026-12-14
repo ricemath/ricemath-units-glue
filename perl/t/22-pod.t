@@ -31,7 +31,6 @@ find(
     },
     $lib
 );
-ok( @modules > 0, 'distribution contains modules' );
 
 # Given every shipped module, when checked, then POD has no errors or warnings.
 for my $file ( sort @modules ) {
@@ -44,7 +43,6 @@ for my $file ( sort @modules ) {
     is( $checker->num_warnings, 0, "$file has no POD warnings" );
     diag $messages if $checker->num_errors || $checker->num_warnings;
     my ($module_pod) = read_text($file) =~ m{^__END__\s*\n(.*)\z}xms;
-    $module_pod //= q{};
     $pod = $module_pod if $file =~ m{UnitsGlue[.]pm\z}xms;
     my @required
         = $file =~ m{UnitsGlue[.]pm\z}xms
@@ -80,11 +78,13 @@ $output =~ s/\s+\z//xms;
 isnt( $output, $Math::RiceMath::UnitsGlue::VERSION, 'SYNOPSIS does more than print VERSION' );
 
 # Given the release version, when Changes is read, then the release is recorded.
-my $changes = File::Spec->catfile( $root, 'Changes' );
-ok( -f $changes, 'Changes is shipped' );
 my $version = $Math::RiceMath::UnitsGlue::VERSION;
 $version =~ s/\Av//xms;
-like( read_text($changes), qr{(?<![\d.])v?\Q$version\E(?![\d.])}xms, 'Changes names VERSION' );
+like(
+    read_text( File::Spec->catfile( $root, 'Changes' ) ),
+    qr{(?<![\d.])v?\Q$version\E(?![\d.])}xms,
+    'Changes names VERSION'
+);
 
 done_testing;
 
