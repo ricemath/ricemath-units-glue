@@ -43,8 +43,7 @@ for my $file ( sort @modules ) {
     is( $checker->num_errors,   0, "$file has no POD errors" );
     is( $checker->num_warnings, 0, "$file has no POD warnings" );
     diag $messages if $checker->num_errors || $checker->num_warnings;
-    my $text = read_text($file);
-    my ($module_pod) = $text =~ m{^__END__\s*\n(.*)\z}xms;
+    my ($module_pod) = read_text($file) =~ m{^__END__\s*\n(.*)\z}xms;
     $module_pod //= q{};
     $pod = $module_pod if $file =~ m{UnitsGlue[.]pm\z}xms;
     my @required
@@ -73,10 +72,9 @@ my ( $script, $path ) = tempfile( SUFFIX => '.pl', TMPDIR => 1, UNLINK => 1 );
 print {$script} @code or croak "write SYNOPSIS: $!";
 close $script         or croak "close SYNOPSIS: $!";
 open my $pipe, '-|', $^X, "-I$lib", $path or croak "run SYNOPSIS: $!";
-my @output = <$pipe>;
+my $output = join q{}, <$pipe>;
 close $pipe;
 is( $?, 0, 'SYNOPSIS exits successfully' );
-my $output = join q{}, @output;
 like( $output, qr/\S/xms, 'SYNOPSIS prints output' );
 $output =~ s/\s+\z//xms;
 isnt( $output, $Math::RiceMath::UnitsGlue::VERSION, 'SYNOPSIS does more than print VERSION' );

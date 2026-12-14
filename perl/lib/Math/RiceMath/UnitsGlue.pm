@@ -148,9 +148,9 @@ C<convert_exact(Rational-E<gt>from_int(3), find_unit('ft'), find_unit('m'));>.
 
 =head2 format_base
 
-C<format_base($dimension, \$buffer)> returns SI base-unit text and writes the buffer prefix. It preserves remaining
-bytes. A dimensionless input gives C<1>. The buffer is a scalar byte string; insufficient capacity throws
-C<InvalidInput>. Example: C<my $buf = "\0" x 64; format_base(Dimension-E<gt>FORCE, \$buf);>.
+C<format_base($dimension, \$buffer)> returns SI base-unit text (C<1> for dimensionless input). It writes the buffer
+prefix and preserves other bytes. Insufficient byte-string capacity throws C<InvalidInput>. Example: C<my $buf = "\0" x
+64; format_base(Dimension-E<gt>FORCE, \$buf);>.
 
 =head2 symbol_of
 
@@ -159,9 +159,9 @@ Example: C<symbol_of(find_unit('ft'));>.
 
 =head2 find_unit
 
-C<find_unit($symbol)> returns a Unit. Symbols are case sensitive. Lookup tries exact symbols, C<da>, then
-single-character prefixes. Both C<u> and the micro sign mean micro. Mass prefixes attach to C<g>. It throws
-C<UnknownUnit>, C<PrefixNotAllowed> or C<NoValue>. Lookup positions are zero. Example: C<find_unit('km');>.
+C<find_unit($symbol)> returns a Unit for case-sensitive text. It tries exact symbols, C<da>, then single-character
+prefixes. C<u> and the micro sign mean micro. Mass prefixes attach to C<g>. It throws C<UnknownUnit>,
+C<PrefixNotAllowed> or C<NoValue>, at position zero. Example: C<find_unit('km');>.
 
 =head2 find_prefix
 
@@ -184,9 +184,9 @@ Example: C<convert_text(32, 'degF', 'degC', 'f32');>.
 
 =head2 arguments
 
-C<arguments($krate, $function, $variant)> returns an array reference of Argument rows. Names must match the table
-exactly. Only units stated in source specs are included, currently psychro C<si> and C<ip>. It throws C<InvalidInput>
-for missing names. It does not run calculations. Example: C<arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');>.
+C<arguments($krate, $function, $variant)> returns an array reference of Argument rows. Names must match exactly. Only
+source-spec units are included, currently psychro C<si> and C<ip>. Missing names throw C<InvalidInput>. No calculation
+runs. Example: C<arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');>.
 
 =head2 find_argument
 
@@ -264,8 +264,8 @@ Pass large exact integers as strings to avoid prior Perl rounding. Rational nume
 magnitude at most C<2**127 - 1>. Dimension operations check i32 intermediate results in kg, m, s, A, K, mol, cd order.
 Unit pi powers have magnitude at most four; conversion pi powers have magnitude at most eight.
 
-A unit maps C<v> to SI as C<(v + offset) * factor * pi**pi>. A Conversion uses C<(value - zero) * ratio * pi**pi>.
-Rational C<to_f64> and C<to_f32> round to nearest, ties to even; they return C<undef> outside the supported range.
+SI mapping: C<(v + offset) * factor * pi**pi>. Conversion: C<(value - zero) * ratio * pi**pi>.
+Rational C<to_f64> and C<to_f32> round to nearest, ties to even; outside the supported range they return C<undef>.
 Factors round the rational, the pi power, then their product. Conversions subtract the rounded zero point first.
 Results are exactly zero at that point. C<f32> explicitly rounds to single precision. Inputs must be finite.
 Nonzero conversion coefficients must be normal in the selected precision. Operations follow the Rust order.
