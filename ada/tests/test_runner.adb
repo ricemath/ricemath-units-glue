@@ -1,4 +1,5 @@
 with Ada.Command_Line;
+with Fixture_Tests;
 with AUnit.Assertions;
 with AUnit.Reporter.Text;
 with AUnit.Run;
@@ -79,6 +80,7 @@ procedure Test_Runner is
       Result.Add_Test (Caller.Create ("Version", Test_Version'Access));
       Result.Add_Test (Caller.Create ("Error texts", Test_Texts'Access));
       Result.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
+      Fixture_Tests.Add_To (Result);
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
