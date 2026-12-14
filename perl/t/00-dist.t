@@ -7,6 +7,8 @@ use File::Find;
 use FindBin qw($Bin);
 use File::Spec;
 use Carp qw(croak);
+use version ();
+use File::Compare qw(compare);
 
 my $root  = File::Spec->catdir( $Bin, File::Spec->updir );
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
@@ -19,6 +21,7 @@ find(
             my $rel = File::Spec->abs2rel( $_, $root );
             $rel =~ s{\\}{/}gxms;
             return if $rel =~ m{\Ablib/auto/|\Ablib/\.}xms;
+            return if $rel =~ m{\A(?:blib/|Makefile\z|pm_to_blib\z|(?:MY)?META\.(?:yml|json)\z)}xms;
             $on_disk{$rel} = 1;
         },
     },
@@ -38,16 +41,39 @@ for my $f ( sort keys %listed ) {
     ok( -e File::Spec->catfile( $root, $f ), "MANIFEST line $f exists" );
 }
 
-my $version;
-open my $cfh, '<', $cargo or croak "Cargo.toml: $!";
-while ( my $line = <$cfh> ) {
-    if ( $line =~ m{\Aversion\s*=\s*"([^"]+)"}xms ) { $version = $1; last }
-}
-close $cfh;
-
+# Given the package version, when parsed, then it is strict v0.1.1.
 my $loaded = eval { require Math::RiceMath::UnitsGlue; 1 };
 ok( $loaded, 'module loads' );
-is( $Math::RiceMath::UnitsGlue::VERSION, $version, 'VERSION equals Cargo.toml' );
+my $version = $Math::RiceMath::UnitsGlue::VERSION;
+ok( version::is_strict($version), 'strict CPAN version' );
+is( $version, 'v0.1.1', 'release version' );
+
+# Given a checkout, when compared, then Cargo and Perl versions agree.
+if ( -f $cargo ) {
+    open my $cfh, '<', $cargo or croak "Cargo.toml: $!";
+    my $cargo_version;
+    while ( my $line = <$cfh> ) {
+        if ( $line =~ m{\Aversion\s*=\s*"([^"]+)"}xms ) { $cargo_version = $1; last }
+    }
+    close $cfh or croak "close Cargo.toml: $!";
+    $version =~ s/\Av//xms;
+    is( $version, $cargo_version, 'VERSION equals Cargo.toml' );
+}
+
+# Given a checkout, when bundled data is compared, then no bytes have changed.
+my $repo = File::Spec->catdir( $root, File::Spec->updir );
+for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
+    my $bundled = File::Spec->catfile( $Bin, 'fixtures', $file );
+    ok( -f $bundled, "$file is bundled" );
+    my $source = File::Spec->catfile( $repo, 'tests', 'fixtures', $file );
+    is( compare( $bundled, $source ), 0, "$file matches generated fixture" ) if -f $source;
+}
+for my $file (qw(units.rs signatures.rs)) {
+    my $bundled = File::Spec->catfile( $root, 'lib', 'Math', 'RiceMath', 'UnitsGlue', 'data', $file );
+    ok( -f $bundled, "$file is bundled" );
+    my $source = File::Spec->catfile( $repo, 'src', 'generated', $file );
+    is( compare( $bundled, $source ), 0, "$file matches generated table" ) if -f $source;
+}
 
 done_testing;
 

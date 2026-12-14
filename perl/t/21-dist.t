@@ -12,7 +12,11 @@ use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
 use Archive::Tar;
+use CPAN::Meta;
 use Math::RiceMath::UnitsGlue ();
+
+plan skip_all => 'repository checkout required'
+    if !-f File::Spec->catfile( $Bin, '..', '..', 'perl', 'Makefile.PL' );
 
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
@@ -51,9 +55,22 @@ chdir $temp or croak "chdir temporary dist: $!";
 my $completed = eval {
     run_command( $^X,   'Makefile.PL' ) or croak 'Makefile.PL failed';
     run_command( $make, 'distcheck' )   or croak 'distcheck failed';
+    run_command( $make, 'distmeta' ) or croak 'distmeta failed';
+    my $meta = CPAN::Meta->load_file('META.json');
+    ok( $meta->validate, 'metadata validates against meta-spec 2' );
+    is( $meta->meta_spec->{version}, 2, 'meta-spec 2' );
+    is( $meta->authors, ['Kevin J. Rice <info@ricemath.com>'], 'author metadata' );
+    is( $meta->licenses, [qw(mit apache_2_0)], 'dual license metadata' );
+    my $web = 'https://github.com/ricemath/ricemath-units-glue';
+    is( $meta->resources, {
+        homepage => "$web/blob/HEAD/docs/perl.md",
+        repository => { type => 'git', url => "$web.git", web => $web },
+        bugtracker => { web => "$web/issues" },
+    }, 'project resources' );
     run_command( $make, 'dist' )        or croak 'dist failed';
     my @archives = glob 'Math-RiceMath-UnitsGlue-*.tar.gz';
     is( scalar @archives, 1, 'one distribution tarball' );
+    is( $archives[0], 'Math-RiceMath-UnitsGlue-v0.1.1.tar.gz', 'strict tarball name' );
     my $tar = Archive::Tar->new;
     $tar->read( $archives[0], 1 ) or croak 'read distribution tarball';
     my %shipped = map { $_ => 1 } $tar->list_files;
@@ -62,6 +79,13 @@ my $completed = eval {
     for my $file (@manifest) {
         ok( $shipped{"$prefix/$file"}, "tarball contains $file" );
     }
+    # Given an unpacked tarball outside the checkout, when tested, then replay passes.
+    my $unpack = tempdir( CLEANUP => 1, TMPDIR => 1 );
+    chdir $unpack or croak "chdir unpack directory: $!";
+    $tar->extract or croak 'extract distribution tarball';
+    chdir $prefix or croak "chdir unpacked distribution: $!";
+    run_command( $^X, 'Makefile.PL' ) or croak 'standalone Makefile.PL failed';
+    run_command( $make, '-j', '2', 'test' ) or croak 'standalone make test failed';
     1;
 };
 my $error = $@;
