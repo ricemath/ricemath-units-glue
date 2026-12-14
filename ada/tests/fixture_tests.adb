@@ -73,16 +73,7 @@ is
       Ada.Text_IO.Create (F, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
       Ada.Text_IO.Put_Line (F, "# comment");
       Ada.Text_IO.Put_Line
-        (F,
-         "function"
-         & Tab
-         & "args"
-         & Tab
-         & "error"
-         & Tab
-         & "value"
-         & Tab
-         & "x");
+        (F, "function" & Tab & "args" & Tab & "error" & Tab & "value" & Tab & "x");
       Ada.Text_IO.Put_Line (F, "bad");
       Ada.Text_IO.Close (F);
       begin
@@ -123,16 +114,9 @@ is
       Expected_Errors, Expected_X : Natural := 0;
       procedure Save (C : Cells; Line : Positive) is
          pragma Unreferenced (Line);
-         E : constant Positive := (if C.Length = 5 then 3 else 4);
-         X : constant Positive := (if C.Length = 5 then 5 else 8);
       begin
          if Field (C, 1) = Name then
             Rows.Append (C);
-            if Field (C, E) /= "-" then
-               Expected_Errors := Expected_Errors + 1;
-            elsif Number (Field (C, X)).Present then
-               Expected_X := Expected_X + 1;
-            end if;
          end if;
       end Save;
       function Call (Value : Optional_Number; Args : String) return Result is
@@ -148,8 +132,13 @@ is
          if Wrong then
             return (Failure, To_Unbounded_String ("wrong"));
          elsif Field (C, E) /= "-" then
+            Expected_Errors := Expected_Errors + 1;
             return (Failure, To_Unbounded_String (Field (C, E)));
-         elsif Exact then
+         end if;
+         if Number (Field (C, (if Exact then 5 else 8))).Present then
+            Expected_X := Expected_X + 1;
+         end if;
+         if Exact then
             return (Exact_Value, To_Unbounded_String (Field (C, 4)));
          else
             return (Float_Value, Number (Field (C, 5)).Value);

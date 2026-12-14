@@ -37,12 +37,8 @@ is
    end Split;
 
    function Field (C : Cells; Index : Positive) return String is
-   begin
-      if Index > C.Length then
-         raise Fixture_Error with "missing field";
-      end if;
-      return To_String (C.Data (Index));
-   end Field;
+     (if Index <= C.Length then To_String (C.Data (Index))
+      else raise Fixture_Error with "missing field");
 
    function Column (C : Cells; Name : String) return Natural is
    begin
@@ -97,32 +93,8 @@ is
          begin
             if Width = 0 then
                Width := C.Length;
-               if Text (Text'First .. Last)
-                 /= "function"
-                    & ASCII.HT
-                    & "args"
-                    & ASCII.HT
-                    & "error"
-                    & ASCII.HT
-                    & "value"
-                    & ASCII.HT
-                    & "x"
-                 and then Text (Text'First .. Last)
-                          /= "function"
-                             & ASCII.HT
-                             & "value"
-                             & ASCII.HT
-                             & "units"
-                             & ASCII.HT
-                             & "error"
-                             & ASCII.HT
-                             & "o"
-                             & ASCII.HT
-                             & "scale"
-                             & ASCII.HT
-                             & "k"
-                             & ASCII.HT
-                             & "x"
+               if C /= Split ("function,args,error,value,x", ',')
+                 and then C /= Split ("function,value,units,error,o,scale,k,x", ',')
                then
                   raise Fixture_Error with "bad column header";
                end if;
@@ -176,9 +148,7 @@ is
    end Float_Matches;
 
    function Exact_Matches (Got, Expected : String) return Boolean is
-   begin
-      return Got = Expected;
-   end Exact_Matches;
+     (Got = Expected);
 
    procedure Check_Exact (C : Cells; Got : Result; R : in out Report) is
       X : constant Optional_Number := Number (Field (C, 5));
@@ -189,6 +159,7 @@ is
          raise Fixture_Error with "exact result mismatch";
       end if;
       if X.Present then
+         R.X_Rows := R.X_Rows + 1;
          declare
             Parts  : constant Cells := Split (To_String (Got.Text), ';');
             Ratio  : constant Cells := Split (Field (Parts, 2), '/');
@@ -203,9 +174,6 @@ is
                raise Fixture_Error with "exact factor outside X bound";
             end if;
          end;
-      end if;
-      if X.Present then
-         R.X_Rows := R.X_Rows + 1;
       end if;
    end Check_Exact;
 
