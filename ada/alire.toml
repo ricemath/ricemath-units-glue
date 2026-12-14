@@ -1,0 +1,5 @@
+name = "ricemath_units_glue"
+description = "Unit conversion glue for the ricemath crates (Ada 2022)"
+version = "0.1.1"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_units_glue.gpr"]

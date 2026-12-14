@@ -129,3 +129,10 @@ The fixed functions (`error_kind`, `error_kind_name`, `version`) have no `detail
 Write order: the output first (only on success), then `detail`; an error leaves the output unchanged.
 Field rule: `field` is the C parameter name of the core error name; no match gives the kind alone.
 No stored state: no thread-local, no last error, no allocation.
+
+## 6. Ada library (`ada/`)
+
+1. An Ada row edits only `ada/` and its own spec files. `tools/gate.sh` already holds every Ada step; an Ada row does not edit it.
+2. The crate is `ricemath_units_glue` (Ada 2022). An error is a value, not an exception. Keep the checks, the order and the texts of `src/`.
+3. A lint exception is a `pragma Warnings` or `pragma Annotate` with a one-line reason in the same place. Never switch a check off in `ada/ricemath_units_glue.gpr` or `ada/gnatcheck.rules`. A unit with float arithmetic uses `SPARK_Mode => Off` with a one-line reason.
+4. Build files go to `target/ada` through `RICEMATH_ADA_OBJ`. A build leaves no file under `ada/`.
