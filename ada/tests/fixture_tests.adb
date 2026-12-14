@@ -46,6 +46,13 @@ package body Fixture_Tests is
         (Column (Split ("function" & Tab & "value"), "value") = 2, "column");
       Assert (Column (C, "absent") = 0, "absent column");
       Assert (not Number ("-").Present, "dash is absent");
+      begin
+         Assert (not Number ("").Present, "empty numeric field accepted");
+         Assert (False, "empty numeric field accepted");
+      exception
+         when Fixture_Error =>
+            null;
+      end;
       Assert (Number ("NaN").Value /= Number ("NaN").Value, "NaN");
       Assert (Number ("inf").Value > Long_Float'Last, "infinity");
       Assert (Number ("-inf").Value < -Long_Float'Last, "negative infinity");
@@ -172,6 +179,8 @@ package body Fixture_Tests is
    begin
       Probe ("tests/fixtures/values.tsv", "factor_value", False);
       Probe ("tests/fixtures/values_f32.tsv", "factor_value", True);
+      Probe ("tests/fixtures/values.tsv", "convert", False);
+      Probe ("tests/fixtures/values_f32.tsv", "convert", True);
       Probe ("tests/fixtures/exact.tsv", "find_unit", False);
    end Replays;
 
