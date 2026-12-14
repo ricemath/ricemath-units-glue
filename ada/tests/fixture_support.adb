@@ -95,7 +95,33 @@ package body Fixture_Support is
          begin
             if Width = 0 then
                Width := C.Length;
-               if Field (C, 1) /= "function" then
+               if Text (Text'First .. Last)
+                 /= "function"
+                    & ASCII.HT
+                    & "args"
+                    & ASCII.HT
+                    & "error"
+                    & ASCII.HT
+                    & "value"
+                    & ASCII.HT
+                    & "x"
+                 and then Text (Text'First .. Last)
+                          /= "function"
+                             & ASCII.HT
+                             & "value"
+                             & ASCII.HT
+                             & "units"
+                             & ASCII.HT
+                             & "error"
+                             & ASCII.HT
+                             & "o"
+                             & ASCII.HT
+                             & "scale"
+                             & ASCII.HT
+                             & "k"
+                             & ASCII.HT
+                             & "x"
+               then
                   raise Fixture_Error with "bad column header";
                end if;
             elsif C.Length /= Width then
@@ -181,6 +207,33 @@ package body Fixture_Support is
       end if;
    end Check_Exact;
 
+   procedure Check_Float
+     (C : Cells; Got : Result; Single : Boolean; R : in out Report)
+   is
+
+      O     : constant Long_Float := Number (Field (C, 5)).Value;
+      Scale : constant Long_Float := Number (Field (C, 6)).Value;
+      K     : constant Long_Float := Number (Field (C, 7)).Value;
+      Eps   : constant Long_Float :=
+        (if Single then 2.0**(-23) else 2.0**(-52));
+      Tiny  : constant Long_Float :=
+        (if Single then 2.0**(-126) else 2.0**(-1022));
+   begin
+      if Got.Kind /= Float_Value then
+         raise Fixture_Error with "expected float result";
+      end if;
+      if not Float_Matches
+               (Got.Value, O, Scale, K, Single, Number (Field (C, 8)))
+      then
+         raise Fixture_Error with "float result outside bound";
+      end if;
+      R.Worst :=
+        Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
+      if Number (Field (C, 8)).Present then
+         R.X_Rows := R.X_Rows + 1;
+      end if;
+   end Check_Float;
+
    function Replay
      (Path, Name : String;
       Single     : Boolean;
@@ -194,7 +247,6 @@ package body Fixture_Support is
          Exact     : constant Boolean := C.Length = 5;
          Error_Col : constant Positive := (if Exact then 3 else 4);
          Args_Col  : constant Positive := (if Exact then 2 else 3);
-         X_Col     : constant Positive := (if Exact then 5 else 8);
          Input     : Optional_Number;
       begin
          if Field (C, 1) /= Name then
@@ -219,38 +271,7 @@ package body Fixture_Support is
             elsif Exact then
                Check_Exact (C, Got, R);
             else
-               if Got.Kind /= Float_Value then
-                  raise Fixture_Error with "expected float result";
-               end if;
-               declare
-                  O     : constant Long_Float := Number (Field (C, 5)).Value;
-                  Scale : constant Long_Float := Number (Field (C, 6)).Value;
-                  K     : constant Long_Float := Number (Field (C, 7)).Value;
-                  Eps   : constant Long_Float :=
-                    (if Single then 2.0**(-23) else 2.0**(-52));
-                  Tiny  : constant Long_Float :=
-                    (if Single then 2.0**(-126) else 2.0**(-1022));
-               begin
-                  if not Float_Matches
-                           (Got.Value,
-                            O,
-                            Scale,
-                            K,
-                            Single,
-                            Number (Field (C, X_Col)))
-                  then
-                     raise Fixture_Error with "float result outside bound";
-                  end if;
-                  R.Worst :=
-                    Long_Float'Max
-                      (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
-               end;
-            end if;
-            if not Exact
-              and then Want = "-"
-              and then Number (Field (C, X_Col)).Present
-            then
-               R.X_Rows := R.X_Rows + 1;
+               Check_Float (C, Got, Single, R);
             end if;
          end;
       end Visit;

@@ -63,7 +63,17 @@ package body Fixture_Tests is
    begin
       Ada.Text_IO.Create (F, Ada.Text_IO.Out_File, "target/ada/bad.tsv");
       Ada.Text_IO.Put_Line (F, "# comment");
-      Ada.Text_IO.Put_Line (F, "function" & Tab & "value");
+      Ada.Text_IO.Put_Line
+        (F,
+         "function"
+         & Tab
+         & "args"
+         & Tab
+         & "error"
+         & Tab
+         & "value"
+         & Tab
+         & "x");
       Ada.Text_IO.Put_Line (F, "bad");
       Ada.Text_IO.Close (F);
       begin
