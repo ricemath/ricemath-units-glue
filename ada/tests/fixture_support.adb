@@ -4,14 +4,16 @@ with Ada.Numerics;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
+
 package body Fixture_Support is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_64;
-   function As_Real is new Ada.Unchecked_Conversion
-     (Interfaces.Unsigned_64, Long_Float);
+   function As_Real is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
 
-   function Split (S : String; Separator : Character := ASCII.HT) return Cells is
-      C : Cells;
+   function Split (S : String; Separator : Character := ASCII.HT) return Cells
+   is
+      C     : Cells;
       First : Positive := S'First;
       procedure Append (Last : Natural) is
       begin
@@ -52,7 +54,7 @@ package body Fixture_Support is
 
    function Number (S : String) return Optional_Number is
       Lower : constant String := Ada.Characters.Handling.To_Lower (S);
-      Bits : Interfaces.Unsigned_64 := 16#7FF0_0000_0000_0000#;
+      Bits  : Interfaces.Unsigned_64 := 16#7FF0_0000_0000_0000#;
    begin
       if S = "-" then
          return (others => <>);
@@ -60,8 +62,10 @@ package body Fixture_Support is
          Bits := 16#7FF8_0000_0000_0000#;
       elsif Lower = "-inf" or else Lower = "-infinity" then
          Bits := 16#FFF0_0000_0000_0000#;
-      elsif Lower /= "inf" and then Lower /= "+inf"
-        and then Lower /= "infinity" and then Lower /= "+infinity"
+      elsif Lower /= "inf"
+        and then Lower /= "+inf"
+        and then Lower /= "infinity"
+        and then Lower /= "+infinity"
       then
          return (True, Long_Float'Value (S));
       end if;
@@ -72,9 +76,10 @@ package body Fixture_Support is
    end Number;
 
    procedure Read
-     (Path : String; Visit : not null access procedure (C : Cells; Line : Positive))
+     (Path  : String;
+      Visit : not null access procedure (C : Cells; Line : Positive))
    is
-      F : Ada.Text_IO.File_Type;
+      F           : Ada.Text_IO.File_Type;
       Line, Width : Natural := 0;
       procedure Consume (Text : String) is
          Last : Natural := Text'Last;
@@ -115,21 +120,31 @@ package body Fixture_Support is
          if Ada.Text_IO.Is_Open (F) then
             Ada.Text_IO.Close (F);
          end if;
-         raise Fixture_Error with Path & ": line" & Natural'Image (Line)
-           & ": " & Ada.Exceptions.Exception_Message (E);
+         raise Fixture_Error
+           with
+             Path
+             & ": line"
+             & Natural'Image (Line)
+             & ": "
+             & Ada.Exceptions.Exception_Message (E);
    end Read;
 
    function Float_Matches
-     (Got, Oracle, Scale, K : Long_Float; Single : Boolean;
-      X : Optional_Number := (others => <>)) return Boolean
+     (Got, Oracle, Scale, K : Long_Float;
+      Single                : Boolean;
+      X                     : Optional_Number := (others => <>)) return Boolean
    is
-      Eps : constant Long_Float := (if Single then 2.0**(-23) else 2.0**(-52));
-      Tiny : constant Long_Float := (if Single then 2.0**(-126) else 2.0**(-1022));
+      Eps   : constant Long_Float :=
+        (if Single then 2.0**(-23) else 2.0**(-52));
+      Tiny  : constant Long_Float :=
+        (if Single then 2.0**(-126) else 2.0**(-1022));
       Bound : constant Long_Float := K * (Eps * Scale + Tiny);
    begin
-      return abs (Got - Oracle) <= Bound
+      return
+        abs (Got - Oracle) <= Bound
         and then (not X.Present
-                  or else abs (Got - X.Value) <= Bound + abs (X.Value - Oracle));
+                  or else abs (Got - X.Value)
+                          <= Bound + abs (X.Value - Oracle));
    end Float_Matches;
 
    function Exact_Matches (Got, Expected : String) return Boolean is
@@ -147,15 +162,16 @@ package body Fixture_Support is
       end if;
       if X.Present then
          declare
-            Parts : constant Cells := Split (To_String (Got.Text), ';');
-            Ratio : constant Cells := Split (Field (Parts, 2), '/');
-            N : constant Long_Float := Number (Field (Ratio, 1)).Value;
-            D : constant Long_Float := Number (Field (Ratio, 2)).Value;
-            Pi : constant Long_Float := Ada.Numerics.Pi;
-            Power : constant Integer := Integer'Value (Field (Parts, 3));
+            Parts  : constant Cells := Split (To_String (Got.Text), ';');
+            Ratio  : constant Cells := Split (Field (Parts, 2), '/');
+            N      : constant Long_Float := Number (Field (Ratio, 1)).Value;
+            D      : constant Long_Float := Number (Field (Ratio, 2)).Value;
+            Pi     : constant Long_Float := Ada.Numerics.Pi;
+            Power  : constant Integer := Integer'Value (Field (Parts, 3));
             Factor : constant Long_Float := N / D * Pi**Power;
          begin
-            if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value) then
+            if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value)
+            then
                raise Fixture_Error with "exact factor outside X bound";
             end if;
          end;
@@ -166,18 +182,20 @@ package body Fixture_Support is
    end Check_Exact;
 
    function Replay
-     (Path, Name : String; Single : Boolean;
-      Call : not null access function
-        (Value : Optional_Number; Args : String) return Result) return Report
+     (Path, Name : String;
+      Single     : Boolean;
+      Call       :
+        not null access function
+          (Value : Optional_Number; Args : String) return Result) return Report
    is
       R : Report;
       procedure Visit (C : Cells; Line : Positive) is
          pragma Unreferenced (Line);
-         Exact : constant Boolean := C.Length = 5;
+         Exact     : constant Boolean := C.Length = 5;
          Error_Col : constant Positive := (if Exact then 3 else 4);
-         Args_Col : constant Positive := (if Exact then 2 else 3);
-         X_Col : constant Positive := (if Exact then 5 else 8);
-         Input : Optional_Number;
+         Args_Col  : constant Positive := (if Exact then 2 else 3);
+         X_Col     : constant Positive := (if Exact then 5 else 8);
+         Input     : Optional_Number;
       begin
          if Field (C, 1) /= Name then
             return;
@@ -187,7 +205,7 @@ package body Fixture_Support is
             Input := Number (Field (C, 2));
          end if;
          declare
-            Got : constant Result := Call (Input, Field (C, Args_Col));
+            Got  : constant Result := Call (Input, Field (C, Args_Col));
             Want : constant String := Field (C, Error_Col);
          begin
             if Want /= "-" then
@@ -196,7 +214,8 @@ package body Fixture_Support is
                   raise Fixture_Error with "error code mismatch";
                end if;
             elsif Got.Kind = Failure then
-               raise Fixture_Error with "unexpected error: " & To_String (Got.Text);
+               raise Fixture_Error
+                 with "unexpected error: " & To_String (Got.Text);
             elsif Exact then
                Check_Exact (C, Got, R);
             else
@@ -204,21 +223,33 @@ package body Fixture_Support is
                   raise Fixture_Error with "expected float result";
                end if;
                declare
-                  O : constant Long_Float := Number (Field (C, 5)).Value;
+                  O     : constant Long_Float := Number (Field (C, 5)).Value;
                   Scale : constant Long_Float := Number (Field (C, 6)).Value;
-                  K : constant Long_Float := Number (Field (C, 7)).Value;
-                  Eps : constant Long_Float := (if Single then 2.0**(-23) else 2.0**(-52));
-                  Tiny : constant Long_Float :=
+                  K     : constant Long_Float := Number (Field (C, 7)).Value;
+                  Eps   : constant Long_Float :=
+                    (if Single then 2.0**(-23) else 2.0**(-52));
+                  Tiny  : constant Long_Float :=
                     (if Single then 2.0**(-126) else 2.0**(-1022));
                begin
-                  if not Float_Matches (Got.Value, O, Scale, K, Single,
-                                        Number (Field (C, X_Col))) then
+                  if not Float_Matches
+                           (Got.Value,
+                            O,
+                            Scale,
+                            K,
+                            Single,
+                            Number (Field (C, X_Col)))
+                  then
                      raise Fixture_Error with "float result outside bound";
                   end if;
-                  R.Worst := Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
+                  R.Worst :=
+                    Long_Float'Max
+                      (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
                end;
             end if;
-            if not Exact and then Want = "-" and then Number (Field (C, X_Col)).Present then
+            if not Exact
+              and then Want = "-"
+              and then Number (Field (C, X_Col)).Present
+            then
                R.X_Rows := R.X_Rows + 1;
             end if;
          end;

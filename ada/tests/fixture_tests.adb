@@ -7,6 +7,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Fixture_Support;
+
 package body Fixture_Tests is
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    use Fixture_Support;
@@ -41,7 +42,8 @@ package body Fixture_Tests is
    begin
       Assert (C.Length = 3, "empty columns retained");
       Assert (Field (C, 1) = "" and then Field (C, 3) = "", "empty text");
-      Assert (Column (Split ("function" & Tab & "value"), "value") = 2, "column");
+      Assert
+        (Column (Split ("function" & Tab & "value"), "value") = 2, "column");
       Assert (Column (C, "absent") = 0, "absent column");
       Assert (not Number ("-").Present, "dash is absent");
       Assert (Number ("NaN").Value /= Number ("NaN").Value, "NaN");
@@ -69,8 +71,11 @@ package body Fixture_Tests is
          Assert (False, "bad row accepted");
       exception
          when E : Fixture_Error =>
-            Assert (Ada.Strings.Fixed.Index
-              (Ada.Exceptions.Exception_Message (E), "line 3") > 0, "line number");
+            Assert
+              (Ada.Strings.Fixed.Index
+                 (Ada.Exceptions.Exception_Message (E), "line 3")
+               > 0,
+               "line number");
       end;
    end Bad_Row;
 
@@ -80,9 +85,12 @@ package body Fixture_Tests is
    begin
       Assert (Float_Matches (1.0, 1.0, 1.0, 4.0, False), "equal value");
       Assert (not Float_Matches (2.0, 1.0, 1.0, 4.0, False), "outside O");
-      Assert (Float_Matches (1.0, 1.0, 1.0, 4.0, True,
-                            (Present => True, Value => 2.0)), "X oracle gap");
-      Assert (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
+      Assert
+        (Float_Matches
+           (1.0, 1.0, 1.0, 4.0, True, (Present => True, Value => 2.0)),
+         "X oracle gap");
+      Assert
+        (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
       Assert (Exact_Matches ("abc", "abc"), "exact text");
       Assert (not Exact_Matches ("abc", "abd"), "unequal text");
    end Bounds;
@@ -93,9 +101,9 @@ package body Fixture_Tests is
       package Tables is new Ada.Containers.Vectors (Positive, Cells);
       use Ada.Strings.Unbounded;
       procedure Probe (Path, Name : String; Single : Boolean) is
-         Rows : Tables.Vector;
-         Next : Positive := 1;
-         Wrong : Boolean := False;
+         Rows                        : Tables.Vector;
+         Next                        : Positive := 1;
+         Wrong                       : Boolean := False;
          Expected_Errors, Expected_X : Natural := 0;
          procedure Save (C : Cells; Line : Positive) is
             pragma Unreferenced (Line);
@@ -111,15 +119,17 @@ package body Fixture_Tests is
                end if;
             end if;
          end Save;
-         function Call (Value : Optional_Number; Args : String) return Result is
-            C : constant Cells := Rows.Element (Next);
+         function Call (Value : Optional_Number; Args : String) return Result
+         is
+            C     : constant Cells := Rows.Element (Next);
             Exact : constant Boolean := C.Length = 5;
-            E : constant Positive := (if Exact then 3 else 4);
+            E     : constant Positive := (if Exact then 3 else 4);
          begin
             Next := Next + 1;
             Assert (Args = Field (C, (if Exact then 2 else 3)), "replay args");
-            Assert (Exact or else Value.Present = Number (Field (C, 2)).Present,
-                    "optional input");
+            Assert
+              (Exact or else Value.Present = Number (Field (C, 2)).Present,
+               "optional input");
             if Wrong then
                return (Failure, To_Unbounded_String ("wrong"));
             elsif Field (C, E) /= "-" then
@@ -130,13 +140,14 @@ package body Fixture_Tests is
                return (Float_Value, Number (Field (C, 5)).Value);
             end if;
          end Call;
-         R : Report;
+         R                           : Report;
       begin
          Read (Path, Save'Access);
          R := Replay (Path, Name, Single, Call'Access);
          Assert (R.Rows = Natural (Rows.Length), "replay count");
-         Assert (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X,
-                 "replay route counts");
+         Assert
+           (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X,
+            "replay route counts");
          Assert (R.Worst = 0.0, "oracle gives zero error");
          Wrong := True;
          Next := 1;
@@ -144,7 +155,8 @@ package body Fixture_Tests is
             R := Replay (Path, Name, Single, Call'Access);
             Assert (False, "wrong replay accepted");
          exception
-            when Fixture_Error => null;
+            when Fixture_Error =>
+               null;
          end;
       end Probe;
    begin

@@ -1,4 +1,5 @@
 with Ada.Strings.Unbounded;
+
 package Fixture_Support is
    --  Test support may allocate. Library code does not use this package.
    type Cell_Array is array (1 .. 8) of Ada.Strings.Unbounded.Unbounded_String;
@@ -11,7 +12,8 @@ package Fixture_Support is
    function Field (C : Cells; Index : Positive) return String;
    function Column (C : Cells; Name : String) return Natural;
    procedure Read
-     (Path : String; Visit : not null access procedure (C : Cells; Line : Positive));
+     (Path  : String;
+      Visit : not null access procedure (C : Cells; Line : Positive));
 
    type Optional_Number is record
       Present : Boolean := False;
@@ -19,8 +21,10 @@ package Fixture_Support is
    end record;
    function Number (S : String) return Optional_Number;
    function Float_Matches
-     (Got, Oracle, Scale, K : Long_Float; Single : Boolean;
-      X : Optional_Number := (others => <>)) return Boolean;
+     (Got, Oracle, Scale, K : Long_Float;
+      Single                : Boolean;
+      X                     : Optional_Number := (others => <>))
+      return Boolean;
    function Exact_Matches (Got, Expected : String) return Boolean;
 
    type Result_Kind is (Float_Value, Exact_Value, Failure);
@@ -28,17 +32,21 @@ package Fixture_Support is
       case Kind is
          when Float_Value =>
             Value : Long_Float;
+
          when Exact_Value | Failure =>
             Text : Ada.Strings.Unbounded.Unbounded_String;
       end case;
    end record;
    type Report is record
       Rows, Error_Rows, X_Rows : Natural := 0;
-      Worst : Long_Float := 0.0;
+      Worst                    : Long_Float := 0.0;
    end record;
    --  Call receives the optional input and the units or args text of a row.
    function Replay
-     (Path, Name : String; Single : Boolean;
-      Call : not null access function
-        (Value : Optional_Number; Args : String) return Result) return Report;
+     (Path, Name : String;
+      Single     : Boolean;
+      Call       :
+        not null access function
+          (Value : Optional_Number; Args : String) return Result)
+      return Report;
 end Fixture_Support;
