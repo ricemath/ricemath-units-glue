@@ -112,8 +112,8 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 }
 
 var readmeSections = []string{
-	"# unitsglue", "## Install", "## Example", "## Functions", "## Errors",
-	"## Accuracy", "## Versions", "## Documentation", "## Licence",
+	"# unitsglue", "## Install", "## Quick start", "## Functions", "## Errors",
+	"## Accuracy", "## Release notes", "## Help",
 }
 
 // Given go/README.md, when the headings are read, then the sections are in order.
