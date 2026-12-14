@@ -5,7 +5,9 @@ with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
 
-package body Fixture_Support is
+package body Fixture_Support
+  with SPARK_Mode => Off  --  Test parsing and float checks are outside SPARK.
+is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_64;
    function As_Real is new

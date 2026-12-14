@@ -1,6 +1,8 @@
 with Ada.Strings.Unbounded;
 
-package Fixture_Support is
+package Fixture_Support
+  with SPARK_Mode => Off  --  Test parsing and float checks are outside SPARK.
+is
    --  Test support may allocate. Library code does not use this package.
    type Cell_Array is array (1 .. 8) of Ada.Strings.Unbounded.Unbounded_String;
    type Cells is record

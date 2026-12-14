@@ -8,7 +8,9 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Fixture_Support;
 
-package body Fixture_Tests is
+package body Fixture_Tests
+  with SPARK_Mode => Off  --  Test parsing and float checks are outside SPARK.
+is
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
    use Fixture_Support;
    Tab : constant Character := ASCII.HT;
