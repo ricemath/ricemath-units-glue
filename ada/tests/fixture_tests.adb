@@ -27,9 +27,9 @@ package body Fixture_Tests is
    procedure Counts (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      Assert (Count ("tests/fixtures/values.tsv") = 0, "f64 rows");
-      Assert (Count ("tests/fixtures/values_f32.tsv") = 0, "f32 rows");
-      Assert (Count ("tests/fixtures/exact.tsv") = 0, "exact rows");
+      Assert (Count ("tests/fixtures/values.tsv") = 1478, "f64 rows");
+      Assert (Count ("tests/fixtures/values_f32.tsv") = 1476, "f32 rows");
+      Assert (Count ("tests/fixtures/exact.tsv") = 708, "exact rows");
    end Counts;
 
    --  Given empty fields and comments, when split, then no column is lost.
