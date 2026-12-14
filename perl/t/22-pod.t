@@ -45,10 +45,14 @@ for my $file ( sort @modules ) {
     my $text = read_text($file);
     my ($pod) = $text =~ m{^__END__\s*\n(.*)\z}xms;
     $pod //= q{};
-    my @required = $file =~ m{UnitsGlue[.]pm\z}xms
-        ? ( 'NAME', 'VERSION', 'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION', 'EXPORTS',
-        'FUNCTIONS', 'ERRORS', 'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',
-        'AUTHOR', 'COPYRIGHT AND LICENSE' )
+    my @required
+        = $file =~ m{UnitsGlue[.]pm\z}xms
+        ? (
+        'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+        'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+        'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
+        'COPYRIGHT AND LICENSE'
+        )
         : qw(NAME SYNOPSIS DESCRIPTION AUTHOR LICENSE);
     my @headings = $pod =~ m{^=head1\s+([^\n]+)}gxms;
     my %required = map { $_ => 1 } @required;
@@ -72,7 +76,7 @@ my @code = defined $synopsis ? $synopsis =~ m{^[\t ]+([^\n]*\n)}gxms : ();
 ok( @code > 0, 'SYNOPSIS contains a code block' );
 my ( $script, $path ) = tempfile( SUFFIX => '.pl', TMPDIR => 1, UNLINK => 1 );
 print {$script} @code or croak "write SYNOPSIS: $!";
-close $script or croak "close SYNOPSIS: $!";
+close $script         or croak "close SYNOPSIS: $!";
 open my $pipe, '-|', $^X, "-I$lib", $path or croak "run SYNOPSIS: $!";
 my @output = <$pipe>;
 close $pipe;
