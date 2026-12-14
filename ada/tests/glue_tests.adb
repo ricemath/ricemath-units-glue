@@ -6,6 +6,7 @@ package body Glue_Tests is
    use AUnit.Assertions;
 
    type Glue_Case is new AUnit.Test_Cases.Test_Case with null record;
+   type Glue_Case_Access is access all Glue_Case;
    overriding function Name (T : Glue_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Glue_Case);
 
@@ -106,8 +107,9 @@ package body Glue_Tests is
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+      Item   : constant Glue_Case_Access := new Glue_Case;
    begin
-      AUnit.Test_Suites.Add_Test (Result, new Glue_Case);
+      AUnit.Test_Suites.Add_Test (Result, Item);
       return Result;
    end Suite;
 
