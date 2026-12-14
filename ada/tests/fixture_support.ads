@@ -23,7 +23,8 @@ is
    function Float_Matches
      (Got, Oracle, Scale, K : Long_Float; Single : Boolean; X : Optional_Number := (others => <>))
       return Boolean;
-   function Exact_Matches (Got, Expected : String) return Boolean is (Got = Expected);
+   function Exact_Matches (Got, Expected : String) return Boolean
+   is (Got = Expected);
 
    type Result_Kind is (Float_Value, Exact_Value, Failure);
    type Result (Kind : Result_Kind := Float_Value) is record
