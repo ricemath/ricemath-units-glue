@@ -82,8 +82,6 @@ Version v0.1.1.
     printf "foot factor: %.8g\n", factor_value($foot);
     printf "32 degF in degC: %.8g\n", convert_text(32, 'degF', 'degC');
 
-This prints C<foot factor: 0.3048> and C<32 degF in degC: 0> on separate lines.
-
 =head1 DESCRIPTION
 
 This library parses units, converts values, calculates unit algebra and checks units stated in function specs.
@@ -92,12 +90,10 @@ It is pure Perl with no non-core runtime dependencies. Exact arithmetic uses cor
 =head1 INSTALLATION
 
 Perl 5.20 or later is required. Install the published package with C<cpanm Math::RiceMath::UnitsGlue>.
-Tests need L<Test2::V0>.
 
 =head1 EXPORTS
 
 Nothing is exported by default. Import C<@EXPORT_OK> names with C<use Math::RiceMath::UnitsGlue qw(convert_text);>.
-Every optional export has an entry below.
 
 =head1 FUNCTIONS
 
@@ -246,29 +242,21 @@ C<Role()> returns C<Math::RiceMath::UnitsGlue::Role>. Example: C<Role();>.
 
 =head1 ERRORS
 
-Operations throw objects derived from C<Math::RiceMath::UnitsGlue::Error>. Subclasses below use this namespace. Catch
-them with C<eval>. Save C<$@> immediately. Use C<blessed> and C<isa> to check the object before reading fields.
-Stringification calls C<message>. Absent fields return C<undef>. C<kind> returns the subclass suffix. C<new(%fields)>
-constructs an error. C<throw> throws that object. Methods C<name>, C<reason>, C<position>, C<from> and C<to> read
-fields.
+Errors derive from C<Math::RiceMath::UnitsGlue::Error>. Subclasses and their fields are:
 
-C<InvalidInput>: C<name>, C<reason>. Invalid values, affine algebra, inexact roots, missing signatures, short buffers or
-unmatched table symbols.
+    InvalidInput       name, reason   Invalid values, affine algebra, inexact roots,
+                                     missing signatures, short buffers, unmatched symbols.
+    Syntax             position, reason   Invalid expressions, exponents or nesting.
+    UnknownUnit        position       Unknown unit symbol or prefix.
+    PrefixNotAllowed   position       Prefix on a unit that refuses it.
+    AffineInCompound   position       Absolute temperature in a compound expression.
+    DimensionMismatch  from, to       Incompatible Dimension objects.
+    NoValue            reason         Integer overflow, pi limit or unrepresentable result.
 
-C<Syntax>: C<position>, C<reason>. Invalid expressions, excessive exponents or excessive nesting.
-
-C<UnknownUnit>: C<position>. Unknown unit symbols or prefixes.
-
-C<PrefixNotAllowed>: C<position>. A prefix on a unit that refuses prefixes.
-
-C<AffineInCompound>: C<position>. An absolute temperature inside a compound expression.
-
-C<DimensionMismatch>: C<from>, C<to>, both Dimension objects. Incompatible dimensions.
-
-C<NoValue>: C<reason>. Integer overflow, a pi limit or an unrepresentable result.
-
-Parser positions are zero-based UTF-8 byte offsets, not character indices. Kind and Role constructors use plain string
-exceptions for unknown names. Table-file I/O failures also use ordinary Perl exceptions.
+C<new(%fields)> constructs an error. C<throw> throws it. C<kind> returns the subclass suffix.
+C<name>, C<reason>, C<position>, C<from> and C<to> read fields; absent fields return C<undef>.
+C<message> supplies stringification. Catch with C<eval>; save C<$@>, then check C<blessed> and C<isa>.
+Positions are zero-based UTF-8 byte offsets. Unknown Kind or Role names and table I/O throw plain exceptions.
 
 =head1 NUMBER TYPES AND ACCURACY
 
