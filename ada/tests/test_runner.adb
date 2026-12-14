@@ -11,7 +11,6 @@ procedure Test_Runner is
    use AUnit.Assertions;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
 
-   --  Helpers: the compared values pass through a call, so no check is a static condition.
    procedure Check (Got, Want, Msg : String) is
    begin
       Assert (Got = Want, Msg);
@@ -22,7 +21,6 @@ procedure Test_Runner is
       Assert (Got = Want, Msg);
    end Check_Real;
 
-   --  Both float types hold the integer constants exactly.
    generic
       type Real is digits <>;
    procedure Check_Real_Constants;
@@ -40,7 +38,6 @@ procedure Test_Runner is
       Assert (Got = Want, Msg);
    end Check_Dim;
 
-   --  The Rust texts, typed from src/error.rs (Display) and the Rust tests.
    procedure Test_Version (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
