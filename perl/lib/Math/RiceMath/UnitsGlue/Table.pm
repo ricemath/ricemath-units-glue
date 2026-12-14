@@ -84,6 +84,10 @@ __END__
 
 Math::RiceMath::UnitsGlue::Table - row classes of the unit, prefix and signature tables
 
+=head1 SYNOPSIS
+
+    my $kind = Math::RiceMath::UnitsGlue::Kind->new('SiBase');
+
 =head1 DESCRIPTION
 
 Hash based ports of the Rust row types, with the same field names. C<Kind>
@@ -95,5 +99,13 @@ name, stated, expression and unit. Each class has C<new(%fields)> and an
 accessor for each field. The classes live in the packages
 C<Math::RiceMath::UnitsGlue::Kind>, C<::Role>, C<::UnitDef>, C<::Prefix>
 and C<::Argument>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
 
 =cut

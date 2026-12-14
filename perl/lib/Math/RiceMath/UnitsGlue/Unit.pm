@@ -144,4 +144,12 @@ nearest, rounded again. C<pi_power(k, type)> gives C<pi**k> for C<k> in
 The class C<Math::RiceMath::UnitsGlue::Conversion> has C<new(ratio, pi,
 zero)> and the accessors C<ratio>, C<pi> and C<zero>.
 
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
+
 =cut

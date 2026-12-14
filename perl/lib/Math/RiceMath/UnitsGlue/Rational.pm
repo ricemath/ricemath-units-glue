@@ -172,4 +172,12 @@ C<checked_div(other)>, C<checked_sub(other)>, C<checked_powi(k)>,
 C<to_f64> and C<to_f32> (nearest value, ties to even, or undef when it is
 out of range) and C<to_string>.
 
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
+
 =cut
