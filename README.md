@@ -19,6 +19,8 @@ This crate has these features:
 
 ## Install
 
+For Perl, run `cpanm Math::RiceMath::UnitsGlue`. See the [Perl guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md).
+
 Run this command:
 
 ```sh

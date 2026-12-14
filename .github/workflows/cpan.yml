@@ -1,0 +1,89 @@
+name: CPAN
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install test dependency
+        run: cpanm --notest Test2::V0
+      - name: Build standalone distribution
+        working-directory: perl
+        run: |
+          perl Makefile.PL
+          make distcheck
+          make dist
+      - name: Test standalone distribution
+        run: |
+          archive=$(find perl -maxdepth 1 -name 'Math-RiceMath-UnitsGlue-*.tar.gz' -print -quit)
+          test -n "$archive"
+          temp_dir=$(mktemp -d)
+          trap 'rm -rf "$temp_dir"' EXIT
+          tar -xzf "$archive" -C "$temp_dir"
+          cd "$temp_dir"/*
+          perl Makefile.PL
+          make test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cpan-dist
+          path: perl/Math-RiceMath-UnitsGlue-*.tar.gz
+          if-no-files-found: error
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-latest
+    environment: cpan
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-dist
+          path: perl
+      - name: Verify tag and distribution versions
+        working-directory: perl
+        run: |
+          archive=$(find . -maxdepth 1 -name 'Math-RiceMath-UnitsGlue-*.tar.gz' -print -quit)
+          test -n "$archive"
+          tar_version=${archive#Math-RiceMath-UnitsGlue-}
+          tar_version=${tar_version%.tar.gz}
+          tag_version=${GITHUB_REF_NAME#perl-}
+          tag_version=${tag_version#v}
+          tar_version=${tar_version#perl-}
+          tar_version=${tar_version#v}
+          if [ "$tag_version" != "$tar_version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match distribution version $tar_version" >&2
+            exit 1
+          fi
+          echo "DIST_ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Install CPAN uploader
+        run: cpanm --notest CPAN::Uploader
+      - name: Skip an existing MetaCPAN release
+        env:
+          DIST_ARCHIVE: ${{ env.DIST_ARCHIVE }}
+        run: |
+          version=${DIST_ARCHIVE#Math-RiceMath-UnitsGlue-}
+          version=${version%.tar.gz}
+          version=${version#perl-}
+          version=${version#v}
+          url="https://fastapi.metacpan.org/v1/release/Math-RiceMath-UnitsGlue-$version"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$url")
+          if [ "$status" = 200 ]; then
+            echo "Math-RiceMath-UnitsGlue-$version already exists on MetaCPAN; skipping upload."
+            exit 0
+          fi
+          if [ "$status" != 404 ]; then
+            echo "MetaCPAN query returned HTTP $status" >&2
+            exit 1
+          fi
+      - name: Upload to PAUSE
+        if: success()
+        working-directory: perl
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" "$DIST_ARCHIVE"
