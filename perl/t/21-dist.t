@@ -62,8 +62,8 @@ my $completed = eval {
     my $validator = CPAN::Meta::Validator->new( $meta->as_struct );
     ok( $validator->is_valid, 'metadata validates against meta-spec 2' );
     is( $meta->meta_spec->{version}, 2,                                     'meta-spec 2' );
-    is( $meta->authors,              ['Kevin J. Rice <info@ricemath.com>'], 'author metadata' );
-    is( $meta->licenses,             [qw(mit apache_2_0)], 'dual license metadata' );
+    is( [ $meta->authors ],          ['Kevin J. Rice <info@ricemath.com>'], 'author metadata' );
+    is( [ $meta->licenses ],         [qw(mit apache_2_0)], 'dual license metadata' );
     my $web = 'https://github.com/ricemath/ricemath-units-glue';
     is( $meta->resources,
         {   homepage   => "$web/blob/HEAD/docs/perl.md",
