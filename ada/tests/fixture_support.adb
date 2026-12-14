@@ -13,22 +13,17 @@ is
    function Split (S : String; Separator : Character := ASCII.HT) return Cells is
       C     : Cells;
       First : Positive := S'First;
-      procedure Append (Last : Natural) is
-      begin
-         if C.Length = C.Data'Length then
-            raise Fixture_Error with "too many fields";
-         end if;
-         C.Length := C.Length + 1;
-         C.Data (C.Length) := To_Unbounded_String (S (First .. Last));
-      end Append;
    begin
-      for I in S'Range loop
-         if S (I) = Separator then
-            Append (I - 1);
+      for I in S'First .. S'Last + 1 loop
+         if I > S'Last or else S (I) = Separator then
+            if C.Length = C.Data'Length then
+               raise Fixture_Error with "too many fields";
+            end if;
+            C.Length := C.Length + 1;
+            C.Data (C.Length) := To_Unbounded_String (S (First .. I - 1));
             First := I + 1;
          end if;
       end loop;
-      Append (S'Last);
       return C;
    end Split;
    function Field (C : Cells; Index : Positive) return String
@@ -52,13 +47,9 @@ is
          return (others => <>);
       elsif Lower = "nan" then
          Bits := 16#7FF8_0000_0000_0000#;
-      elsif Lower = "-inf" or else Lower = "-infinity" then
+      elsif Lower in "-inf" | "-infinity" then
          Bits := 16#FFF0_0000_0000_0000#;
-      elsif Lower /= "inf"
-        and then Lower /= "+inf"
-        and then Lower /= "infinity"
-        and then Lower /= "+infinity"
-      then
+      elsif Lower not in "inf" | "+inf" | "infinity" | "+infinity" then
          return (True, Long_Float'Value (S));
       end if;
       return (True, As_Real (Bits));
@@ -126,22 +117,19 @@ is
         abs (Got - Oracle) <= Bound
         and then (not X.Present or else abs (Got - X.Value) <= Bound + abs (X.Value - Oracle));
    end Float_Matches;
-   procedure Check_Exact (C : Cells; Got : Result; R : in out Report) is
+   procedure Check_Exact (C : Cells; Got : Result) is
       X : constant Optional_Number := Number (Field (C, 5));
    begin
       if Got.Kind /= Exact_Value or else not Exact_Matches (To_String (Got.Text), Field (C, 4)) then
          raise Fixture_Error with "exact result mismatch";
       end if;
       if X.Present then
-         R.X_Rows := R.X_Rows + 1;
          declare
             Parts  : constant Cells := Split (To_String (Got.Text), ';');
             Ratio  : constant Cells := Split (Field (Parts, 2), '/');
-            N      : constant Long_Float := Number (Field (Ratio, 1)).Value;
-            D      : constant Long_Float := Number (Field (Ratio, 2)).Value;
-            Pi     : constant Long_Float := Ada.Numerics.Pi;
-            Power  : constant Integer := Integer'Value (Field (Parts, 3));
-            Factor : constant Long_Float := N / D * Pi**Power;
+            Factor : constant Long_Float :=
+              Number (Field (Ratio, 1)).Value / Number (Field (Ratio, 2)).Value
+              * Long_Float (Ada.Numerics.Pi)**Integer'Value (Field (Parts, 3));
          begin
             if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value) then
                raise Fixture_Error with "exact factor outside X bound";
@@ -163,9 +151,6 @@ is
          raise Fixture_Error with "float result outside bound";
       end if;
       R.Worst := Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
-      if Number (Field (C, 8)).Present then
-         R.X_Rows := R.X_Rows + 1;
-      end if;
    end Check_Float;
    function Replay
      (Path, Name : String;
@@ -200,9 +185,12 @@ is
             elsif Got.Kind = Failure then
                raise Fixture_Error with "unexpected error: " & To_String (Got.Text);
             elsif Exact then
-               Check_Exact (C, Got, R);
+               Check_Exact (C, Got);
             else
                Check_Float (C, Got, Single, R);
+            end if;
+            if Want = "-" and then Number (Field (C, (if Exact then 5 else 8))).Present then
+               R.X_Rows := R.X_Rows + 1;
             end if;
          end;
       end Visit;
