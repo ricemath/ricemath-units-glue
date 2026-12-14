@@ -63,6 +63,20 @@ if ( -f $cargo ) {
 
 # Given a checkout, when bundled data is compared, then no bytes have changed.
 my $repo = File::Spec->catdir( $root, File::Spec->updir );
+# Given a repository checkout, when the CPAN workflow is inspected, then tag triggers and upload guards are present.
+my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
+if ( -f File::Spec->catfile( $repo, 'Cargo.toml' ) ) {
+    open my $wfh, '<', $workflow or croak "CPAN workflow: $!";
+    local $/;
+    my $workflow_text = <$wfh>;
+    close $wfh or croak "close CPAN workflow: $!";
+    like( $workflow_text, qr/tags:\s*\['v\*',\s*'perl-v\*'\]/xms, 'workflow triggers on v* and perl-v* tags' );
+    like( $workflow_text, qr/^  workflow_dispatch:\s*$/ms, 'workflow supports manual dispatch' );
+    like( $workflow_text, qr/^    environment: cpan\s*$/ms, 'publish uses cpan environment' );
+    like( $workflow_text, qr/if: github\.event_name == 'push' && \(startsWith\(github\.ref, 'refs\/tags\/v'\) \|\| startsWith\(github\.ref, 'refs\/tags\/perl-v'\)\)/ms, 'publish requires a pushed v* or perl-v* tag' );
+    like( $workflow_text, qr{https://fastapi\.metacpan\.org/v1/release/Math-RiceMath-UnitsGlue-\$version}, 'workflow checks MetaCPAN for duplicates' );
+    like( $workflow_text, qr/cpan-upload -u .* -p /, 'workflow uploads with cpan-upload' );
+}
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
     my $bundled = File::Spec->catfile( $Bin, 'fixtures', $file );
     ok( -f $bundled, "$file is bundled" );
