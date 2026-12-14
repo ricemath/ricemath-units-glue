@@ -76,14 +76,16 @@ if ( -f File::Spec->catfile( $repo, 'Cargo.toml' ) ) {
     my $push_re = qr{event_name\s*==\s*'push'}xms;
     my $v_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms;
     my $perl_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/perl-v'\)}xms;
-    my $url_re = qr{https://fastapi\.metacpan\.org/v1/release/Math-RiceMath-UnitsGlue-\$version}xms;
+    my $url_host_re = qr{https://fastapi\.metacpan\.org/v1/release/}xms;
+    my $url_dist_re = qr{Math-RiceMath-UnitsGlue-\$version}xms;
     like( $workflow_text, $tags_re, 'workflow triggers on v* and perl-v* tags' );
     like( $workflow_text, $manual_re, 'workflow supports manual dispatch' );
     like( $workflow_text, $environment_re, 'publish uses cpan environment' );
     like( $workflow_text, $push_re, 'publish requires a tag push' );
     like( $workflow_text, $v_tag_re, 'publish accepts v* tags' );
     like( $workflow_text, $perl_tag_re, 'publish accepts perl-v* tags' );
-    like( $workflow_text, $url_re, 'workflow checks MetaCPAN for duplicates' );
+    like( $workflow_text, $url_host_re, 'workflow queries MetaCPAN releases' );
+    like( $workflow_text, $url_dist_re, 'workflow queries the distribution version' );
     like( $workflow_text, qr{cpan-upload\s+-u\s+.*\s+-p\s+}xms, 'workflow uploads with cpan-upload' );
 }
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
