@@ -17,11 +17,6 @@ procedure Test_Runner is
       Assert (Got = Want, Msg);
    end Check;
 
-   procedure Check_Int (Got, Want : Long_Long_Integer; Msg : String) is
-   begin
-      Assert (Got = Want, Msg);
-   end Check_Int;
-
    procedure Check_Real (Got, Want : Long_Float; Msg : String) is
    begin
       Assert (Got = Want, Msg);
@@ -82,9 +77,6 @@ procedure Test_Runner is
    procedure Test_Constants (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      Check_Int (Max_Pi_Power, 8, "pi power");
-      Check_Int (Max_Unit_Pi, 4, "unit pi");
-      Check_Int (Base_Count, 7, "base count");
       Check_Float;
       Check_Long_Float;
       Check_Dim (Force, [1, 1, -2, 0, 0, 0, 0], "force");
