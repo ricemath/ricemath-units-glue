@@ -86,10 +86,10 @@ This prints C<foot factor: 0.3048> and C<32 degF in degC: 0> on separate lines.
 
 =head1 DESCRIPTION
 
-This library parses unit expressions and converts values between units. It calculates products, quotients,
-powers and exact roots of units. It also checks caller units against units stated in function specifications.
-It is pure Perl with no non-core runtime dependencies. It needs no compiler, shared library, XS extension or
-FFI. Exact arithmetic uses core L<Math::BigInt>.
+This library parses unit expressions and converts values between units. It calculates products, quotients, powers and
+exact roots of units. It also checks caller units against units stated in function specifications. It is pure Perl with
+no non-core runtime dependencies. It needs no compiler, shared library, XS extension or FFI. Exact arithmetic uses core
+L<Math::BigInt>.
 
 =head1 INSTALLATION
 
@@ -105,251 +105,212 @@ Nothing is exported by default. Use C<@EXPORT_OK> names to import functions:
 
     use Math::RiceMath::UnitsGlue qw(convert_text Rational);
 
-Every optional export has an entry below. The type-name functions take no arguments and return fully qualified
-class names. For example, C<Rational-E<gt>new(3, 2)> constructs a fraction after importing C<Rational>.
+Every optional export has an entry below. The type-name functions take no arguments and return fully qualified class
+names. For example, C<Rational-E<gt>new(3, 2)> constructs a fraction after importing C<Rational>.
 
 =head1 FUNCTIONS
 
-Examples below assume that the named functions are imported. Unit operands must be Unit objects. Exact values
-must be Rational objects. The optional C<$type> is C<'f64'> by default or C<'f32'>. Both float types return
-Perl scalars. See L</NUMBER TYPES AND ACCURACY> for the shared integer, pi and float limits. Errors below are
-subclasses of C<Math::RiceMath::UnitsGlue::Error>. Table-file I/O can also throw ordinary Perl exceptions.
+Import the functions used in each example. Unit operands are Unit objects. Exact values are Rational objects. The
+optional C<$type> is C<'f64'> (default) or C<'f32'>; both return Perl scalars. See L</NUMBER TYPES AND ACCURACY> for
+shared limits. Error names refer to L</ERRORS> subclasses. The ten type-name functions take no arguments and throw no
+errors. They return fully qualified class names.
 
 =head2 product
 
-C<product($a, $b)> multiplies two linear units. It returns a Unit. Both operands must have zero offsets. It
-throws C<InvalidInput> for an affine operand. It throws C<NoValue> if an exponent, factor or pi power exceeds
-its limit. Example: C<my $area = product(find_unit('ft'), find_unit('ft'));>.
+C<product($a, $b)> multiplies linear units and returns a Unit. Both offsets must be zero. It throws C<InvalidInput> for
+affine units or C<NoValue> for exceeded limits. Example: C<product(find_unit('ft'), find_unit('ft'));>.
 
 =head2 quotient
 
-C<quotient($a, $b)> divides one linear unit by another. It returns a Unit. Both offsets must be zero. It
-throws C<InvalidInput> for an affine operand. It throws C<NoValue> if an exponent, factor or pi power exceeds
-its limit. Example: C<my $speed = quotient(find_unit('m'), find_unit('s'));>.
+C<quotient($a, $b)> divides linear units and returns a Unit. Both offsets must be zero. It throws C<InvalidInput> for
+affine units or C<NoValue> for exceeded limits. Example: C<quotient(find_unit('m'), find_unit('s'));>.
 
 =head2 power
 
-C<power($u, $k)> raises a linear unit to an integer power C<$k>. It returns a Unit. Checked dimension results
-must fit i32. It throws C<InvalidInput> for an affine unit. It throws C<NoValue> for an exponent, factor or pi
-power outside its limit. Example: C<my $area = power(find_unit('ft'), 2);>.
+C<power($u, $k)> returns a linear Unit raised to integer C<$k>. It throws C<InvalidInput> for affine units or C<NoValue>
+for exceeded limits. Example: C<power(find_unit('ft'), 2);>.
 
 =head2 root
 
-C<root($u, $n)> returns the exact C<$n>-th root as a Unit. C<$u> must be linear. C<$n> must be an integer of
-at least one. The factor numerator, denominator, dimension and pi power must have exact roots. It throws
-C<InvalidInput> for an affine unit, an invalid degree or an inexact root. It can throw C<NoValue> for an
-unrepresentable result. Example: C<my $length = root(power(find_unit('ft'), 2), 2);>.
+C<root($u, $n)> returns an exact root Unit. The unit must be linear; integer C<$n> must be positive. Dimensions, factor
+and pi power must have exact roots. It throws C<InvalidInput> for invalid or inexact roots, or C<NoValue> for exceeded
+limits. Example: C<root(power(find_unit('ft'), 2), 2);>.
 
 =head2 factor_value
 
-C<factor_value($u, $type)> returns the floating factor of a Unit. The optional type selects f64 or f32
-rounding. The factor must be finite and normal in that precision. Unit pi powers have magnitude at most four.
-It throws C<NoValue> when these limits cannot be met. Example: C<my $factor = factor_value(find_unit('ft'),
-'f32');>.
+C<factor_value($u, $type)> returns a floating Unit factor. It must be finite and normal in the selected precision. It
+throws C<NoValue> for exceeded limits. Example: C<factor_value(find_unit('ft'), 'f32');>.
 
 =head2 conversion
 
-C<conversion($from, $to)> returns a Conversion between equal dimensions. Absolute temperature units are
-permitted. Its fields are the exact C<ratio>, integer C<pi> power and exact source C<zero> point. It throws
-C<DimensionMismatch> for different dimensions. It throws C<NoValue> for integer overflow or a zero point that
-is not rational. Example: C<my $c = conversion(find_unit('degF'), find_unit('degC'));>.
+C<conversion($from, $to)> returns a Conversion with exact C<ratio>, integer C<pi> and exact source C<zero>. Absolute
+temperatures are permitted. It throws C<DimensionMismatch> for unequal dimensions or C<NoValue> for overflow or an
+irrational zero point. Example: C<conversion(find_unit('degF'), find_unit('degC'));>.
 
 =head2 convert
 
-C<convert($value, $from, $to, $type)> converts a finite number. It returns a Perl scalar in the selected
-precision. Units must have equal dimensions. Nonzero coefficients must be normal in that precision. It throws
-C<InvalidInput> for a nonfinite value, C<DimensionMismatch> for incompatible units, or C<NoValue> for an
-unrepresentable coefficient, zero point or result. Example: C<my $celsius = convert(32, find_unit('degF'),
-find_unit('degC'), 'f32');>.
+C<convert($value, $from, $to, $type)> returns a converted number. It throws C<InvalidInput> for nonfinite input,
+C<DimensionMismatch> for unequal dimensions, or C<NoValue> for unrepresentable coefficients, zero points or results.
+Example: C<convert(32, find_unit('degF'), find_unit('degC'), 'f32');>.
 
 =head2 convert_exact
 
-C<convert_exact($value, $from, $to)> converts a Rational and returns a Rational. Units must have equal
-dimensions. The conversion pi power must be zero. It throws C<DimensionMismatch> for incompatible units or
-C<NoValue> for a nonzero pi power or integer overflow. Example: C<my $metres =
-convert_exact(Rational-E<gt>from_int(3), find_unit('ft'), find_unit('m')); print $metres-E<gt>to_string; #
-1143/1250>.
+C<convert_exact($value, $from, $to)> converts a Rational to a Rational. It throws C<DimensionMismatch> for unequal
+dimensions or C<NoValue> for nonzero conversion pi powers or integer overflow. Example:
+C<convert_exact(Rational-E<gt>from_int(3), find_unit('ft'), find_unit('m'));>.
 
 =head2 format_base
 
-C<format_base($dimension, \$buffer)> returns SI base-unit text. The Dimension has seven exponents in kg, m, s,
-A, K, mol, cd order. The buffer must be a scalar byte string with enough capacity. The function writes the
-text prefix and preserves the remaining bytes. A dimensionless input returns C<1>. It throws C<InvalidInput>
-if the buffer is too short. Example: C<my $buffer = "\0" x 64; my $text =
-format_base(parse_unit('kg*m/s^2')-E<gt>dimension, \$buffer);>.
+C<format_base($dimension, \$buffer)> returns SI base-unit text and writes the buffer prefix. It preserves remaining
+bytes. A dimensionless input gives C<1>. The buffer is a scalar byte string; insufficient capacity throws
+C<InvalidInput>. Example: C<my $buf = "\0" x 64; format_base(Dimension-E<gt>FORCE, \$buf);>.
 
 =head2 symbol_of
 
-C<symbol_of($u)> returns the first matching table symbol as text. The Unit must equal a table row in all
-stored fields. It throws C<InvalidInput> if no table unit is equal. Example: C<my $symbol =
-symbol_of(find_unit('ft'));>.
+C<symbol_of($u)> returns the first table symbol matching all Unit fields. It throws C<InvalidInput> if no row matches.
+Example: C<symbol_of(find_unit('ft'));>.
 
 =head2 find_unit
 
-C<find_unit($symbol)> returns a Unit for case-sensitive symbol text. It tries an exact symbol first, then
-C<da>, then one-character prefixes. Both C<u> and the micro sign denote micro. Mass prefixes attach to C<g>.
-It throws C<UnknownUnit> for an unknown symbol, C<PrefixNotAllowed> for a unit that refuses a prefix, or
-C<NoValue> for an unrepresentable factor. Lookup error positions are zero. Example: C<my $foot =
-find_unit('ft');>.
+C<find_unit($symbol)> returns a Unit. Symbols are case sensitive. Lookup tries exact symbols, C<da>, then
+single-character prefixes. Both C<u> and the micro sign mean micro. Mass prefixes attach to C<g>. It throws
+C<UnknownUnit>, C<PrefixNotAllowed> or C<NoValue>. Lookup positions are zero. Example: C<find_unit('km');>.
 
 =head2 find_prefix
 
-C<find_prefix($symbol)> returns a Prefix row for case-sensitive prefix text. Its accessors are C<symbol>,
-C<name> and C<exponent>. It throws C<UnknownUnit> at position zero if the prefix is absent. Example: C<my
-$kilo = find_prefix('k');>.
+C<find_prefix($symbol)> returns a Prefix row for case-sensitive text. Its fields are C<symbol>, C<name>, C<exponent>. It
+throws C<UnknownUnit> at position zero for absent prefixes. Example: C<find_prefix('k');>.
 
 =head2 parse_unit
 
-C<parse_unit($text)> returns a Unit from a unit expression. Use explicit C<*>, C</>, C<^>, signed integer
-powers, parentheses and C<1>. ASCII spaces are permitted around tokens. Products and quotients associate from
-left to right. Exponent magnitude is at most 99. Nesting is at most eight. Symbols use ASCII letters,
-underscores and the micro sign. Use C<degC> and C<degF> alone. Use C<delta_degC> and C<delta_degF> in
-compounds. C<K> and C<degR> are linear. It throws C<Syntax>, C<UnknownUnit>, C<PrefixNotAllowed>,
-C<AffineInCompound> or C<NoValue>. Positions are UTF-8 byte offsets. Example: C<my $force =
-parse_unit('kg*m/s^2');>.
+C<parse_unit($text)> returns a Unit. Use explicit C<*>, C</>, C<^>, signed integer powers, parentheses and C<1>. ASCII
+spaces may surround tokens. Products and quotients associate left to right. Exponent magnitude is at most 99; nesting is
+at most eight. Symbols use ASCII letters, underscores and the micro sign. Use C<degC> and C<degF> alone; use
+C<delta_degC> and C<delta_degF> in compounds. C<K> and C<degR> are linear. It throws C<Syntax>, C<UnknownUnit>,
+C<PrefixNotAllowed>, C<AffineInCompound> or C<NoValue>. Example: C<parse_unit('kg*m/s^2');>.
 
 =head2 convert_text
 
-C<convert_text($value, $from_text, $to_text, $type)> parses two unit expressions and returns a converted
-number. The value must be finite. The text follows C<parse_unit> rules. Precision follows C<convert> rules. It
-throws C<InvalidInput> for a nonfinite value. It can throw all the errors of C<parse_unit> and C<convert>.
-Example: C<my $celsius = convert_text(32, 'degF', 'degC', 'f32');>.
+C<convert_text($value, $from_text, $to_text, $type)> parses expressions and returns a converted number. Inputs follow
+C<parse_unit> and C<convert> rules. It can throw all their errors, including C<InvalidInput> for nonfinite values.
+Example: C<convert_text(32, 'degF', 'degC', 'f32');>.
 
 =head2 arguments
 
-C<arguments($krate, $function, $variant)> returns an array reference of Argument rows. All three names must
-match the signature table exactly. The table contains only units stated in source specs, currently psychro
-C<si> and C<ip> rows. This function does not run the named calculation. It throws C<InvalidInput> for an
-absent crate, function or variant. Example: C<my $rows = arguments('ricemath-psychro', 'calc_from_rel_hum',
-'si');>.
+C<arguments($krate, $function, $variant)> returns an array reference of Argument rows. Names must match the table
+exactly. Only units stated in source specs are included, currently psychro C<si> and C<ip>. It throws C<InvalidInput>
+for missing names. It does not run calculations. Example: C<arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');>.
 
 =head2 find_argument
 
-C<find_argument($krate, $function, $variant, $name)> returns the first Argument row with these exact names. It
-throws C<InvalidInput> for any missing name. It does not run the named function. Example: C<my $arg =
-find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb');>.
+C<find_argument($krate, $function, $variant, $name)> returns the first Argument row with these exact names. Missing
+names throw C<InvalidInput>. Example: C<my $arg = find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si',
+'t_dry_bulb');>.
 
 =head2 check_argument
 
-C<check_argument($argument, $unit)> returns a Conversion from the caller's Unit to the stated unit of an
-Argument row. It throws C<DimensionMismatch> for incompatible dimensions or C<NoValue> when the exact
-conversion cannot be represented. It does not run the calculation. Example: C<my $arg =
-find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb'); my $c = check_argument($arg,
-find_unit('degF'));>.
+C<check_argument($argument, $unit)> returns a Conversion from a caller Unit to an Argument's stated unit. It throws
+C<DimensionMismatch> for unequal dimensions or C<NoValue> for unrepresentable conversions. Example:
+C<check_argument($arg, find_unit('degF'));>.
 
 =head2 Error
 
-C<Error()> returns the class name C<Math::RiceMath::UnitsGlue::Error>. It takes no arguments and throws no
-errors. Example: C<my $class = Error();>. See L<Math::RiceMath::UnitsGlue::Error> for constructors and
-methods.
+C<Error()> returns C<Math::RiceMath::UnitsGlue::Error>. Example: C<my $class = Error();>. See
+L<Math::RiceMath::UnitsGlue::Error> for methods.
 
 =head2 Dimension
 
-C<Dimension()> returns the class name C<Math::RiceMath::UnitsGlue::Dimension>. It takes no arguments and
-throws no errors. Example: C<my $class = Dimension();>. See L<Math::RiceMath::UnitsGlue::Dimension> for
-constructors and methods.
+C<Dimension()> returns C<Math::RiceMath::UnitsGlue::Dimension>. Example: C<my $class = Dimension();>. See
+L<Math::RiceMath::UnitsGlue::Dimension> for methods.
 
 =head2 Rational
 
-C<Rational()> returns the class name C<Math::RiceMath::UnitsGlue::Rational>. It takes no arguments and throws
-no errors. Example: C<my $class = Rational();>. See L<Math::RiceMath::UnitsGlue::Rational> for constructors
-and methods.
+C<Rational()> returns C<Math::RiceMath::UnitsGlue::Rational>. Example: C<my $class = Rational();>. See
+L<Math::RiceMath::UnitsGlue::Rational> for methods.
 
 =head2 Unit
 
-C<Unit()> returns the class name C<Math::RiceMath::UnitsGlue::Unit>. It takes no arguments and throws no
-errors. Example: C<my $class = Unit();>. See L<Math::RiceMath::UnitsGlue::Unit> for constructors and methods.
+C<Unit()> returns C<Math::RiceMath::UnitsGlue::Unit>. Example: C<my $class = Unit();>. See
+L<Math::RiceMath::UnitsGlue::Unit> for methods.
 
 =head2 Conversion
 
-C<Conversion()> returns the class name C<Math::RiceMath::UnitsGlue::Conversion>. It takes no arguments and
-throws no errors. Example: C<my $class = Conversion();>. See L<Math::RiceMath::UnitsGlue::Unit> for
-constructors and methods.
+C<Conversion()> returns C<Math::RiceMath::UnitsGlue::Conversion>. Example: C<my $class = Conversion();>. See
+L<Math::RiceMath::UnitsGlue::Unit> for methods.
 
 =head2 UnitDef
 
-C<UnitDef()> returns the class name C<Math::RiceMath::UnitsGlue::UnitDef>. It takes no arguments and throws no
-errors. Example: C<my $class = UnitDef();>. See L<Math::RiceMath::UnitsGlue::Table> for constructors and
-methods.
+C<UnitDef()> returns C<Math::RiceMath::UnitsGlue::UnitDef>. Example: C<my $class = UnitDef();>. See
+L<Math::RiceMath::UnitsGlue::Table> for methods.
 
 =head2 Prefix
 
-C<Prefix()> returns the class name C<Math::RiceMath::UnitsGlue::Prefix>. It takes no arguments and throws no
-errors. Example: C<my $class = Prefix();>. See L<Math::RiceMath::UnitsGlue::Table> for constructors and
-methods.
+C<Prefix()> returns C<Math::RiceMath::UnitsGlue::Prefix>. Example: C<my $class = Prefix();>. See
+L<Math::RiceMath::UnitsGlue::Table> for methods.
 
 =head2 Argument
 
-C<Argument()> returns the class name C<Math::RiceMath::UnitsGlue::Argument>. It takes no arguments and throws
-no errors. Example: C<my $class = Argument();>. See L<Math::RiceMath::UnitsGlue::Table> for constructors and
-methods.
+C<Argument()> returns C<Math::RiceMath::UnitsGlue::Argument>. Example: C<my $class = Argument();>. See
+L<Math::RiceMath::UnitsGlue::Table> for methods.
 
 =head2 Kind
 
-C<Kind()> returns the class name C<Math::RiceMath::UnitsGlue::Kind>. It takes no arguments and throws no
-errors. Example: C<my $class = Kind();>. See L<Math::RiceMath::UnitsGlue::Table> for constructors and methods.
+C<Kind()> returns C<Math::RiceMath::UnitsGlue::Kind>. Example: C<my $class = Kind();>. See
+L<Math::RiceMath::UnitsGlue::Table> for methods.
 
 =head2 Role
 
-C<Role()> returns the class name C<Math::RiceMath::UnitsGlue::Role>. It takes no arguments and throws no
-errors. Example: C<my $class = Role();>. See L<Math::RiceMath::UnitsGlue::Table> for constructors and methods.
+C<Role()> returns C<Math::RiceMath::UnitsGlue::Role>. Example: C<my $class = Role();>. See
+L<Math::RiceMath::UnitsGlue::Table> for methods.
 
 =head1 ERRORS
 
-Operations throw objects derived from C<Math::RiceMath::UnitsGlue::Error>. Catch them with C<eval>. Save C<$@>
-immediately. Use C<blessed> and C<isa> to check the object before reading fields. Stringification calls
-C<message>. Absent fields return C<undef>. C<kind> returns the subclass suffix. C<new(%fields)> constructs an
-error. C<throw> throws that object. Methods C<name>, C<reason>, C<position>, C<from> and C<to> read fields.
+Operations throw objects derived from C<Math::RiceMath::UnitsGlue::Error>. Subclasses below use this namespace. Catch
+them with C<eval>. Save C<$@> immediately. Use C<blessed> and C<isa> to check the object before reading fields.
+Stringification calls C<message>. Absent fields return C<undef>. C<kind> returns the subclass suffix. C<new(%fields)>
+constructs an error. C<throw> throws that object. Methods C<name>, C<reason>, C<position>, C<from> and C<to> read
+fields.
 
-C<Math::RiceMath::UnitsGlue::Error::InvalidInput>: Fields: C<name>, C<reason>. Invalid values, affine algebra,
-inexact roots, missing signatures, short buffers or unmatched table symbols.
+C<InvalidInput>: C<name>, C<reason>. Invalid values, affine algebra, inexact roots, missing signatures, short buffers or
+unmatched table symbols.
 
-C<Math::RiceMath::UnitsGlue::Error::Syntax>: Fields: C<position>, C<reason>. Invalid expressions, excessive
-exponents or excessive nesting.
+C<Syntax>: C<position>, C<reason>. Invalid expressions, excessive exponents or excessive nesting.
 
-C<Math::RiceMath::UnitsGlue::Error::UnknownUnit>: Field: C<position>. Unknown unit symbols or prefixes.
+C<UnknownUnit>: C<position>. Unknown unit symbols or prefixes.
 
-C<Math::RiceMath::UnitsGlue::Error::PrefixNotAllowed>: Field: C<position>. A prefix on a unit that refuses
-prefixes.
+C<PrefixNotAllowed>: C<position>. A prefix on a unit that refuses prefixes.
 
-C<Math::RiceMath::UnitsGlue::Error::AffineInCompound>: Field: C<position>. An absolute temperature inside a
-compound expression.
+C<AffineInCompound>: C<position>. An absolute temperature inside a compound expression.
 
-C<Math::RiceMath::UnitsGlue::Error::DimensionMismatch>: Fields: C<from>, C<to>, both Dimension objects.
-Incompatible dimensions.
+C<DimensionMismatch>: C<from>, C<to>, both Dimension objects. Incompatible dimensions.
 
-C<Math::RiceMath::UnitsGlue::Error::NoValue>: Field: C<reason>. Integer overflow, a pi limit or an
-unrepresentable result.
+C<NoValue>: C<reason>. Integer overflow, a pi limit or an unrepresentable result.
 
-Parser positions are zero-based UTF-8 byte offsets, not character indices. Kind and Role constructors use
-plain string exceptions for unknown names. Table-file I/O failures also use ordinary Perl exceptions.
+Parser positions are zero-based UTF-8 byte offsets, not character indices. Kind and Role constructors use plain string
+exceptions for unknown names. Table-file I/O failures also use ordinary Perl exceptions.
 
 =head1 NUMBER TYPES AND ACCURACY
 
-Pass large exact integers as strings to avoid rounding by Perl before the call. Rational numerators and
-denominators have magnitude at most C<2**127 - 1>. Math::BigInt does not remove these limits. Dimension
-operations check i32 intermediate results. Unit pi powers have magnitude at most four. Conversion pi powers
-have magnitude at most eight.
+Pass large exact integers as strings to avoid rounding by Perl before the call. Rational numerators and denominators
+have magnitude at most C<2**127 - 1>. Math::BigInt does not remove these limits. Dimension operations check i32
+intermediate results. Unit pi powers have magnitude at most four. Conversion pi powers have magnitude at most eight.
 
-A unit maps C<v> to SI as C<(v + offset) * factor * pi**pi>. A Conversion maps a source value as C<(value -
-zero) * ratio * pi**pi>. Rational C<to_f64> and C<to_f32> round to nearest, with ties to even. They return
-C<undef> outside the supported range. Floating factors round the rational and the pi power, then their
-product. Conversions subtract the rounded zero point before multiplication. The result is exactly zero at that
-rounded zero point.
+A unit maps C<v> to SI as C<(v + offset) * factor * pi**pi>. A Conversion maps a source value as C<(value - zero) *
+ratio * pi**pi>. Rational C<to_f64> and C<to_f32> round to nearest, with ties to even. They return C<undef> outside the
+supported range. Floating factors round the rational and the pi power, then their product. Conversions subtract the
+rounded zero point before multiplication. The result is exactly zero at that rounded zero point.
 
-The default precision is C<f64>. Use C<f32> for explicit single-precision rounding. Both return Perl scalars.
-Inputs must be finite. Nonzero conversion coefficients must be normal in the selected precision. The
-operations follow the Rust method and operation order. Exact results retain integer limits. Floating results
-have rounding error. The bundled replay tests check generated exact values and float tolerances.
+The default precision is C<f64>. Use C<f32> for explicit single-precision rounding. Both return Perl scalars. Inputs
+must be finite. Nonzero conversion coefficients must be normal in the selected precision. The operations follow the Rust
+method and operation order. Exact results retain integer limits. Floating results have rounding error. The bundled
+replay tests check generated exact values and float tolerances.
 
 =head1 SEE ALSO
 
 L<Math::RiceMath>, L<Math::RiceMath::UnitsGlue::Error>, L<Math::RiceMath::UnitsGlue::Dimension>,
-L<Math::RiceMath::UnitsGlue::Rational>, L<Math::RiceMath::UnitsGlue::Unit>,
-L<Math::RiceMath::UnitsGlue::Table>, L<Math::RiceMath::UnitsGlue::Algebra>,
-L<Math::RiceMath::UnitsGlue::Convert>, L<Math::RiceMath::UnitsGlue::Lookup>,
-L<Math::RiceMath::UnitsGlue::Format>, L<Math::RiceMath::UnitsGlue::Parse>,
-L<Math::RiceMath::UnitsGlue::Signature>.
+L<Math::RiceMath::UnitsGlue::Rational>, L<Math::RiceMath::UnitsGlue::Unit>, L<Math::RiceMath::UnitsGlue::Table>,
+L<Math::RiceMath::UnitsGlue::Algebra>, L<Math::RiceMath::UnitsGlue::Convert>, L<Math::RiceMath::UnitsGlue::Lookup>,
+L<Math::RiceMath::UnitsGlue::Format>, L<Math::RiceMath::UnitsGlue::Parse>, L<Math::RiceMath::UnitsGlue::Signature>.
 
 L<Perl guide|https://github.com/ricemath/ricemath-units-glue/blob/HEAD/docs/perl.md> and
 L<RiceMath|https://ricemath.com/>.
