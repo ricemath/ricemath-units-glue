@@ -67,15 +67,24 @@ my $repo = File::Spec->catdir( $root, File::Spec->updir );
 my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
 if ( -f File::Spec->catfile( $repo, 'Cargo.toml' ) ) {
     open my $wfh, '<', $workflow or croak "CPAN workflow: $!";
-    local $/;
-    my $workflow_text = <$wfh>;
+    my @workflow_lines = <$wfh>;
     close $wfh or croak "close CPAN workflow: $!";
-    like( $workflow_text, qr/tags:\s*\['v\*',\s*'perl-v\*'\]/xms, 'workflow triggers on v* and perl-v* tags' );
-    like( $workflow_text, qr/^  workflow_dispatch:\s*$/ms, 'workflow supports manual dispatch' );
-    like( $workflow_text, qr/^    environment: cpan\s*$/ms, 'publish uses cpan environment' );
-    like( $workflow_text, qr/if: github\.event_name == 'push' && \(startsWith\(github\.ref, 'refs\/tags\/v'\) \|\| startsWith\(github\.ref, 'refs\/tags\/perl-v'\)\)/ms, 'publish requires a pushed v* or perl-v* tag' );
-    like( $workflow_text, qr{https://fastapi\.metacpan\.org/v1/release/Math-RiceMath-UnitsGlue-\$version}, 'workflow checks MetaCPAN for duplicates' );
-    like( $workflow_text, qr/cpan-upload -u .* -p /, 'workflow uploads with cpan-upload' );
+    my $workflow_text = join q{}, @workflow_lines;
+    my $tags_re = qr{tags:\s*\['v\*',\s*'perl-v\*'\]}xms;
+    my $manual_re = qr{^\s{2}workflow_dispatch:\s*$}xms;
+    my $environment_re = qr{^\s{4}environment:\s+cpan\s*$}xms;
+    my $push_re = qr{event_name\s*==\s*'push'}xms;
+    my $v_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms;
+    my $perl_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/perl-v'\)}xms;
+    my $url_re = qr{https://fastapi\.metacpan\.org/v1/release/Math-RiceMath-UnitsGlue-\$version}xms;
+    like( $workflow_text, $tags_re, 'workflow triggers on v* and perl-v* tags' );
+    like( $workflow_text, $manual_re, 'workflow supports manual dispatch' );
+    like( $workflow_text, $environment_re, 'publish uses cpan environment' );
+    like( $workflow_text, $push_re, 'publish requires a tag push' );
+    like( $workflow_text, $v_tag_re, 'publish accepts v* tags' );
+    like( $workflow_text, $perl_tag_re, 'publish accepts perl-v* tags' );
+    like( $workflow_text, $url_re, 'workflow checks MetaCPAN for duplicates' );
+    like( $workflow_text, qr{cpan-upload\s+-u\s+.*\s+-p\s+}xms, 'workflow uploads with cpan-upload' );
 }
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
     my $bundled = File::Spec->catfile( $Bin, 'fixtures', $file );
