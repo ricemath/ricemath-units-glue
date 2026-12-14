@@ -10,11 +10,9 @@ package body Fixture_Support
 is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_64;
-   function As_Real is new
-     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
+   function As_Real is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
 
-   function Split (S : String; Separator : Character := ASCII.HT) return Cells
-   is
+   function Split (S : String; Separator : Character := ASCII.HT) return Cells is
       C     : Cells;
       First : Positive := S'First;
       procedure Append (Last : Natural) is
@@ -36,9 +34,10 @@ is
       return C;
    end Split;
 
-   function Field (C : Cells; Index : Positive) return String is
-     (if Index <= C.Length then To_String (C.Data (Index))
-      else raise Fixture_Error with "missing field");
+   function Field (C : Cells; Index : Positive) return String
+   is (if Index <= C.Length
+       then To_String (C.Data (Index))
+       else raise Fixture_Error with "missing field");
 
    function Column (C : Cells; Name : String) return Natural is
    begin
@@ -73,10 +72,7 @@ is
          raise Fixture_Error with "bad number: " & S;
    end Number;
 
-   procedure Read
-     (Path  : String;
-      Visit : not null access procedure (C : Cells; Line : Positive))
-   is
+   procedure Read (Path : String; Visit : not null access procedure (C : Cells; Line : Positive)) is
       F           : Ada.Text_IO.File_Type;
       Line, Width : Natural := 0;
       procedure Consume (Text : String) is
@@ -122,40 +118,29 @@ is
          end if;
          raise Fixture_Error
            with
-             Path
-             & ": line"
-             & Natural'Image (Line)
-             & ": "
-             & Ada.Exceptions.Exception_Message (E);
+             Path & ": line" & Natural'Image (Line) & ": " & Ada.Exceptions.Exception_Message (E);
    end Read;
 
    function Float_Matches
-     (Got, Oracle, Scale, K : Long_Float;
-      Single                : Boolean;
-      X                     : Optional_Number := (others => <>)) return Boolean
+     (Got, Oracle, Scale, K : Long_Float; Single : Boolean; X : Optional_Number := (others => <>))
+      return Boolean
    is
-      Eps   : constant Long_Float :=
-        (if Single then 2.0**(-23) else 2.0**(-52));
-      Tiny  : constant Long_Float :=
-        (if Single then 2.0**(-126) else 2.0**(-1022));
+      Eps   : constant Long_Float := (if Single then 2.0**(-23) else 2.0**(-52));
+      Tiny  : constant Long_Float := (if Single then 2.0**(-126) else 2.0**(-1022));
       Bound : constant Long_Float := K * (Eps * Scale + Tiny);
    begin
       return
         abs (Got - Oracle) <= Bound
-        and then (not X.Present
-                  or else abs (Got - X.Value)
-                          <= Bound + abs (X.Value - Oracle));
+        and then (not X.Present or else abs (Got - X.Value) <= Bound + abs (X.Value - Oracle));
    end Float_Matches;
 
-   function Exact_Matches (Got, Expected : String) return Boolean is
-     (Got = Expected);
+   function Exact_Matches (Got, Expected : String) return Boolean
+   is (Got = Expected);
 
    procedure Check_Exact (C : Cells; Got : Result; R : in out Report) is
       X : constant Optional_Number := Number (Field (C, 5));
    begin
-      if Got.Kind /= Exact_Value
-        or else not Exact_Matches (To_String (Got.Text), Field (C, 4))
-      then
+      if Got.Kind /= Exact_Value or else not Exact_Matches (To_String (Got.Text), Field (C, 4)) then
          raise Fixture_Error with "exact result mismatch";
       end if;
       if X.Present then
@@ -169,36 +154,28 @@ is
             Power  : constant Integer := Integer'Value (Field (Parts, 3));
             Factor : constant Long_Float := N / D * Pi**Power;
          begin
-            if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value)
-            then
+            if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value) then
                raise Fixture_Error with "exact factor outside X bound";
             end if;
          end;
       end if;
    end Check_Exact;
 
-   procedure Check_Float
-     (C : Cells; Got : Result; Single : Boolean; R : in out Report)
-   is
+   procedure Check_Float (C : Cells; Got : Result; Single : Boolean; R : in out Report) is
 
       O     : constant Long_Float := Number (Field (C, 5)).Value;
       Scale : constant Long_Float := Number (Field (C, 6)).Value;
       K     : constant Long_Float := Number (Field (C, 7)).Value;
-      Eps   : constant Long_Float :=
-        (if Single then 2.0**(-23) else 2.0**(-52));
-      Tiny  : constant Long_Float :=
-        (if Single then 2.0**(-126) else 2.0**(-1022));
+      Eps   : constant Long_Float := (if Single then 2.0**(-23) else 2.0**(-52));
+      Tiny  : constant Long_Float := (if Single then 2.0**(-126) else 2.0**(-1022));
    begin
       if Got.Kind /= Float_Value then
          raise Fixture_Error with "expected float result";
       end if;
-      if not Float_Matches
-               (Got.Value, O, Scale, K, Single, Number (Field (C, 8)))
-      then
+      if not Float_Matches (Got.Value, O, Scale, K, Single, Number (Field (C, 8))) then
          raise Fixture_Error with "float result outside bound";
       end if;
-      R.Worst :=
-        Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
+      R.Worst := Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
       if Number (Field (C, 8)).Present then
          R.X_Rows := R.X_Rows + 1;
       end if;
@@ -207,9 +184,8 @@ is
    function Replay
      (Path, Name : String;
       Single     : Boolean;
-      Call       :
-        not null access function
-          (Value : Optional_Number; Args : String) return Result) return Report
+      Call       : not null access function (Value : Optional_Number; Args : String) return Result)
+      return Report
    is
       R : Report;
       procedure Visit (C : Cells; Line : Positive) is
@@ -236,8 +212,7 @@ is
                   raise Fixture_Error with "error code mismatch";
                end if;
             elsif Got.Kind = Failure then
-               raise Fixture_Error
-                 with "unexpected error: " & To_String (Got.Text);
+               raise Fixture_Error with "unexpected error: " & To_String (Got.Text);
             elsif Exact then
                Check_Exact (C, Got, R);
             else

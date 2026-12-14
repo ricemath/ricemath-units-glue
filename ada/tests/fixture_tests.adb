@@ -44,8 +44,7 @@ is
    begin
       Assert (C.Length = 3, "empty columns retained");
       Assert (Field (C, 1) = "" and then Field (C, 3) = "", "empty text");
-      Assert
-        (Column (Split ("function" & Tab & "value"), "value") = 2, "column");
+      Assert (Column (Split ("function" & Tab & "value"), "value") = 2, "column");
       Assert (Column (C, "absent") = 0, "absent column");
       Assert (not Number ("-").Present, "dash is absent");
       begin
@@ -82,9 +81,7 @@ is
       exception
          when E : Fixture_Error =>
             Assert
-              (Ada.Strings.Fixed.Index
-                 (Ada.Exceptions.Exception_Message (E), "line 3")
-               > 0,
+              (Ada.Strings.Fixed.Index (Ada.Exceptions.Exception_Message (E), "line 3") > 0,
                "line number");
       end;
    end Bad_Row;
@@ -96,11 +93,8 @@ is
       Assert (Float_Matches (1.0, 1.0, 1.0, 4.0, False), "equal value");
       Assert (not Float_Matches (2.0, 1.0, 1.0, 4.0, False), "outside O");
       Assert
-        (Float_Matches
-           (1.0, 1.0, 1.0, 4.0, True, (Present => True, Value => 2.0)),
-         "X oracle gap");
-      Assert
-        (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
+        (Float_Matches (1.0, 1.0, 1.0, 4.0, True, (Present => True, Value => 2.0)), "X oracle gap");
+      Assert (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
       Assert (Exact_Matches ("abc", "abc"), "exact text");
       Assert (not Exact_Matches ("abc", "abd"), "unequal text");
    end Bounds;
@@ -126,9 +120,7 @@ is
       begin
          Next := Next + 1;
          Assert (Args = Field (C, (if Exact then 2 else 3)), "replay args");
-         Assert
-           (Exact or else Value.Present = Number (Field (C, 2)).Present,
-            "optional input");
+         Assert (Exact or else Value.Present = Number (Field (C, 2)).Present, "optional input");
          if Wrong then
             return (Failure, To_Unbounded_String ("wrong"));
          elsif Field (C, E) /= "-" then
@@ -149,9 +141,7 @@ is
       Read (Path, Save'Access);
       R := Replay (Path, Name, Single, Call'Access);
       Assert (R.Rows = Natural (Rows.Length), "replay count");
-      Assert
-        (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X,
-         "replay route counts");
+      Assert (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X, "replay route counts");
       Assert (R.Worst = 0.0, "oracle gives zero error");
       Wrong := True;
       Next := 1;

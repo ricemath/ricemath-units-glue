@@ -13,9 +13,7 @@ is
    function Split (S : String; Separator : Character := ASCII.HT) return Cells;
    function Field (C : Cells; Index : Positive) return String;
    function Column (C : Cells; Name : String) return Natural;
-   procedure Read
-     (Path  : String;
-      Visit : not null access procedure (C : Cells; Line : Positive));
+   procedure Read (Path : String; Visit : not null access procedure (C : Cells; Line : Positive));
 
    type Optional_Number is record
       Present : Boolean := False;
@@ -23,9 +21,7 @@ is
    end record;
    function Number (S : String) return Optional_Number;
    function Float_Matches
-     (Got, Oracle, Scale, K : Long_Float;
-      Single                : Boolean;
-      X                     : Optional_Number := (others => <>))
+     (Got, Oracle, Scale, K : Long_Float; Single : Boolean; X : Optional_Number := (others => <>))
       return Boolean;
    function Exact_Matches (Got, Expected : String) return Boolean;
 
@@ -47,8 +43,6 @@ is
    function Replay
      (Path, Name : String;
       Single     : Boolean;
-      Call       :
-        not null access function
-          (Value : Optional_Number; Args : String) return Result)
+      Call       : not null access function (Value : Optional_Number; Args : String) return Result)
       return Report;
 end Fixture_Support;
