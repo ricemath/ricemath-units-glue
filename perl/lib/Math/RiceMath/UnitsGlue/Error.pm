@@ -67,8 +67,7 @@ Math::RiceMath::UnitsGlue::Error - typed Rust-compatible errors
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::UnitsGlue qw(Error);
-    my $error = (Error() . '::InvalidInput')->new(name => 'value', reason => 'must be finite');
+    my $error = Math::RiceMath::UnitsGlue::Error::InvalidInput->new(name => 'value', reason => 'must be finite');
 
 =head1 DESCRIPTION
 

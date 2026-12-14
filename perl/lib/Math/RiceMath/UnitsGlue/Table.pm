@@ -86,8 +86,7 @@ Math::RiceMath::UnitsGlue::Table - row classes of the unit, prefix and signature
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::UnitsGlue qw(Kind);
-    my $kind = Kind->new('SiBase');
+    my $kind = Math::RiceMath::UnitsGlue::Kind->new('SiBase');
 
 =head1 DESCRIPTION
 

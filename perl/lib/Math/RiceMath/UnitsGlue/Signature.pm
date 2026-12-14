@@ -100,8 +100,7 @@ Math::RiceMath::UnitsGlue::Signature - the units that other specs state for func
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::UnitsGlue qw(find_argument);
-    my $arg = find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb');
+    my $rows = Math::RiceMath::UnitsGlue::Signature::arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');
 
 =head1 DESCRIPTION
 

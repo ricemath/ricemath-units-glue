@@ -147,8 +147,7 @@ Math::RiceMath::UnitsGlue::Parse - parse unit text and convert a value between t
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::UnitsGlue qw(parse_unit);
-    my $force = parse_unit('kg*m/s^2');
+    my $force = Math::RiceMath::UnitsGlue::Parse::parse_unit('kg*m/s^2');
 
 =head1 DESCRIPTION
 

@@ -85,8 +85,7 @@ Math::RiceMath::UnitsGlue::Dimension - checked SI dimension exponents
 
 =head1 SYNOPSIS
 
-    use Math::RiceMath::UnitsGlue qw(Dimension);
-    my $area = Dimension->LENGTH->powi(2);
+    my $area = Math::RiceMath::UnitsGlue::Dimension->LENGTH->powi(2);
 
 =head1 DESCRIPTION
 
