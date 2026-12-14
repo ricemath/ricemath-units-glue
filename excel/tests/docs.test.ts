@@ -36,22 +36,50 @@ function compareOutput(document: string, output: string): void {
 await test("Given the guide, when read, then all required sections and every function are documented", (): void => {
   const document = readFileSync(documentUrl, "utf8");
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
+  ]) {
+    assert.ok(document.includes(`## ${section}\n`), section);
+  }
+  for (const section of [
     "How it works",
     "Build and sideload",
     "Lint and tests",
-    "Example",
+    "Checked example",
   ]) {
-    assert.ok(document.includes(`## ${section}\n`), section);
+    assert.ok(document.includes(`### ${section}\n`), section);
   }
   assert.doesNotMatch(document, /TODO/);
   assert.match(document, /owner steps/i);
   const metadata = JSON.parse(
     readFileSync(new URL("../generated/functions.json", import.meta.url), "utf8"),
   ) as { functions: { id: string }[] };
-  for (const { id } of metadata.functions) assert.ok(document.includes(`\`UNITSGLUE.${id}\``), id);
+  for (const { id } of metadata.functions) {
+    assert.ok(document.includes(`\`UNITSGLUE.${id}\``), id);
+    assert.ok(document.includes(`### \`${id}\`\n`), `no section for ${id}`);
+    assert.ok(document.includes(`- **Call:** \`=UNITSGLUE.${id}(`), `no call for ${id}`);
+  }
+});
+
+await test("Given the function sections, when read, then each printed row is a line of the checked example output", (): void => {
+  const document = readFileSync(documentUrl, "utf8");
+  const start = document.indexOf("\n## Functions\n");
+  const end = document.indexOf("\n## Errors\n");
+  const functionText = document.slice(start, end);
+  const printed = functionText
+    .split("\n")
+    .filter((line) => line.trim().startsWith("=UNITSGLUE.") && line.includes(" | "));
+  assert.ok(printed.length >= 6, "the sections print too few rows");
+  const checked = block(document, "text", marker).split("\n");
+  for (const line of printed)
+    assert.ok(checked.includes(line.trim()), `not in the checked output: ${line}`);
 });
 
 await test("Given the example, when run over wasm, then the documented output matches every line", (): void => {
@@ -94,7 +122,7 @@ await test("Given one changed output line, when compared, then the document line
 
 await test("Given the example source, when read, then the guide contains it verbatim", (): void => {
   assert.equal(
-    block(readFileSync(documentUrl, "utf8"), "ts", "## Example"),
+    block(readFileSync(documentUrl, "utf8"), "ts", "### Checked example"),
     readFileSync(new URL("../examples/example.ts", import.meta.url), "utf8"),
   );
 });
