@@ -206,15 +206,20 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	check(t, err != nil && strings.Contains(err.Error(), "output line 1"), err)
 }
 
-var markdownLink = regexp.MustCompile(`\]\(([^)]*)\)`)
+var codeSpans = regexp.MustCompile("(?s)```.*?```|`[^`\n]*`")
+
+// stripCode removes code blocks and code spans, which can hold text that looks like a link.
+func stripCode(text string) string { return codeSpans.ReplaceAllString(text, "") }
+
+var markdownLink =regexp.MustCompile(`\]\(([^)]*)\)`)
 
 // Given the go/ documents, when links are read, then each is https or a relative existing file.
 func TestGoDocumentLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		text := string(fixtureMust(fs.ReadFile(os.DirFS("."), name)))
+		text := stripCode(string(fixtureMust(fs.ReadFile(os.DirFS("."), name))))
 		for _, m := range markdownLink.FindAllStringSubmatch(text, -1) {
 			link, _, _ := strings.Cut(m[1], "#")
-			if strings.HasPrefix(link, "https://") {
+			if strings.HasPrefix(link, "https://") || (link == "" && strings.HasPrefix(m[1], "#")) {
 				continue
 			}
 			if link == "" || strings.Contains(link, "://") || strings.HasPrefix(link, "/") {
