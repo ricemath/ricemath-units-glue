@@ -112,70 +112,70 @@ package body Fixture_Tests is
       Assert (not Exact_Matches ("abc", "abd"), "unequal text");
    end Bounds;
 
+   package Tables is new Ada.Containers.Vectors (Positive, Cells);
+   use Ada.Strings.Unbounded;
+   procedure Probe (Path, Name : String; Single : Boolean) is
+      Rows                        : Tables.Vector;
+      Next                        : Positive := 1;
+      Wrong                       : Boolean := False;
+      Expected_Errors, Expected_X : Natural := 0;
+      procedure Save (C : Cells; Line : Positive) is
+         pragma Unreferenced (Line);
+         E : constant Positive := (if C.Length = 5 then 3 else 4);
+         X : constant Positive := (if C.Length = 5 then 5 else 8);
+      begin
+         if Field (C, 1) = Name then
+            Rows.Append (C);
+            if Field (C, E) /= "-" then
+               Expected_Errors := Expected_Errors + 1;
+            elsif Number (Field (C, X)).Present then
+               Expected_X := Expected_X + 1;
+            end if;
+         end if;
+      end Save;
+      function Call (Value : Optional_Number; Args : String) return Result is
+         C     : constant Cells := Rows.Element (Next);
+         Exact : constant Boolean := C.Length = 5;
+         E     : constant Positive := (if Exact then 3 else 4);
+      begin
+         Next := Next + 1;
+         Assert (Args = Field (C, (if Exact then 2 else 3)), "replay args");
+         Assert
+           (Exact or else Value.Present = Number (Field (C, 2)).Present,
+            "optional input");
+         if Wrong then
+            return (Failure, To_Unbounded_String ("wrong"));
+         elsif Field (C, E) /= "-" then
+            return (Failure, To_Unbounded_String (Field (C, E)));
+         elsif Exact then
+            return (Exact_Value, To_Unbounded_String (Field (C, 4)));
+         else
+            return (Float_Value, Number (Field (C, 5)).Value);
+         end if;
+      end Call;
+      R                           : Report;
+   begin
+      Read (Path, Save'Access);
+      R := Replay (Path, Name, Single, Call'Access);
+      Assert (R.Rows = Natural (Rows.Length), "replay count");
+      Assert
+        (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X,
+         "replay route counts");
+      Assert (R.Worst = 0.0, "oracle gives zero error");
+      Wrong := True;
+      Next := 1;
+      begin
+         R := Replay (Path, Name, Single, Call'Access);
+         Assert (False, "wrong replay accepted");
+      exception
+         when Fixture_Error =>
+            null;
+      end;
+   end Probe;
+
    --  Given real rows, when replayed, then valid results pass and wrong results fail.
    procedure Replays (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
-      package Tables is new Ada.Containers.Vectors (Positive, Cells);
-      use Ada.Strings.Unbounded;
-      procedure Probe (Path, Name : String; Single : Boolean) is
-         Rows                        : Tables.Vector;
-         Next                        : Positive := 1;
-         Wrong                       : Boolean := False;
-         Expected_Errors, Expected_X : Natural := 0;
-         procedure Save (C : Cells; Line : Positive) is
-            pragma Unreferenced (Line);
-            E : constant Positive := (if C.Length = 5 then 3 else 4);
-            X : constant Positive := (if C.Length = 5 then 5 else 8);
-         begin
-            if Field (C, 1) = Name then
-               Rows.Append (C);
-               if Field (C, E) /= "-" then
-                  Expected_Errors := Expected_Errors + 1;
-               elsif Number (Field (C, X)).Present then
-                  Expected_X := Expected_X + 1;
-               end if;
-            end if;
-         end Save;
-         function Call (Value : Optional_Number; Args : String) return Result
-         is
-            C     : constant Cells := Rows.Element (Next);
-            Exact : constant Boolean := C.Length = 5;
-            E     : constant Positive := (if Exact then 3 else 4);
-         begin
-            Next := Next + 1;
-            Assert (Args = Field (C, (if Exact then 2 else 3)), "replay args");
-            Assert
-              (Exact or else Value.Present = Number (Field (C, 2)).Present,
-               "optional input");
-            if Wrong then
-               return (Failure, To_Unbounded_String ("wrong"));
-            elsif Field (C, E) /= "-" then
-               return (Failure, To_Unbounded_String (Field (C, E)));
-            elsif Exact then
-               return (Exact_Value, To_Unbounded_String (Field (C, 4)));
-            else
-               return (Float_Value, Number (Field (C, 5)).Value);
-            end if;
-         end Call;
-         R                           : Report;
-      begin
-         Read (Path, Save'Access);
-         R := Replay (Path, Name, Single, Call'Access);
-         Assert (R.Rows = Natural (Rows.Length), "replay count");
-         Assert
-           (R.Error_Rows = Expected_Errors and then R.X_Rows = Expected_X,
-            "replay route counts");
-         Assert (R.Worst = 0.0, "oracle gives zero error");
-         Wrong := True;
-         Next := 1;
-         begin
-            R := Replay (Path, Name, Single, Call'Access);
-            Assert (False, "wrong replay accepted");
-         exception
-            when Fixture_Error =>
-               null;
-         end;
-      end Probe;
    begin
       Probe ("tests/fixtures/values.tsv", "factor_value", False);
       Probe ("tests/fixtures/values_f32.tsv", "factor_value", True);
