@@ -1,5 +1,6 @@
 --  Ricemath_Units_Glue: the error values and the public constants of the crate.
 --  An error is a value, not an exception. The texts equal the Rust Display texts.
+
 package Ricemath_Units_Glue
   with SPARK_Mode => On, Pure
 is
@@ -20,9 +21,9 @@ is
    end record;
 
    function To_Text (S : String) return Text
-     with Pre => S'Length <= Max_Text;
+   with Pre => S'Length <= Max_Text;
    function Image (T : Text) return String
-     with Post => Image'Result'Length = T.Length;
+   with Post => Image'Result'Length = T.Length;
 
    --  One exponent for each base unit, in the order of BASE_UNITS: kg m s A K mol cd.
    type Dimension is array (1 .. Base_Count) of Integer;
@@ -43,28 +44,40 @@ is
    Energy             : constant Dimension := [1, 2, -2, 0, 0, 0, 0];
    Power              : constant Dimension := [1, 2, -3, 0, 0, 0, 0];
 
-   type Unit_Kind is (Si_Base, Si_Derived, Si_Accepted, Customary, Temperature_Kind);
+   type Unit_Kind is
+     (Si_Base, Si_Derived, Si_Accepted, Customary, Temperature_Kind);
    type Role is (Input, Output);
 
    type Status_Kind is
-     (Ok, Invalid_Input, Syntax, Unknown_Unit, Prefix_Not_Allowed,
-      Affine_In_Compound, Dimension_Mismatch, No_Value);
+     (Ok,
+      Invalid_Input,
+      Syntax,
+      Unknown_Unit,
+      Prefix_Not_Allowed,
+      Affine_In_Compound,
+      Dimension_Mismatch,
+      No_Value);
 
    --  The Rust Error enum: one variant for each status kind except Ok.
    type Error (Kind : Status_Kind := Ok) is record
       case Kind is
          when Ok =>
             null;
+
          when Invalid_Input =>
             Name   : Text;
             Reason : Text;
+
          when Syntax =>
             Syntax_Position : Natural;
             Syntax_Reason   : Text;
+
          when Unknown_Unit | Prefix_Not_Allowed | Affine_In_Compound =>
             Position : Natural;
+
          when Dimension_Mismatch =>
             From, To : Dimension;
+
          when No_Value =>
             No_Value_Reason : Text;
       end case;
@@ -72,11 +85,11 @@ is
 
    --  The Rust Display text of an error. An Ok value gives the empty text.
    function Message (E : Error) return String
-     with SPARK_Mode => Off;  --  String concatenation is outside SPARK.
+   with SPARK_Mode => Off;  --  String concatenation is outside SPARK.
 
    --  A Rust constructor: crate::error::invalid, too_large, not_finite.
    function Invalid (Name, Reason : String) return Error
-     with Pre => Name'Length <= Max_Text and then Reason'Length <= Max_Text;
+   with Pre => Name'Length <= Max_Text and then Reason'Length <= Max_Text;
    function Too_Large return Error;
    function Not_Finite return Error;
 
