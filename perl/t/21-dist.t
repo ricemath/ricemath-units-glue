@@ -71,6 +71,20 @@ sub check_metadata {
     return;
 }
 
+sub test_unpacked {
+    my ( $tar, $prefix ) = @_;
+    local $ENV{HARNESS_OPTIONS} = 'j2';
+
+    # Given an unpacked tarball outside the checkout, when tested, then replay passes.
+    my $unpack = tempdir( CLEANUP => 1, TMPDIR => 1 );
+    chdir $unpack                           or croak "chdir unpack directory: $!";
+    $tar->extract                           or croak 'extract distribution tarball';
+    chdir $prefix                           or croak "chdir unpacked distribution: $!";
+    run_command( $^X, 'Makefile.PL' )       or croak 'standalone Makefile.PL failed';
+    run_command( $make, '-j', '2', 'test' ) or croak 'standalone make test failed';
+    return;
+}
+
 my $cwd = getcwd();
 chdir $temp or croak "chdir temporary dist: $!";
 my $completed = eval {
@@ -91,13 +105,7 @@ my $completed = eval {
         ok( $shipped{"$prefix/$file"}, "tarball contains $file" );
     }
 
-    # Given an unpacked tarball outside the checkout, when tested, then replay passes.
-    my $unpack = tempdir( CLEANUP => 1, TMPDIR => 1 );
-    chdir $unpack                           or croak "chdir unpack directory: $!";
-    $tar->extract                           or croak 'extract distribution tarball';
-    chdir $prefix                           or croak "chdir unpacked distribution: $!";
-    run_command( $^X, 'Makefile.PL' )       or croak 'standalone Makefile.PL failed';
-    run_command( $make, '-j', '2', 'test' ) or croak 'standalone make test failed';
+    test_unpacked( $tar, $prefix );
     1;
 };
 my $error = $@;
