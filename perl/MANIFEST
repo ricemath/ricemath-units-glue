@@ -33,3 +33,5 @@ t/fixtures/values.tsv
 t/fixtures/values_f32.tsv
 lib/Math/RiceMath/UnitsGlue/data/units.rs
 lib/Math/RiceMath/UnitsGlue/data/signatures.rs
+
+t/22-pod.t
