@@ -4,14 +4,12 @@ with Ada.Numerics;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
-
 package body Fixture_Support
   with SPARK_Mode => Off  --  Test parsing and float checks are outside SPARK.
 is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_64;
    function As_Real is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
-
    function Split (S : String; Separator : Character := ASCII.HT) return Cells is
       C     : Cells;
       First : Positive := S'First;
@@ -33,12 +31,10 @@ is
       Append (S'Last);
       return C;
    end Split;
-
    function Field (C : Cells; Index : Positive) return String
    is (if Index <= C.Length
        then To_String (C.Data (Index))
        else raise Fixture_Error with "missing field");
-
    function Column (C : Cells; Name : String) return Natural is
    begin
       for I in 1 .. C.Length loop
@@ -48,7 +44,6 @@ is
       end loop;
       return 0;
    end Column;
-
    function Number (S : String) return Optional_Number is
       Lower : constant String := Ada.Characters.Handling.To_Lower (S);
       Bits  : Interfaces.Unsigned_64 := 16#7FF0_0000_0000_0000#;
@@ -71,7 +66,6 @@ is
       when Constraint_Error =>
          raise Fixture_Error with "bad number: " & S;
    end Number;
-
    procedure Read (Path : String; Visit : not null access procedure (C : Cells; Line : Positive)) is
       F           : Ada.Text_IO.File_Type;
       Line, Width : Natural := 0;
@@ -120,7 +114,6 @@ is
            with
              Path & ": line" & Natural'Image (Line) & ": " & Ada.Exceptions.Exception_Message (E);
    end Read;
-
    function Float_Matches
      (Got, Oracle, Scale, K : Long_Float; Single : Boolean; X : Optional_Number := (others => <>))
       return Boolean
@@ -133,10 +126,6 @@ is
         abs (Got - Oracle) <= Bound
         and then (not X.Present or else abs (Got - X.Value) <= Bound + abs (X.Value - Oracle));
    end Float_Matches;
-
-   function Exact_Matches (Got, Expected : String) return Boolean
-   is (Got = Expected);
-
    procedure Check_Exact (C : Cells; Got : Result; R : in out Report) is
       X : constant Optional_Number := Number (Field (C, 5));
    begin
@@ -160,9 +149,7 @@ is
          end;
       end if;
    end Check_Exact;
-
    procedure Check_Float (C : Cells; Got : Result; Single : Boolean; R : in out Report) is
-
       O     : constant Long_Float := Number (Field (C, 5)).Value;
       Scale : constant Long_Float := Number (Field (C, 6)).Value;
       K     : constant Long_Float := Number (Field (C, 7)).Value;
@@ -180,7 +167,6 @@ is
          R.X_Rows := R.X_Rows + 1;
       end if;
    end Check_Float;
-
    function Replay
      (Path, Name : String;
       Single     : Boolean;
