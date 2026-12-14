@@ -20,8 +20,9 @@ find(
             return if -d $_;
             my $rel = File::Spec->abs2rel( $_, $root );
             $rel =~ s{\\}{/}gxms;
-            return if $rel =~ m{\Ablib/auto/|\Ablib/\.}xms;
-            return if $rel =~ m{\A(?:blib/|Makefile\z|pm_to_blib\z|(?:MY)?META\.(?:yml|json)\z)}xms;
+            return if $rel =~ m{\Ablib/}xms;
+            return if $rel eq 'Makefile' || $rel eq 'pm_to_blib';
+            return if $rel =~ m{\A(?:MY)?META\.(?:yml|json)\z}xms;
             $on_disk{$rel} = 1;
         },
     },
@@ -30,7 +31,7 @@ find(
 
 open my $mfh, '<', File::Spec->catfile( $root, 'MANIFEST' ) or croak "MANIFEST: $!";
 chomp( my @raw = <$mfh> );
-my @lines = grep {length} @raw;
+my @lines = map { ( split /\s+/xms, $_ )[0] } grep {length} @raw;
 close $mfh;
 my %listed = map { $_ => 1 } @lines;
 

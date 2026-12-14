@@ -51,19 +51,15 @@ sub run_command {
     return $status == 0;
 }
 
-my $cwd = getcwd();
-chdir $temp or croak "chdir temporary dist: $!";
-my $completed = eval {
-    run_command( $^X,   'Makefile.PL' ) or croak 'Makefile.PL failed';
-    run_command( $make, 'distcheck' )   or croak 'distcheck failed';
-    run_command( $make, 'distmeta' )    or croak 'distmeta failed';
-    my $prefix    = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
+sub check_metadata {
+    my ($prefix) = @_;
     my $meta      = CPAN::Meta->load_file( File::Spec->catfile( $prefix, 'META.json' ) );
     my $validator = CPAN::Meta::Validator->new( $meta->as_struct );
     ok( $validator->is_valid, 'metadata validates against meta-spec 2' );
     is( $meta->meta_spec->{version}, 2,                                     'meta-spec 2' );
     is( [ $meta->authors ],          ['Kevin J. Rice <info@ricemath.com>'], 'author metadata' );
-    is( [ $meta->licenses ],         [qw(mit apache_2_0)], 'dual license metadata' );
+    my %licenses = map { $_ => 1 } $meta->licenses;
+    is( [ sort keys %licenses ], [qw(apache_2_0 mit)], 'dual license metadata' );
     my $web = 'https://github.com/ricemath/ricemath-units-glue';
     is( $meta->resources,
         {   homepage   => "$web/blob/HEAD/docs/perl.md",
@@ -72,6 +68,17 @@ my $completed = eval {
         },
         'project resources'
     );
+    return;
+}
+
+my $cwd = getcwd();
+chdir $temp or croak "chdir temporary dist: $!";
+my $completed = eval {
+    run_command( $^X,   'Makefile.PL' ) or croak 'Makefile.PL failed';
+    run_command( $make, 'distcheck' )   or croak 'distcheck failed';
+    run_command( $make, 'distmeta' )    or croak 'distmeta failed';
+    my $prefix    = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
+    check_metadata($prefix);
     run_command( $make, 'dist' ) or croak 'dist failed';
     my @archives = glob 'Math-RiceMath-UnitsGlue-*.tar.gz';
     is( scalar @archives, 1,                                       'one distribution tarball' );
