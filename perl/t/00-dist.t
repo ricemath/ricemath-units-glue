@@ -62,32 +62,12 @@ if ( -f $cargo ) {
 }
 
 # Given a checkout, when bundled data is compared, then no bytes have changed.
-my $repo = File::Spec->catdir( $root, File::Spec->updir );
-# Given a repository checkout, when the CPAN workflow is inspected, then tag triggers and upload guards are present.
-my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
-if ( -f File::Spec->catfile( $repo, 'Cargo.toml' ) ) {
-    open my $wfh, '<', $workflow or croak "CPAN workflow: $!";
-    my @workflow_lines = <$wfh>;
-    close $wfh or croak "close CPAN workflow: $!";
-    my $workflow_text = join q{}, @workflow_lines;
-    my $tags_re = qr{tags:\s*\['v\*',\s*'perl-v\*'\]}xms;
-    my $manual_re = qr{^\s{2}workflow_dispatch:\s*$}xms;
-    my $environment_re = qr{^\s{4}environment:\s+cpan\s*$}xms;
-    my $push_re = qr{event_name\s*==\s*'push'}xms;
-    my $v_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms;
-    my $perl_tag_re = qr{startsWith\(github\.ref,\s*'refs/tags/perl-v'\)}xms;
-    my $url_host_re = qr{https://fastapi\.metacpan\.org/v1/release/}xms;
-    my $url_dist_re = qr{Math-RiceMath-UnitsGlue-\$version}xms;
-    like( $workflow_text, $tags_re, 'workflow triggers on v* and perl-v* tags' );
-    like( $workflow_text, $manual_re, 'workflow supports manual dispatch' );
-    like( $workflow_text, $environment_re, 'publish uses cpan environment' );
-    like( $workflow_text, $push_re, 'publish requires a tag push' );
-    like( $workflow_text, $v_tag_re, 'publish accepts v* tags' );
-    like( $workflow_text, $perl_tag_re, 'publish accepts perl-v* tags' );
-    like( $workflow_text, $url_host_re, 'workflow queries MetaCPAN releases' );
-    like( $workflow_text, $url_dist_re, 'workflow queries the distribution version' );
-    like( $workflow_text, qr{cpan-upload\s+-u\s+.*\s+-p\s+}xms, 'workflow uploads with cpan-upload' );
-}
+my $repo        = File::Spec->catdir( $root, File::Spec->updir );
+my $in_checkout = -f File::Spec->catfile( $repo, 'Cargo.toml' );
+
+# Given a repository checkout, when the CPAN workflow is inspected, then its triggers and upload guards are checked.
+check_cpan_workflow($repo) if $in_checkout;
+
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
     my $bundled = File::Spec->catfile( $Bin, 'fixtures', $file );
     ok( -f $bundled, "$file is bundled" );
@@ -100,6 +80,39 @@ for my $file (qw(units.rs signatures.rs)) {
     ok( -f $bundled, "$file is bundled" );
     my $source = File::Spec->catfile( $repo, 'src', 'generated', $file );
     is( compare( $bundled, $source ), 0, "$file matches generated table" ) if -f $source;
+}
+
+sub check_cpan_workflow {
+
+# Given a repository checkout, when the CPAN workflow is inspected, then tag triggers and upload guards are present.
+    my ($repo) = @_;
+    my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
+    open my $wfh, '<', $workflow or croak "CPAN workflow: $!";
+    my @workflow_lines = <$wfh>;
+    close $wfh or croak "close CPAN workflow: $!";
+    my $workflow_text  = join q{}, @workflow_lines;
+    my $tags_re        = qr{tags:\s*\['v\*',\s*'perl-v\*'\]}xms;
+    my $manual_re      = qr{^\s{2}workflow_dispatch:\s*$}xms;
+    my $environment_re = qr{^\s{4}environment:\s+cpan\s*$}xms;
+    my $push_re        = qr{event_name\s*==\s*'push'}xms;
+    my $v_tag_re       = qr{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms;
+    my $perl_tag_re    = qr{startsWith\(github\.ref,\s*'refs/tags/perl-v'\)}xms;
+    my $url_host_re    = qr{https://fastapi\.metacpan\.org/v1/release/}xms;
+    my $url_dist_re    = qr{Math-RiceMath-UnitsGlue-\$version}xms;
+    like( $workflow_text, $tags_re,        'workflow triggers on v* and perl-v* tags' );
+    like( $workflow_text, $manual_re,      'workflow supports manual dispatch' );
+    like( $workflow_text, $environment_re, 'publish uses cpan environment' );
+    like( $workflow_text, $push_re,        'publish requires a tag push' );
+    like( $workflow_text, $v_tag_re,       'publish accepts v* tags' );
+    like( $workflow_text, $perl_tag_re,    'publish accepts perl-v* tags' );
+    like( $workflow_text, $url_host_re,    'workflow queries MetaCPAN releases' );
+    like( $workflow_text, $url_dist_re,    'workflow queries the distribution version' );
+    like(
+        $workflow_text,
+        qr{cpan-upload\s+-u\s+.*\s+-p\s+}xms,
+        'workflow uploads with cpan-upload'
+    );
+    return;
 }
 
 done_testing;
