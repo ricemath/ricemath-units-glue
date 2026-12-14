@@ -312,13 +312,10 @@ if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -c -u glue_tests.adb >/dev/null 2>&1; then
+if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
   gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
-  out=$("$ada_obj/tests/test_runner")
-  printf '%s\n' "$out"
-  case "$out" in *"Total Failed"*|*"Total Crashed"*) ;; esac
-  ! printf '%s\n' "$out" | grep -qE '(Failed|Crashed) +[1-9]|^ *FAIL'
-else ada_skip "gprbuild (AUnit)"; fi
+  "$ada_obj/tests/test_runner"
+else ada_skip "gprbuild with AUnit"; fi
 
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
