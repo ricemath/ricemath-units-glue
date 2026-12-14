@@ -10,7 +10,6 @@ with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 procedure Test_Runner is
    use AUnit.Assertions;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
-
    procedure Check (Got, Want, Msg : String) is
    begin
       Assert (Got = Want, Msg);
@@ -20,7 +19,6 @@ procedure Test_Runner is
    begin
       Assert (Got = Want, Msg);
    end Check_Real;
-
    generic
       type Real is digits <>;
    procedure Check_Real_Constants;
@@ -37,7 +35,6 @@ procedure Test_Runner is
    begin
       Assert (Got = Want, Msg);
    end Check_Dim;
-
    procedure Test_Version (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
