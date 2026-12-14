@@ -1,5 +1,6 @@
 with Ada.Characters.Handling;
 with Ada.Exceptions;
+with Ada.Numerics;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -9,7 +10,7 @@ package body Fixture_Support is
    function As_Real is new Ada.Unchecked_Conversion
      (Interfaces.Unsigned_64, Long_Float);
 
-   function Split (S : String) return Cells is
+   function Split (S : String; Separator : Character := ASCII.HT) return Cells is
       C : Cells;
       First : Positive := S'First;
       procedure Append (Last : Natural) is
@@ -22,7 +23,7 @@ package body Fixture_Support is
       end Append;
    begin
       for I in S'Range loop
-         if S (I) = ASCII.HT then
+         if S (I) = Separator then
             Append (I - 1);
             First := I + 1;
          end if;
@@ -136,6 +137,34 @@ package body Fixture_Support is
       return Got = Expected;
    end Exact_Matches;
 
+   procedure Check_Exact (C : Cells; Got : Result; R : in out Report) is
+      X : constant Optional_Number := Number (Field (C, 5));
+   begin
+      if Got.Kind /= Exact_Value
+        or else not Exact_Matches (To_String (Got.Text), Field (C, 4))
+      then
+         raise Fixture_Error with "exact result mismatch";
+      end if;
+      if X.Present then
+         declare
+            Parts : constant Cells := Split (To_String (Got.Text), ';');
+            Ratio : constant Cells := Split (Field (Parts, 2), '/');
+            N : constant Long_Float := Number (Field (Ratio, 1)).Value;
+            D : constant Long_Float := Number (Field (Ratio, 2)).Value;
+            Pi : constant Long_Float := Ada.Numerics.Pi;
+            Power : constant Integer := Integer'Value (Field (Parts, 3));
+            Factor : constant Long_Float := N / D * Pi**Power;
+         begin
+            if not (abs (Factor - X.Value) <= 8.0 * 2.0**(-52) * abs X.Value) then
+               raise Fixture_Error with "exact factor outside X bound";
+            end if;
+         end;
+      end if;
+      if X.Present then
+         R.X_Rows := R.X_Rows + 1;
+      end if;
+   end Check_Exact;
+
    function Replay
      (Path, Name : String; Single : Boolean;
       Call : not null access function
@@ -169,11 +198,7 @@ package body Fixture_Support is
             elsif Got.Kind = Failure then
                raise Fixture_Error with "unexpected error: " & To_String (Got.Text);
             elsif Exact then
-               if Got.Kind /= Exact_Value
-                 or else not Exact_Matches (To_String (Got.Text), Field (C, 4))
-               then
-                  raise Fixture_Error with "exact result mismatch";
-               end if;
+               Check_Exact (C, Got, R);
             else
                if Got.Kind /= Float_Value then
                   raise Fixture_Error with "expected float result";
@@ -193,7 +218,7 @@ package body Fixture_Support is
                   R.Worst := Long_Float'Max (R.Worst, abs (Got.Value - O) / (Eps * Scale + Tiny));
                end;
             end if;
-            if Want = "-" and then Number (Field (C, X_Col)).Present then
+            if not Exact and then Want = "-" and then Number (Field (C, X_Col)).Present then
                R.X_Rows := R.X_Rows + 1;
             end if;
          end;

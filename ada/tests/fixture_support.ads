@@ -7,7 +7,7 @@ package Fixture_Support is
       Data   : Cell_Array;
    end record;
    Fixture_Error : exception;
-   function Split (S : String) return Cells;
+   function Split (S : String; Separator : Character := ASCII.HT) return Cells;
    function Field (C : Cells; Index : Positive) return String;
    function Column (C : Cells; Name : String) return Natural;
    procedure Read
