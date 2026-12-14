@@ -97,19 +97,19 @@ Nothing is exported by default. Import C<@EXPORT_OK> names with C<use Math::Rice
 
 =head1 FUNCTIONS
 
-Import names used in examples. Unit operands are Unit objects; exact values are Rational objects.
-C<$type> is C<'f64'> (default) or C<'f32'>; both return Perl scalars. Shared limits are in L</NUMBER TYPES AND ACCURACY>.
-Error names refer to L</ERRORS>. Type-name functions take no arguments, throw no errors and return class names.
+Import names used in examples. Unit operands are Unit objects; exact values are Rational objects. C<$type> is C<'f64'>
+(default) or C<'f32'>; both return Perl scalars. Shared limits are in L</NUMBER TYPES AND ACCURACY>. Error names refer
+to L</ERRORS>. Type-name functions take no arguments, throw no errors and return class names.
 
 =head2 product
 
-C<product($a, $b)> multiplies linear units and returns a Unit. Both offsets must be zero. It throws C<InvalidInput> for
-affine units or C<NoValue> for exceeded limits. Example: C<product(find_unit('ft'), find_unit('ft'));>.
+C<product($a, $b)> multiplies linear units and returns a Unit. It throws C<InvalidInput> for affine units or C<NoValue>
+for exceeded limits. Example: C<product(find_unit('ft'), find_unit('ft'));>.
 
 =head2 quotient
 
-C<quotient($a, $b)> divides linear units and returns a Unit. Both offsets must be zero. It throws C<InvalidInput> for
-affine units or C<NoValue> for exceeded limits. Example: C<quotient(find_unit('m'), find_unit('s'));>.
+C<quotient($a, $b)> divides linear units and returns a Unit. It throws C<InvalidInput> for affine units or C<NoValue>
+for exceeded limits. Example: C<quotient(find_unit('m'), find_unit('s'));>.
 
 =head2 power
 
@@ -124,8 +124,8 @@ limits. Example: C<root(power(find_unit('ft'), 2), 2);>.
 
 =head2 factor_value
 
-C<factor_value($u, $type)> returns a floating Unit factor. It must be finite and normal in the selected precision. It
-throws C<NoValue> for exceeded limits. Example: C<factor_value(find_unit('ft'), 'f32');>.
+C<factor_value($u, $type)> returns a finite normal floating Unit factor. Exceeded limits throw C<NoValue>. Example:
+C<factor_value(find_unit('ft'), 'f32');>.
 
 =head2 conversion
 
