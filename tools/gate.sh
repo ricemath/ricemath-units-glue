@@ -292,6 +292,34 @@ git archive --format=tar HEAD go | tar -xf - -C "$alone"
 )
 rm -rf "$alone"
 
+# Ada (ada/): each step prints one SKIPPED line when its tool is missing. Build files go to target/ada.
+ada_obj="$PWD/target/ada"
+ada_skip() { printf 'SKIPPED: %s\n' "$1"; }
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+else ada_skip gprbuild; fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+else ada_skip gnatformat; fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from=ada/gnatcheck.rules
+else ada_skip gnatcheck; fi
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+if command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
+else ada_skip gnatprove; fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -c -u glue_tests.adb >/dev/null 2>&1; then
+  gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+  out=$("$ada_obj/tests/test_runner")
+  printf '%s\n' "$out"
+  case "$out" in *"Total Failed"*|*"Total Crashed"*) ;; esac
+  ! printf '%s\n' "$out" | grep -qE '(Failed|Crashed) +[1-9]|^ *FAIL'
+else ada_skip "gprbuild (AUnit)"; fi
+
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 for f in $perl_files; do
