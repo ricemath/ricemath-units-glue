@@ -83,10 +83,8 @@ for my $file (qw(units.rs signatures.rs)) {
 }
 
 sub check_cpan_workflow {
-
-# Given a repository checkout, when the CPAN workflow is inspected, then tag triggers and upload guards are present.
-    my ($repo) = @_;
-    my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
+    my ($repository) = @_;
+    my $workflow = File::Spec->catfile( $repository, '.github', 'workflows', 'cpan.yml' );
     open my $wfh, '<', $workflow or croak "CPAN workflow: $!";
     my @workflow_lines = <$wfh>;
     close $wfh or croak "close CPAN workflow: $!";
