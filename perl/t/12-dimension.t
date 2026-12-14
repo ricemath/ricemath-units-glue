@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks code parse_number);
 use Math::RiceMath::UnitsGlue qw(Dimension Error);
@@ -82,7 +83,7 @@ for my $case (@errors) {
 # Given generated files, when decoded, then text stays exact and missing values stay absent.
 my $total = 0;
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     ok( @{$rows} > 0, "$file decoded" );
     my @dimension
         = grep { $_->{function} =~ m/\A(?:dimension|mul|div|powi|pow_ratio)\z/xms } @{$rows};

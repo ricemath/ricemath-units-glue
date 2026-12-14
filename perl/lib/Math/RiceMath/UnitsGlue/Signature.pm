@@ -15,8 +15,7 @@ my $RAT  = 'Math::RiceMath::UnitsGlue::Rational';
 my $UNIT = 'Math::RiceMath::UnitsGlue::Unit';
 my $DIM  = 'Math::RiceMath::UnitsGlue::Dimension';
 
-my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
-    'src', 'generated', 'signatures.rs' );
+my $TABLE = File::Spec->catfile( dirname(__FILE__), 'data', 'signatures.rs' );
 my @ROWS;
 my $RAW      = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
 my $KRATE    = qr{Argument\s\{\skrate:\s"([^"]+)",}xms;
@@ -105,6 +104,6 @@ A port of the Rust module C<signature>. C<arguments> returns the rows of a
 run or throws C<InvalidInput> (C<krate>, C<function>, C<variant>).
 C<find_argument> returns the first row of that name or throws C<InvalidInput>
 (C<name>). C<check_argument> returns the C<Conversion> to the stated unit.
-C<table()> reads C<src/generated/signatures.rs>.
+C<table()> reads the bundled C<data/signatures.rs>.
 
 =cut

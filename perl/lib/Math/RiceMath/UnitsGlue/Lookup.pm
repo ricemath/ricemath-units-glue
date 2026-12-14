@@ -17,8 +17,7 @@ my $UNIT = 'Math::RiceMath::UnitsGlue::Unit';
 my $DIM  = 'Math::RiceMath::UnitsGlue::Dimension';
 
 # The generated Rust table is the one source of the rows; no row is typed in this file.
-my $TABLE = File::Spec->catfile( dirname(__FILE__), ( File::Spec->updir ) x 5,
-    'src', 'generated', 'units.rs' );
+my $TABLE = File::Spec->catfile( dirname(__FILE__), 'data', 'units.rs' );
 my ( @UNITS, @PREFIXES );
 
 my $RAW    = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
@@ -125,6 +124,6 @@ the table row with this symbol; else it tries C<da>, then each one-character
 prefix. It throws C<PrefixNotAllowed> or C<UnknownUnit> (position 0), or
 C<NoValue> on integer overflow. C<find_prefix(symbol)> returns the C<Prefix>
 row or throws C<UnknownUnit>. C<units()> and C<prefixes()> return the rows read
-from C<src/generated/units.rs>; C<load_tables(path)> reads another copy.
+from the bundled C<data/units.rs>; C<load_tables(path)> reads another copy.
 
 =cut

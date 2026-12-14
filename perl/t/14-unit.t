@@ -5,6 +5,7 @@ use warnings;
 use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks);
 use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit Conversion UnitDef Prefix
@@ -52,7 +53,9 @@ fails( sub { $scaled_value->( $one,      9, 'f32' ) }, 'NoValue' );
 fails( sub { $scaled_value->( $unit_one, 9, 'f64' ) }, 'NoValue' );
 
 # Given the generated pi powers, when computed, then every bit equals the Rust table.
-open my $fh, '<', "$Bin/../../src/generated/units.rs" or croak "units.rs: $!";
+open my $fh, '<',
+    File::Spec->catfile( $Bin, '..', 'lib', 'Math', 'RiceMath', 'UnitsGlue', 'data', 'units.rs' )
+    or croak "units.rs: $!";
 my $text = do { local $/ = undef; <$fh> };
 close $fh or croak "close: $!";
 for my $case ( [ f64 => 'PI_POWERS_F64' ], [ f32 => 'PI_POWERS_F32' ] ) {
@@ -101,7 +104,7 @@ is( \@arg_fields, [ 'c', 'f', 'ft3', 'ft^3' ], 'Argument' );
 # Given the fixture files, when scanned, then no row belongs to these types (0 functions).
 my $total = 0;
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     ok( @{$rows} > 0, "$file decoded" );
     my @mine = grep { $_->{function} =~ m/\A(?:unit|table)\z/xms } @{$rows};
     is( scalar @mine, 0, "$file has no unit or table function rows" );

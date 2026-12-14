@@ -8,8 +8,9 @@ use FindBin qw($Bin);
 use File::Spec;
 use Math::RiceMath::UnitsGlue ();
 
-my $root   = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir );
-my $doc    = File::Spec->catfile( $root, 'docs', 'perl.md' );
+my $root = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir );
+my $doc  = File::Spec->catfile( $root, 'docs', 'perl.md' );
+plan skip_all => 'repository checkout required' if !-f $doc;
 my $script = File::Spec->catfile( $root, 'perl', 'examples', 'example.pl' );
 
 sub read_text {
