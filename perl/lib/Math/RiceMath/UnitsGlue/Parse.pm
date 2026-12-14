@@ -145,6 +145,11 @@ __END__
 
 Math::RiceMath::UnitsGlue::Parse - parse unit text and convert a value between two unit texts
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::UnitsGlue qw(parse_unit);
+    my $force = parse_unit('kg*m/s^2');
+
 =head1 DESCRIPTION
 
 A port of the Rust module C<parse>. C<parse_unit(text)> reads products,
@@ -153,5 +158,15 @@ Positions are byte offsets. It throws C<Syntax>, C<UnknownUnit>,
 C<PrefixNotAllowed>, C<AffineInCompound> or C<NoValue>.
 C<convert_text(value, from, to, type)> throws C<InvalidInput> for NaN or
 infinity, then converts in the type C<f64> (default) or C<f32>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0. See the distribution's LICENSE file.
 
 =cut

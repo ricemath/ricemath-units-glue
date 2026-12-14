@@ -65,6 +65,13 @@ __END__
 
 Math::RiceMath::UnitsGlue::Error - typed Rust-compatible errors
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::UnitsGlue qw(Error);
+    my $class = Error() . '::InvalidInput';
+    my $error = $class->new(name => 'value', reason => 'must be finite');
+    print $error->message, "\n";
+
 =head1 DESCRIPTION
 
 Construct a variant with C<new(name =E<gt> ..., reason =E<gt> ...)>.
@@ -72,5 +79,15 @@ The subclasses InvalidInput, Syntax, UnknownUnit, PrefixNotAllowed,
 AffineInCompound, DimensionMismatch and NoValue retain the Rust variant fields.
 C<kind>, C<name>, C<reason>, C<position>, C<from> and C<to> read those fields.
 C<message> and stringification give Rust Display text; C<throw> dies with the object.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0. See the distribution's LICENSE file.
 
 =cut

@@ -98,6 +98,11 @@ __END__
 
 Math::RiceMath::UnitsGlue::Signature - the units that other specs state for function arguments
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::UnitsGlue qw(find_argument);
+    my $arg = find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb');
+
 =head1 DESCRIPTION
 
 A port of the Rust module C<signature>. C<arguments> returns the rows of a
@@ -105,5 +110,15 @@ run or throws C<InvalidInput> (C<krate>, C<function>, C<variant>).
 C<find_argument> returns the first row of that name or throws C<InvalidInput>
 (C<name>). C<check_argument> returns the C<Conversion> to the stated unit.
 C<table()> reads the bundled C<data/signatures.rs>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0. See the distribution's LICENSE file.
 
 =cut

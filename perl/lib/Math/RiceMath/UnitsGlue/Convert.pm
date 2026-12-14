@@ -69,4 +69,14 @@ for NaN or infinity, then C<DimensionMismatch> or C<NoValue>.
 C<convert_exact(value, from, to)> takes and returns a C<Rational> and throws
 C<NoValue> for a nonzero power of pi or an integer overflow.
 
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0. See the distribution's LICENSE file.
+
 =cut

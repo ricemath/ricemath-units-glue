@@ -82,10 +82,7 @@ Version v0.1.1.
     printf "foot factor: %.8g\n", factor_value($foot);
     printf "32 degF in degC: %.8g\n", convert_text(32, 'degF', 'degC');
 
-This prints:
-
-    foot factor: 0.3048
-    32 degF in degC: 0
+This prints C<foot factor: 0.3048> and C<32 degF in degC: 0> on separate lines.
 
 =head1 DESCRIPTION
 

@@ -83,6 +83,11 @@ __END__
 
 Math::RiceMath::UnitsGlue::Dimension - checked SI dimension exponents
 
+=head1 SYNOPSIS
+
+    use Math::RiceMath::UnitsGlue qw(Dimension);
+    my $area = Dimension->LENGTH->powi(2);
+
 =head1 DESCRIPTION
 
 C<new(m,l,t,i,theta,n,j)> stores C<exponents> in kg, m, s, A, K, mol, cd order.
@@ -94,5 +99,15 @@ C<powi(p)> and C<pow_ratio(p,q)> return new dimensions. Intermediate results
 must fit i32; a rational power must be integral and q must not be zero.
 Failures throw the Rust-compatible InvalidInput or NoValue error object.
 C<BASE_COUNT> gives seven; C<BASE_UNITS> returns a fresh array of SI symbols.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0. See the distribution's LICENSE file.
 
 =cut
