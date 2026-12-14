@@ -73,6 +73,42 @@ function assertRefused(result, message) {
   assert.ok(!result.out.includes("unexpected cargo invocation"), result.out);
 }
 
+// Given each tool that the gate requires, when the setup is read, then the setup or the runner image provides it.
+const PROVIDERS = {
+  "c++": "build-essential", "cc": "build-essential", "g++": "build-essential", "gcc": "build-essential",
+  "nm": "binutils", "clang-tidy": "clang-tidy", "cppcheck": "cppcheck", "cargo": "RUNNER:ci.yml:rustup toolchain install",
+  "rustup": "RUNNER:ci.yml:rustup toolchain install", "go": "RUNNER:ci.yml:setup-go", "node": "RUNNER:ci.yml:setup-node",
+  "gofumpt": "mvdan.cc/gofumpt@", "goimports": "x/tools/cmd/goimports@", "golangci-lint": "golangci-lint/v2/cmd/golangci-lint@",
+  "staticcheck": "cmd/staticcheck@", "mh_lint": "miss_hit==", "mh_metric": "miss_hit==", "mh_style": "miss_hit==",
+  "mkoctfile": "octave-dev", "octave": " octave ", "perl": "RUNNER", "perlcritic": "libperl-critic-perl",
+  "perltidy": "Perl::Tidy@", "podchecker": "RUNNER", "prove": "RUNNER", "python3": "RUNNER", "ruff": "ruff==",
+  "tsc": "typescript@", "wine": " wine ", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
+};
+describe("setup provides every gate tool", () => {
+  const setup = readFileSync(join(here, "gate-setup.sh"), "utf8") + " ";
+  const ci = readFileSync(join(here, "ci.yml"), "utf8");
+  for (const tool of TOOLS) {
+    it(`${tool} is provided`, () => {
+      const key = PROVIDERS[tool];
+      assert.ok(key, `no provider listed for tool ${tool}`);
+      if (key === "RUNNER") return;
+      if (key.startsWith("RUNNER:")) {
+        assert.ok(ci.includes(key.split(":")[2]), `tool ${tool} is not installed by ci.yml`);
+        return;
+      }
+      assert.ok(setup.includes(key), `tool ${tool} is not installed by gate-setup.sh`);
+    });
+  }
+  it("Perl::Tidy has a fixed version and apt perltidy is not used", () => {
+    assert.match(setup, /Perl::Tidy@\d{8}/);
+    assert.ok(!/\bperltidy\b/.test(setup.split("\n").filter((l) => l.includes("apt-get")).join("\n")));
+  });
+  it("pytest and Test2::V0 are installed", () => {
+    assert.ok(setup.includes("pytest=="));
+    assert.ok(setup.includes("libtest2-suite-perl"));
+  });
+});
+
 describe("missing tool", () => {
   for (const tool of TOOLS) {
     it(`${tool} missing`, () => {
