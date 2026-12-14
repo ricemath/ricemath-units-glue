@@ -16,9 +16,11 @@ The distribution includes copies of the generated unit, prefix, and signature
 tables. Tests use bundled fixtures. The source tarball builds and tests outside
 the repository without network access.
 
-## Setup
+## Install
 
-Perl 5.20 or later is required. From the repository root:
+Install the published package with `cpanm Math::RiceMath::UnitsGlue`. See the [MetaCPAN package page](https://metacpan.org/pod/Math::RiceMath::UnitsGlue).
+
+To use the source checkout, Perl 5.20 or later is required. From the repository root:
 
 ```sh
 perl -Iperl/lib perl/examples/example.pl
