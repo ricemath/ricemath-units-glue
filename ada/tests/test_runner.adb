@@ -180,9 +180,8 @@ procedure Test_Runner is
             Expected_Errors := Expected_Errors + 1;
             return (Failure, To_Unbounded_String (Field (C, E)));
          end if;
-         if Number (Field (C, (if Exact then 5 else 8))).Present then
-            Expected_X := Expected_X + 1;
-         end if;
+         Expected_X := Expected_X + Boolean'Pos
+           (Number (Field (C, (if Exact then 5 else 8))).Present);
          if Exact then
             return (Exact_Value, To_Unbounded_String (Field (C, 4)));
          else

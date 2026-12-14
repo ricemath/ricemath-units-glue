@@ -189,16 +189,12 @@ is
             else
                Check_Float (C, Got, Single, R);
             end if;
-            if Want = "-" and then Number (Field (C, (if Exact then 5 else 8))).Present then
-               R.X_Rows := R.X_Rows + 1;
-            end if;
+            R.X_Rows := R.X_Rows + Boolean'Pos
+              (Want = "-" and then Number (Field (C, (if Exact then 5 else 8))).Present);
          end;
       end Visit;
    begin
       Read (Path, Visit'Access);
-      if R.Rows = 0 then
-         raise Fixture_Error with "no rows for " & Name;
-      end if;
-      return R;
+      return (if R.Rows = 0 then raise Fixture_Error with "no rows for " & Name else R);
    end Replay;
 end Fixture_Support;
