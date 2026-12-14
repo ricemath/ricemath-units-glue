@@ -48,7 +48,12 @@ await test("Given the guide, when read, then all required sections and every fun
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
-  for (const section of ["How it works", "Build and sideload", "Lint and tests", "Checked example"]) {
+  for (const section of [
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Checked example",
+  ]) {
     assert.ok(document.includes(`### ${section}\n`), section);
   }
   assert.doesNotMatch(document, /TODO/);
@@ -68,10 +73,13 @@ await test("Given the function sections, when read, then each printed row is a l
   const start = document.indexOf("\n## Functions\n");
   const end = document.indexOf("\n## Errors\n");
   const functionText = document.slice(start, end);
-  const printed = functionText.split("\n").filter((line) => line.trim().startsWith("=UNITSGLUE.") && line.includes(" | "));
+  const printed = functionText
+    .split("\n")
+    .filter((line) => line.trim().startsWith("=UNITSGLUE.") && line.includes(" | "));
   assert.ok(printed.length >= 6, "the sections print too few rows");
   const checked = block(document, "text", marker).split("\n");
-  for (const line of printed) assert.ok(checked.includes(line.trim()), `not in the checked output: ${line}`);
+  for (const line of printed)
+    assert.ok(checked.includes(line.trim()), `not in the checked output: ${line}`);
 });
 
 await test("Given the example, when run over wasm, then the documented output matches every line", (): void => {
