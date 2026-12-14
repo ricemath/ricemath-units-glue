@@ -312,7 +312,7 @@ if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
+if command -v gprbuild >/dev/null 2>&1 && gprls -s -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" >/dev/null 2>&1; then
   gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
   "$ada_obj/tests/test_runner"
 else ada_skip "gprbuild with AUnit"; fi
