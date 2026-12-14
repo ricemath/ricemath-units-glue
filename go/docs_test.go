@@ -112,7 +112,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 }
 
 var readmeSections = []string{
-	"# unitsglue", "## Install", "## Quick start", "## Functions", "## Errors",
+	"# unitsglue, for Go", "## Install", "## Quick start", "## Functions", "## Errors",
 	"## Accuracy", "## Release notes", "## Help",
 }
 
@@ -158,6 +158,7 @@ func readmeExampleErr(text string, source []byte) error {
 	if code == "" {
 		return fmt.Errorf("no marked example")
 	}
+	_, text, _ = strings.Cut(text, "\n## Quick start\n")
 	block, ok := readmeBlock(text, "go")
 	if !ok {
 		return fmt.Errorf("README.md: no go block")
@@ -211,7 +212,7 @@ var codeSpans = regexp.MustCompile("(?s)```.*?```|`[^`\n]*`")
 // stripCode removes code blocks and code spans, which can hold text that looks like a link.
 func stripCode(text string) string { return codeSpans.ReplaceAllString(text, "") }
 
-var markdownLink =regexp.MustCompile(`\]\(([^)]*)\)`)
+var markdownLink = regexp.MustCompile(`\]\(([^)]*)\)`)
 
 // Given the go/ documents, when links are read, then each is https or a relative existing file.
 func TestGoDocumentLinks(t *testing.T) {
