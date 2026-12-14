@@ -52,7 +52,7 @@ sub run_command {
 }
 
 sub check_metadata {
-    my ($prefix) = @_;
+    my ($prefix)  = @_;
     my $meta      = CPAN::Meta->load_file( File::Spec->catfile( $prefix, 'META.json' ) );
     my $validator = CPAN::Meta::Validator->new( $meta->as_struct );
     ok( $validator->is_valid, 'metadata validates against meta-spec 2' );
@@ -77,7 +77,7 @@ my $completed = eval {
     run_command( $^X,   'Makefile.PL' ) or croak 'Makefile.PL failed';
     run_command( $make, 'distcheck' )   or croak 'distcheck failed';
     run_command( $make, 'distmeta' )    or croak 'distmeta failed';
-    my $prefix    = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
+    my $prefix = 'Math-RiceMath-UnitsGlue-' . $Math::RiceMath::UnitsGlue::VERSION;
     check_metadata($prefix);
     run_command( $make, 'dist' ) or croak 'dist failed';
     my @archives = glob 'Math-RiceMath-UnitsGlue-*.tar.gz';
