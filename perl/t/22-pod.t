@@ -25,23 +25,14 @@ sub read_text {
 
 my @modules;
 my $pod;
-find(
-    {   no_chdir => 1,
-        wanted   => sub { push @modules, $File::Find::name if /[.]pm\z/xms && -f $_; },
-    },
-    $lib
-);
+find( sub { push @modules, $File::Find::name if /[.]pm\z/xms && -f $_; }, $lib );
 
 # Given every shipped module, when checked, then POD has no errors or warnings.
 for my $file ( sort @modules ) {
-    my $messages = q{};
-    open my $out, '>', \$messages or croak "POD diagnostics: $!";
     my $checker = Pod::Checker->new( -warnings => 2 );
-    $checker->parse_from_file( $file, $out );
-    close $out or croak "close POD diagnostics: $!";
+    $checker->parse_from_file($file);
     is( $checker->num_errors,   0, "$file has no POD errors" );
     is( $checker->num_warnings, 0, "$file has no POD warnings" );
-    diag $messages if $checker->num_errors || $checker->num_warnings;
     my ($module_pod) = read_text($file) =~ m{^__END__\s*\n(.*)\z}xms;
     $pod = $module_pod if $file =~ m{UnitsGlue[.]pm\z}xms;
     my @required
