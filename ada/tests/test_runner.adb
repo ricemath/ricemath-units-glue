@@ -74,7 +74,6 @@ procedure Test_Runner is
       Check_Dim (Pressure, [1, -1, -2, 0, 0, 0, 0], "pressure");
       Check_Dim (Energy, [1, 2, -2, 0, 0, 0, 0], "energy");
    end Test_Constants;
-
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
@@ -83,7 +82,6 @@ procedure Test_Runner is
       Result.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
       return Result;
    end Suite;
-
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    Status   : constant AUnit.Status := Run (Reporter);
