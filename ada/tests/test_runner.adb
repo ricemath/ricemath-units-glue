@@ -6,7 +6,6 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
-
 procedure Test_Runner is
    use AUnit.Assertions;
    package Caller is new AUnit.Test_Caller (AUnit.Test_Fixtures.Test_Fixture);
