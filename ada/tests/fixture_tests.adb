@@ -28,17 +28,8 @@ is
       return N;
    end Count;
 
-   --  Given each fixture, when read, then its count equals the Go test count.
-   procedure Counts (T : in out AUnit.Test_Fixtures.Test_Fixture) is
-      pragma Unreferenced (T);
-   begin
-      Assert (Count ("tests/fixtures/values.tsv") = 1478, "f64 rows");
-      Assert (Count ("tests/fixtures/values_f32.tsv") = 1476, "f32 rows");
-      Assert (Count ("tests/fixtures/exact.tsv") = 708, "exact rows");
-   end Counts;
-
    --  Given empty fields and comments, when split, then no column is lost.
-   procedure Fields (T : in out AUnit.Test_Fixtures.Test_Fixture) is
+   procedure Reader_And_Bounds (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
       C : constant Cells := Split (Tab & "a" & Tab);
    begin
@@ -57,7 +48,19 @@ is
       Assert (Number ("NaN").Value /= Number ("NaN").Value, "NaN");
       Assert (Number ("inf").Value > Long_Float'Last, "infinity");
       Assert (Number ("-inf").Value < -Long_Float'Last, "negative infinity");
-   end Fields;
+      --  Given each fixture, when read, then its count equals the Go test count.
+      Assert (Count ("tests/fixtures/values.tsv") = 1478, "f64 rows");
+      Assert (Count ("tests/fixtures/values_f32.tsv") = 1476, "f32 rows");
+      Assert (Count ("tests/fixtures/exact.tsv") = 708, "exact rows");
+      --  Given a replay result, when checked, then O and X bounds both apply.
+      Assert (Float_Matches (1.0, 1.0, 1.0, 4.0, False), "equal value");
+      Assert (not Float_Matches (2.0, 1.0, 1.0, 4.0, False), "outside O");
+      Assert
+        (Float_Matches (1.0, 1.0, 1.0, 4.0, True, (Present => True, Value => 2.0)), "X oracle gap");
+      Assert (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
+      Assert (Exact_Matches ("abc", "abc"), "exact text");
+      Assert (not Exact_Matches ("abc", "abd"), "unequal text");
+   end Reader_And_Bounds;
 
    --  Given a bad row, when read, then the exception names the physical line.
    procedure Bad_Row (T : in out AUnit.Test_Fixtures.Test_Fixture) is
@@ -85,19 +88,6 @@ is
                "line number");
       end;
    end Bad_Row;
-
-   --  Given a replay result, when checked, then O and X bounds both apply.
-   procedure Bounds (T : in out AUnit.Test_Fixtures.Test_Fixture) is
-      pragma Unreferenced (T);
-   begin
-      Assert (Float_Matches (1.0, 1.0, 1.0, 4.0, False), "equal value");
-      Assert (not Float_Matches (2.0, 1.0, 1.0, 4.0, False), "outside O");
-      Assert
-        (Float_Matches (1.0, 1.0, 1.0, 4.0, True, (Present => True, Value => 2.0)), "X oracle gap");
-      Assert (not Float_Matches (Number ("NaN").Value, 1.0, 1.0, 4.0, True), "NaN");
-      Assert (Exact_Matches ("abc", "abc"), "exact text");
-      Assert (not Exact_Matches ("abc", "abd"), "unequal text");
-   end Bounds;
 
    package Tables is new Ada.Containers.Vectors (Positive, Cells);
    use Ada.Strings.Unbounded;
@@ -167,10 +157,8 @@ is
 
    procedure Add_To (Suite : AUnit.Test_Suites.Access_Test_Suite) is
    begin
-      Suite.Add_Test (Caller.Create ("Fixture counts", Counts'Access));
-      Suite.Add_Test (Caller.Create ("Fixture fields", Fields'Access));
+      Suite.Add_Test (Caller.Create ("Reader and bounds", Reader_And_Bounds'Access));
       Suite.Add_Test (Caller.Create ("Fixture bad row", Bad_Row'Access));
-      Suite.Add_Test (Caller.Create ("Replay bounds", Bounds'Access));
       Suite.Add_Test (Caller.Create ("Replay fixtures", Replays'Access));
    end Add_To;
 end Fixture_Tests;
