@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks code);
 use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit
@@ -78,7 +79,7 @@ my $total = 0;
 
 # Given an exact fixture row, when the function runs, then the text or the error code equals Rust.
 for my $row ( grep { $mine{ $_->{function} } }
-    @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } )
+    @{ read_rows( File::Spec->catfile( $Bin, 'fixtures', 'exact.tsv' ) ) } )
 {
     $total++;
     my $label = "$row->{function} $row->{args}";
@@ -93,7 +94,7 @@ for my $row ( grep { $mine{ $_->{function} } }
 # Given a float row, when convert runs, then the value is within the Rust tolerance.
 for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     for my $row ( grep { $_->{function} eq 'convert' } @{$rows} ) {
         $total++;
         my ( $from, $to ) = split /,/xms, $row->{units}, 2;

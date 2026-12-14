@@ -312,7 +312,9 @@ for f in $perl_files; do
   perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
 done
 step "Perl: tests under prove"
-prove -I perl/lib -r perl/t
+prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
+step "Perl: standalone CPAN tarball, metadata, distcheck and unpacked make test"
+prove -I perl/lib perl/t/21-dist.t
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check

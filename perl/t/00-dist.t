@@ -6,8 +6,8 @@ use Test2::V0;
 use File::Find;
 use FindBin qw($Bin);
 use File::Spec;
-use Carp qw(croak);
-use version ();
+use Carp          qw(croak);
+use version       ();
 use File::Compare qw(compare);
 
 my $root  = File::Spec->catdir( $Bin, File::Spec->updir );
@@ -69,7 +69,8 @@ for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
     is( compare( $bundled, $source ), 0, "$file matches generated fixture" ) if -f $source;
 }
 for my $file (qw(units.rs signatures.rs)) {
-    my $bundled = File::Spec->catfile( $root, 'lib', 'Math', 'RiceMath', 'UnitsGlue', 'data', $file );
+    my $bundled
+        = File::Spec->catfile( $root, 'lib', 'Math', 'RiceMath', 'UnitsGlue', 'data', $file );
     ok( -f $bundled, "$file is bundled" );
     my $source = File::Spec->catfile( $repo, 'src', 'generated', $file );
     is( compare( $bundled, $source ), 0, "$file matches generated table" ) if -f $source;
