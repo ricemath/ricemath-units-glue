@@ -14,7 +14,6 @@ procedure Test_Runner is
    begin
       Assert (Got = Want, Msg);
    end Check;
-
    procedure Check_Real (Got, Want : Long_Float; Msg : String) is
    begin
       Assert (Got = Want, Msg);
@@ -30,7 +29,6 @@ procedure Test_Runner is
    end Check_Real_Constants;
    procedure Check_Float is new Check_Real_Constants (Float);
    procedure Check_Long_Float is new Check_Real_Constants (Long_Float);
-
    procedure Check_Dim (Got, Want : Dimension; Msg : String) is
    begin
       Assert (Got = Want, Msg);
@@ -40,7 +38,6 @@ procedure Test_Runner is
    begin
       Check (Version, "0.1.1", "Version equals Cargo.toml");
    end Test_Version;
-
    procedure Test_Texts (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
       Syn : constant Error :=
@@ -67,7 +64,6 @@ procedure Test_Runner is
       Check (Message (Not_Finite),
              "no value: the result is not a finite normal value of the type", "not finite");
    end Test_Texts;
-
    procedure Test_Constants (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
