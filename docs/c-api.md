@@ -683,6 +683,30 @@ The library sets `INDEX` for byte positions in unit text. For example, a syntax 
 
 The library was compared with results that were made with exact fractions and with high-precision arithmetic. The report lists 3,662 checks of exact, `double` and `float` results, including expected errors. The C library returns the same bits as the Rust core. A test replays the checks through the C functions. The full list is in [the validation report](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/validation-report.json).
 
+## Prebuilt archives
+
+Prebuilt archives are on [the releases page](https://github.com/ricemath/ricemath-units-glue/releases).
+Each archive has the header, the shared library, the static library and the license files.
+
+The archive name is `ricemath-units-glue-capi-<version>-<target>.tar.gz`.
+On Windows the archive name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each release has a file named `SHA256SUMS.txt`.
+Put it in the folder of the archives.
+Then run this command to check the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Release notes
 
 ### Unreleased
