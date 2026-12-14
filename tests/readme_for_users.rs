@@ -15,20 +15,94 @@ fn readme_starts_with_the_crate_name_and_a_description() {
     assert!(
         lines
             .next()
-            .is_some_and(|line| line.contains("converts values between SI and US customary units"))
+            .is_some_and(|line| line.starts_with("**Languages:**"))
+    );
+    assert_eq!(lines.next(), Some(""));
+    assert!(
+        lines
+            .next()
+            .is_some_and(|line| line.contains("Numbers in engineering have units"))
     );
 }
 
 #[test]
 fn readme_has_the_user_sections_in_order() {
-    // Given the README, when read, then install comes before the example and the licence.
-    let install = line_of("## Install");
-    let example = line_of("## Example");
-    let licence = line_of("## Citations and licence");
-    assert!(install.is_some() && install < example && example < licence);
+    // Given the README, when read, then the sections come in the planned order.
+    let order = [
+        "## Install",
+        "## Quick start",
+        "## Functions",
+        "## Errors",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
+    ];
+    let lines = order.map(line_of);
+    assert!(lines.iter().all(Option::is_some), "a section is missing");
+    assert!(lines.is_sorted(), "the sections are not in order");
     assert!(README.contains("cargo add ricemath-units-glue"));
-    if let Some(other) = line_of("## Other languages") {
-        assert!(example.is_some_and(|line| line < other));
+    assert!(line_of("## Other languages").is_none());
+    assert!(!README.contains("Citations and licence"));
+}
+
+#[test]
+fn readme_start_has_languages_line_and_description_before_install() {
+    // Given the README, when its start is read, then the Languages line and the description come first.
+    let languages = README.find("**Languages:**");
+    let description = README.find("Numbers in engineering have units");
+    let install = README.find("\n## Install");
+    assert!(languages.is_some() && languages < description && description < install);
+}
+
+#[test]
+fn readme_has_release_notes_with_dates_and_the_footer() {
+    // Given the README, when searched, then it has dated release notes and the footer.
+    for text in [
+        "### 0.1.1 (2026-12-08)",
+        "### 0.1.0 (2026-12-08)",
+        "justanyone.com",
+        "Copyright (c) 2026",
+        "LICENSE-MIT",
+        "LICENSE-APACHE",
+    ] {
+        assert!(README.contains(text), "README lacks {text}");
+    }
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
+    for relative in ["](docs/", "](src/", "](spec/"] {
+        assert!(!README.contains(relative), "relative link {relative}");
+    }
+}
+
+#[test]
+fn readme_has_a_full_section_for_each_function() {
+    // Given the root functions, when the README is read, then each has a section with every part.
+    let root = include_str!("../src/lib.rs");
+    for line in root.lines().filter(|line| line.starts_with("pub use ")) {
+        let Some((_, names)) = line.split_once('{') else {
+            continue;
+        };
+        for name in names.trim_end_matches("};").split(',').map(str::trim) {
+            if !name.starts_with(char::is_lowercase) {
+                continue;
+            }
+            let (_, rest) = README
+                .split_once(&format!("\n### `{name}`\n"))
+                .unwrap_or(("", ""));
+            let section = rest.split("\n### ").next().unwrap_or("");
+            for part in [
+                "**In plain words:**",
+                "**Call:**",
+                "**Inputs:**",
+                "**Result:**",
+                "**Errors:**",
+                "**Example:**",
+                "**Method:**",
+            ] {
+                assert!(section.contains(part), "{name}: no {part}");
+            }
+        }
     }
 }
 
@@ -47,38 +121,5 @@ fn readme_has_no_text_about_the_work_on_the_repository() {
         "ready for the",
     ] {
         assert!(!README.contains(text), "README contains {text}");
-    }
-}
-
-#[test]
-fn readme_has_a_header_status_and_link_for_each_language() {
-    // Given the language section, when read, then each language has a status and its document.
-    let section = README
-        .split_once("\n## Other languages\n")
-        .and_then(|(_, rest)| rest.split_once("\n## "))
-        .map_or("", |(section, _)| section);
-    let expected = [
-        ("Python", "docs/python.md"),
-        ("C", "docs/c-api.md"),
-        ("WebAssembly and JavaScript", "docs/wasm.md"),
-        ("Go", "docs/go.md"),
-        ("Perl", "docs/perl.md"),
-        ("Excel (Office add-in)", "docs/excel.md"),
-        ("Excel (XLL add-in)", "docs/excel-xll.md"),
-        ("MATLAB and Octave", "docs/matlab.md"),
-    ];
-    let blocks = section.split("### ").skip(1).collect::<Vec<_>>();
-    assert_eq!(blocks.len(), expected.len());
-    for (block, (language, document)) in blocks.iter().zip(expected) {
-        assert_eq!(block.lines().next(), Some(language));
-        assert!(
-            block.contains("Status: complete, not yet published.")
-                || block.contains("Status: partial."),
-            "{language}: no status"
-        );
-        assert!(
-            block.contains(&format!("See [{document}]({document}).")),
-            "{language}: no link"
-        );
     }
 }
