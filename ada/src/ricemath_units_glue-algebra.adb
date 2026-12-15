@@ -34,32 +34,25 @@ package body Ricemath_Units_Glue.Algebra is
    begin
       return (Num / H, Den / H);
    end Subtract;
-   function Rat_Power (R : Rational; K : Integer) return Rational is
-   begin
-      if K = Integer'First and then R = Rational'(1, 1) then
-         return R;
-      end if;
-      return
-        (if K < 0
-         then Rational'(R.Den**(-K), R.Num**(-K))
-         else Rational'(R.Num**K, R.Den**K));
-   end Rat_Power;
+   function Rat_Power (R : Rational; K : Integer) return Rational
+   is (if K = Integer'First and then R = Rational'(1, 1)
+       then R
+       elsif K < 0
+       then Rational'(R.Den**(-K), R.Num**(-K))
+       else Rational'(R.Num**K, R.Den**K));
    --  Long division emits mantissa bits and retains the exact remainder for ties.
-   generic
-      type F is digits <>;
-   procedure Evaluate (U : Unit; V : out F; E : out Error);
-   procedure Evaluate (U : Unit; V : out F; E : out Error) is
-      package F_Ops is new Ricemath_Units_Glue.Float_Ops (F);
+   procedure Factor_Value (U : Unit; Value : out Real; Status : out Error) is
+      package F_Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       A   : UInt128 := UInt128 (abs U.Factor.Num);
       B   : UInt128 := UInt128 (U.Factor.Den);
       M   : UInt128;
       Exp : Integer := 0;
-      Pi  : F;
+      Pi  : Real;
    begin
-      V := 0.0;
-      E := (Kind => Ok);
+      Value := 0.0;
+      Status := (Kind => Ok);
       if U.Pi not in -Max_Unit_Pi .. Max_Unit_Pi then
-         E :=
+         Status :=
            (No_Value,
             To_Text ("the power of pi of the unit is larger than 4"));
          return;
@@ -75,62 +68,48 @@ package body Ricemath_Units_Glue.Algebra is
          B := B * 2;
          Exp := Exp + 1;
       end loop;
-      if Exp < F'Machine_Emin - 1 then
-         E := Not_Finite;
+      if Exp < Real'Machine_Emin - 1 then
+         Status := Not_Finite;
          return;
       end if;
       M := 1;
       A := A - B;
-      for I in 1 .. F'Machine_Mantissa - 1 loop
-         M := M * 2;
-         --  A*2 can exceed 128 bits when B was scaled; compare by subtraction.
-         if A >= B - A then
-            A := A - (B - A);
-            M := M + 1;
-         else
-            A := A * 2;
-         end if;
+      for I in 1 .. Real'Machine_Mantissa - 1 loop
+         --  Compare by subtraction because twice the remainder can exceed 128 bits.
+         M := M * 2 + Boolean'Pos (A >= B - A);
+         A := (if A >= B - A then A - (B - A) else A * 2);
       end loop;
       if A > B - A or else (A = B - A and then M rem 2 = 1) then
          M := M + 1;
       end if;
-      V := F'Scaling (F (M), Exp - F'Machine_Mantissa + 1);
+      Value := Real'Scaling (Real (M), Exp - Real'Machine_Mantissa + 1);
       if U.Factor.Num < 0 then
-         V := -V;
+         Value := -Value;
       end if;
-      if U.Pi /= 0 then
-         if not F_Ops.Pi_Power (U.Pi, Pi) then
-            E := Not_Finite;
-            return;
-         end if;
-         V := V * Pi;
+      if F_Ops.Pi_Power (U.Pi, Pi) then
+         Value := Value * Pi;
       end if;
-      if not F_Ops.Is_Finite (V) or else abs V < F_Ops.Tiny then
-         E := Not_Finite;
+      if not F_Ops.Is_Finite (Value) or else abs Value < F_Ops.Tiny then
+         Status := Not_Finite;
       end if;
    exception
       when Constraint_Error =>
-         V := 0.0;
-         E := Not_Finite;
-   end Evaluate;
-   procedure Eval_Real is new Evaluate (Real);
-   procedure Eval_Wide is new Evaluate (Long_Float);
-   procedure Factor_Value (U : Unit; Value : out Real; Status : out Error) is
-   begin
-      Eval_Real (U, Value, Status);
+         Value := 0.0;
+         Status := Not_Finite;
    end Factor_Value;
    procedure Finish (V : Unit; Value : out Unit; Status : out Error) is
-      Scale : Long_Float;
    begin
-      Value := One;
-      if V.Factor.Num <= 0 then
-         Status := Invalid ("factor", "must be greater than 0");
-         return;
-      end if;
-      Eval_Wide (V, Scale, Status);
-      if Status.Kind = Ok then
-         Value := V;
-      end if;
+      --  A positive i128 ratio times pi**k is always normal and finite in f64.
+      Status :=
+        (if V.Factor.Num <= 0
+         then Invalid ("factor", "must be greater than 0")
+         elsif V.Pi not in -Max_Unit_Pi .. Max_Unit_Pi
+         then
+           Error'
+             (No_Value,
+              To_Text ("the power of pi of the unit is larger than 4"))
+         else Error'(Kind => Ok));
+      Value := (if Status.Kind = Ok then V else One);
    end Finish;
    procedure Binary_Unit
      (A, B : Unit; Dividing : Boolean; Value : out Unit; Status : out Error)
@@ -236,21 +215,13 @@ package body Ricemath_Units_Glue.Algebra is
          return;
       end if;
       Status := Invalid ("u", "the root of the unit is not exact");
-      for I in V.Dims'Range loop
-         if U.Dims (I) rem N /= 0 then
-            return;
-         end if;
-         V.Dims (I) := U.Dims (I) / N;
-      end loop;
-      if U.Pi rem N /= 0 then
+      if (for some D of U.Dims => D rem N /= 0) or else U.Pi rem N /= 0 then
          return;
       end if;
+      V.Dims := [for D of U.Dims => D / N];
       Num := Exact_Root (abs U.Factor.Num, N);
-      if Num < 0 then
-         return;
-      end if;
       Den := Exact_Root (U.Factor.Den, N);
-      if Den < 0 then
+      if Num < 0 or else Den < 0 then
          return;
       end if;
       V.Factor := (Num, Den);
