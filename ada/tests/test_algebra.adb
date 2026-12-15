@@ -123,7 +123,53 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          U.Factor.Num := U.Factor.Num + 2; Factor_Value (U, Y, E);
          Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa + 4.0, "round tie up");
       end Properties;
-      procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; end if;
+      procedure Format_Check (D : Dimension) is
+         Buf : String (5 .. 132) := [others => '?']; N, M : Natural;
+      begin
+         Fmt.Format_Base (D, Buf, N, E); Assert (E.Kind = Ok, "ample");
+         Assert ((for all Ch of Buf (5 + N .. Buf'Last) => Ch = '?'), "suffix");
+         Assert ((for all Ch of Buf (5 .. 4 + N) => Ch in '0' .. '9' | '^' | '-' | '*' | 'k' | 'g' | 'm' | 's' | 'A' | 'K' | 'o' | 'l' | 'c' | 'd'), "grammar");
+         declare Short : String (1 .. N - 1) := [others => '?']; Exact : String (1 .. N); begin
+            Fmt.Format_Base (D, Short, M, E); Assert (E = Invalid ("buf", "is too short for the text") and then (for all Ch of Short => Ch = '?'), "short");
+            Fmt.Format_Base (D, Exact, M, E); Assert (E.Kind = Ok and M = N and Exact = Buf (5 .. 4 + N), "exact"); end;
+      end Format_Check;
+      procedure Extra_Properties is
+         Txt : Text; Prefix : L.Prefix; R, Input : Rational; X, Z, Exact : Real;
+         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
+      begin
+         --  Given table rows, when looked up, then exact symbols win, aliases use the first row, and identity preserves bits.
+         for Row of L.Units loop L.Find_Unit (Image (Row.Symbol), U, E); Assert (E.Kind = Ok and U = Row.Value, "own unit");
+            Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok, "symbol");
+            for First of L.Units loop if First.Value = U then Assert (First.Symbol = Txt, "first alias"); exit; end if; end loop;
+            for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
+               Cvt.Convert (X, U, U, Y, E); Assert (E.Kind = Ok and then Bits (X) = Bits (Y), "identity"); end loop; Format_Check (U.Dims); end loop;
+         for P of L.Prefixes loop L.Find_Prefix (Image (P.Symbol), Prefix, E); Assert (E.Kind = Ok and Prefix = P, "own prefix"); end loop;
+         for I in 1 .. 6 loop declare Sym : constant String := (if I = 4 then L.Micro else Part ("k m h u u da", I, ' ')); Base : constant String := Part ("m g Pa s s m", I, ' '); begin
+            L.Find_Prefix (Sym, Prefix, E); Assert (E.Kind = Ok, "prefix"); W := One; W.Factor := (if Prefix.Exponent >= 0 then Rational'(10**Prefix.Exponent, 1) else Rational'(1, 10**(-Prefix.Exponent)));
+            Product (W, Unit_Of (Base), V, E); Assert (E.Kind = Ok, "prefix product"); L.Find_Unit (Sym & Base, U, E); Assert (E.Kind = Ok and U = V, "prefixed unit"); end; end loop;
+         --  Given binary inputs, when converted exactly and back, then rounded values meet the Rust bounds.
+         for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' '));
+            for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
+               declare Exp : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa; Mantissa : constant Int128 := Int128 (Real'Scaling (X, -Exp)); begin
+                  Input := (if Exp < 0 then Rational'(Mantissa, 2**(-Exp)) else Rational'(Mantissa * 2**Exp, 1)); end;
+               Cvt.Convert_Exact (Input, U, V, R, E); Assert (E.Kind = Ok, "exact conversion"); W := One; W.Factor := R; Factor_Value (W, Exact, E); Assert (E.Kind = Ok, "round exact");
+               Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
+               Cvt.Convert (Y, V, U, Z, E); Assert (E.Kind = Ok and then abs (Z - X) <= 2.0 * Ops.Epsilon * abs X, "round trip"); end loop; end loop;
+         for I in 1 .. 2 loop Cvt.Convert (Real (Long_Float'(if I = 1 then 32.0 else 273.15)), Unit_Of ((if I = 1 then "degF" else "K")), Unit_Of ("degC"), Y, E); Assert (E.Kind = Ok and Y = 0.0, "zero"); end loop;
+         Format_Check (Dimensionless); Format_Check (Area); Format_Check (Volume); Format_Check (Speed); Format_Check ([others => Integer'First]); Format_Check ([others => Integer'Last]);
+         declare Buf : String (Positive'Last .. Positive'Last) := "?"; N : Natural; begin Fmt.Format_Base (Dimensionless, Buf, N, E); Assert (E.Kind = Ok and N = 1 and Buf = "1", "last index"); end;
+         --  Given exceptional inputs, when called, then the Rust error order and texts are retained.
+         for I in 1 .. 3 loop Cvt.Convert (Number (Part ("NaN inf -inf", I, ' ')), Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E = Invalid ("value", "must be finite"), "nonfinite first"); end loop;
+         Cvt.Convert (1.0, Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E.Kind = Dimension_Mismatch, "dimensions");
+         Cvt.Convert_Exact ((1, 1), Unit_Of ("m"), Unit_Of ("s"), R, E); Assert (E.Kind = Dimension_Mismatch, "exact dimensions");
+         Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");
+         Cvt.Convert_Exact ((Int128'Last, 1), Unit_Of ("km"), Unit_Of ("m"), R, E); Assert (E = Too_Large, "overflow");
+         Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, U, E); Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound");
+         Fmt.Symbol_Of (Unit_Of ("km"), Txt, E); Assert (E = Invalid ("u", "no unit of the table is equal"), "absent");
+         declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, U, E); Assert (E.Kind = Ok and U = Unit_Of ("km"), "symbol bounds"); end;
+      end Extra_Properties;
+      procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; Extra_Properties; end if;
       end Run;
    end Checks;
    package F32 is new Checks (Float, Single);
