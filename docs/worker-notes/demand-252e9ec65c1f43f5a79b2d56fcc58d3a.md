@@ -23,3 +23,4 @@ The cache override is in the command environment only. Kept the row within its l
 - 2026-12-15T09:50:54Z launcher: no commit for 61 s; 1068 s elapsed. Files changed so far: README.md, ada/alire.toml, ada/examples/example.gpr, ada/examples/units_glue_example.adb, ada/tests/ricemath_units_glue_tests.gpr, ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/ada.md, docs/pages/under-construction.md, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 The third run has reached Go static analysis with the writable cache; Rust and C suites remain green.
 Go race tests are still running without reported failures. Waiting for the Ada and later packaging stages.
+Go race tests and benchmarks passed. Cross builds are still in progress; the Ada example had already passed its standalone and AUnit checks.
