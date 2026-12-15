@@ -16,57 +16,33 @@ package body Ricemath_Units_Glue.Algebra is
       end loop;
       return X;
    end Gcd;
-   procedure Multiply (A, B : Rational; V : out Rational; E : out Error) is
+   function Multiply (A, B : Rational) return Rational is
       G1 : constant Int128 := Gcd (A.Num, B.Den);
       G2 : constant Int128 := Gcd (B.Num, A.Den);
    begin
-      V := ((A.Num / G1) * (B.Num / G2), (A.Den / G2) * (B.Den / G1));
-      E := (Kind => Ok);
-   exception
-      when Constraint_Error =>
-         V := (0, 1);
-         E := Too_Large;
+      return ((A.Num / G1) * (B.Num / G2), (A.Den / G2) * (B.Den / G1));
    end Multiply;
-   procedure Divide (A, B : Rational; V : out Rational; E : out Error) is
-      Inv : Rational;
+   function Divide (A, B : Rational) return Rational is
    begin
-      V := (0, 1);
-      if B.Num = 0 then
-         E := Invalid ("divisor", "must not be 0");
-         return;
-      end if;
-      Inv := ((if B.Num < 0 then -B.Den else B.Den), abs B.Num);
-      Multiply (A, Inv, V, E);
+      return Multiply (A, ((if B.Num < 0 then -B.Den else B.Den), abs B.Num));
    end Divide;
-   procedure Subtract (A, B : Rational; V : out Rational; E : out Error) is
-      G           : constant Int128 := Gcd (A.Den, B.Den);
-      Num, Den, H : Int128;
+   function Subtract (A, B : Rational) return Rational is
+      G   : constant Int128 := Gcd (A.Den, B.Den);
+      Num : constant Int128 := A.Num * (B.Den / G) - B.Num * (A.Den / G);
+      Den : constant Int128 := (A.Den / G) * B.Den;
+      H   : constant Int128 := Gcd (Num, Den);
    begin
-      Num := A.Num * (B.Den / G) - B.Num * (A.Den / G);
-      Den := (A.Den / G) * B.Den;
-      H := Gcd (Num, Den);
-      V := (Num / H, Den / H);
-      E := (Kind => Ok);
-   exception
-      when Constraint_Error =>
-         V := (0, 1);
-         E := Too_Large;
+      return (Num / H, Den / H);
    end Subtract;
-   procedure Rat_Power
-     (R : Rational; K : Integer; V : out Rational; E : out Error)
-   is
-      N : constant Long_Long_Integer := abs Long_Long_Integer (K);
+   function Rat_Power (R : Rational; K : Integer) return Rational is
    begin
-      V := (1, 1); E := (Kind => Ok);
-      if N > Long_Long_Integer (Natural'Last) then
-         if R /= V then E := Too_Large; end if;
-      elsif K < 0 then
-         V := (R.Den ** Natural (N), R.Num ** Natural (N));
-      else
-         V := (R.Num ** Natural (N), R.Den ** Natural (N));
+      if K = Integer'First and then R = Rational'(1, 1) then
+         return R;
       end if;
-   exception
-      when Constraint_Error => V := (0, 1); E := Too_Large;
+      return
+        (if K < 0
+         then Rational'(R.Den**(-K), R.Num**(-K))
+         else Rational'(R.Num**K, R.Den**K));
    end Rat_Power;
    --  Long division emits mantissa bits and retains the exact remainder for ties.
    generic
@@ -176,14 +152,10 @@ package body Ricemath_Units_Glue.Algebra is
             then A.Dims (I) - B.Dims (I)
             else A.Dims (I) + B.Dims (I));
       end loop;
-      if Dividing then
-         Divide (A.Factor, B.Factor, V.Factor, Status);
-      else
-         Multiply (A.Factor, B.Factor, V.Factor, Status);
-      end if;
-      if Status.Kind /= Ok then
-         return;
-      end if;
+      V.Factor :=
+        (if Dividing
+         then Divide (A.Factor, B.Factor)
+         else Multiply (A.Factor, B.Factor));
       V.Pi := (if Dividing then A.Pi - B.Pi else A.Pi + B.Pi);
       Finish (V, Value, Status);
    exception
@@ -211,10 +183,7 @@ package body Ricemath_Units_Glue.Algebra is
       for I in V.Dims'Range loop
          V.Dims (I) := U.Dims (I) * K;
       end loop;
-      Rat_Power (U.Factor, K, V.Factor, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
+      V.Factor := Rat_Power (U.Factor, K);
       V.Pi := U.Pi * K;
       Finish (V, Value, Status);
    exception
@@ -227,10 +196,11 @@ package body Ricemath_Units_Glue.Algebra is
    is
       P : Int128;
    begin
-      P := Int128 (Mid) ** N;
+      P := Int128 (Mid)**N;
       return (if UInt128 (P) < X then -1 elsif UInt128 (P) = X then 0 else 1);
    exception
-      when Constraint_Error => return 1;
+      when Constraint_Error =>
+         return 1;
    end Compare_Power;
    function Exact_Root (X : Int128; N : Positive) return Int128 is
       Lo  : UInt128 := 0;
@@ -290,18 +260,14 @@ package body Ricemath_Units_Glue.Algebra is
    procedure Conversion
      (From, To : Unit; Value : out Conversion_Map; Status : out Error)
    is
-      V       : Conversion_Map;
-      Z, Temp : Rational;
+      V : Conversion_Map;
    begin
       Value := V;
       if From.Dims /= To.Dims then
          Status := (Dimension_Mismatch, From.Dims, To.Dims);
          return;
       end if;
-      Divide (From.Factor, To.Factor, V.Ratio, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
+      V.Ratio := Divide (From.Factor, To.Factor);
       V.Pi := From.Pi - To.Pi;
       if V.Pi /= 0 and then (From.Offset.Num /= 0 or else To.Offset.Num /= 0)
       then
@@ -310,18 +276,11 @@ package body Ricemath_Units_Glue.Algebra is
             To_Text ("the zero point of the conversion is not rational"));
          return;
       end if;
-      Multiply (To.Offset, To.Factor, Z, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
-      Divide (Z, From.Factor, Temp, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
-      Subtract (Temp, From.Offset, V.Zero, Status);
-      if Status.Kind = Ok then
-         Value := V;
-      end if;
+      V.Zero :=
+        Subtract
+          (Divide (Multiply (To.Offset, To.Factor), From.Factor), From.Offset);
+      Value := V;
+      Status := (Kind => Ok);
    exception
       when Constraint_Error =>
          Status := Too_Large;
