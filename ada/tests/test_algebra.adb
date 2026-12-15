@@ -1,12 +1,9 @@
-with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Ada.Text_IO;
+with Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO;
+use Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
-with Fixture_Reader; use Fixture_Reader;
-with Replay;
+with Fixture_Reader, Replay; use Fixture_Reader;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
-with Ricemath_Units_Glue.Algebra;
-with Ricemath_Units_Glue.Float_Ops;
+with Ricemath_Units_Glue.Algebra, Ricemath_Units_Glue.Float_Ops;
 package body Test_Algebra is
    generic
       type Real is digits <>;
@@ -211,11 +208,9 @@ package body Test_Algebra is
          Path : constant String := Dir &
            (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
       begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
-         while not Ada.Text_IO.End_Of_File (F) loop
-            Exact_Row (Ada.Text_IO.Get_Line (F), Count);
+         for Data of Definitions loop
+            Exact_Row (To_String (Data), Count);
          end loop;
-         Ada.Text_IO.Close (F);
          Assert (Count = 110, "all exact algebra rows");
          Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Path);
          while not Ada.Text_IO.End_Of_File (F) loop
