@@ -969,7 +969,12 @@ pub fn check_argument(
 - **Example:**
 
 ```rust
-use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
+use ricemath_units_glue::{
+    Error,
+    check_argument,
+    find_argument,
+    find_unit,
+};
 let argument = find_argument(
     "ricemath-psychro",
     "calc_from_rel_hum",

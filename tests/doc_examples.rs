@@ -14,13 +14,7 @@ fn readme_output(name: &str) -> String {
 
 #[test]
 fn readme_quick_start_block_1() -> Result<(), ricemath_units_glue::Error> {
-    use ricemath_units_glue::{
-        Dimension,
-        Error,
-        convert_text,
-        converter,
-        find_unit,
-    };
+    use ricemath_units_glue::{Dimension, Error, convert_text, converter, find_unit};
     let celsius = convert_text(32.0_f64, "degF", "degC")?;
     assert_eq!(celsius.to_bits(), 0.0_f64.to_bits());
     let metres = find_unit("m")?;
@@ -55,15 +49,18 @@ fn readme_indexes_every_root_function() {
 #[test]
 fn readme_rust_blocks_have_tested_bodies() {
     // Given README Rust blocks, when compared with this test file, then their bodies match.
+    // The README breaks lines at 72 characters, so compare without white space and trailing commas.
+    let squash = |text: &str| {
+        text.split_whitespace()
+            .collect::<String>()
+            .replace(",)", ")")
+            .replace(",}", "}")
+    };
     let readme = include_str!("../README.md");
-    let tests = include_str!("doc_examples.rs")
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n");
+    let tests = squash(include_str!("doc_examples.rs"));
     for block in readme.split("```rust\n").skip(1) {
         let (body, _) = block.split_once("```").unwrap();
-        assert!(tests.contains(body.trim()), "untested README example");
+        assert!(tests.contains(&squash(body)), "untested README example");
     }
 }
 
@@ -150,15 +147,7 @@ fn guide_pages_have_sections_and_tested_rust_bodies() {
 
 #[test]
 fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn core::error::Error>> {
-    use ricemath_units_glue::{
-        Error,
-        find_unit,
-        power,
-        product,
-        quotient,
-        root,
-        symbol_of,
-    };
+    use ricemath_units_glue::{Error, find_unit, power, product, quotient, root, symbol_of};
     use std::io::{self, Write};
     let inch = find_unit("in")?;
     let area = power(&inch, 2)?;
@@ -181,13 +170,7 @@ fn build_unit_products_powers_and_roots_block_1() -> Result<(), Box<dyn core::er
 #[test]
 fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_units_glue::{
-        Rational,
-        convert,
-        convert_exact,
-        convert_slice,
-        converter,
-        find_unit,
-        ,
+        Rational, convert, convert_exact, convert_slice, converter, find_unit,
     };
     use std::io::{self, Write};
     let metres = find_unit("m")?;
@@ -315,14 +298,7 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
 
 #[test]
 fn format_si_base_units_block_1() -> Result<(), ricemath_units_glue::Error> {
-    use ricemath_units_glue::{
-        Dimension,
-        Error,
-        find_unit,
-        format_base,
-        parse_unit,
-        symbol_of,
-    };
+    use ricemath_units_glue::{Dimension, Error, find_unit, format_base, parse_unit, symbol_of};
     let mut buffer = [0_u8; 32];
     let text = format_base(Dimension::PRESSURE, &mut buffer)?;
     assert_eq!(text, "kg*m^-1*s^-2");
@@ -340,21 +316,10 @@ fn format_si_base_units_block_1() -> Result<(), ricemath_units_glue::Error> {
 #[test]
 fn check_function_argument_units_block_1() -> Result<(), ricemath_units_glue::Error> {
     use ricemath_units_glue::{
-        Error,
-        arguments,
-        check_argument,
-        convert,
-        find_argument,
-        find_unit,
-        ,
+        Error, arguments, check_argument, convert, find_argument, find_unit,
     };
     let signature = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
-    let argument = find_argument(
-        "ricemath-psychro",
-        "calc_from_rel_hum",
-        "si",
-        "t_dry_bulb",
-    )?;
+    let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
     assert!(signature.iter().any(|row| row == argument));
     let caller = find_unit("degF")?;
     let map = check_argument(argument, &caller)?;
@@ -383,19 +348,8 @@ fn readme_compound_and_argument_block_1() -> Result<(), ricemath_units_glue::Err
 
 #[test]
 fn readme_compound_and_argument_block_2() -> Result<(), ricemath_units_glue::Error> {
-    use ricemath_units_glue::{
-        Error,
-        check_argument,
-        convert,
-        find_argument,
-        find_unit,
-    };
-    let argument = find_argument(
-        "ricemath-psychro",
-        "calc_from_rel_hum",
-        "si",
-        "t_dry_bulb",
-    )?;
+    use ricemath_units_glue::{Error, check_argument, convert, find_argument, find_unit};
+    let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
     let caller_unit = find_unit("degF")?;
     let map = check_argument(argument, &caller_unit)?;
     assert_eq!(map.pi(), 0);
@@ -823,12 +777,7 @@ fn readme_function_example_find_argument() {
     }
     let result = (|| {
         use ricemath_units_glue::{Error, find_argument};
-        let argument = find_argument(
-            "ricemath-psychro",
-            "calc_from_rel_hum",
-            "si",
-            "t_dry_bulb",
-        )?;
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
         println!("{} {}", argument.name, argument.stated);
         Ok::<(), Error>(())
     })();
@@ -852,12 +801,7 @@ fn readme_function_example_check_argument() {
     }
     let result = (|| {
         use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
-        let argument = find_argument(
-            "ricemath-psychro",
-            "calc_from_rel_hum",
-            "si",
-            "t_dry_bulb",
-        )?;
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
         let caller = find_unit("degF")?;
         let map = check_argument(argument, &caller)?;
         println!("{} {}", map.ratio(), map.zero());
