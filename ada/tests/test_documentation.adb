@@ -4,15 +4,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 package body Test_Documentation is
    use Ada.Text_IO, Ada.Strings.Unbounded;
    function Read (Path : String) return String is
-      F : File_Type;
-      S : Unbounded_String;
+      F : File_Type; S : Unbounded_String;
    begin
       Open (F, In_File, Path);
       while not End_Of_File (F) loop
          Append (S, Get_Line (F) & ASCII.LF);
       end loop;
-      Close (F);
-      return To_String (S);
+      Close (F); return To_String (S);
    end Read;
    procedure Blocks (Page : String) is
       Output : File_Type;
@@ -53,8 +51,7 @@ package body Test_Documentation is
       pragma Unreferenced (T);
       Page : constant String := Read ("docs/ada.md");
       Meta : constant String := Read ("ada/alire.toml");
-      Search : Ada.Directories.Search_Type;
-      Entry_Info : Ada.Directories.Directory_Entry_Type;
+      Search : Ada.Directories.Search_Type; Entry_Info : Ada.Directories.Directory_Entry_Type;
       function Has (S, Part : String) return Boolean is
         (Ada.Strings.Fixed.Index (S, Part) /= 0);
       procedure Declarations (Path : String) is

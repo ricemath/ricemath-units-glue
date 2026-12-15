@@ -1,25 +1,17 @@
 # Ada library ricemath_units_glue
-
 **Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb)
-
 ## In plain words
-
 Convert a number from one unit to another, such as feet to metres.
-Read unit text, combine units, and check the units of function arguments.
-The library refuses a conversion between different dimensions.
-This is a native Ada 2022 library. It needs no C or Rust library at runtime.
-
+Read unit text, combine units, and check argument units. Conversions need matching dimensions.
+This native Ada 2022 library needs no C or Rust library at runtime.
 ## Install
-
 With an Alire release available, run `alr with ricemath_units_glue`.
 Add `with "ricemath_units_glue";` to your project file.
 From a clone, add `with "path/to/ada/ricemath_units_glue.gpr";` instead.
 Build with `gprbuild -P your_project.gpr -XRICEMATH_ADA_OBJ=/absolute/build/path`.
 Use GNAT with Ada 2022 and signed 128-bit integer support.
 To run the example, use `gprbuild -P ada/examples/example.gpr -XRICEMATH_ADA_OBJ="$PWD/target/ada"`, then `target/ada/examples/units_glue_example`.
-
 ## Types and limits
-
 Instantiate Algebra with Float or Long_Float, then pass that instance to the
 other generic packages. The example below shows each package name.
 Real means that chosen floating type. Use the same instance for all unit values.
@@ -31,7 +23,6 @@ Every procedure returns E: out Error. Use other outputs only when E.Kind = Ok.
 Message (E) gives error text. Positions count UTF-8 bytes from zero.
 Use delta_degC or delta_degF in compounds; degC and degF must stand alone.
 Text holds up to 128 bytes. Floating results can round; exact fractions do not.
-
 Not in this language: converter convert_slice
 Loop over C.Convert to convert a list of values.
 
@@ -155,6 +146,7 @@ with Ricemath_Units_Glue.Convert, Ricemath_Units_Glue.Parse;
 with Ricemath_Units_Glue.Format, Ricemath_Units_Glue.Signature;
 procedure Units_Glue_Example is
    package A is new Ricemath_Units_Glue.Algebra (Long_Float);
+   use type A.Int128;
    package L is new Ricemath_Units_Glue.Lookup (A);
    package C is new Ricemath_Units_Glue.Convert (A);
    package P is new Ricemath_Units_Glue.Parse (A);

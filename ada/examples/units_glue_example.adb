@@ -5,6 +5,7 @@ with Ricemath_Units_Glue.Convert, Ricemath_Units_Glue.Parse;
 with Ricemath_Units_Glue.Format, Ricemath_Units_Glue.Signature;
 procedure Units_Glue_Example is
    package A is new Ricemath_Units_Glue.Algebra (Long_Float);
+   use type A.Int128;
    package L is new Ricemath_Units_Glue.Lookup (A);
    package C is new Ricemath_Units_Glue.Convert (A);
    package P is new Ricemath_Units_Glue.Parse (A);
