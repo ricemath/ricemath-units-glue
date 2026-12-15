@@ -1,186 +1,44 @@
-# Perl interface
+# Perl guide for ricemath-units-glue
 
-## Status
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb)
 
-`Math::RiceMath::UnitsGlue` version 0.1.1 in `perl/` is not on CPAN.
-Nothing is published. Its runtime dependencies are all Perl core modules;
-Test2::V0 is needed only for tests.
+Numbers in engineering have units: metres, feet, pounds, pascals, degrees. A mistake with a unit can ruin a result. This library helps you to avoid that mistake.
+It knows many units and how they relate to each other. You give it a number and two units, and it gives you the number in the second unit.
+It also refuses a conversion that makes no sense, for example feet into kilograms.
+Programmers use it in their own tools, for example in a calculator for roof frames or for air conditioning.
+Example: you have a pressure of 30 psi (pounds of force on each square inch). The library tells you that this is about 206 843 pascals. It will not turn 30 psi into metres.
 
-## Why this route
-
-This is a pure-Perl port: no compiler, shared library, XS extension or FFI is
-needed. Exact arithmetic uses core Math::BigInt; floating operations follow the
-Rust method, with explicit single-precision rounding for `f32`.
-
-The distribution includes copies of the generated unit, prefix, and signature
-tables. Tests use bundled fixtures. The source tarball builds and tests outside
-the repository without network access.
+This page is for the Perl package `Math::RiceMath::UnitsGlue`. It is pure Perl. It needs no compiler.
 
 ## Install
 
-Install the published package with `cpanm Math::RiceMath::UnitsGlue`. See the [MetaCPAN package page](https://metacpan.org/pod/Math::RiceMath::UnitsGlue).
+Run this command:
 
-To use the source checkout, Perl 5.20 or later is required. From the repository root:
+```sh
+cpanm Math::RiceMath::UnitsGlue
+```
+
+See the [MetaCPAN package page](https://metacpan.org/pod/Math::RiceMath::UnitsGlue). The package needs Perl 5.20 or later. It runs on every platform that has Perl. It uses only core Perl modules. Tests also need `Test2::V0`.
+
+To use a source checkout, run this command from the repository root:
 
 ```sh
 perl -Iperl/lib perl/examples/example.pl
 ```
 
-For an application run from the checkout, add `perl/lib` to its module search
-path (`-Iperl/lib` or `PERL5LIB=perl/lib`). There is no build step for use from
-the checkout. Import only the functions needed:
-`use Math::RiceMath::UnitsGlue qw(convert_text);`.
-The package version is `$Math::RiceMath::UnitsGlue::VERSION`.
+For your own program, add `perl/lib` to the module search path (`-Iperl/lib` or `PERL5LIB=perl/lib`).
 
-## API
+Then add this line to your program. Import only the functions that you need. The module exports nothing by default.
 
-Nothing is exported by default. The tables below cover every `@EXPORT_OK`
-name. Operations are ordinary functions; type-name exports are zero-argument
-functions returning fully qualified class names for method calls such as
-`Rational->new(3, 2)`.
+```perl
+use Math::RiceMath::UnitsGlue qw(convert_text);
+```
 
-`type` is optional and is either `'f64'` (default) or `'f32'`; both results are
-Perl scalars. There are no separate `_f32` function names. Inputs must be finite;
-nonzero conversion coefficients must be normal in the selected precision.
-Exact arithmetic retains the Rust integer limits, even with Math::BigInt.
+The version is in `$Math::RiceMath::UnitsGlue::VERSION`.
 
-| Function | Arguments | Result |
-|---|---|---|
-| `product` | `a, b`: linear Unit objects | Product Unit |
-| `quotient` | `a, b`: linear Unit objects | Quotient Unit |
-| `power` | `u`: linear Unit, `k`: integer | Unit raised to `k` |
-| `root` | `u`: linear Unit, `n`: integer at least 1 | Exact root Unit; fails if any root is inexact |
-| `factor_value` | `u`: Unit, optional `type` | Floating factor |
-| `conversion` | `from, to`: Units of equal dimension | Exact Conversion |
-| `convert` | `value`: number, `from, to`: Units, optional `type` | Converted number |
-| `convert_exact` | `value`: Rational, `from, to`: Units | Rational; rejects a nonzero pi power |
-| `format_base` | `d`: Dimension, `buf`: scalar reference | Base-unit text; also writes the buffer prefix |
-| `symbol_of` | `u`: Unit equal to a table row | First matching symbol |
-| `find_unit` | `symbol`: case-sensitive text | Unit, including permitted prefixes |
-| `find_prefix` | `symbol`: prefix text | Prefix row |
-| `parse_unit` | `text`: unit expression | Unit |
-| `convert_text` | `value`: number, `from, to`: unit text, optional `type` | Converted number |
-| `arguments` | `krate, function, variant`: exact names | Array reference of Argument rows |
-| `find_argument` | `krate, function, variant, name`: exact names | Argument row |
-| `check_argument` | `argument`: Argument, `unit`: caller Unit | Conversion from caller to stated unit |
+## Quick start
 
-| Type-name function | Arguments | Result and class interface |
-|---|---|---|
-| `Error` | None | Error class name; typed subclasses described below |
-| `Dimension` | None | Dimension class name; seven SI exponents |
-| `Rational` | None | Rational class name; reduced exact fraction |
-| `Unit` | None | Unit class name; dimension, factor, pi power, offset, value |
-| `Conversion` | None | Conversion class name; ratio, pi power and source zero point |
-| `UnitDef` | None | UnitDef class name; symbol, name, kind, prefixable, unit |
-| `Prefix` | None | Prefix class name; symbol, name, exponent |
-| `Argument` | None | Argument class name; krate, function, variant, role, name, stated, expression, unit |
-| `Kind` | None | Kind class name; SiBase, SiDerived, SiAccepted, Customary or Temperature |
-| `Role` | None | Role class name; Input or Output |
-
-Objects provide the following constructors and methods. Row accessors return
-the fields listed above; returned objects are Perl objects, not frozen records.
-
-| Class | Constructors / methods (arguments) | Result |
-|---|---|---|
-| Dimension | `new(m,l,t,i,theta,n,j)`; no arguments gives zero | Dimension in kg, m, s, A, K, mol, cd order |
-| Dimension | `DIMENSIONLESS`, `MASS`, `LENGTH`, `TIME`, `CURRENT`, `TEMPERATURE`, `AMOUNT`, `LUMINOUS_INTENSITY`, `AREA`, `VOLUME`, `SPEED`, `FORCE`, `PRESSURE`, `ENERGY`, `POWER` | Fresh named dimension |
-| Dimension | `BASE_COUNT`, `BASE_UNITS` | 7; fresh symbol array reference |
-| Dimension | `is_dimensionless` | Boolean |
-| Dimension | `mul(other)`, `div(other)`, `powi(p)`, `pow_ratio(p,q)` | New Dimension; rational powers must be integral, `q != 0` |
-| Rational | `new(num,den)` (defaults 0,1), `from_int(n)`, `ZERO`, `ONE` | Reduced Rational, positive denominator |
-| Rational | `numer`, `denom`, `to_string` | Integer text; fraction text `num/den` |
-| Rational | `is_zero`, `is_positive` | Boolean |
-| Rational | `checked_mul(other)`, `checked_div(other)`, `checked_sub(other)`, `checked_powi(k)`, `recip` | New Rational |
-| Rational | `to_f64`, `to_f32` | Nearest float, ties to even; undef outside supported range |
-| Unit | `new(dimension,factor,pi)` | Linear Unit, positive factor and normal f64 value |
-| Unit | `ONE`, `from_parts(dimension,factor,pi,offset,value)` | Dimensionless Unit; stored-field Unit |
-| Unit | `dimension`, `factor`, `pi`, `offset`, `value`, `is_affine` | Stored field; affine Boolean |
-| Conversion | `new(ratio,pi,zero)`; `ratio`, `pi`, `zero` | Conversion; stored fields |
-| UnitDef, Prefix, Argument | `new(%fields)`; accessor named for each field | Row; field value |
-| Kind | `new(name)`, `name`, `names` | Kind; name; list of allowed names |
-| Role | `new(name)`, `Input`, `Output`, `name` | Role; named Role; name |
-| Error and subclasses | `new(%fields)`, `kind`, `name`, `reason`, `position`, `from`, `to`, `message`, `throw` | Error; field; display text; throws object |
-
-Pass large exact integers as strings to avoid prior rounding by Perl. Rational
-numerators and denominators are limited to magnitude `2**127 - 1`. Dimension
-operations check i32 limits. A unit maps `v` to SI as
-`(v + offset) * factor * pi**pi`; a Conversion maps a source value as
-`(value - zero) * ratio * pi**pi`.
-
-For `format_base`, provide a scalar with enough bytes, for example
-`my $buf = "\0" x 64; format_base($dimension, \$buf)`.
-The function returns the text, writes its prefix into the buffer and preserves
-the remaining bytes. A short buffer throws InvalidInput.
-
-The parser accepts explicit `*`, `/`, `^` with signed integer exponents,
-parentheses, `1`, and ASCII spaces around tokens. Products and quotients are
-left associative. Exponent magnitude is at most 99, nesting at most eight.
-Unit pi powers have magnitude at most four, conversion pi powers at most eight.
-Use `degC` and `degF` alone for absolute temperatures; use `delta_degC` and
-`delta_degF` in compounds. `K` and `degR` are linear. Symbols and prefixes are
-case sensitive; both `u` and `µ` denote micro.
-
-The signature table contains only units stated in source specs, currently
-psychro `si` and `ip` rows. For example, use the exact names
-`ricemath-psychro`, `calc_from_rel_hum`, `si`, `t_dry_bulb` with `find_argument`.
-This checks units and does not run the named function.
-
-## Errors
-
-Operations throw objects derived from `Math::RiceMath::UnitsGlue::Error`.
-Catch with `eval`, save `$@` immediately, check `blessed` and `->isa`, then read
-the fields. See the runnable example below. Stringification calls `message`.
-Absent fields return undef. These errors are not C status codes.
-
-| Subclass suffix under `Math::RiceMath::UnitsGlue::Error::` | Fields | Cause |
-|---|---|---|
-| InvalidInput | name, reason | Invalid value, affine algebra, inexact root, missing signature, short buffer or unmatched symbol |
-| Syntax | position, reason | Invalid expression, excessive exponent or nesting |
-| UnknownUnit | position | Unknown symbol or prefix |
-| PrefixNotAllowed | position | Prefix on a unit that refuses it |
-| AffineInCompound | position | Absolute temperature inside an expression |
-| DimensionMismatch | from, to (Dimension objects) | Incompatible conversion dimensions |
-| NoValue | reason | Integer overflow, pi limit or unrepresentable result |
-
-Every error has `kind` (the subclass suffix). Parser positions are zero-based
-UTF-8 byte offsets, not character indices. Constructors of Kind and Role reject
-unknown names with plain string exceptions; table-file I/O failures also use
-ordinary Perl exceptions.
-
-## Lint and tests
-
-Run all checks from the repository root with `nice -n 10 tools/gate.sh`.
-The gate's Perl steps are:
-
-1. `perl -Iperl/lib -c` for every `.pm`, `.t`, `.pl` and `Makefile.PL`;
-   `podchecker` for modules when available.
-2. `perlcritic --profile perl/.perlcriticrc --severity 3` for those files,
-   when perlcritic is usable.
-3. `perltidy --profile=perl/.perltidyrc -st` compared with each source,
-   when perltidy is usable.
-4. `prove -I perl/lib -r perl/t` when Test2::V0 is available.
-
-Lint exceptions use only `## no critic (Policy::Name) -- reason`, with a
-specific policy and a reason. The gate checks that syntax. No runtime
-non-core dependency is added. The optional lint tools and Test2::V0 must be
-installed separately to run their steps; the gate reports skipped steps.
-
-`perl/t/20-docs.t` compares the script with the Perl block, verifies export
-coverage, and compares every output line with its document line number.
-`perl/t/21-dist.t` copies the MANIFEST entries into a temporary directory outside
-the checkout, runs `perl Makefile.PL`, `make distcheck` and `make dist`, and
-checks every manifest entry and the CPAN metadata in the tarball.
-It unpacks the tarball in a second temporary directory and runs `make test`. It skips with a reason if `make`
-is missing. File::Temp cleans the copy; no dist artifact is written here.
-The checks do not upload anything. Replay tests under `perl/t/` use bundled fixtures.
-Checkout tests compare bundled data with the generated repository files.
-
-## Example
-
-[The example script](../perl/examples/example.pl) prints lookup, algebra, exact
-conversion, temperature and base-format results, then catches a typed root
-error. Numbers are example inputs. Both code and output are checked by the
-gate's prove step.
+This program shows a lookup, unit algebra, an exact conversion, a temperature conversion and a base-unit text. It then catches an error. The output is below the program.
 
 ```perl
 package main;
@@ -222,3 +80,698 @@ square foot factor: 0.09290304
 force base: kg*m*s^-2
 root error: InvalidInput field=n reason=must be 1 or greater
 ```
+
+This short program catches an error. Save the error at once, then test its class:
+
+```perl
+use strict;
+use warnings;
+use Scalar::Util qw(blessed);
+use Math::RiceMath::UnitsGlue qw(convert_text);
+
+my $ok    = eval { convert_text( 1, 'm', 's' ); 1 };
+my $error = $@;
+if ( !$ok && blessed($error) && $error->isa('Math::RiceMath::UnitsGlue::Error::DimensionMismatch') ) {
+    print 'cannot convert: ', $error->kind, "\n";
+}
+```
+
+The program prints this output:
+
+```text
+cannot convert: DimensionMismatch
+```
+
+## Functions
+
+Nothing is exported by default. The type argument is the optional word `'f64'` (default) or `'f32'`. There are no separate `_f32` function names.
+
+| Function | What it does |
+|---|---|
+| [`product`](#product) | Tells you the unit that you get when you multiply two units |
+| [`quotient`](#quotient) | Tells you the unit that you get when you divide one unit by another |
+| [`power`](#power) | Tells you the unit that you get when you multiply a unit by itself several times |
+| [`root`](#root) | Tells you the unit whose power is the unit that you give |
+| [`find_unit`](#find_unit) | Finds the unit for one symbol, for example `km` or `psi` |
+| [`find_prefix`](#find_prefix) | Finds an SI prefix by its symbol, for example `k` or `m` |
+| [`parse_unit`](#parse_unit) | Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit |
+| [`convert`](#convert) | Changes a number from one unit to another unit of the same kind |
+| [`convert_exact`](#convert_exact) | Changes a number from one unit to another with no rounding error |
+| [`convert_text`](#convert_text) | Changes a number from one unit text to another |
+| [`factor_value`](#factor_value) | Gives you the number that you multiply by to change a unit to its SI unit |
+| [`conversion`](#conversion) | Tells you the exact rule to change one unit to another |
+| [`format_base`](#format_base) | Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure |
+| [`symbol_of`](#symbol_of) | Gives you the symbol of a unit from the table |
+| [`arguments`](#arguments) | Lists the arguments of one function of another ricemath library, with the unit that its spec states for each |
+| [`find_argument`](#find_argument) | Finds one argument of a function of another ricemath library by its name |
+| [`check_argument`](#check_argument) | Tells you if the unit of your value fits an argument, and how to convert it |
+
+### `product`
+
+- **In plain words:** Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy.
+- **Call:** `product($a, $b)`. Returns a new Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | object | - | First unit. | Linear unit. |
+| b | Unit | - | Second unit. | Linear unit. |
+
+- **Result:** A Unit object. Its dimension is the sum of the two dimensions. Its factor is the product of the two factors.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | A unit has a zero point (for example `degC`). | Use a linear unit, or `delta_degC`. |
+| `NoValue` | An exponent or the factor is too large. | Use smaller units. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit format_base product);
+my $unit = product(find_unit('N'), find_unit('m'));
+my $buffer = "\0" x 32;
+print format_base($unit->dimension, \$buffer), "\n";
+```
+
+  It prints this output:
+
+```text
+kg*m^2*s^-2
+```
+
+- **Method:** The method adds the dimension exponents and multiplies the exact factors.
+
+### `quotient`
+
+- **In plain words:** Tells you the unit that you get when you divide one unit by another. Use it for rates, for example metres divided by seconds gives a speed.
+- **Call:** `quotient($a, $b)`. Returns a new Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| a | Unit | - | Unit on top. | Linear unit. |
+| b | Unit | - | Unit below. | Linear unit. |
+
+- **Result:** A Unit object. Its dimension is the first dimension minus the second.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | A unit has a zero point. | Use a linear unit. |
+| `NoValue` | An exponent or the factor is too large. | Use smaller units. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit format_base quotient);
+my $unit = quotient(find_unit('m'), find_unit('s'));
+my $buffer = "\0" x 32;
+print format_base($unit->dimension, \$buffer), "\n";
+```
+
+  It prints this output:
+
+```text
+m*s^-1
+```
+
+- **Method:** The method subtracts the dimension exponents and divides the exact factors.
+
+### `power`
+
+- **In plain words:** Tells you the unit that you get when you multiply a unit by itself several times. Use it for area (length squared) or volume (length cubed).
+- **Call:** `power($u, $k)`. Returns a new Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| u | Unit | - | The unit to raise. | Linear unit. |
+| k | integer | - | The exponent. | A whole number. The result must fit the integer limits. |
+
+- **Result:** A Unit object that is `$u` raised to `$k`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | `$u` has a zero point, or `$k` is not an integer. | Use a linear unit and a whole number. |
+| `NoValue` | The result is too large. | Use a smaller exponent. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit power);
+printf "%.8g\n", power(find_unit('ft'), 2)->value;
+```
+
+  It prints this output:
+
+```text
+0.09290304
+```
+
+- **Method:** The method multiplies each dimension exponent by `k` and raises the exact factor to the power `k`.
+
+### `root`
+
+- **In plain words:** Tells you the unit whose power is the unit that you give. Use it to go back from an area unit to a length unit.
+- **Call:** `root($u, $n)`. Returns a new Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| u | Unit | - | The unit to take the root of. | Linear unit. |
+| n | integer | - | The degree of the root. | At least 1. |
+
+- **Result:** A Unit object whose `$n`-th power is `$u`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | `$n` is less than 1, the root is not exact, or `$u` has a zero point. | Use a degree of 1 or more, and a unit that has an exact root. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit power root);
+printf "%.8g\n", root(power(find_unit('ft'), 2), 2)->value;
+```
+
+  It prints this output:
+
+```text
+0.3048
+```
+
+- **Method:** The method divides each dimension exponent by `n` and takes the exact root of the factor. It fails if a root is not exact.
+
+### `find_unit`
+
+- **In plain words:** Finds the unit for one symbol, for example `km` or `psi`. Use it when you have a name from the user and you need the unit.
+- **Call:** `find_unit($symbol)`. Returns a Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| symbol | string | - | The unit symbol, with an optional prefix. | Case sensitive. Must be in the unit table. |
+
+- **Result:** A Unit object. `->value` is the factor to SI.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `UnknownUnit` | No unit has this symbol. | Check the spelling and the case. |
+| `PrefixNotAllowed` | The unit does not take the prefix, for example `mkg`. | Remove the prefix. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit);
+printf "%.8g\n", find_unit('km')->value;
+```
+
+  It prints this output:
+
+```text
+1000
+```
+
+- **Method:** The method looks up the symbol in the unit table and then in the prefix table.
+
+### `find_prefix`
+
+- **In plain words:** Finds an SI prefix by its symbol, for example `k` or `m`. Use it when you need the power of ten and the name of the prefix.
+- **Call:** `find_prefix($symbol)`. Returns a Prefix object.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| symbol | string | - | The prefix symbol, for example `k`. | Case sensitive. |
+
+- **Result:** A Prefix object. Its fields are `symbol`, `name` and `exponent` (a power of ten).
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `UnknownUnit` | No prefix has this symbol. | Check the symbol. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_prefix);
+my $prefix = find_prefix('k');
+print $prefix->name, ' ', $prefix->exponent, "\n";
+```
+
+  It prints this output:
+
+```text
+kilo 3
+```
+
+- **Method:** The method looks up the symbol in the prefix table.
+
+### `parse_unit`
+
+- **In plain words:** Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. Use it when a person types the unit.
+- **Call:** `parse_unit($text)`. Returns a Unit.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| text | string | - | The unit text, for example `kg*m/s^2`. | Operators `*`, `/`, `^`, brackets and `1`. Exponent size at most 99. Nesting at most 8. |
+
+- **Result:** A Unit object.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `Syntax` | The text breaks the grammar or a limit. | Fix the text at `position`. |
+| `UnknownUnit` | A symbol is not known. | Fix the symbol at `position`. |
+| `PrefixNotAllowed` | A prefix is on a unit that refuses it. | Remove the prefix. |
+| `AffineInCompound` | `degC` or `degF` is inside a compound. | Use `delta_degC` or `delta_degF`. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(format_base parse_unit);
+my $unit = parse_unit('lbf/in^2');
+my $buffer = "\0" x 32;
+print format_base($unit->dimension, \$buffer), "\n";
+```
+
+  It prints this output:
+
+```text
+kg*m^-1*s^-2
+```
+
+- **Method:** The method reads the text with a left-to-right grammar and combines the units with exact arithmetic.
+
+### `convert`
+
+- **In plain words:** Changes a number from one unit to another unit of the same kind. Use it for a single value, for example feet to metres or Fahrenheit to Celsius.
+- **Call:** `convert($value, $from, $to, $type)`. Returns a number.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| value | number | `from` | The number to convert. | Finite. |
+| from | Unit | - | Unit of the value. | Same dimension as `to`. |
+| to | Unit | - | Unit of the result. | Same dimension as `from`. |
+| type | string | - | Optional: `f64` (default) or `f32`. | Only these two words. |
+
+- **Result:** A Perl number in the unit `to`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | The value is NaN or infinite. | Give a finite number. |
+| `DimensionMismatch` | The units measure different things. | Use units of the same kind. Read `from` and `to`. |
+| `NoValue` | The result does not fit. | Use a smaller value. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(convert find_unit);
+printf "%.8g\n", convert(30, find_unit('psi'), find_unit('Pa'));
+```
+
+  It prints this output:
+
+```text
+206842.72
+```
+
+- **Method:** The method computes `(value - zero) * ratio * pi**k` with the exact ratio from `conversion`.
+
+### `convert_exact`
+
+- **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
+- **Call:** `convert_exact($value, $from, $to)`. Returns a Rational.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| value | Rational | `from` | The number to convert. | Numerator and denominator within 2**127 - 1. |
+| from | Unit | - | Unit of the value. | Same dimension as `to`. |
+| to | Unit | - | Unit of the result. | Same dimension as `from`. |
+
+- **Result:** A Rational object. Use `to_string`, `numer` and `denom`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `NoValue` | The rule needs a power of pi, or a number is too large. | Use `convert`. |
+| `DimensionMismatch` | The units measure different things. | Use units of the same kind. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(Rational convert_exact find_unit);
+my $result = convert_exact(Rational->new(5, 1), find_unit('in'), find_unit('mm'));
+print $result->to_string, "\n";
+```
+
+  It prints this output:
+
+```text
+127/1
+```
+
+- **Method:** The method uses exact fractions with no rounding.
+
+### `convert_text`
+
+- **In plain words:** Changes a number from one unit text to another. Use it when both units come as text from a person, for example `"m"` and `"km"`.
+- **Call:** `convert_text($value, $from, $to, $type)`. Returns a number.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| value | number | `from` | The number to convert. | Finite. |
+| from | string | - | Unit text of the value. | Valid unit text. |
+| to | string | - | Unit text of the result. | Valid unit text. |
+| type | string | - | Optional: `f64` (default) or `f32`. | Only these two words. |
+
+- **Result:** A Perl number in the unit `to`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `Syntax` | A unit text is not valid. | Fix the text. |
+| `UnknownUnit` | A symbol is not known. | Fix the symbol. |
+| `DimensionMismatch` | The units measure different things. | Use units of the same kind. |
+| `InvalidInput` | The value is not finite. | Give a finite number. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(convert_text);
+printf "%.8g\n", convert_text(2.5, 'km', 'm');
+```
+
+  It prints this output:
+
+```text
+2500
+```
+
+- **Method:** The method parses both texts and then runs `convert`.
+
+### `factor_value`
+
+- **In plain words:** Gives you the number that you multiply by to change a unit to its SI unit. Use it when you want to show the scale of a unit, for example 0.0254 for the inch.
+- **Call:** `factor_value($u, $type)`. Returns a number.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| u | Unit | - | The unit. | Any unit. |
+| type | string | - | Optional: `f64` (default) or `f32`. | Only these two words. |
+
+- **Result:** A Perl number: the factor that changes the unit to SI.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | The factor is not normal in the chosen precision. | Use `f64`. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(factor_value find_unit);
+printf "%.8g\n", factor_value(find_unit('in'));
+```
+
+  It prints this output:
+
+```text
+0.0254
+```
+
+- **Method:** The method rounds the exact factor to the chosen precision.
+
+### `conversion`
+
+- **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.
+- **Call:** `conversion($from, $to)`. Returns a Conversion.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| from | Unit | - | Source unit. | Same dimension as `to`. |
+| to | Unit | - | Target unit. | Same dimension as `from`. |
+
+- **Result:** A Conversion object with `ratio` (Rational), `pi` (integer) and `zero` (Rational).
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `DimensionMismatch` | The units measure different things. | Use units of the same kind. |
+| `NoValue` | A number is too large. | Use other units. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(conversion find_unit);
+my $rule = conversion(find_unit('degF'), find_unit('degC'));
+print join(' ', $rule->ratio->to_string, $rule->pi, $rule->zero->to_string), "\n";
+```
+
+  It prints this output:
+
+```text
+5/9 0 32/1
+```
+
+- **Method:** The method divides the factors exactly and keeps the zero point of the source unit.
+
+### `format_base`
+
+- **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
+- **Call:** `format_base($dimension, \$buffer)`. Returns text.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| dimension | Dimension | - | The dimension to write. | Any dimension. |
+| buffer | scalar reference | bytes | A scalar with room for the text. | For example `"\0" x 64`. |
+
+- **Result:** A string such as `kg*m^-1*s^-2`. The function also writes its prefix into the buffer.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | The buffer is too short. | Use a longer buffer. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(format_base parse_unit);
+my $buffer = "\0" x 64;
+print format_base(parse_unit('Pa')->dimension, \$buffer), "\n";
+```
+
+  It prints this output:
+
+```text
+kg*m^-1*s^-2
+```
+
+- **Method:** The method writes each non-zero SI base exponent in the order kg, m, s, A, K, mol, cd.
+
+### `symbol_of`
+
+- **In plain words:** Gives you the symbol of a unit from the table. Use it to find the name that you show for a unit that you computed.
+- **Call:** `symbol_of($u)`. Returns text.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| u | Unit | - | A unit equal to a row of the table. | Must match a row exactly. |
+
+- **Result:** The first matching symbol, as a string.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | No row of the table equals the unit. | Use a unit from `find_unit`. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_unit symbol_of);
+print symbol_of(find_unit('ft')), "\n";
+```
+
+  It prints this output:
+
+```text
+ft
+```
+
+- **Method:** The method compares the unit with each row of the table.
+
+### `arguments`
+
+- **In plain words:** Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to know which units that function expects.
+- **Call:** `arguments($krate, $function, $variant)`. Returns an array reference.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| krate | string | - | Crate name, for example `ricemath-psychro`. | Exact name. |
+| function | string | - | Function name. | Exact name. |
+| variant | string | - | Variant, for example `si`. | Exact name. |
+
+- **Result:** An array reference of Argument objects. Each has `name`, `role`, `stated`, `expression` and `unit`.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | The names are not in the signature table. | Check the names. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(arguments);
+my $list = arguments('ricemath-psychro', 'calc_from_rel_hum', 'si');
+print scalar(@{$list}), ' ', $list->[0]->name, "\n";
+```
+
+  It prints this output:
+
+```text
+10 t_dry_bulb
+```
+
+- **Method:** The method reads the signature table. It does not run the other function.
+
+### `find_argument`
+
+- **In plain words:** Finds one argument of a function of another ricemath library by its name. Use it when you need the unit of one input.
+- **Call:** `find_argument($krate, $function, $variant, $name)`. Returns an Argument.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| krate | string | - | Crate name. | Exact name. |
+| function | string | - | Function name. | Exact name. |
+| variant | string | - | Variant. | Exact name. |
+| name | string | - | Argument name. | Exact name. |
+
+- **Result:** An Argument object.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `InvalidInput` | The names are not in the signature table. | Check the names. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(find_argument);
+my $arg = find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb');
+print join(' ', $arg->name, $arg->role->name, $arg->stated), "\n";
+```
+
+  It prints this output:
+
+```text
+t_dry_bulb Input degC
+```
+
+- **Method:** The method finds one row in the signature table.
+
+### `check_argument`
+
+- **In plain words:** Tells you if the unit of your value fits an argument, and how to convert it. Use it before you pass a value to a function of another library.
+- **Call:** `check_argument($argument, $unit)`. Returns a Conversion.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| argument | Argument | - | A row from `find_argument`. | - |
+| unit | Unit | - | The unit of your value. | Same dimension as the stated unit. |
+
+- **Result:** A Conversion object from your unit to the stated unit.
+- **Errors:**
+
+| Error class (suffix) | Cause | How to fix |
+|---|---|---|
+| `DimensionMismatch` | Your unit does not fit the argument. | Use a unit of the right kind. |
+
+- **Example:**
+
+```perl
+use Math::RiceMath::UnitsGlue qw(check_argument find_argument find_unit);
+my $arg  = find_argument('ricemath-psychro', 'calc_from_rel_hum', 'si', 't_dry_bulb');
+my $rule = check_argument($arg, find_unit('degF'));
+print join(' ', $rule->ratio->to_string, $rule->zero->to_string), "\n";
+```
+
+  It prints this output:
+
+```text
+5/9 32/1
+```
+
+- **Method:** The method calls `conversion` from your unit to the stated unit.
+
+Not in this language: converter, convert_slice
+
+## Errors
+
+Every error is an object of a class under `Math::RiceMath::UnitsGlue::Error::`. Catch it with `eval`. Save `$@` at once. Check it with `blessed` and `isa`. Then read the fields. Printing an error shows its `message`.
+
+| Class suffix | Fields | Cause |
+|---|---|---|
+| `InvalidInput` | `name`, `reason` | A value is not valid, a root is not exact, a name is missing, or a buffer is short. |
+| `Syntax` | `position`, `reason` | The unit text breaks the grammar or a limit. |
+| `UnknownUnit` | `position` | A symbol or prefix is not known. |
+| `PrefixNotAllowed` | `position` | A prefix is on a unit that refuses it. |
+| `AffineInCompound` | `position` | `degC` or `degF` is inside a compound unit. |
+| `DimensionMismatch` | `from`, `to` | The two units measure different things. `from` and `to` are Dimension objects. |
+| `NoValue` | `reason` | The result does not fit, or the rule needs a power of pi. |
+
+Every error has `kind`, the class suffix. A `position` is a zero-based byte offset in the UTF-8 text. A missing field gives `undef`. The `Kind` and `Role` constructors give a plain string error for an unknown name.
+
+## Number types
+
+- A value to convert is a Perl number. The result is a Perl number. With `'f32'`, the result is rounded to single precision.
+- `convert_exact` takes and gives a `Rational`. Its numerator and denominator are at most 2**127 - 1 in size. Give large integers as strings.
+- The exponent of `power` and the degree of `root` are integers.
+- The functions `Error`, `Dimension`, `Rational`, `Unit`, `Conversion`, `UnitDef`, `Prefix`, `Argument`, `Kind` and `Role` take no argument. Each gives the class name, for example `Rational->new(3, 2)`.
+- A Conversion has `ratio`, `pi` and `zero`. A Unit maps `v` to SI as `(v + offset) * factor * pi**pi`.
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/validation-report.json) records checks of the Rust core against values that were computed in a separate way. The Perl package follows the same method. It uses exact arithmetic (core `Math::BigInt`) and rounds to single precision on request for `f32`.
+
+## Release notes
+
+Newest first. Read the [full list of changes](https://github.com/ricemath/ricemath-units-glue/blob/main/perl/Changes).
+
+- **Unreleased:** This page explains each function.
+- **0.1.1 (2026-12-14):** Complete package data and tests of the unpacked package.
+
+## Help
+
+Do you have a question, or did you find a fault? Open an [issue](https://github.com/ricemath/ricemath-units-glue/issues).
+
+## Technical notes
+
+- The package is pure Perl. It has no compiler step, no shared library and no XS code.
+- The package has copies of the generated unit, prefix and signature tables.
+- A Rational with a zero denominator is not allowed. Exponent size in unit text is at most 99. Nesting is at most 8. Pi powers are at most 4 in a unit and 8 in a conversion.
+- Use `degC` and `degF` alone. Use `delta_degC` and `delta_degF` in compounds. `K` and `degR` are linear. `u` and `µ` both mean micro.
+- The signature table has only units that other ricemath specs state. `find_argument` checks units. It does not run the named function.
+- Run all checks from the repository root with `tools/gate.sh`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

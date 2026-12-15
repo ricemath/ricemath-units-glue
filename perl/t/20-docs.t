@@ -25,12 +25,43 @@ sub read_text {
 ok( -f $doc,    'Perl guide exists' )      or bail_out('missing docs/perl.md');
 ok( -f $script, 'checked example exists' ) or bail_out('missing example.pl');
 my $text = read_text($doc);
-my ($code) = $text =~ m{^```perl\n(.*?)^```$}xmsg;
+my ($code) = $text =~ m{^\#\#\sQuick\sstart\n.*?^```perl\n(.*?)^```$}xms;
 is( $code, read_text($script), 'documented Perl block equals example script' );
 
-for my $name (@Math::RiceMath::UnitsGlue::EXPORT_OK) {
-    like( $text, qr{^\|\s`\Q$name\E`\s\|}xms, "API table documents $name" );
+my %section;
+my @parts = split /^(?=\#\#\#\s)/xms, $text;
+for my $part (@parts) {
+    my ($title) = $part =~ m{\A\#\#\#\s`(\w+)`}xms;
+    $section{$title} = $part if defined $title;
 }
+my @fields  = ( 'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method' );
+my %is_type = map { $_ => 1 }
+    qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
+
+for my $name (@Math::RiceMath::UnitsGlue::EXPORT_OK) {
+    if ( $is_type{$name} ) {
+        like( $text, qr{`\Q$name\E`}xms, "page names type function $name" );
+        next;
+    }
+    ok( exists $section{$name}, "own section for $name" ) or next;
+    for my $field (@fields) {
+        like( $section{$name}, qr{^-\s\*\*\Q$field\E:\*\*}xms, "$name has $field" );
+    }
+    like(
+        $section{$name},
+        qr{^\|\sName\s\|\sType\s\|\sUnit\s\|\sMeaning\s\|\sLimits\s\|}xms,
+        "$name inputs table"
+    );
+}
+like( $text, qr{<!--\suser-page\s-->\s*\z}xms, 'page ends with the user-page marker' );
+like( $text, qr{^\#\#\sInstall\n}xms,          'has Install' );
+like( $text, qr{^\#\#\sQuick\sstart\n}xms,     'has Quick start' );
+like( $text, qr{^\#\#\sFunctions\n}xms,        'has Functions' );
+unlike( $text, qr{^\#\#\s(?:Status|Why\sthis\sroute|Lint\sand\stests)}xms, 'no internal sections' );
+for my $banned ( 'dev-0', 'PLAN.md', 'mutants', 'fixture', 'names no overlap' ) {
+    unlike( $text, qr{\Q$banned\E}xms, "no banned term $banned" );
+}
+unlike( $text, qr{route\s[OX]}xms, 'no route term' );
 
 open my $pipe, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $script
     or croak "run example: $!";
