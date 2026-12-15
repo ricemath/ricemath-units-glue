@@ -1,0 +1,160 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty3
+A -gnatya
+A -gnatyb
+A -gnatyc
+A -gnatye
+A -gnatyf
+A -gnatyh
+A -gnatyi
+A -gnatyk
+A -gnatyl
+A -gnatym
+A -gnatyn
+A -gnatyp
+A -gnatyr
+A -gnatyt
+A -gnatyx
+A -gnatyM100
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_IMPLICIT_LOOPS
+
+U ricemath_units_glue%b	ricemath_units_glue.adb	90c4adc7 NE OO PK
+Z system.assertions%s	s-assert.adb		s-assert.ali
+Z system.img_int%s	s-imgint.ads		s-imgint.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+
+U ricemath_units_glue%s	ricemath_units_glue.ads	a61096a5 NE OO PU PK
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-assert.ads		20250523110204 ba465f5c ada.assertions%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D ricemath_units_glue.ads  20261215030154 a61096a5 ricemath_units_glue%s
+D ricemath_units_glue.adb  20261215030154 36d43b62 ricemath_units_glue%b
+D system.ads		20250523110204 14286b0f system%s
+D s-assert.ads		20250523110204 9c4520c7 system.assertions%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-imagei.ads		20250523110204 5e131ce0 system.image_i%s
+D s-imgint.ads		20250523110204 67e4edfb system.img_int%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-valspe.ads		20250523110204 b0fcd073 system.val_spec%s
+D s-vaispe.ads		20250523110204 8280550e system.value_i_spec%s
+D s-vauspe.ads		20250523110204 89269ba5 system.value_u_spec%s
+D s-vs_int.ads		20250523110204 06b6b724 system.vs_int%s
+D s-vs_uns.ads		20250523110204 e7f47a27 system.vs_uns%s
+G a e
+G c Z s b [to_text ricemath_units_glue 23 13 none]
+G c Z s b [image ricemath_units_glue 25 13 none]
+G c Z s s [TdimensionBIP ricemath_units_glue 29 4 none]
+G c Z s b [message ricemath_units_glue 87 13 none]
+G c Z s b [invalid ricemath_units_glue 91 13 none]
+G c Z s b [too_large ricemath_units_glue 93 13 none]
+G c Z s b [not_finite ricemath_units_glue 94 13 none]
+G c Z s s [textIP ricemath_units_glue 18 9 none]
+G c Z s s [errorIP ricemath_units_glue 62 9 none]
+G c Z b b [number ricemath_units_glue 42 13 none]
+G c Z b b [exponents ricemath_units_glue 50 13 none]
+X 4 ricemath_units_glue.ads
+4K9*Ricemath_Units_Glue 96l5 96e24 5|1b14 116l5 116t24
+7a4*Version{string}
+10N4*Max_Pi_Power
+11N4*Max_Unit_Pi
+12N4*Base_Count 29r34
+14N4*Max_Text 15r46 20r29 24r28 92r31 92r66
+15I12*Text_Length{natural} 19r16
+18R9*Text 21e14 23r41 25r24 68r22 69r22 73r31 82r31 5|5r41 6r11 13r24
+19i7*Length{15I12} 26r41 5|8m9 15r29
+20a7*Data{string} 5|9m9 15r16
+23V13*To_Text{18R9} 23>22 5|5b13 11l8 11t15 22s20 23s20 31s12 39s12
+23a22 S{string} 24r16 5|5b22 8r19 9r20 9r33
+25V13*Image{string} 25>20 26r17 5|13b13 82s39 82s63 89s17 112s35
+25r20 T{18R9} 26r39 5|13b20 15r14 15r27
+29A9*Dimension(integer)<integer> 31r34 32r34 33r34 34r34 35r34 36r34 37r34
+. 38r34 39r34 40r34 41r34 42r34 43r34 44r34 45r34 79r24 5|50r28
+31a4*Dimensionless{29A9}
+32a4*Mass{29A9}
+33a4*Length{29A9}
+34a4*Time{29A9}
+35a4*Current{29A9}
+36a4*Temperature{29A9}
+37a4*Amount{29A9}
+38a4*Luminous_Intensity{29A9}
+39a4*Area{29A9}
+40a4*Volume{29A9}
+41a4*Speed{29A9}
+42a4*Force{29A9}
+43a4*Pressure{29A9}
+44a4*Energy{29A9}
+45a4*Power{29A9}
+47E9*Unit_Kind 48e69
+48n7*Si_Base{47E9}
+48n16*Si_Derived{47E9}
+48n28*Si_Accepted{47E9}
+48n41*Customary{47E9}
+48n52*Temperature_Kind{47E9}
+49E9*Role 49e32
+49n18*Input{49E9}
+49n25*Output{49E9}
+51E9*Status_Kind 59e16 62r23
+52n7*Ok{51E9} 62r38 64r15 5|78r15
+53n7*Invalid_Input{51E9} 67r15 5|21r20 81r15
+54n7*Syntax{51E9} 71r15 5|84r15
+55n7*Unknown_Unit{51E9} 75r15 5|91r15
+56n7*Prefix_Not_Allowed{51E9} 75r30 5|94r15
+57n7*Affine_In_Compound{51E9} 75r51 5|98r15
+58n7*Dimension_Mismatch{51E9} 78r15 5|104r15
+59n7*No_Value{51E9} 81r15 5|29r29 37r29 111r15
+62R9*Error 62d16 84e14 87r26 91r52 93r30 94r31 5|18r52 26r30 34r31 73r26
+62e16*Kind{51E9} 63r12 5|21m10 29m10 37m10 77r14
+68r13*Name{18R9} 5|22m10 82r48
+69r13*Reason{18R9} 5|23m10 82r72
+72i13*Syntax_Position{natural} 5|87r27
+73r13*Syntax_Reason{18R9} 5|89r26
+76i13*Position{natural} 5|92r56 96r47 101r27
+79a13*From{29A9} 5|107r30
+79a19*To{29A9} 5|109r30
+82r13*No_Value_Reason{18R9} 5|30m10 38m10 112r44
+87V13*Message{string} 87>22 5|73b13 114l8 114t15
+87r22 E{62R9} 5|73b22 77r12 82r46 82r70 87r25 89r24 92r54 96r45 101r25 107r28
+. 109r28 112r42
+91V13*Invalid{62R9} 91>22 91>28 5|18b13 24l8 24t15
+91a22 Name{string} 92r16 5|18b22 22r29
+91a28 Reason{string} 92r49 5|18b28 23r29
+93V13*Too_Large{62R9} 5|26b13 32l8 32t17
+94V13*Not_Finite{62R9} 5|34b13 40l8 40t18
+X 5 ricemath_units_glue.adb
+6r7 T{4|18R9} 8m7 9m7 10r14
+42V13 Number{string} 42b13 42>21 48l8 48t14 67s15 87s17 92s46 96s37 101s17
+42i21 N{integer} 45r47 47r18
+45a7 Img{string} 47r29 47r38 47r43 47r60
+50V13 Exponents{string} 50b13 50>24 71l8 71t17 107s17 109s17
+50a24 D{4|29A9} 63r16 64r17 67r23
+53a7 Result{string} 58m10 70r14
+54i7 Last{natural} 58r18 58r30 59m10 59r18 70r27
+56U17 Put 56b17 56>22 60l11 60t14 62s7 65s13 67s10 69s7
+56a22 S{string} 58r37 58r50 59r25
+63i11 I{integer} 64r13 67r26
+

@@ -1,0 +1,97 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -gnaty3
+A -gnatya
+A -gnatyb
+A -gnatyc
+A -gnatye
+A -gnatyf
+A -gnatyh
+A -gnatyi
+A -gnatyk
+A -gnatyl
+A -gnatym
+A -gnatyn
+A -gnatyp
+A -gnatyr
+A -gnatyt
+A -gnatyx
+A -gnatyM100
+A -mtune=generic
+A -march=x86-64
+P ZX
+
+RN
+RV NO_FLOATING_POINT
+RV NO_UNCHECKED_CONVERSION
+RV NO_IMPLEMENTATION_PRAGMAS
+
+U ricemath_units_glue.float_ops%b  ricemath_units_glue-float_ops.adb  dc9cd9b4 NE OO PK GE
+W ada%s			ada.ads			ada.ali
+W ada.unchecked_conversion%s
+W ricemath_units_glue%s	ricemath_units_glue.adb	ricemath_units_glue.ali
+
+U ricemath_units_glue.float_ops%s  ricemath_units_glue-float_ops.ads  66871a3b BN EE NE OO PK GE
+W interfaces%s		interfac.ads		interfac.ali
+W ricemath_units_glue%s	ricemath_units_glue.adb	ricemath_units_glue.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D ricemath_units_glue.ads  20261215030154 a61096a5 ricemath_units_glue%s
+D ricemath_units_glue-float_ops.ads  20261215030155 5186755f ricemath_units_glue.float_ops%s
+D ricemath_units_glue-float_ops.adb  20261215031157 83818b84 ricemath_units_glue.float_ops%b
+D system.ads		20250523110204 14286b0f system%s
+G a e
+G c Z s b [float_ops ricemath_units_glue 8 29 none]
+X 1 ada.ads
+16K9*Ada 20e8 6|1r6 12r6 13r30
+X 2 a-unccon.ads
+20v14*Unchecked_Conversion 6|1w10 12r10 13r34
+X 3 interfac.ads
+38K9*Interfaces 233e15 5|4w6 17r32 6|6r8 40r32
+81M9*Unsigned_32 6|9r43 13r56
+84M9*Unsigned_64 5|17r43 6|8r43 12r32 40r43
+X 4 ricemath_units_glue.ads
+4K9*Ricemath_Units_Glue 96e24 5|8r9 25r5 6|3r14 69r5
+X 5 ricemath_units_glue-float_ops.ads
+7F9 Real 11r42 13r28 14r25 15r47 16r26 17r63 18r25 18r38 19r24 19r50 20r28
+. 24r48 6|32r28 32r37 34r25 34r34 34r53 36r47 36r56 38r26 40r63 41r7 43r25
+. 43r38 45r24 45r50 51r14 54r28 55r33 57r48 65r15 66r15
+8k29*Float_Ops 4|4k9 5|7z9 25l25 25e34 6|3b34 69l25 69t34
+11i4*Mantissa_Digits{integer} 6|32r60 64r13
+13V13*Epsilon{7F9} 6|32b13
+14V13*Tiny{7F9} 6|34b13
+15V13*From_Long{7F9} 15>24 6|36b13
+15f24 V{long_float} 6|36r62
+16V13*To_Long{long_float} 16>22 6|38b13
+16*22 X{7F9} 6|38r66
+17V13*From_Mantissa{7F9} 17>28 6|40b13
+17m28 M{3|84M9} 6|41r25
+18V13*Abs_Of{7F9} 18>21 6|43b13
+18*21 X{7F9} 6|43r51
+19V13*Ldexp{7F9} 19>20 19>30 6|45b13 52l8 52t13
+19*20 X{7F9} 6|45b20 47r10 47r41 48r17 51r52
+19i30 E{integer} 6|45b30 51r56
+20V13*Is_Finite{boolean} 20>24 6|47s30 54b13
+20*24 X{7F9} 6|55r7 55r28
+22I12*Pi_Exponent{integer} 6|8r27 9r27 60r19
+24V13*Pi_Power{boolean} 24>23 24<36 6|57b13 68l8 68t16
+24i23 K{integer} 6|57b23 60r10 65r39 66r39
+24*36 Value{7F9} 6|57b36 59m7 63m7
+X 6 ricemath_units_glue-float_ops.adb
+8A9 Bits_64(3|84M9)<integer> 16r21
+9A9 Bits_32(3|81M9)<integer> 24r21
+11V13 To_Double[2|20]{long_float} 66s21
+13V13 To_Single[2|20]{float} 65s21
+16a4 Pi_64{8A9} 66r32
+24a4 Pi_32{9A9} 65r32
+

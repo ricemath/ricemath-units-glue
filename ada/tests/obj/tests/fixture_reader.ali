@@ -1,0 +1,179 @@
+V "GNAT Lib v14"
+A -O1
+A -gnatA
+A -gnat2022
+A -gnatwa
+A -gnatwe
+A -gnata
+A -gnatVa
+A -gnatVF
+A -ffp-contract=off
+A -mtune=generic
+A -march=x86-64
+P SS ZX
+
+RN
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTION_PROPAGATION
+RV NO_EXCEPTIONS
+RV NO_FLOATING_POINT
+RV NO_IO
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_LOCAL_ALLOCATORS
+RV NO_NESTED_FINALIZATION
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_UNCHECKED_CONVERSION
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLEMENTATION_PRAGMAS
+RV NO_ELABORATION_CODE
+
+U fixture_reader%b	fixture_reader.adb	de45be64 NE OO PK
+W ada%s			ada.ads			ada.ali
+Z ada.exceptions%s	a-except.adb		a-except.ali
+W ada.strings%s		a-string.ads		a-string.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W ada.strings.unbounded%s  a-strunb.adb		a-strunb.ali
+W ada.text_io%s		a-textio.adb		a-textio.ali
+W ada.unchecked_conversion%s
+W interfaces%s		interfac.ads		interfac.ali
+Z system.img_int%s	s-imgint.ads		s-imgint.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.soft_links%s	s-soflin.adb		s-soflin.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+Z system.val_lflt%s	s-vallfl.ads		s-vallfl.ali
+
+U fixture_reader%s	fixture_reader.ads	d1b3780d EE OO PK
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z system%s		system.ads		system.ali
+Z system.exception_table%s  s-exctab.adb	s-exctab.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+
+D ada.ads		20250523110204 76789da1 ada%s
+D a-charac.ads		20250523110204 2d3ec45b ada.characters%s
+D a-chlat1.ads		20250523110204 e0d72e76 ada.characters.latin_1%s
+D a-except.ads		20250523110204 e7970cd9 ada.exceptions%s
+D a-finali.ads		20250523110204 bf4f806b ada.finalization%s
+D a-ioexce.ads		20250523110204 40018c65 ada.io_exceptions%s
+D a-stream.ads		20250523110204 119b8fb3 ada.streams%s
+D a-string.ads		20250523110204 90ac6797 ada.strings%s
+D a-strmap.ads		20250523110204 1f91ebb6 ada.strings.maps%s
+D a-sttebu.ads		20250523110204 f1ad67a2 ada.strings.text_buffers%s
+D a-strunb.ads		20250523110204 98c60381 ada.strings.unbounded%s
+D a-stuten.ads		20250523110204 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20250523110204 9eaa38c6 ada.tags%s
+D a-textio.ads		20250523110204 34ef47de ada.text_io%s
+D a-unccon.ads		20250523110204 0e9b276f ada.unchecked_conversion%s
+D fixture_reader.ads	20261215025754 d1b3780d fixture_reader%s
+D fixture_reader.adb	20261215025803 3c555c98 fixture_reader%b
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D i-cstrea.ads		20250523110204 ffd01b9d interfaces.c_streams%s
+D system.ads		20250523110204 14286b0f system%s
+D s-atocou.ads		20250523110204 dc18efc3 system.atomic_counters%s
+D s-crtl.ads		20250523110204 beb39b9e system.crtl%s
+D s-exctab.ads		20250523110204 91bef6ef system.exception_table%s
+D s-ficobl.ads		20250523110204 dc5161d4 system.file_control_block%s
+D s-finroo.ads		20250523110204 4ff27390 system.finalization_root%s
+D s-imagei.ads		20250523110204 5e131ce0 system.image_i%s
+D s-imgint.ads		20250523110204 67e4edfb system.img_int%s
+D s-memory.ads		20250523110204 18949c1a system.memory%s
+D s-parame.ads		20261209135821 a1aeab5c system.parameters%s
+D s-powlfl.ads		20250523110204 ac0852c8 system.powten_lflt%s
+D s-putima.ads		20250523110204 17291fe4 system.put_images%s
+D s-retsta.ads		20250523110204 0f6b06cb system.return_stack%s
+D s-secsta.ads		20250523110204 578279f5 system.secondary_stack%s
+D s-soflin.ads		20250523110204 df77073e system.soft_links%s
+D s-stache.ads		20250523110204 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20250523110204 1c9580f6 system.standard_library%s
+D s-stalib.adb		20250523110204 eb464a47 system.standard_library%b
+D s-stoele.ads		20250523110204 ccded4e8 system.storage_elements%s
+D s-stratt.ads		20250523110204 a1861007 system.stream_attributes%s
+D s-traent.ads		20250523110204 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20250523110204 fa2a7f59 system.unsigned_types%s
+D s-vallfl.ads		20250523110204 944236a7 system.val_lflt%s
+D s-valrea.ads		20250523110204 f0598c00 system.val_real%s
+D s-valspe.ads		20250523110204 b0fcd073 system.val_spec%s
+D s-vaispe.ads		20250523110204 8280550e system.value_i_spec%s
+D s-vauspe.ads		20250523110204 89269ba5 system.value_u_spec%s
+D s-vs_int.ads		20250523110204 06b6b724 system.vs_int%s
+D s-vs_uns.ads		20250523110204 e7f47a27 system.vs_uns%s
+D s-wchcon.ads		20250523110204 d9032363 system.wch_con%s
+G a e
+G c Z s b [row_count fixture_reader 9 13 none]
+G c Z s b [field_count fixture_reader 12 13 none]
+G c Z s b [field fixture_reader 15 13 none]
+G c Z s b [row fixture_reader 18 13 none]
+G c Z s b [to_number fixture_reader 21 13 none]
+G c Z b b [scan fixture_reader 39 14 none]
+G c Z b b [from_bits fixture_reader 98 13 none]
+X 1 ada.ads
+16K9*Ada 20e8 17|1r6 2r6 4r6 4r33 7r8 98r30
+X 8 a-string.ads
+16K13*Strings 35e16 17|4r10 4r37
+X 11 a-strunb.ads
+85K21*Unbounded 772e26 17|4w18 4r45
+91R9*Unbounded_String<5|43R9> 751e15 17|39r84 81r11 89r11
+95r4*Null_Unbounded_String{91R9} 17|46r16
+108V13*To_Unbounded_String{91R9} 17|65s28
+120V13*To_String{string} 17|95s14
+X 14 a-textio.ads
+58K13*Text_IO 785e16 17|1w10 7r12
+67P9*File_Type 17|41r18
+69n23*In_File{69E9} 17|47r16
+115U14*Open 17|47s7
+131U14*Close 17|70s7 74s13
+176V13*Is_Open{boolean} 17|73s13
+341V13*End_Of_File{boolean} 17|48s17
+549V13*Get_Line{string} 17|50s39
+X 15 a-unccon.ads
+20v14*Unchecked_Conversion 17|2w10 98r34
+X 16 fixture_reader.ads
+4K9*Fixture_Reader 22l5 22e19 17|6b14 115l5 115t19
+5X4*Bad_Row 17|59r25 93r16 113r16
+9V13*Row_Count{natural} 9>24 17|79b13 85l8 85t17
+9a24 Path{string} 17|79b24 83r13
+12V13*Field_Count{positive} 12>26 17|11b13 20l8 20t19 56s27 58s19 61s23
+12a26 Line{string} 17|11b26 14r16
+15V13*Field{string} 15>20 15>35 17|22b13 36l8 36t13
+15a20 Line{string} 17|22b20 23r27 26r16 27r13 29r23 35r33 35r48
+15i35 N{positive} 17|22b35 28r24 35r26
+18V13*Row{string} 18>18 18>33 17|87b13 96l8 96t11
+18a18 Path{string} 17|87b18 91r13 93r29
+18i33 I{positive} 17|87b33 91r19 92r10 93r49
+21V13*To_Number{long_float} 21>24 17|100b13 114l8 114t17
+21a24 S{string} 17|100b24 102r10 102r26 102r44 104r13 104r31 104r50 106r13
+. 106r32 109r35 113r45
+X 17 fixture_reader.adb
+9e4 Tab{character} 15r17 27r24
+12i7 N{positive} 16m13 16r18 19r14
+14e11 C=14:16{character} 15r13
+23i7 First{positive} 29r29 32m13 35r39
+24i7 Index{positive} 28r16 31m13 31r22 35r18
+26i11 I{integer} 27r19 29r38 32r22
+39U14 Scan 39b14 39>20 39>35 39<51 39<72 77l8 77t12 83s7 91s7
+39a20 Path{string} 47r25 60r21
+39i35 Want{natural} 64r27
+39i51 Count{natural} 45m7 63m16 63r25 64r19
+39r72 Found{11|91R9} 46m7 65m19
+41p7 F{14|67P9} 47m13 47r13 48r30 50r49 70m14 70r14 73r22 74m20 74r20
+42i7 Line_No{natural} 52m13 52r24 60r38
+43i7 Columns{natural} 55r19 56m16 58r41 61r68
+50a13 Text{string} 53r16 53r41 53r47 56r40 58r32 61r36 65r49
+80i7 N{natural} 83m22 84r14
+81r7 U{11|91R9} 83m25
+88i7 N{natural} 91m22 92r14
+89r7 U{11|91R9} 91m25 95r25
+98V13 From_Bits[15|20]{long_float} 103s17 105s17 107s17
+X 18 interfac.ads
+38K9*Interfaces 17|3w6 98r56 18|233e15
+84M9*Unsigned_64 17|98r67
+X 20 system.ads
+67M9*Address
+X 28 s-memory.ads
+51V13*Alloc{20|67M9} 101i<c,__gnat_malloc>22
+66U14*Free 102i<c,__gnat_free>22
+74V13*Realloc{20|67M9} 103i<c,__gnat_realloc>22
+X 37 s-stalib.adb
+87U14 Break_Start 88i<c,__gnat_break_start>22
+

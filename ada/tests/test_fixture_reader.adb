@@ -32,9 +32,7 @@ package body Test_Fixture_Reader is
       Ada.Text_IO.Put_Line (F, "3");
       Ada.Text_IO.Close (F);
       begin
-         if Row_Count (Name) = 0 then
-            null;
-         end if;
+         Assert (Row_Count (Name) = 99, "unreachable");
       exception
          when E : Bad_Row =>
             Raised := True;
