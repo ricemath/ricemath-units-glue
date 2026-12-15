@@ -1,39 +1,54 @@
 with Ricemath_Units_Glue.Lookup, Ricemath_Units_Glue.Convert;
 with Ricemath_Units_Glue.Float_Ops;
+
 package body Ricemath_Units_Glue.Parse is
    package L is new Ricemath_Units_Glue.Lookup (A);
    package C is new Ricemath_Units_Glue.Convert (A);
    package F is new Ricemath_Units_Glue.Float_Ops (A.Real);
    use A;
-   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error) is
-      S : constant String (1 .. Text'Length) := Text;
-      Pos : Positive := 1;
-      Depth : Positive := 1;
+   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error)
+   is
+      S         : constant String (1 .. Text'Length) := Text;
+      Pos       : Positive := 1;
+      Depth     : Positive := 1;
       type Frame is record
          Acc : Unit := One;
-         Op : Character := '*';
+         Op  : Character := '*';
       end record;
-      Stack : array (1 .. 9) of Frame;
-      U, V, W : Unit := One;
+      Stack     : array (1 .. 9) of Frame;
+      U, V, W   : Unit := One;
       Need_Atom : Boolean := True;
-      procedure Fail (Reason : String) is begin
+      procedure Fail (Reason : String) is
+      begin
          Status := (Syntax, Pos - 1, To_Text (Reason));
       end Fail;
-      function Peek return Character is
-        (if Pos <= S'Last then S (Pos) else Character'Val (0));
-      procedure Spaces is begin
-         while Peek = ' ' loop Pos := Pos + 1; end loop;
+      function Peek return Character
+      is (if Pos <= S'Last then S (Pos) else Character'Val (0));
+      procedure Spaces is
+      begin
+         while Peek = ' ' loop
+            Pos := Pos + 1;
+         end loop;
       end Spaces;
       procedure Symbol is
          Start : constant Positive := Pos;
       begin
          while Pos <= S'Last loop
-            if Peek in 'A' .. 'Z' | 'a' .. 'z' | '_' then Pos := Pos + 1;
-            elsif Peek = Character'Val (16#C2#) and then Pos < S'Last
-              and then S (Pos + 1) = Character'Val (16#B5#) then Pos := Pos + 2;
-            else exit; end if;
+            if Peek in 'A' .. 'Z' | 'a' .. 'z' | '_' then
+               Pos := Pos + 1;
+            elsif Peek = Character'Val (16#C2#)
+              and then Pos < S'Last
+              and then S (Pos + 1) = Character'Val (16#B5#)
+            then
+               Pos := Pos + 2;
+            else
+               exit;
+            end if;
          end loop;
-         if Pos = Start then Fail ("a unit, '1' or '(' is expected"); return; end if;
+         if Pos = Start then
+            Fail ("a unit, '1' or '(' is expected");
+            return;
+         end if;
          L.Find_Unit (S (Start .. Pos - 1), U, Status);
          if Status.Kind in Unknown_Unit | Prefix_Not_Allowed then
             Status.Position := Status.Position + Start - 1;
@@ -42,26 +57,50 @@ package body Ricemath_Units_Glue.Parse is
          end if;
       end Symbol;
       procedure Exponent is
-         First : constant Positive := Pos;
-         Negative : constant Boolean := Peek = '-';
+         First          : constant Positive := Pos;
+         Negative       : constant Boolean := Peek = '-';
          K, Digits_Read : Natural := 0;
       begin
-         if Peek in '+' | '-' then Pos := Pos + 1; end if;
+         if Peek in '+' | '-' then
+            Pos := Pos + 1;
+         end if;
          while Peek in '0' .. '9' loop
-            K := Natural'Min (100, K * 10 + Character'Pos (Peek) - Character'Pos ('0'));
-            Digits_Read := Digits_Read + 1; Pos := Pos + 1;
+            K :=
+              Natural'Min
+                (100, K * 10 + Character'Pos (Peek) - Character'Pos ('0'));
+            Digits_Read := Digits_Read + 1;
+            Pos := Pos + 1;
          end loop;
-         if Digits_Read = 0 then Fail ("an integer exponent is expected");
-         elsif K > 99 then Pos := First; Fail ("the exponent is larger than 99");
-         else Power_Unit (U, (if Negative then -K else K), V, Status); U := V; end if;
+         if Digits_Read = 0 then
+            Fail ("an integer exponent is expected");
+         elsif K > 99 then
+            Pos := First;
+            Fail ("the exponent is larger than 99");
+         else
+            Power_Unit (U, (if Negative then -K else K), V, Status);
+            U := V;
+         end if;
       end Exponent;
    begin
-      Value := One; Status := (Kind => Ok);
-      declare First : Positive := 1; Last : Natural := S'Last; begin
-         while First <= Last and then S (First) = ' ' loop First := First + 1; end loop;
-         while Last >= First and then S (Last) = ' ' loop Last := Last - 1; end loop;
-         for Row of L.Units when Row.Value.Offset.Num /= 0 and then Image (Row.Symbol) = S (First .. Last) loop
-            Value := Row.Value; return;
+      Value := One;
+      Status := (Kind => Ok);
+      declare
+         First : Positive := 1;
+         Last  : Natural := S'Last;
+      begin
+         while First <= Last and then S (First) = ' ' loop
+            First := First + 1;
+         end loop;
+         while Last >= First and then S (Last) = ' ' loop
+            Last := Last - 1;
+         end loop;
+         for Row of
+           L.Units
+           when Row.Value.Offset.Num /= 0
+           and then Image (Row.Symbol) = S (First .. Last)
+         loop
+            Value := Row.Value;
+            return;
          end loop;
       end;
       --  Explicit frames preserve the recursive grammar without recursion.
@@ -69,30 +108,64 @@ package body Ricemath_Units_Glue.Parse is
          Spaces;
          if Need_Atom then
             if Peek = '(' then
-               if Depth = 9 then Fail ("more than 8 open parentheses"); return; end if;
-               Pos := Pos + 1; Depth := Depth + 1; Stack (Depth) := (others => <>);
+               if Depth = 9 then
+                  Fail ("more than 8 open parentheses");
+                  return;
+               end if;
+               Pos := Pos + 1;
+               Depth := Depth + 1;
+               Stack (Depth) := (others => <>);
             else
-               if Peek = '1' then Pos := Pos + 1; U := One; else Symbol; end if;
-               if Status.Kind /= Ok then return; end if;
+               if Peek = '1' then
+                  Pos := Pos + 1;
+                  U := One;
+               else
+                  Symbol;
+               end if;
+               if Status.Kind /= Ok then
+                  return;
+               end if;
                Need_Atom := False;
             end if;
          else
             Spaces;
-            if Peek = '^' then Pos := Pos + 1; Spaces; Exponent; end if;
-            if Status.Kind /= Ok then return; end if;
+            if Peek = '^' then
+               Pos := Pos + 1;
+               Spaces;
+               Exponent;
+            end if;
+            if Status.Kind /= Ok then
+               return;
+            end if;
             V := Stack (Depth).Acc;
-            if Stack (Depth).Op = '*' then Product (V, U, W, Status);
-            else Quotient (V, U, W, Status); end if;
-            if Status.Kind /= Ok then return; end if;
-            Stack (Depth).Acc := W; Spaces;
-            if Peek in '*' | '/' then
-               Stack (Depth).Op := Peek; Pos := Pos + 1; Need_Atom := True;
-            elsif Depth > 1 then
-               if Peek /= ')' then Fail ("missing ')'"); return; end if;
-               U := W; Depth := Depth - 1; Pos := Pos + 1;
+            if Stack (Depth).Op = '*' then
+               Product (V, U, W, Status);
             else
-               if Pos <= S'Last then Fail ("unexpected byte after the expression");
-               else Value := W; end if;
+               Quotient (V, U, W, Status);
+            end if;
+            if Status.Kind /= Ok then
+               return;
+            end if;
+            Stack (Depth).Acc := W;
+            Spaces;
+            if Peek in '*' | '/' then
+               Stack (Depth).Op := Peek;
+               Pos := Pos + 1;
+               Need_Atom := True;
+            elsif Depth > 1 then
+               if Peek /= ')' then
+                  Fail ("missing ')'");
+                  return;
+               end if;
+               U := W;
+               Depth := Depth - 1;
+               Pos := Pos + 1;
+            else
+               if Pos <= S'Last then
+                  Fail ("unexpected byte after the expression");
+               else
+                  Value := W;
+               end if;
                return;
             end if;
          end if;
@@ -100,12 +173,22 @@ package body Ricemath_Units_Glue.Parse is
    end Parse_Unit;
    procedure Convert_Text
      (Value : Real; From, To : String; Result : out Real; Status : out Error)
-   is U, V : Unit;
+   is
+      U, V : Unit;
    begin
       Result := 0.0;
-      if not F.Is_Finite (Value) then Status := Invalid ("value", "must be finite"); return; end if;
-      Parse_Unit (From, U, Status); if Status.Kind /= Ok then return; end if;
-      Parse_Unit (To, V, Status); if Status.Kind /= Ok then return; end if;
+      if not F.Is_Finite (Value) then
+         Status := Invalid ("value", "must be finite");
+         return;
+      end if;
+      Parse_Unit (From, U, Status);
+      if Status.Kind /= Ok then
+         return;
+      end if;
+      Parse_Unit (To, V, Status);
+      if Status.Kind /= Ok then
+         return;
+      end if;
       C.Convert (Value, U, V, Result, Status);
    end Convert_Text;
 end Ricemath_Units_Glue.Parse;
