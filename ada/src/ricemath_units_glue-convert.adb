@@ -54,7 +54,7 @@ package body Ricemath_Units_Glue.Convert is
       Result   : out Rational;
       Status   : out Error)
    is
-      C : Conversion_Map;
+      C          : Conversion_Map;
       Difference : Rational;
    begin
       Result := (0, 1);

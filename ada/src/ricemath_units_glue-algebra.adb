@@ -33,8 +33,7 @@ package body Ricemath_Units_Glue.Algebra is
       return (Num / H, Den / H);
    end Subtract;
    procedure Rational_Multiply
-     (A, B : Rational; Value : out Rational; Status : out Error)
-   is
+     (A, B : Rational; Value : out Rational; Status : out Error) is
    begin
       Value := (0, 1);
       Value := Multiply (A, B);
@@ -44,8 +43,7 @@ package body Ricemath_Units_Glue.Algebra is
          Status := Too_Large;
    end Rational_Multiply;
    procedure Rational_Subtract
-     (A, B : Rational; Value : out Rational; Status : out Error)
-   is
+     (A, B : Rational; Value : out Rational; Status : out Error) is
    begin
       Value := (0, 1);
       Value := Subtract (A, B);

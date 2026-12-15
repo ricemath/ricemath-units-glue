@@ -10,6 +10,8 @@ is
       Prefixable : Boolean;
       Value      : A.Unit;
    end record;
+   Micro    : constant String :=
+     Character'Val (16#C2#) & Character'Val (16#B5#);
    type Prefix is record
       Symbol, Name : Text;
       Exponent     : Integer;
@@ -148,7 +150,7 @@ is
       (To_Text ("c"), To_Text ("centi"), -2),
       (To_Text ("m"), To_Text ("milli"), -3),
       (To_Text ("u"), To_Text ("micro"), -6),
-      (To_Text ("Âµ"), To_Text ("micro"), -6),
+      (To_Text (Micro), To_Text ("micro"), -6),
       (To_Text ("n"), To_Text ("nano"), -9),
       (To_Text ("p"), To_Text ("pico"), -12),
       (To_Text ("f"), To_Text ("femto"), -15),
