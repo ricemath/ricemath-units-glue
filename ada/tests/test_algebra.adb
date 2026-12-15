@@ -7,7 +7,6 @@ with Replay;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 with Ricemath_Units_Glue.Algebra;
 with Ricemath_Units_Glue.Float_Ops;
-
 package body Test_Algebra is
    generic
       type Real is digits <>;
