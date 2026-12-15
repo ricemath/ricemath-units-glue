@@ -27,6 +27,7 @@ package body Test_Convert_Format_Lookup is
       package C is new Ricemath_Units_Glue.Convert (A);
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A);
+      use type L.Prefix;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is
         (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
@@ -142,14 +143,13 @@ package body Test_Convert_Format_Lookup is
            and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "float coverage");
       end Fixtures;
       procedure Properties is
-         U, V, W, P : Unit; E : Error; X, Y, Z : Real; R : Rational; Txt : Text;
+         U, V, P : Unit; E : Error; X, Y, Z : Real; R : Rational; Txt : Text;
          Buf : String (5 .. 132) := [others => '?']; N, M : Natural;
          Values : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
          type Dims is array (Positive range <>) of Dimension;
          Dimensions : constant Dims := [Dimensionless, Mass, Length, Time, Current, Temperature,
            Amount, Luminous_Intensity, Area, Volume, Speed, Force, Pressure, Energy, Power,
            [others => Integer'First], [others => Integer'Last]];
-         function Bits is new Ada.Unchecked_Conversion (Real, String);
       begin
          --  Given linear pairs, when converted twice, then values round trip within two eps.
          for I in 1 .. 4 loop
