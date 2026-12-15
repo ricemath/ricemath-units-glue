@@ -4,3 +4,4 @@ I will run the focused Ada checks and the declared project gate.
 The existing 12 AUnit tests pass; I will simplify package declarations and repeated conversion checks without removing coverage.
 I replaced two duplicate rational error wrappers with the existing checked arithmetic functions; exact conversion catches overflow at its boundary.
 The duplicate rational wrappers are removed. I am measuring the full task delta, including tests and runner registration, against the dependency head.
+The gate is running. Next I will reuse the algebra test decoder and remove redundant lookup traversal.
