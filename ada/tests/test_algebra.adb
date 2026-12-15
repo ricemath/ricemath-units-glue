@@ -65,12 +65,7 @@ package body Test_Algebra is
             when Prefix_Not_Allowed =>
               "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
             when others             => "unexpected");
-      U, V, W, P, Q, Inv     : Unit := One;
-      C, D                   : Conversion_Map;
-      E                      : Error;
-      Y                      : Real;
-      Count, Factors, Errors : Natural := 0;
-      F                      : Ada.Text_IO.File_Type;
+      U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors : Natural := 0; F : Ada.Text_IO.File_Type;
       procedure Exact_Row (R : String; Counts : in out Dimension) is
          Name  : constant String := Field (R, 1);
          Args  : constant String := Field (R, 2);
