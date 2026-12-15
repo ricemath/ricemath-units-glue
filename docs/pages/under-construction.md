@@ -12,10 +12,6 @@ Under construction. The package for R will convert values between units and chec
 ## Java
 Under construction. The package for Java will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) page.
 
-<a id="ada"></a>
-## Ada
-Under construction. The package for Ada will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) page.
-
 <a id="kotlin"></a>
 ## Kotlin
 Under construction. The package for Kotlin will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) page.

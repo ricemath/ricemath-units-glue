@@ -17,6 +17,8 @@ This crate has these features:
 - It gives the same bits on every platform.
 - Its only dependency is `libm`.
 
+Ada 2022: see the [Ada user guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) for the native port.
+
 ## Install
 
 For Perl, run `cpanm Math::RiceMath::UnitsGlue`. See the [Perl guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md).
