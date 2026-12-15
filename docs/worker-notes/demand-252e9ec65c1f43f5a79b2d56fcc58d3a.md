@@ -17,3 +17,5 @@ The gate caught a README rule against relative user links. Changed the Ada link 
 - 2026-12-15T09:46:18Z launcher: no commit for 60 s; 792 s elapsed. Files changed so far: README.md, ada/alire.toml, ada/examples/example.gpr, ada/examples/units_glue_example.adb, ada/tests/ricemath_units_glue_tests.gpr, ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/ada.md, docs/pages/under-construction.md, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 All six README tests pass after the URL fix. The second gate run has passed its early checks and is repeating C static analysis.
 The numerical verification suites pass, including fresh C, Go, Python and WebAssembly checks. Waiting for the remaining gate stages.
+The no_std tests, Rust documentation and microcontroller build pass. The gate has reached Go checks.
+Go staticcheck hit a read-only user cache. Rerunning the unchanged gate with XDG_CACHE_HOME under target so tools can write their caches.
