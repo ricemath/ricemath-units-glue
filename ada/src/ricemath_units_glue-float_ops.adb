@@ -53,12 +53,12 @@ is
 
    function Epsilon return Real is
    begin
-      return Real (if Mantissa_Digits = 24 then 2.0**(-23) else 2.0**(-52));
+      return Real'Scaling (1.0, 1 - Mantissa_Digits);
    end Epsilon;
 
    function Tiny return Real is
    begin
-      return Real (if Mantissa_Digits = 24 then 2.0**(-126) else 2.0**(-1022));
+      return Real'Scaling (1.0, Real'Machine_Emin - 1);
    end Tiny;
 
    function From_Long (V : Long_Float) return Real is
