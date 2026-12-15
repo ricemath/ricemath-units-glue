@@ -14,7 +14,7 @@ package body Ricemath_Units_Glue.Parse is
       procedure Run (Value : out Unit);
    end Engine;
    package body Engine is
-      S : constant String (1 .. Text'Length) := Text;
+      S         : constant String (1 .. Text'Length) := Text;
       Pos       : Positive := 1;
       Depth     : Positive := 1;
       type Frame is record
@@ -89,80 +89,95 @@ package body Ricemath_Units_Glue.Parse is
       end Exponent;
       procedure Atom is
       begin
-            if Peek = '(' then
-               if Depth = 9 then
-                  Fail ("more than 8 open parentheses");
-                  return;
-               end if;
-               Pos := Pos + 1;
-               Depth := Depth + 1;
-               Stack (Depth) := (others => <>);
-            else
-               if Peek = '1' then
-                  Pos := Pos + 1;
-                  U := One;
-               else
-                  Symbol;
-               end if;
-               if Status.Kind /= Ok then
-                  return;
-               end if;
-               Need_Atom := False;
+         if Peek = '(' then
+            if Depth = 9 then
+               Fail ("more than 8 open parentheses");
+               return;
             end if;
-      end Atom;
-      procedure Run (Value : out Unit) is
-      begin
-         Value := One; Status := (Kind => Ok);
-         for Row of L.Units when Row.Value.Offset.Num /= 0 and then
-           Image (Row.Symbol) = Ada.Strings.Fixed.Trim (S, Ada.Strings.Both) loop
-            Value := Row.Value; return;
-         end loop;
-      --  Explicit frames preserve the recursive grammar without recursion.
-      loop
-         Spaces;
-         if Need_Atom then
-            Atom;
+            Pos := Pos + 1;
+            Depth := Depth + 1;
+            Stack (Depth) := (others => <>);
          else
-            Spaces;
-            if Peek = '^' then Pos := Pos + 1; Spaces; Exponent; end if;
-            if Status.Kind /= Ok then return; end if;
-            V := Stack (Depth).Acc;
-            if Stack (Depth).Op = '*' then
-               Product (V, U, W, Status);
+            if Peek = '1' then
+               Pos := Pos + 1;
+               U := One;
             else
-               Quotient (V, U, W, Status);
+               Symbol;
             end if;
             if Status.Kind /= Ok then
                return;
             end if;
-            Stack (Depth).Acc := W;
+            Need_Atom := False;
+         end if;
+      end Atom;
+      procedure Run (Value : out Unit) is
+      begin
+         Value := One;
+         Status := (Kind => Ok);
+         for Row of
+           L.Units
+           when Row.Value.Offset.Num /= 0
+           and then Image (Row.Symbol)
+                    = Ada.Strings.Fixed.Trim (S, Ada.Strings.Both)
+         loop
+            Value := Row.Value;
+            return;
+         end loop;
+         --  Explicit frames preserve the recursive grammar without recursion.
+         loop
             Spaces;
-            if Peek in '*' | '/' then
-               Stack (Depth).Op := Peek;
-               Pos := Pos + 1;
-               Need_Atom := True;
-            elsif Depth > 1 then
-               if Peek /= ')' then
-                  Fail ("missing ')'");
+            if Need_Atom then
+               Atom;
+            else
+               Spaces;
+               if Peek = '^' then
+                  Pos := Pos + 1;
+                  Spaces;
+                  Exponent;
+               end if;
+               if Status.Kind /= Ok then
                   return;
                end if;
-               U := W;
-               Depth := Depth - 1;
-               Pos := Pos + 1;
-            else
-               if Pos <= S'Last then
-                  Fail ("unexpected byte after the expression");
+               V := Stack (Depth).Acc;
+               if Stack (Depth).Op = '*' then
+                  Product (V, U, W, Status);
                else
-                  Value := W;
+                  Quotient (V, U, W, Status);
                end if;
+               if Status.Kind /= Ok then
+                  return;
+               end if;
+               Stack (Depth).Acc := W;
+               Spaces;
+               if Peek in '*' | '/' then
+                  Stack (Depth).Op := Peek;
+                  Pos := Pos + 1;
+                  Need_Atom := True;
+               elsif Depth > 1 then
+                  if Peek /= ')' then
+                     Fail ("missing ')'");
+                     return;
+                  end if;
+                  U := W;
+                  Depth := Depth - 1;
+                  Pos := Pos + 1;
+               else
+                  if Pos <= S'Last then
+                     Fail ("unexpected byte after the expression");
+                  else
+                     Value := W;
+                  end if;
+                  return;
+               end if;
+            end if;
+            if Status.Kind /= Ok then
                return;
             end if;
-         end if;
-         if Status.Kind /= Ok then return; end if;
-      end loop;
+         end loop;
       end Run;
    end Engine;
-   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error) is
+   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error)
+   is
       package P is new Engine (Text, Status);
    begin
       P.Run (Value);
