@@ -15,31 +15,27 @@ package body Ricemath_Units_Glue.Convert is
          return;
       end if;
       Conversion (From, To, C, Status);
-      if Status.Kind /= Ok then
-         return;
+      if Status.Kind = Ok then
+         Factor_Value ((One with delta Factor => C.Ratio), R, Status);
       end if;
-      Factor_Value ((One with delta Factor => C.Ratio), R, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
-      if C.Pi /= 0 then
-         if not Ops.Pi_Power (C.Pi, Pi) then
-            Status := Not_Finite;
-            return;
+      if Status.Kind = Ok and then C.Pi /= 0 then
+         if Ops.Pi_Power (C.Pi, Pi) then
+            R := R * Pi;
+         else
+            R := 0.0;
          end if;
-         R := R * Pi;
          if not Ops.Is_Finite (R) or else R < Ops.Tiny then
             Status := Not_Finite;
-            return;
          end if;
       end if;
-      Factor_Value ((One with delta Factor => C.Zero), Z, Status);
-      if Status.Kind /= Ok then
-         return;
-      end if;
-      Result := (Value - Z) * R;
-      if not Ops.Is_Finite (Result) then
-         Status := Not_Finite;
+      if Status.Kind = Ok then
+         Factor_Value ((One with delta Factor => C.Zero), Z, Status);
+         if Status.Kind = Ok then
+            Result := (Value - Z) * R;
+            if not Ops.Is_Finite (Result) then
+               Status := Not_Finite;
+            end if;
+         end if;
       end if;
    exception
       when Constraint_Error =>
@@ -51,20 +47,19 @@ package body Ricemath_Units_Glue.Convert is
       Result   : out Rational;
       Status   : out Error)
    is
-      C          : Conversion_Map;
+      C : Conversion_Map;
    begin
       Result := (0, 1);
       Conversion (From, To, C, Status);
-      if Status.Kind /= Ok then
-         return;
+      if Status.Kind = Ok then
+         if C.Pi /= 0 then
+            Status :=
+              (No_Value,
+               To_Text ("the conversion contains a nonzero power of pi"));
+         else
+            Result := Multiply (Subtract (Value, C.Zero), C.Ratio);
+         end if;
       end if;
-      if C.Pi /= 0 then
-         Status :=
-           (No_Value,
-            To_Text ("the conversion contains a nonzero power of pi"));
-         return;
-      end if;
-      Result := Multiply (Subtract (Value, C.Zero), C.Ratio);
    exception
       when Constraint_Error =>
          Status := Too_Large;
