@@ -1,4 +1,4 @@
-with Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO;
+with Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO, Ada.Unchecked_Conversion; with Interfaces;
 use Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader, Replay; use Fixture_Reader;
@@ -22,6 +22,11 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A); use type L.Prefix;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
+      function Number (S : String) return Real is
+         type Word is mod 2**Real'Size; function Cast is new Ada.Unchecked_Conversion (Word, Real);
+         Inf : constant Word := 2**(Real'Size - 1) - 2**(Real'Machine_Mantissa - 1);
+      begin return (if S in "NaN" | "nan" then Cast (Inf + 2**(Real'Machine_Mantissa - 2)) elsif S = "inf" then Cast (Inf)
+         elsif S = "-inf" then Cast (Inf + 2**(Real'Size - 1)) else Real'Value (S)); end Number;
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
          Rat (Part (S, 2, ';')), Integer'Value (Part (S, 3, ';')), Rat (Part (S, 4, ';')));
@@ -74,7 +79,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); Name : constant String := Field (R, 1);
                Args : constant String := Field (R, 3); begin if Name in "factor_value" | "convert" then
                   if Name = "factor_value" then Factors := Factors + 1; Factor_Value (Unit_Of (Args), Y, E);
-                  else Converts := Converts + 1; Cvt.Convert (Real (To_Number (Field (R, 2))), Unit_Of (Part (Args, 1, ',')), Unit_Of (Part (Args, 2, ',')), Y, E); end if;
+                  else Converts := Converts + 1; Cvt.Convert (Number (Field (R, 2)), Unit_Of (Part (Args, 1, ',')), Unit_Of (Part (Args, 2, ',')), Y, E); end if;
                   Assert (Code (E) = Field (R, 4), R);
                   if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R);
                      if Name = "convert" and Field (R, 8) /= "-" then Xs := Xs + 1; end if;
@@ -131,7 +136,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       procedure Conversion_Properties is U, V, P : Unit; E : Error; X, Y, Z : Real; R : Rational; Txt : Text; Buf : String (5 .. 132) := [others => '?']; N, M : Natural;
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
          function Bits is new Ada.Unchecked_Conversion (Real, Bytes); Values : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
-         type Dims is array (Positive range <>) of Dimension; Dimensions : constant Dims := [Dimensionless, Mass, Length, Time, Current, Temperature,
+         type Dims is array (Positive range <>) of Dimension; Dimensions : constant Dims := [Dimensionless, Mass, Ricemath_Units_Glue.Length, Time, Current, Temperature,
            Amount, Luminous_Intensity, Area, Volume, Speed, Force, Pressure, Energy, Power, [others => Integer'First], [others => Integer'Last]]; begin
          --  Given linear pairs, when converted twice, then values round trip within two eps.
          for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' ')); for Input of Values loop
@@ -160,7 +165,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          L.Find_Unit ("mkg", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "mkg"); L.Find_Unit ("kdegC", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "kdegC");
          L.Find_Unit ("", U, E); Assert (E = Error'(Unknown_Unit, 0), "empty");
          --  Given invalid values or dimensions, when converting, then Rust error precedence holds.
-         Cvt.Convert (Real (To_Number ("NaN")), Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E = Invalid ("value", "must be finite"), "nonfinite first");
+         Cvt.Convert (Number ("NaN"), Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E = Invalid ("value", "must be finite"), "nonfinite first");
          Cvt.Convert (1.0, Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E.Kind = Dimension_Mismatch, "float dimensions");
          Cvt.Convert_Exact ((1, 1), Unit_Of ("m"), Unit_Of ("s"), R, E); Assert (E.Kind = Dimension_Mismatch, "exact dimensions");
          Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");

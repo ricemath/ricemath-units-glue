@@ -9,15 +9,11 @@ package body Ricemath_Units_Glue.Format is
       Last   : out Natural;
       Status : out Error)
    is
+      --  Each base symbol occupies three bytes, padded with spaces.
+      Symbols : constant String := "kg m  s  A  K  molcd ";
       function Symbol (I : Positive) return String
-      is (case I is
-            when 1      => "kg",
-            when 2      => "m",
-            when 3      => "s",
-            when 4      => "A",
-            when 5      => "K",
-            when 6      => "mol",
-            when others => "cd");
+      is (Ada.Strings.Fixed.Trim
+            (Symbols (3 * I - 2 .. 3 * I), Ada.Strings.Both));
       Written : Text := To_Text ("");
    begin
       Last := 0;

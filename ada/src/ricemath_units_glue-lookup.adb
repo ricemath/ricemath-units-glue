@@ -27,32 +27,28 @@ package body Ricemath_Units_Glue.Lookup is
             return;
          end if;
       end loop;
-      for Pass in 1 .. 2 loop
-         for P of Prefixes loop
-            declare
-               N : constant Natural := P.Symbol.Length;
-            begin
-               if (Image (P.Symbol) = "da") = (Pass = 1)
-                 and then S'Length > N
-                 and then S (1 .. N) = Image (P.Symbol)
-               then
-                  for Row of Units loop
-                     if Image (Row.Symbol) = S (N + 1 .. S'Last) then
-                        if not Row.Prefixable then
-                           Status := (Prefix_Not_Allowed, 0);
-                           return;
-                        end if;
-                        Scale.Factor :=
-                          (if P.Exponent >= 0
-                           then A.Rational'(10**P.Exponent, 1)
-                           else A.Rational'(1, 10**(-P.Exponent)));
-                        A.Product (Scale, Row.Value, Value, Status);
+      --  The table puts da before d; no other prefix can begin with da.
+      for P of Prefixes loop
+         declare
+            N : constant Natural := P.Symbol.Length;
+         begin
+            if S'Length > N and then S (1 .. N) = Image (P.Symbol) then
+               for Row of Units loop
+                  if Image (Row.Symbol) = S (N + 1 .. S'Last) then
+                     if not Row.Prefixable then
+                        Status := (Prefix_Not_Allowed, 0);
                         return;
                      end if;
-                  end loop;
-               end if;
-            end;
-         end loop;
+                     Scale.Factor :=
+                       (if P.Exponent >= 0
+                        then A.Rational'(10**P.Exponent, 1)
+                        else A.Rational'(1, 10**(-P.Exponent)));
+                     A.Product (Scale, Row.Value, Value, Status);
+                     return;
+                  end if;
+               end loop;
+            end if;
+         end;
       end loop;
       Status := (Unknown_Unit, 0);
    exception
