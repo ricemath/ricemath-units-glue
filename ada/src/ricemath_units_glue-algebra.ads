@@ -22,6 +22,9 @@ is
       Pi    : Integer := 0;
       Zero  : Rational := (0, 1);
    end record;
+   --  Checked rational primitives used by scalar conversion; overflow raises Constraint_Error.
+   function Multiply (A, B : Rational) return Rational;
+   function Subtract (A, B : Rational) return Rational;
    --  SI a*b: add exponents, multiply factors. Invalid_Input: affine a/b; No_Value: overflow.
    procedure Product (A, B : Unit; Value : out Unit; Status : out Error);
    --  SI a/b: subtract exponents, divide factors. Invalid_Input: affine a/b; No_Value: overflow.
