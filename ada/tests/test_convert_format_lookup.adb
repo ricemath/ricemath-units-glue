@@ -226,6 +226,8 @@ package body Test_Convert_Format_Lookup is
          --  Given extreme dimensions, when buffers are short/exact/ample, then writes are atomic and bounded.
          for D of Dimensions loop
             Buf := [others => '?']; Fmt.Format_Base (D, Buf, N, E); Assert (E.Kind = Ok, "ample");
+            Assert ((for all Ch of Buf (5 .. 4 + N) =>
+              Ch in '0' .. '9' | '^' | '-' | '*' | 'k' | 'g' | 'm' | 's' | 'A' | 'K' | 'o' | 'l' | 'c' | 'd'), "grammar bytes");
             Assert ((for all Ch of Buf (5 + N .. Buf'Last) => Ch = '?'), "suffix");
             declare Short : String (1 .. N - 1) := [others => '?']; Exact : String (1 .. N); begin
                Fmt.Format_Base (D, Short, M, E);
@@ -238,6 +240,11 @@ package body Test_Convert_Format_Lookup is
          --  Given compound lbf/in**2, when a symbol is requested, then psi is found.
          Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, P, E);
          Fmt.Symbol_Of (P, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound");
+         U := Unit_Of ("km"); Fmt.Symbol_Of (U, Txt, E);
+         Assert (E = Invalid ("u", "no unit of the table is equal"), "absent symbol");
+         declare Sym : constant String (3 .. 4) := "km"; begin
+            L.Find_Unit (Sym, V, E); Assert (E.Kind = Ok and V = U, "symbol bounds");
+         end;
          --  Given forbidden/empty symbols, when looked up, then positions remain byte zero.
          L.Find_Unit ("mkg", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "mkg");
          L.Find_Unit ("kdegC", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "kdegC");
