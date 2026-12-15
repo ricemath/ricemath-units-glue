@@ -7,6 +7,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Test_Fixture_Reader;
 with Test_Algebra;
+with Test_Convert_Format_Lookup;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 procedure Test_Runner is
    use AUnit.Assertions;
@@ -88,6 +89,10 @@ procedure Test_Runner is
       Result.Add_Test (Caller.Create ("Float helpers", Test_Fixture_Reader.Test_Float_Ops'Access));
       Result.Add_Test (Caller.Create ("Algebra fixtures", Test_Algebra.Test_Replay'Access));
       Result.Add_Test (Caller.Create ("Algebra properties", Test_Algebra.Test_Properties'Access));
+      Result.Add_Test (Caller.Create ("Conversion, format, lookup fixtures",
+        Test_Convert_Format_Lookup.Test_Replay'Access));
+      Result.Add_Test (Caller.Create ("Conversion, format, lookup properties",
+        Test_Convert_Format_Lookup.Test_Properties'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
