@@ -74,7 +74,8 @@ package body Test_Documentation is
                      while Stop <= S'Last and then S (Stop) not in ' ' | '(' | ';' loop
                         Stop := Stop + 1;
                      end loop;
-                     Assert (Has (Page, "### `" & S (Start .. Stop - 1) & "`"),
+                     Assert (Has (Page, "### `" & S (Start .. Stop - 1) & "`")
+                             or else Has (Page, "(Ada `" & S (Start .. Stop - 1) & "`)"),
                              "undocumented Ada declaration: " & S);
                   end;
                end if;

@@ -9,3 +9,4 @@ Added the AUnit documentation and metadata check first; building it before addin
 - 2026-12-15T09:39:40Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 The first AUnit run failed on the absent page as intended. The page now passes check_pages; compiling the checked example and source/output comparison next.
 All 11 AUnit tests pass. A changed documented output was rejected with its document line; restored it. Checking the standalone build and full gate next.
+Standalone example builds and prints the documented output. The full gate has passed page, spec, formatting and Rust lint checks; waiting for the remaining language checks.

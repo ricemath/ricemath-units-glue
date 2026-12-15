@@ -3,17 +3,15 @@
 ## In plain words
 Convert a number from one unit to another, such as feet to metres.
 Read unit text, combine units, and check argument units. Conversions need matching dimensions.
-This native Ada 2022 library needs no C or Rust library at runtime.
+Use GNAT with Ada 2022 and signed 128-bit integers. No C or Rust library is needed at runtime.
 ## Install
 With an Alire release available, run `alr with ricemath_units_glue`.
 Add `with "ricemath_units_glue";` to your project file.
 From a clone, add `with "path/to/ada/ricemath_units_glue.gpr";` instead.
 Build with `gprbuild -P your_project.gpr -XRICEMATH_ADA_OBJ=/absolute/build/path`.
-Use GNAT with Ada 2022 and signed 128-bit integer support.
 To run the example, use `gprbuild -P ada/examples/example.gpr -XRICEMATH_ADA_OBJ="$PWD/target/ada"`, then `target/ada/examples/units_glue_example`.
 ## Types and limits
-Instantiate Algebra with Float or Long_Float, then pass that instance to the
-other generic packages. The example below shows each package name.
+Instantiate Algebra with Float or Long_Float, then pass that instance to each generic package, as below.
 Real means that chosen floating type. Use the same instance for all unit values.
 A.Rational has Num and positive Den of type A.Int128 (up to 2**127 - 1 in magnitude).
 A.Unit holds Dims, Factor, Pi and Offset: SI = (value + Offset) * Factor * pi**Pi.
@@ -25,9 +23,7 @@ Use delta_degC or delta_degF in compounds; degC and degF must stand alone.
 Text holds up to 128 bytes. Floating results can round; exact fractions do not.
 Not in this language: converter convert_slice
 Loop over C.Convert to convert a list of values.
-
 ## Functions
-
 ### `Product`
 **In plain words:** Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy.
 Call and example: `A.Product (U, V, W, E);`
@@ -36,8 +32,7 @@ Parameters, units and result: U, V: A.Unit; W: out A.Unit. Limits and errors: Us
 **In plain words:** Tells you the unit that you get when you divide one unit by another. Use it for rates, for example metres divided by seconds gives a speed.
 Call and example: `A.Quotient (U, V, W, E);`
 Parameters, units and result: U, V: A.Unit; W: out A.Unit. Limits and errors: Use linear units. Invalid_Input: affine input; No_Value: overflow or pi limit.
-### `Power_Unit`
-### `power`
+### `power` (Ada `Power_Unit`)
 **In plain words:** Tells you the unit that you get when you multiply a unit by itself several times. Use it for area (length squared) or volume (length cubed).
 Call and example: `A.Power_Unit (U, 2, W, E);`
 Parameters, units and result: U: A.Unit; K: Integer; W: out A.Unit. Limits and errors: Invalid_Input: affine input; No_Value: exponent, factor or pi overflow.
@@ -134,9 +129,7 @@ Example and call: `Ops.Ldexp (1.0, 2)`. Real and Integer to Real scaled by 2**E;
 Example and call: `Ops.Is_Finite (1.0)`. Real to Boolean; rejects infinity and NaN. No status error.
 ### `Pi_Power`
 Example and call: `Ops.Pi_Power (1, Y)`. Integer and out Real to Boolean; false outside -8 to 8. No status error.
-
 ## Checked example
-
 <!-- ada-example-source -->
 ```ada
 with Ada.Text_IO; use Ada.Text_IO;
@@ -182,7 +175,6 @@ begin
    Put_Line ("Error: " & Status_Kind'Image (E.Kind));
 end Units_Glue_Example;
 ```
-
 <!-- ada-example-output -->
 ```text
 Foot in metres: 381/ 1250
@@ -191,12 +183,9 @@ Force: kg*m*s^-2
 Argument map is identity: TRUE
 Error: DIMENSION_MISMATCH
 ```
-
 ## Release notes
-
 Version 0.1.1 provides the native Ada scalar API, parser and argument checks.
 See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
-
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
