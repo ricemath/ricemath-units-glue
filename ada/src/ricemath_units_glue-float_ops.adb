@@ -51,24 +51,6 @@ is
       16#453c_c4b1#,
       16#4614_4220#];
 
-   function Epsilon return Real
-   is (Real'Scaling (1.0, 1 - Mantissa_Digits));
-
-   function Tiny return Real
-   is (Real'Scaling (1.0, Real'Machine_Emin - 1));
-
-   function From_Long (V : Long_Float) return Real
-   is (Real (V));
-
-   function To_Long (X : Real) return Long_Float
-   is (Long_Float (X));
-
-   function From_Mantissa (M : Interfaces.Unsigned_64) return Real
-   is (Real (Long_Float (M)));
-
-   function Abs_Of (X : Real) return Real
-   is (abs X);
-
    function Ldexp (X : Real; E : Integer) return Real is
    begin
       if X = 0.0 or else not Is_Finite (X) then
@@ -77,9 +59,6 @@ is
       --  Scaling in Long_Float is exact; the final conversion rounds once.
       return Real (Long_Float'Scaling (Long_Float (X), E));
    end Ldexp;
-
-   function Is_Finite (X : Real) return Boolean
-   is (X'Valid and then abs X <= Real'Last);
 
    function Pi_Power (K : Integer; Value : out Real) return Boolean is
    begin
