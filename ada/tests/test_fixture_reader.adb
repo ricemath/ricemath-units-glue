@@ -82,7 +82,7 @@ package body Test_Fixture_Reader is
       Assert (Ops.Abs_Of (-2.5) = 2.5, Name & " abs");
       Assert (Ops.Is_Finite (1.0), Name & " finite");
       declare
-         V0, V1, V8, V9, VM : Real;
+         V0, V1, V8, V9, VM : Real := 0.0;
       begin
          Assert (Ops.Pi_Power (0, V0) and then V0 = 1.0, Name & " pi^0");
          Assert (Ops.Pi_Power (1, V1) and then V1 = Real (Ada.Numerics.Pi), Name & " pi^1");
@@ -90,7 +90,7 @@ package body Test_Fixture_Reader is
          Assert (not Ops.Pi_Power (9, V9), Name & " pi^9");
          Assert (not Ops.Pi_Power (-9, VM), Name & " pi^-9");
       end;
-      Assert (Ops.From_Mantissa (2 ** 24 - 1) = 16_777_215.0, Name & " mantissa");
+      Assert (Ops.From_Mantissa (16_777_215) = 16_777_215.0, Name & " mantissa");
    end Check_Ops;
    procedure Check_Float is new Check_Ops (Float);
    procedure Check_Long is new Check_Ops (Long_Float);

@@ -1,4 +1,3 @@
-with Interfaces;
 with Ada.Unchecked_Conversion;
 
 package body Ricemath_Units_Glue.Float_Ops
@@ -72,7 +71,7 @@ is
       return Long_Float (X);
    end To_Long;
 
-   function From_Mantissa (M : Long_Long_Unsigned) return Real is
+   function From_Mantissa (M : Interfaces.Unsigned_64) return Real is
    begin
       return Real (Long_Float (M));
    end From_Mantissa;
