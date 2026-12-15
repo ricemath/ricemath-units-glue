@@ -99,8 +99,7 @@ package body Test_Algebra is
          if S = "1" then
             return U;
          end if;
-         if Ada.Strings.Fixed.Index (S, " |^") = 0
-           and then Ada.Strings.Fixed.Index (S, " ") = 0
+         if Ada.Strings.Fixed.Index (S, " ") = 0
            and then Ada.Strings.Fixed.Index (S, "|") = 0
            and then Ada.Strings.Fixed.Index (S, "^") = 0
          then
@@ -258,6 +257,75 @@ package body Test_Algebra is
          Assert (Factors = 98 and Errors = (if Real'Machine_Mantissa = 24 then 1 else 0),
            "factor row coverage");
       end Fixtures;
+      --  Given reverse conversion maps, when composed, then ratio and zero are identities.
+      procedure Conversion_Properties is
+         Pairs : constant String := "degF,degC K,degF psi,atm deg,rad";
+         C, D : Conversion_Map;
+         U, V, R : Unit;
+         E : Error;
+      begin
+         for I in 1 .. 4 loop
+            U := Unit_Of (Part (Part (Pairs, I, ' '), 1, ','));
+            V := Unit_Of (Part (Part (Pairs, I, ' '), 2, ','));
+            Conversion (U, V, C, E); Assert (E.Kind = Ok, "forward map");
+            Conversion (V, U, D, E); Assert (E.Kind = Ok, "reverse map");
+            U := One; V := One;
+            U.Factor := C.Ratio; V.Factor := D.Ratio;
+            Product (U, V, R, E);
+            Assert (E.Kind = Ok and R = One and C.Pi = -D.Pi, "map inverse");
+            if C.Pi = 0 then
+               Assert (-C.Zero.Num * C.Ratio.Num * D.Zero.Den =
+                 D.Zero.Num * C.Zero.Den * C.Ratio.Den, "reverse zero point");
+            end if;
+         end loop;
+      end Conversion_Properties;
+      --  Given boundary inputs, when checked, then first errors and rounding are preserved.
+      procedure Edges is
+         U, V, W : Unit := One;
+         C : Conversion_Map;
+         E : Error;
+         Y : Real;
+      begin
+         U.Offset := (1, 1); V.Offset := (1, 1);
+         Product (U, V, W, E);
+         Assert (E = Invalid ("a", "an affine unit (degC, degF) cannot enter a product, "
+           & "quotient, power or root"), "affine a first");
+         Quotient (One, V, W, E);
+         Assert (E.Kind = Invalid_Input and then Image (E.Name) = "b", "affine b");
+         Power_Unit (U, 0, W, E);
+         Assert (E.Kind = Invalid_Input and then Image (E.Name) = "u", "affine zero power");
+         Root (U, 0, W, E);
+         Assert (E.Kind = Invalid_Input and then Image (E.Name) = "u", "affine before n");
+         Root (One, 0, W, E);
+         Assert (E = Invalid ("n", "must be 1 or greater"), "root n text");
+         U := One; U.Factor := (999_999, 1);
+         Root (U, 3, W, E);
+         Assert (E = Invalid ("u", "the root of the unit is not exact"), "inexact root");
+         U.Factor := (1_000_000, 1); Root (U, 3, W, E);
+         Assert (E.Kind = Ok and W.Factor = Rational'(100, 1), "exact cube root");
+         U.Factor := (10 ** 38, 1); Root (U, 2, W, E);
+         Assert (E.Kind = Ok and W.Factor = Rational'(10 ** 19, 1), "large square root");
+         Root (U, 19, W, E);
+         Assert (E.Kind = Ok and W.Factor = Rational'(100, 1), "large root degree");
+         U.Factor := (Int128'Last, 1); Root (U, 1, W, E);
+         Assert (E.Kind = Ok and W = U, "identity root");
+         Root (U, 2, W, E); Assert (E.Kind = Invalid_Input, "inexact maximum root");
+         Root (One, Integer'Last, W, E); Assert (E.Kind = Ok and W = One, "large n");
+         Power_Unit (One, Integer'First, W, E);
+         Assert (E.Kind = Ok and W = One, "minimum exponent");
+         U := One; U.Dims := Length; U.Factor := (Int128'Last, 1);
+         V := One; V.Dims := Time; V.Factor := (1, Int128'Last);
+         Conversion (U, V, C, E);
+         Assert (E = Error'(Dimension_Mismatch, Length, Time), "dimensions before ratio");
+         U := One; U.Pi := 5; Factor_Value (U, Y, E);
+         Assert (E = Error'(No_Value,
+           To_Text ("the power of pi of the unit is larger than 4")), "pi limit text");
+         U := One; U.Factor := (2 ** Real'Machine_Mantissa + 1, 1);
+         Factor_Value (U, Y, E);
+         Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa, "tie to even down");
+         U.Factor.Num := U.Factor.Num + 2; Factor_Value (U, Y, E);
+         Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa + 4.0, "tie to even up");
+      end Edges;
       --  Given linear units, when combined and reversed, then algebra identities hold.
       procedure Properties is
          Specs : constant String := "lbf in BTU_IT h k|m deg gal psi u|s mol";
@@ -285,6 +353,8 @@ package body Test_Algebra is
             end loop;
             Power_Unit (U, 0, P, E); Assert (E.Kind = Ok and P = One, "zero power");
          end loop;
+         Conversion_Properties;
+         Edges;
       end Properties;
    end Checks;
    package F32 is new Checks (Float);
