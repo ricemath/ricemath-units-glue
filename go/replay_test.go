@@ -42,7 +42,7 @@ func fixtureInt(s string) int32 {
 	}
 	return int32(v)
 }
-func args(s string) []string         { return strings.Split(s, ",") }
+func args(s string) []string               { return strings.Split(s, ",") }
 func pair(s string) (first, second string) { p := strings.SplitN(s, ",", 2); return p[0], p[1] }
 func fixtureRational(s string) Rational {
 	p := strings.Split(s+"/1", "/")
@@ -116,7 +116,9 @@ func unitText(u *Unit) string {
 	return strings.NewReplacer("[", "", "]", "", " ", ",").Replace(fmt.Sprintf("%v;%s;%d;%s", u.Dimension().Exponents, u.Factor(), u.Pi(), u.Offset()))
 }
 
-func conversionText(c *Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
+func conversionText(c *Conversion) string {
+	return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero())
+}
 
 func code(e error) string {
 	if e == nil {
