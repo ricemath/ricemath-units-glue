@@ -36,11 +36,8 @@ package body Test_Fixture_Reader is
       exception
          when E : Bad_Row =>
             Raised := True;
-            declare
-               Msg : constant String := Ada.Exceptions.Exception_Message (E);
-            begin
-               Assert (Msg = Name & " line 4: got 1 fields, want 2", Msg);
-            end;
+            Assert (Ada.Exceptions.Exception_Message (E) =
+                      Name & " line 4: got 1 fields, want 2", "bad row line");
       end;
       Assert (Raised, "bad row raises");
       Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Name);

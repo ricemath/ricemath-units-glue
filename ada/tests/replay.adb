@@ -10,13 +10,7 @@ package body Replay is
       if not Within (Y, O, B) then
          return False;
       end if;
-      if X_Text /= "-" then
-         declare
-            X : constant Long_Float := To_Number (X_Text);
-         begin
-            return Within (Y, X, B + abs (X - O));
-         end;
-      end if;
-      return True;
+      return X_Text = "-"
+        or else Within (Y, To_Number (X_Text), B + abs (To_Number (X_Text) - O));
    end Row_Ok;
 end Replay;
