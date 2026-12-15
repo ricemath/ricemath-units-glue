@@ -4,3 +4,4 @@ I will add failing checks first, then run focused Ada checks and the full gate.
 Added the AUnit documentation and metadata check first; building it before adding the page to prove the missing-page failure.
 - 2026-12-15T09:35:37Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 - 2026-12-15T09:36:38Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
+- 2026-12-15T09:37:39Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
