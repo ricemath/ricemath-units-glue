@@ -5,6 +5,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader, Replay; use Fixture_Reader;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 with Ricemath_Units_Glue.Algebra, Ricemath_Units_Glue.Float_Ops;
+with Ricemath_Units_Glue.Parse, Ricemath_Units_Glue.Signature;
 with Ricemath_Units_Glue.Convert, Ricemath_Units_Glue.Format, Ricemath_Units_Glue.Lookup;
 package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
    Definitions : constant Rows := [for I in Rows'Range => To_Unbounded_String (Row ("tests/fixtures/exact.tsv", I))];
@@ -30,6 +31,8 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       package Cvt is new Ricemath_Units_Glue.Convert (A);
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A);
+      package Parser is new Ricemath_Units_Glue.Parse (A);
+      package Sig is new Ricemath_Units_Glue.Signature (A);
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
@@ -46,9 +49,21 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                Product (U, W, V, E); Assert (E.Kind = Ok, "product " & S); U := V; I := I + 1; end; end loop; return U;
       end Unit_Of;
       function Code (E : Error) return String is (case E.Kind is when Ok => "-", when Invalid_Input => "InvalidInput:" & Image (E.Name),
+         when Syntax => "Syntax@" & Ada.Strings.Fixed.Trim (E.Syntax_Position'Image, Ada.Strings.Both),
+         when Affine_In_Compound => "AffineInCompound@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
          when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when Prefix_Not_Allowed => "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when others => "unexpected");
       U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors, Converts, Convert_Errors, Xs : Natural := 0; F : Ada.Text_IO.File_Type;
       Extra_Counts : Dimension := [others => 0];
+      Parse_Count, Parse_Errors, Text_Count, Text_Errors : Natural := 0;
+      procedure Parse_Row (R : String) is begin
+         if Field (R, 1) /= "parse_unit" then return; end if;
+         Parse_Count := Parse_Count + 1; Parser.Parse_Unit (Field (R, 2), W, E);
+         Assert (Code (E) = Field (R, 3), R & Message (E));
+         if E.Kind = Ok then Assert (W = Decode (Field (R, 4)), R);
+            if Field (R, 5) /= "-" then Factor_Value (W, Y, E);
+               Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5))) <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), R); end if;
+         else Parse_Errors := Parse_Errors + 1; end if;
+      end Parse_Row;
       procedure Extra_Row (R : String) is Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); Want : constant String := Field (R, 4);
          Buf : String (1 .. Max_Text) := [others => '?']; N : Natural; Txt : Text; Prefix : L.Prefix; Value : Rational; Index : Positive; begin if Name = "find_unit" then Index := 1; L.Find_Unit (Args, W, E);
          elsif Name = "find_prefix" then Index := 2; L.Find_Prefix (Args, Prefix, E); elsif Name = "symbol_of" then Index := 3; Fmt.Symbol_Of (Unit_Of (Args), Txt, E); elsif Name = "format_base" then Index := 4; Fmt.Format_Base
@@ -61,7 +76,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       procedure Replay_Fixtures is begin
          --  Given generated rows, when replayed in each precision, then exact results and O/X bounds match.
          for Data of Definitions loop declare R : constant String := To_String (Data); Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); begin
-               Extra_Row (R);
+               Extra_Row (R); Parse_Row (R);
                if Name in "product" | "quotient" | "power" | "root" | "conversion" then Count := Count + 1; U := Unit_Of (Part (Args, 1, ','));
                   if Name = "power" then Power_Unit (U, Integer'Value (Part (Args, 2, ',')), W, E); elsif Name = "root" then Root (U, Integer'Value (Part (Args, 2, ',')), W, E); else
                      V := Unit_Of (Part (Args, 2, ',')); if Name = "product" then Product (U, V, W, E);
@@ -70,14 +85,21 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                           Integer'Value (Part (Field (R, 4), 2, ';')), Rat (Part (Field (R, 4), 3, ';'))), R); else Assert (W = Decode (Field (R, 4)), R); if Field (R, 5) /= "-" then
                            Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5)))
                              <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), "route X " & R); end if; end if; end if; end if; end; end loop;
+         Assert (Parse_Count = 112 and Parse_Errors = 41, "parse coverage");
          Assert (Extra_Counts = Dimension'[156, 31, 68, 60, 16, 0, 0], "extra coverage");
          Assert (Count = 110, "exact coverage"); Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "tests/fixtures/" & (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv"));
-         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) in "factor_value" | "convert" then
+         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) = "convert_text" then
+                  Text_Count := Text_Count + 1; Parser.Convert_Text (Number (Field (R, 2)), Part (Field (R, 3), 1, ','), Part (Field (R, 3), 2, ','), Y, E);
+                  Assert (Code (E) = Field (R, 4), R & Message (E));
+                  if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R);
+                  else Text_Errors := Text_Errors + 1; end if;
+               elsif Field (R, 1) in "factor_value" | "convert" then
                   if Field (R, 1) = "factor_value" then Factors := Factors + 1; Factor_Value (Unit_Of (Field (R, 3)), Y, E);
                   else Converts := Converts + 1; Cvt.Convert (Number (Field (R, 2)), Unit_Of (Part (Field (R, 3), 1, ',')), Unit_Of (Part (Field (R, 3), 2, ',')), Y, E); end if; Assert (Code (E) = Field (R, 4), R);
                   if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R); if Field (R, 1) = "convert" and Field (R, 8) /= "-" then Xs := Xs + 1; end if;
                   elsif Field (R, 1) = "convert" then Convert_Errors := Convert_Errors + 1; else Errors := Errors + 1; end if; end if; end;
          end loop; Ada.Text_IO.Close (F); Assert (Factors = 98 and Errors = (if Real'Machine_Mantissa = 24 then 1 else 0), "factor coverage");
+         Assert (Text_Count = 28 and Text_Errors = (if Real'Machine_Mantissa = 24 then 11 else 10), "text coverage");
          Assert (Converts = 452 and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
                  and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "convert coverage");
       end Replay_Fixtures;
