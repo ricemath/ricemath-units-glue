@@ -354,13 +354,16 @@ describe("release workflow", () => {
   function checkPublishToken(text) {
     assert.ok(!/id-token|crates-io-auth-action/.test(text));
     assert.equal((text.match(/secrets\./g) || []).length, 1);
-    const job = text.match(/^ {2}publish-crate:\n([\s\S]*?)(?=^ {2}\S|$(?![\s\S]))/m);
+    const job = text.match(/^ {2}publish-crate:\n([\s\S]*?)(?=^ {2}\S|(?![\s\S]))/m);
     assert.ok(job, "missing job publish-crate");
     const steps = job[1].split(/^ {6}- /m).slice(1);
     const publish = steps.filter((step) => /^ {8}run: cargo publish --locked$/m.test(step));
     assert.equal(publish.length, 1, "one cargo publish step is required");
     assert.match(publish[0], /^if: steps\.exists\.outputs\.found == 'false'$/m);
-    assert.match(publish[0], /^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/m);
+    assert.equal(
+      publish[0].split("\n        env:\n")[1]?.trimEnd(),
+      "          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}",
+    );
   }
   it("keeps the version-exists step before the conditional publish step", () => {
     assert.match(workflow, /id: exists\n[\s\S]*https:\/\/index\.crates\.io\/ri\/ce\/ricemath-units-glue/);
