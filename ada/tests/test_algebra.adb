@@ -422,7 +422,7 @@ package body Test_Algebra is
          --  Given prefixed units, when looked up, then the exact algebraic product agrees.
          for I in 1 .. 6 loop
             declare
-               Prefix : constant String := Part ("k m h ÃÂµ u da", I, ' ');
+               Prefix : constant String := Part ("k m h Ãµ u da", I, ' ');
                Base   : constant String := Part ("m g Pa s s m", I, ' ');
             begin
                L.Find_Prefix (Prefix, P, E);
