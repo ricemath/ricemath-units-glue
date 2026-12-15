@@ -55,37 +55,18 @@ package body Ricemath_Units_Glue.Algebra is
    procedure Rat_Power
      (R : Rational; K : Integer; V : out Rational; E : out Error)
    is
-      B    : Rational := R;
-      P    : Rational := (1, 1);
-      Temp : Rational;
-      N    : Long_Long_Integer := abs Long_Long_Integer (K);
+      N : constant Long_Long_Integer := abs Long_Long_Integer (K);
    begin
-      V := P;
-      E := (Kind => Ok);
-      if K < 0 then
-         Divide (P, R, B, E);
-         if E.Kind /= Ok then
-            return;
-         end if;
+      V := (1, 1); E := (Kind => Ok);
+      if N > Long_Long_Integer (Natural'Last) then
+         if R /= V then E := Too_Large; end if;
+      elsif K < 0 then
+         V := (R.Den ** Natural (N), R.Num ** Natural (N));
+      else
+         V := (R.Num ** Natural (N), R.Den ** Natural (N));
       end if;
-      while N /= 0 loop
-         if N rem 2 = 1 then
-            Multiply (P, B, Temp, E);
-            if E.Kind /= Ok then
-               return;
-            end if;
-            P := Temp;
-         end if;
-         N := N / 2;
-         if N /= 0 then
-            Multiply (B, B, Temp, E);
-            if E.Kind /= Ok then
-               return;
-            end if;
-            B := Temp;
-         end if;
-      end loop;
-      V := P;
+   exception
+      when Constraint_Error => V := (0, 1); E := Too_Large;
    end Rat_Power;
    --  Long division emits mantissa bits and retains the exact remainder for ties.
    generic
@@ -240,30 +221,16 @@ package body Ricemath_Units_Glue.Algebra is
       when Constraint_Error =>
          Status := Too_Large;
    end Power_Unit;
-   --  Compare mid**n with x without overflowing; square and multiply is bounded.
+   --  Checked exponentiation bounds the comparison without modular wraparound.
    function Compare_Power
      (Mid : UInt128; N : Positive; X : UInt128) return Integer
    is
-      P : UInt128 := 1;
-      B : UInt128 := Mid;
-      K : Natural := N;
+      P : Int128;
    begin
-      while K /= 0 loop
-         if K rem 2 = 1 then
-            if B /= 0 and then P > X / B then
-               return 1;
-            end if;
-            P := P * B;
-         end if;
-         K := K / 2;
-         if K /= 0 then
-            if B /= 0 and then B > X / B then
-               return 1;
-            end if;
-            B := B * B;
-         end if;
-      end loop;
-      return (if P < X then -1 elsif P = X then 0 else 1);
+      P := Int128 (Mid) ** N;
+      return (if UInt128 (P) < X then -1 elsif UInt128 (P) = X then 0 else 1);
+   exception
+      when Constraint_Error => return 1;
    end Compare_Power;
    function Exact_Root (X : Int128; N : Positive) return Int128 is
       Lo  : UInt128 := 0;

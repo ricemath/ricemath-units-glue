@@ -17,42 +17,10 @@ package body Test_Algebra is
       use A;
       Dir : constant String := "tests/fixtures/";
       type Rows is array (1 .. 708) of Unbounded_String;
-      function Load return Rows is
-         F : Ada.Text_IO.File_Type;
-         Data : Rows;
-         I : Natural := 0;
-      begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
-         while not Ada.Text_IO.End_Of_File (F) loop
-            declare
-               R : constant String := Ada.Text_IO.Get_Line (F);
-            begin
-               if R'Length > 0 and then R (R'First) /= '#'
-                 and then Field (R, 1) /= "function"
-               then
-                  I := I + 1;
-                  Data (I) := To_Unbounded_String (R);
-               end if;
-            end;
-         end loop;
-         Ada.Text_IO.Close (F);
-         Assert (I = Data'Length, "loaded exact definitions");
-         return Data;
-      end Load;
-      Definitions : constant Rows := Load;
+      Definitions : constant Rows :=
+        [for I in Rows'Range => To_Unbounded_String (Row (Dir & "exact.tsv", I))];
       function Part (S : String; N : Positive; Sep : Character) return String is
-         First : Positive := S'First;
-         Count : Positive := 1;
-      begin
-         for I in S'Range loop
-            if S (I) = Sep then
-               if Count = N then return S (First .. I - 1); end if;
-               First := I + 1;
-               Count := Count + 1;
-            end if;
-         end loop;
-         return (if Count = N then S (First .. S'Last) else "");
-      end Part;
+        (Field (String'[for C of S => (if C = Sep then Character'Val (9) else C)], N));
       function Rat (S : String) return Rational is
         (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is
@@ -60,22 +28,20 @@ package body Test_Algebra is
            Integer'Value (Part (Part (S, 1, ';'), I, ','))],
          Factor => Rat (Part (S, 2, ';')), Pi => Integer'Value (Part (S, 3, ';')),
          Offset => Rat (Part (S, 4, ';')));
-      --  Definitions come only from generated fixture rows, never typed table values.
-      function Lookup (Symbol : String) return Unit is
+      --  Resolve definitions from generated rows, without copying table values.
+      function Find (Name, Args : String) return String is
       begin
          for Data of Definitions loop
             declare
                R : constant String := To_String (Data);
             begin
-               if Field (R, 1) = "find_unit" and then Field (R, 2) = Symbol
-                 and then Field (R, 3) = "-" then
-                  return Decode (Field (R, 4));
-               end if;
+               if Field (R, 1) = Name and then Field (R, 2) = Args
+                 and then Field (R, 3) = "-" then return Field (R, 4); end if;
             end;
          end loop;
-         Assert (False, "missing fixture unit " & Symbol);
-         return One;
-      end Lookup;
+         Assert (False, "missing fixture " & Name & " " & Args); return "";
+      end Find;
+      function Lookup (Symbol : String) return Unit is (Decode (Find ("find_unit", Symbol)));
       function Unit_Of (S : String) return Unit is
          U : Unit := One;
          E : Error;
@@ -97,24 +63,12 @@ package body Test_Algebra is
                P : Rational := (1, 1);
             begin
                if Ada.Strings.Fixed.Index (Base, "|") /= 0 then
-                  for Data of Definitions loop
-                     declare
-                        R : constant String := To_String (Data);
-                     begin
-                        if Field (R, 1) = "find_prefix"
-                          and then Field (R, 2) = Part (Base, 1, '|')
-                        then
-                           declare
-                              K : constant Integer := Integer'Value
-                                (Part (Field (R, 4), 3, '|'));
-                           begin
-                              if K >= 0 then P.Num := 10 ** K;
-                              else P.Den := 10 ** (-K); end if;
-                           end;
-                           exit;
-                        end if;
-                     end;
-                  end loop;
+                  declare
+                     K : constant Integer := Integer'Value
+                       (Part (Find ("find_prefix", Part (Base, 1, '|')), 3, '|'));
+                  begin
+                     if K >= 0 then P.Num := 10 ** K; else P.Den := 10 ** (-K); end if;
+                  end;
                   V := Lookup (Part (Base, 2, '|'));
                   W.Factor := P;
                   Base_Unit := V;
@@ -133,19 +87,6 @@ package body Test_Algebra is
          end loop;
          return U;
       end Unit_Of;
-      function Img (V : Int128) return String is
-        (Ada.Strings.Fixed.Trim (Int128'Image (V), Ada.Strings.Both));
-      function Text (R : Rational) return String is (Img (R.Num) & "/" & Img (R.Den));
-      function Text (U : Unit) return String is
-         S : Unbounded_String;
-      begin
-         for I in U.Dims'Range loop
-            if I > 1 then Append (S, ","); end if;
-            Append (S, Img (Int128 (U.Dims (I))));
-         end loop;
-         return To_String (S) & ";" & Text (U.Factor) & ";" & Img (Int128 (U.Pi))
-           & ";" & Text (U.Offset);
-      end Text;
       function Code (E : Error) return String is
         (case E.Kind is
            when Ok => "-",
@@ -159,7 +100,7 @@ package body Test_Algebra is
          U, V, W : Unit := One;
          C : Conversion_Map;
          E : Error;
-         Got : Unbounded_String;
+
       begin
          if Name not in "product" | "quotient" | "power" | "root" | "conversion" then
             return;
@@ -178,10 +119,11 @@ package body Test_Algebra is
          Assert (Code (E) = Field (R, 3), R & " got " & Message (E));
          if E.Kind = Ok then
             if Name = "conversion" then
-               Got := To_Unbounded_String
-                 (Text (C.Ratio) & ";" & Img (Int128 (C.Pi)) & ";" & Text (C.Zero));
+               Assert (C = Conversion_Map'(Rat (Part (Field (R, 4), 1, ';')),
+                 Integer'Value (Part (Field (R, 4), 2, ';')),
+                 Rat (Part (Field (R, 4), 3, ';'))), R);
             else
-               Got := To_Unbounded_String (Text (W));
+               Assert (W = Decode (Field (R, 4)), R);
                if Field (R, 5) /= "-" then
                   declare
                      Y : Real;
@@ -193,7 +135,6 @@ package body Test_Algebra is
                   end;
                end if;
             end if;
-            Assert (To_String (Got) = Field (R, 4), R & " got " & To_String (Got));
          end if;
       end Exact_Row;
       --  Given all algebra rows, when replayed, then exact text, errors and bounds match.
