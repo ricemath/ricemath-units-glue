@@ -1,7 +1,6 @@
 with Ricemath_Units_Glue.Float_Ops;
 
 package body Ricemath_Units_Glue.Convert is
-   use A;
    package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
    procedure Convert
      (Value : Real; From, To : Unit; Result : out Real; Status : out Error)

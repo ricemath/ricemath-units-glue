@@ -12,7 +12,10 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             if Field (R, 1) = Name and then Field (R, 2) = Args and then Field (R, 3) = "-" then return Field (R, 4); end if; end; end loop;
       Assert (False, "missing fixture " & Name & " " & Args); return "";
    end Find;
-   generic type Real is digits <>;
+   function Single (S : String) return Float is
+      function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float); begin if S in "NaN" | "nan" then return Cast (16#7fc0_0000#);
+      elsif S = "inf" then return Cast (16#7f80_0000#); elsif S = "-inf" then return Cast (16#ff80_0000#); else return Float'Value (S); end if; end Single;
+   generic type Real is digits <>; with function Number (S : String) return Real;
    package Checks is
       procedure Run (Fixtures : Boolean);
    end Checks;
@@ -22,11 +25,6 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A); use type L.Prefix;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
-      function Number (S : String) return Real is
-         type Word is mod 2**Real'Size; function Cast is new Ada.Unchecked_Conversion (Word, Real);
-         Inf : constant Word := 2**(Real'Size - 1) - 2**(Real'Machine_Mantissa - 1);
-      begin return (if S in "NaN" | "nan" then Cast (Inf + 2**(Real'Machine_Mantissa - 2)) elsif S = "inf" then Cast (Inf)
-         elsif S = "-inf" then Cast (Inf + 2**(Real'Size - 1)) else Real'Value (S)); end Number;
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
          Rat (Part (S, 2, ';')), Integer'Value (Part (S, 3, ';')), Rat (Part (S, 4, ';')));
@@ -173,8 +171,8 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; Conversion_Properties; More_Properties; end if;
       end Run;
    end Checks;
-   package F32 is new Checks (Float);
-   package F64 is new Checks (Long_Float);
+   package F32 is new Checks (Float, Single);
+   package F64 is new Checks (Long_Float, To_Number);
    procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (True); F64.Run (True); end Test_Replay;
    procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (False); F64.Run (False); end Test_Properties;
 end Test_Algebra;
