@@ -3,7 +3,7 @@ use Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader, Replay; use Fixture_Reader;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
-with Ricemath_Units_Glue.Algebra, Ricemath_Units_Glue.Float_Ops;
+with Ricemath_Units_Glue.Float_Ops;
 package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
    Definitions : constant Rows := [for I in Rows'Range => To_Unbounded_String (Row ("tests/fixtures/exact.tsv", I))];
    function Part (S : String; N : Positive; Sep : Character) return String is (Field (String'[for C of S => (if C = Sep then Character'Val (9) else C)], N));
@@ -11,13 +11,8 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             if Field (R, 1) = Name and then Field (R, 2) = Args and then Field (R, 3) = "-" then return Field (R, 4); end if; end; end loop;
       Assert (False, "missing fixture " & Name & " " & Args); return "";
    end Find;
-   generic
-      type Real is digits <>;
-   package Checks is
-      procedure Run (Fixtures : Boolean);
-   end Checks;
    package body Checks is
-      package A is new Ricemath_Units_Glue.Algebra (Real); use A;
+      use A;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],

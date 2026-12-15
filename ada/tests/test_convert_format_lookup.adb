@@ -1,29 +1,19 @@
 with Ada.Strings.Fixed, Ada.Text_IO, Ada.Unchecked_Conversion; with Interfaces; with AUnit.Assertions; use AUnit.Assertions; with Fixture_Reader, Replay; use Fixture_Reader;
-with Ricemath_Units_Glue; use Ricemath_Units_Glue; with Ricemath_Units_Glue.Algebra, Ricemath_Units_Glue.Float_Ops;
+with Ricemath_Units_Glue; use Ricemath_Units_Glue; with Test_Algebra; use Test_Algebra; with Ricemath_Units_Glue.Float_Ops;
 with Ricemath_Units_Glue.Convert, Ricemath_Units_Glue.Format, Ricemath_Units_Glue.Lookup;
 package body Test_Convert_Format_Lookup is
-   function Part (S : String; N : Positive; Sep : Character) return String is (Field (String'[for C of S => (if C = Sep then Character'Val (9) else C)], N));
    function Single (S : String) return Float is
       function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float); begin if S in "NaN" | "nan" then return Cast (16#7fc0_0000#);
       elsif S = "inf" then return Cast (16#7f80_0000#); elsif S = "-inf" then return Cast (16#ff80_0000#); else return Float'Value (S); end if; end Single;
    generic type Real is digits <>; with function Number (S : String) return Real;
    procedure Checks (Replaying : Boolean);
    procedure Checks (Replaying : Boolean) is
-      package A is new Ricemath_Units_Glue.Algebra (Real); use A;
+      package Shared is new Test_Algebra.Checks (Real); use Shared;
+      package A renames Shared.A; use A;
       package C is new Ricemath_Units_Glue.Convert (A);
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A); use type L.Prefix;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
-      function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
-      function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
-         Rat (Part (S, 2, ';')), Integer'Value (Part (S, 3, ';')), Rat (Part (S, 4, ';')));
-      function Unit_Of (S : String) return Unit is U, V, W : Unit := One; E : Error; I : Positive := 1; begin if S = "1" then return U; end if;
-         if Ada.Strings.Fixed.Index (S, " ") = 0 and then Ada.Strings.Fixed.Index (S, "|") = 0 and then Ada.Strings.Fixed.Index (S, "^") = 0 then
-            L.Find_Unit (S, U, E); Assert (E.Kind = Ok, S); return U; end if; while Part (S, I, ' ') /= "" loop declare Item : constant String := Part (S, I, ' ');
-               Base : constant String := Part (Item, 1, '^'); Tail : constant String := Part (Base, 2, '|');
-               Sym : constant String := (if Tail = "" then Base else Part (Base, 1, '|') & Tail); Exp : constant String := Part (Item, 2, '^'); begin
-               L.Find_Unit (Sym, V, E); Assert (E.Kind = Ok, Sym); Power_Unit (V, (if Exp = "" then 1 else Integer'Value (Exp)), W, E);
-               Assert (E.Kind = Ok, Item); Product (U, W, V, E); Assert (E.Kind = Ok, S); U := V; I := I + 1; end; end loop; return U; end Unit_Of;
       function Code (E : Error) return String is (case E.Kind is when Ok => "-", when Invalid_Input => "InvalidInput:" & Image (E.Name),
          when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@0", when Prefix_Not_Allowed => "PrefixNotAllowed@0",
          when others => "unexpected");
