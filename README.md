@@ -50,7 +50,13 @@ It also makes a reusable converter from metres to kilometres.
 The numbers are test inputs.
 
 ```rust
-use ricemath_units_glue::{Dimension, Error, convert_text, converter, find_unit};
+use ricemath_units_glue::{
+    Dimension,
+    Error,
+    convert_text,
+    converter,
+    find_unit,
+};
 let celsius = convert_text(32.0_f64, "degF", "degC")?;
 assert_eq!(celsius.to_bits(), 0.0_f64.to_bits());
 let metres = find_unit("m")?;
@@ -117,27 +123,25 @@ The last two columns give the largest error that the validation report records f
 The unit of the error is `eps * scale + tiny`. `exact` means that the texts are equal.
 The [Accuracy](#accuracy) section explains it.
 
-| Function | Gives | Domain (short form) | Method | Largest error f64 | Largest error f32 |
-|---|---|---|---|---|---|
-| [`product`](#product) | Product of units | Linear units; i128 factors, i32 exponents, pi power ≤ 4 | Checked rational multiplication | exact | exact |
-| [`quotient`](#quotient) | Quotient of units | Linear units; same exact limits as product | Checked rational division | exact | exact |
-| [`power`](#power) | Integer power of a unit | Linear unit; integer power; exact limits | Checked integer exponentiation | exact | exact |
-| [`root`](#root) | Exact root of a unit | Linear unit; n ≥ 1; exact dimension, factor and pi root | Exact integer roots | exact | exact |
-| [`find_unit`](#find_unit) | Unit of a symbol or prefixed symbol | 58 table symbols; prefixes on permitted units | Exact symbol, then da, then one character | exact | exact |
-| [`find_prefix`](#find_prefix) | Prefix of a symbol | 25 prefix symbols; whole symbol match | Scan prefix table | exact | exact |
-| [`parse_unit`](#parse_unit) | Unit of unit text with typed byte errors | Explicit operators; exponent ≤ 99; nesting ≤ 8; affine alone | Recursive descent, evaluate left to right | exact | exact |
-| [`convert`](#convert) | Value in another unit of the same dimension | Finite values; normal coefficients; finite result | (value − zero) × ratio | 9.630e-1 | 1.299e0 |
-| [`convert_exact`](#convert_exact) | Exact rational value in another unit | Matching dimensions; no pi; i128 arithmetic | Rational (value − zero) × ratio | exact | exact |
-| [`convert_text`](#convert_text) | Value converted between two unit texts | Parser and scalar conversion domains | Parse both units, then convert | 8.015e-1 | 8.701e-1 |
-| [`converter`](#converter) | Conversion object with rounded ratio and zero | Conversion domain; valid normal coefficients | Round coefficients once | 9.630e-1 | 1.299e0 |
-| [`convert_slice`](#convert_slice) | Slice converted in place, all or nothing | Finite values and results; no writes on error | Check inputs and results, then write | 9.630e-1 | 1.299e0 |
-| [`factor_value`](#factor_value) | Unit factor as f32 or f64 | Factor representable and normal in the type | Round rational, multiply rounded pi power | 8.015e-1 | 8.303e-1 |
-| [`conversion`](#conversion) | Exact map between units | Matching dimensions; exact ratio fits i128 | Exact ratio and source zero point | exact | exact |
-| [`format_base`](#format_base) | SI base form into a caller buffer | Every i32 exponent; sufficient buffer | Ordered base symbols joined by * | exact | exact |
-| [`symbol_of`](#symbol_of) | Symbol of the first equal table unit | Unit equal to a table row; aliases use first row | First equal row in UNITS | exact | exact |
-| [`arguments`](#arguments) | Stated argument units of another crate function | 314 psychro rows, si/ip; exact names | Contiguous run of ARGUMENTS | exact | exact |
-| [`find_argument`](#find_argument) | One argument and its stated unit | Known crate, function, variant and argument | First name match in the run | exact | exact |
-| [`check_argument`](#check_argument) | Exact map from caller unit to stated unit | Matching argument dimension; exact map fits | algebra::conversion to stated unit | exact | exact |
+- [`product`](#product): gives product of units; domain Linear units; i128 factors, i32 exponents, pi power ≤ 4; method Checked rational multiplication; largest error f64 exact, f32 exact.
+- [`quotient`](#quotient): gives quotient of units; domain Linear units; same exact limits as product; method Checked rational division; largest error f64 exact, f32 exact.
+- [`power`](#power): gives integer power of a unit; domain Linear unit; integer power; exact limits; method Checked integer exponentiation; largest error f64 exact, f32 exact.
+- [`root`](#root): gives exact root of a unit; domain Linear unit; n ≥ 1; exact dimension, factor and pi root; method Exact integer roots; largest error f64 exact, f32 exact.
+- [`find_unit`](#find_unit): gives unit of a symbol or prefixed symbol; domain 58 table symbols; prefixes on permitted units; method Exact symbol, then da, then one character; largest error f64 exact, f32 exact.
+- [`find_prefix`](#find_prefix): gives prefix of a symbol; domain 25 prefix symbols; whole symbol match; method Scan prefix table; largest error f64 exact, f32 exact.
+- [`parse_unit`](#parse_unit): gives unit of unit text with typed byte errors; domain Explicit operators; exponent ≤ 99; nesting ≤ 8; affine alone; method Recursive descent, evaluate left to right; largest error f64 exact, f32 exact.
+- [`convert`](#convert): gives value in another unit of the same dimension; domain Finite values; normal coefficients; finite result; method (value − zero) × ratio; largest error f64 9.630e-1, f32 1.299e0.
+- [`convert_exact`](#convert_exact): gives exact rational value in another unit; domain Matching dimensions; no pi; i128 arithmetic; method Rational (value − zero) × ratio; largest error f64 exact, f32 exact.
+- [`convert_text`](#convert_text): gives value converted between two unit texts; domain Parser and scalar conversion domains; method Parse both units, then convert; largest error f64 8.015e-1, f32 8.701e-1.
+- [`converter`](#converter): gives conversion object with rounded ratio and zero; domain Conversion domain; valid normal coefficients; method Round coefficients once; largest error f64 9.630e-1, f32 1.299e0.
+- [`convert_slice`](#convert_slice): gives slice converted in place, all or nothing; domain Finite values and results; no writes on error; method Check inputs and results, then write; largest error f64 9.630e-1, f32 1.299e0.
+- [`factor_value`](#factor_value): gives unit factor as f32 or f64; domain Factor representable and normal in the type; method Round rational, multiply rounded pi power; largest error f64 8.015e-1, f32 8.303e-1.
+- [`conversion`](#conversion): gives exact map between units; domain Matching dimensions; exact ratio fits i128; method Exact ratio and source zero point; largest error f64 exact, f32 exact.
+- [`format_base`](#format_base): gives sI base form into a caller buffer; domain Every i32 exponent; sufficient buffer; method Ordered base symbols joined by *; largest error f64 exact, f32 exact.
+- [`symbol_of`](#symbol_of): gives symbol of the first equal table unit; domain Unit equal to a table row; aliases use first row; method First equal row in UNITS; largest error f64 exact, f32 exact.
+- [`arguments`](#arguments): gives stated argument units of another crate function; domain 314 psychro rows, si/ip; exact names; method Contiguous run of ARGUMENTS; largest error f64 exact, f32 exact.
+- [`find_argument`](#find_argument): gives one argument and its stated unit; domain Known crate, function, variant and argument; method First name match in the run; largest error f64 exact, f32 exact.
+- [`check_argument`](#check_argument): gives exact map from caller unit to stated unit; domain Matching argument dimension; exact map fits; method algebra::conversion to stated unit; largest error f64 exact, f32 exact.
 
 The root types include `Dimension`, `Rational`, `Unit`, `Conversion`, `Converter`, `Argument`,
 `UnitDef`, `Prefix`, `Kind`, `Role`, `Float` and `Error`.
@@ -446,7 +450,11 @@ kg*m*s^-2
 - **Call:**
 
 ```text
-pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error>
+pub fn convert<T: Float>(
+    value: T,
+    from: &Unit,
+    to: &Unit,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -491,7 +499,11 @@ Printed result:
 - **Call:**
 
 ```text
-pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error>
+pub fn convert_exact(
+    value: Rational,
+    from: &Unit,
+    to: &Unit,
+) -> Result<Rational, Error>
 ```
 
 - **Inputs:**
@@ -537,7 +549,11 @@ Make one with `Rational::new(num, den)` or `Rational::from_int(n)`. Read it with
 - **Call:**
 
 ```text
-pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error>
+pub fn convert_text<T: Float>(
+    value: T,
+    from: &str,
+    to: &str,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -582,7 +598,10 @@ Printed result:
 - **Call:**
 
 ```text
-pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error>
+pub fn converter<T: Float>(
+    from: &Unit,
+    to: &Unit,
+) -> Result<Converter<T>, Error>
 ```
 
 - **Inputs:**
@@ -628,7 +647,11 @@ Printed result:
 - **Call:**
 
 ```text
-pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error>
+pub fn convert_slice<T: Float>(
+    values: &mut [T],
+    from: &Unit,
+    to: &Unit,
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
@@ -825,7 +848,11 @@ BTU_IT
 - **Call:**
 
 ```text
-pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error>
+pub fn arguments(
+    krate: &str,
+    function: &str,
+    variant: &str,
+) -> Result<&'static [Argument], Error>
 ```
 
 - **Inputs:**
@@ -872,7 +899,12 @@ t_dry_bulb rel_hum pressure hum_ratio t_wet_bulb t_dew_point vap_pres moist_air_
 - **Call:**
 
 ```text
-pub fn find_argument(krate: &str, function: &str, variant: &str, name: &str) -> Result<&'static Argument, Error>
+pub fn find_argument(
+    krate: &str,
+    function: &str,
+    variant: &str,
+    name: &str,
+) -> Result<&'static Argument, Error>
 ```
 
 - **Inputs:**
@@ -891,7 +923,12 @@ pub fn find_argument(krate: &str, function: &str, variant: &str, name: &str) -> 
 
 ```rust
 use ricemath_units_glue::{Error, find_argument};
-let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+let argument = find_argument(
+    "ricemath-psychro",
+    "calc_from_rel_hum",
+    "si",
+    "t_dry_bulb",
+)?;
 println!("{} {}", argument.name, argument.stated);
 Ok::<(), Error>(())
 ```
@@ -910,7 +947,10 @@ t_dry_bulb degC
 - **Call:**
 
 ```text
-pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error>
+pub fn check_argument(
+    argument: &Argument,
+    unit: &Unit,
+) -> Result<Conversion, Error>
 ```
 
 - **Inputs:**
@@ -930,7 +970,12 @@ pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Er
 
 ```rust
 use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
-let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+let argument = find_argument(
+    "ricemath-psychro",
+    "calc_from_rel_hum",
+    "si",
+    "t_dry_bulb",
+)?;
 let caller = find_unit("degF")?;
 let map = check_argument(argument, &caller)?;
 println!("{} {}", map.ratio(), map.zero());
