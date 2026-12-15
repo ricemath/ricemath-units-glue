@@ -34,3 +34,4 @@ Sandbox commands recovered and diff --check is clean. With about five minutes le
 The final gate attempt has passed the early lint stages; waiting for the existing suites and final Wine harness.
 The final run passed the lint self-test that previously raced. Rust and no_std suites passed again; the gate is progressing to Go, Ada and final bindings.
 - 2026-12-15T10:10:49Z launcher: no commit for 60 s; 2263 s elapsed. Files changed so far: README.md, ada/alire.toml, ada/examples/example.gpr, ada/examples/units_glue_example.adb, ada/tests/ricemath_units_glue_tests.gpr, ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/ada.md, docs/pages/under-construction.md, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
+Ada documentation, metadata and example checks remain green on the final gate run. Waiting through the existing Perl and later binding checks; no task code is outstanding.
