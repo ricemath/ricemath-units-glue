@@ -24,3 +24,4 @@ The gate stopped at staticcheck because its default cache is on a read-only file
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
+The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
