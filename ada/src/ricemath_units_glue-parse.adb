@@ -104,9 +104,6 @@ package body Ricemath_Units_Glue.Parse is
             else
                Symbol;
             end if;
-            if Status.Kind /= Ok then
-               return;
-            end if;
             Need_Atom := False;
          end if;
       end Atom;
@@ -129,7 +126,6 @@ package body Ricemath_Units_Glue.Parse is
             if Need_Atom then
                Atom;
             else
-               Spaces;
                if Peek = '^' then
                   Pos := Pos + 1;
                   Spaces;
