@@ -46,7 +46,7 @@ package body Ricemath_Units_Glue.Format is
          Status := Invalid ("buf", "is too short for the text");
          return;
       end if;
-      Buf (Buf'First .. Buf'First + N - 1) := Scratch (1 .. N);
+      Buf (Buf'First .. Buf'First + (N - 1)) := Scratch (1 .. N);
       Last := N;
       Status := (Kind => Ok);
    end Format_Base;

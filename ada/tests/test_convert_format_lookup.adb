@@ -179,6 +179,11 @@ package body Test_Convert_Format_Lookup is
                Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
             end loop;
          end loop;
+         --  Given the last valid string index, when one byte is written, then index math stays in range.
+         declare Buf : String (Positive'Last .. Positive'Last) := "?"; N : Natural; begin
+            Fmt.Format_Base (Dimensionless, Buf, N, E);
+            Assert (E.Kind = Ok and then N = 1 and then Buf = "1", "last string index");
+         end;
       end More_Properties;
       procedure Properties is
          U, V, P : Unit; E : Error; X, Y, Z : Real; R : Rational; Txt : Text;
