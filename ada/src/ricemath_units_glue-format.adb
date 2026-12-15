@@ -1,4 +1,4 @@
-with Ada.Strings.Fixed;
+with Ada.Strings.Fixed; use Ada.Strings.Fixed;
 with Ricemath_Units_Glue.Lookup;
 
 package body Ricemath_Units_Glue.Format is
@@ -12,33 +12,27 @@ package body Ricemath_Units_Glue.Format is
       --  Each base symbol occupies three bytes, padded with spaces.
       Symbols : constant String := "kg m  s  A  K  molcd ";
       function Symbol (I : Positive) return String
-      is (Ada.Strings.Fixed.Trim
-            (Symbols (3 * I - 2 .. 3 * I), Ada.Strings.Both));
-      Written : Text := To_Text ("");
+      is (Trim (Symbols (3 * I - 2 .. 3 * I), Ada.Strings.Both));
+      W       : Text := To_Text ("");
    begin
       Last := 0;
       for I in D'Range when D (I) /= 0 loop
-         Written :=
+         W :=
            To_Text
-             (Image (Written)
-              & (if Written.Length = 0 then "" else "*")
+             (Image (W)
+              & (if W.Length = 0 then "" else "*")
               & Symbol (I)
               & (if D (I) = 1
                  then ""
-                 else
-                   "^"
-                   & Ada.Strings.Fixed.Trim (D (I)'Image, Ada.Strings.Both)));
+                 else "^" & Trim (D (I)'Image, Ada.Strings.Both)));
       end loop;
-      if Written.Length = 0 then
-         Written := To_Text ("1");
-      end if;
+      W := (if W.Length = 0 then To_Text ("1") else W);
       Status := (Kind => Ok);
-      if Buf'Length < Written.Length then
+      if Buf'Length < W.Length then
          Status := Invalid ("buf", "is too short for the text");
       else
-         Buf (Buf'First .. Buf'First + (Written.Length - 1)) :=
-           Image (Written);
-         Last := Written.Length;
+         Buf (Buf'First .. Buf'First + (W.Length - 1)) := Image (W);
+         Last := W.Length;
       end if;
    end Format_Base;
    procedure Symbol_Of (U : A.Unit; Value : out Text; Status : out Error) is
