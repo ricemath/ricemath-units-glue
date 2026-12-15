@@ -17,38 +17,35 @@ package body Ricemath_Units_Glue.Format is
          To_Text ("K"),
          To_Text ("mol"),
          To_Text ("cd")];
-      Scratch : String (1 .. Max_Text);
-      N       : Natural := 0;
-      procedure Append (S : String) is
-      begin
-         Scratch (N + 1 .. N + S'Length) := S;
-         N := N + S'Length;
-      end Append;
+      Written : Text := To_Text ("");
    begin
       Last := 0;
       for I in D'Range loop
          if D (I) /= 0 then
-            if N /= 0 then
-               Append ("*");
-            end if;
-            Append (Image (Symbols (I)));
-            if D (I) /= 1 then
-               Append
-                 ("^"
-                  & Ada.Strings.Fixed.Trim (D (I)'Image, Ada.Strings.Both));
-            end if;
+            Written :=
+              To_Text
+                (Image (Written)
+                 & (if Written.Length = 0 then "" else "*")
+                 & Image (Symbols (I))
+                 & (if D (I) = 1
+                    then ""
+                    else
+                      "^"
+                      & Ada.Strings.Fixed.Trim
+                          (D (I)'Image, Ada.Strings.Both)));
          end if;
       end loop;
-      if N = 0 then
-         Append ("1");
+      if Written.Length = 0 then
+         Written := To_Text ("1");
       end if;
-      if Buf'Length < N then
+      if Buf'Length < Written.Length then
          Status := Invalid ("buf", "is too short for the text");
-         return;
+      else
+         Buf (Buf'First .. Buf'First + (Written.Length - 1)) :=
+           Image (Written);
+         Last := Written.Length;
+         Status := (Kind => Ok);
       end if;
-      Buf (Buf'First .. Buf'First + (N - 1)) := Scratch (1 .. N);
-      Last := N;
-      Status := (Kind => Ok);
    end Format_Base;
    procedure Symbol_Of (U : A.Unit; Value : out Text; Status : out Error) is
       use type A.Unit;
