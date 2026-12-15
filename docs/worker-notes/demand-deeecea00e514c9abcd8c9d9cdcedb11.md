@@ -17,3 +17,5 @@ Added exact binary-input comparisons and bitwise identity checks. Replaced expos
 The strengthened tests caught formatter re-encoding of the UTF-8 micro prefix. Replaced that literal in the library with its explicit UTF-8 bytes, so repeated formatting cannot change it; rerunning the same tests.
 All fixture and property groups pass after the UTF-8 correction. Added grammar-byte, missing-symbol, and non-default string-bound checks. gnatformat --check passes; gnatcheck is absent and the gate will report it as SKIPPED.
 Final focused AUnit run passes all 12 groups in 0.5 seconds. Implementation and tests are complete; the full gate has passed fixture integrity, specs, formatting, lints, and the core Rust tests so far.
+The final additions use eight new Ada files and remain below the 800-line row limit. All required exact fixture counts and f32/f64 conversion success/error/X counts are asserted; core gate checks remain green through the validation report.
+The final focused tests pass and the longest added subprogram is 79 lines. The full gate also passed the no_std test suite; waiting for its remaining cross-target and binding steps without changing implementation.
