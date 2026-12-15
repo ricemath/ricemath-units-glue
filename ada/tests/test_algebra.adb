@@ -46,9 +46,7 @@ package body Test_Algebra is
       begin
          for I in S'Range loop
             if S (I) = Sep then
-               if Count = N then
-                  return S (First .. I - 1);
-               end if;
+               if Count = N then return S (First .. I - 1); end if;
                First := I + 1;
                Count := Count + 1;
             end if;
@@ -70,8 +68,7 @@ package body Test_Algebra is
                R : constant String := To_String (Data);
             begin
                if Field (R, 1) = "find_unit" and then Field (R, 2) = Symbol
-                 and then Field (R, 3) = "-"
-               then
+                 and then Field (R, 3) = "-" then
                   return Decode (Field (R, 4));
                end if;
             end;
@@ -84,9 +81,7 @@ package body Test_Algebra is
          E : Error;
          I : Positive := 1;
       begin
-         if S = "1" then
-            return U;
-         end if;
+         if S = "1" then return U; end if;
          if Ada.Strings.Fixed.Index (S, " ") = 0
            and then Ada.Strings.Fixed.Index (S, "|") = 0
            and then Ada.Strings.Fixed.Index (S, "^") = 0
@@ -339,13 +334,11 @@ package body Test_Algebra is
    procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      F32.Fixtures;
-      F64.Fixtures;
+      F32.Fixtures; F64.Fixtures;
    end Test_Replay;
    procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      F32.Properties;
-      F64.Properties;
+      F32.Properties; F64.Properties;
    end Test_Properties;
 end Test_Algebra;
