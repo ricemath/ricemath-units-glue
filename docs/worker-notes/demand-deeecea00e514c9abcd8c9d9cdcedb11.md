@@ -5,3 +5,5 @@ The existing 12 AUnit tests pass; I will simplify package declarations and repea
 I replaced two duplicate rational error wrappers with the existing checked arithmetic functions; exact conversion catches overflow at its boundary.
 The duplicate rational wrappers are removed. I am measuring the full task delta, including tests and runner registration, against the dependency head.
 The gate is running. Next I will reuse the algebra test decoder and remove redundant lookup traversal.
+The first gate attempt stopped at a read-only staticcheck cache. The next run will place tool caches under target/.
+The shared decoder refactor passes all 12 AUnit tests in both precisions.
