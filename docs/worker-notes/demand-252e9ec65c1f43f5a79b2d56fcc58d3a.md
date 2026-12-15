@@ -16,3 +16,4 @@ The gate continues compiling the Rust test targets without errors. No further im
 The gate caught a README rule against relative user links. Changed the Ada link to the full repository URL; rerunning the README tests and gate.
 - 2026-12-15T09:46:18Z launcher: no commit for 60 s; 792 s elapsed. Files changed so far: README.md, ada/alire.toml, ada/examples/example.gpr, ada/examples/units_glue_example.adb, ada/tests/ricemath_units_glue_tests.gpr, ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/ada.md, docs/pages/under-construction.md, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 All six README tests pass after the URL fix. The second gate run has passed its early checks and is repeating C static analysis.
+The numerical verification suites pass, including fresh C, Go, Python and WebAssembly checks. Waiting for the remaining gate stages.
