@@ -1,15 +1,24 @@
 with Ada.Strings.Fixed;
 with Ricemath_Units_Glue.Lookup;
+
 package body Ricemath_Units_Glue.Format is
    package Table is new Ricemath_Units_Glue.Lookup (A);
    procedure Format_Base
-     (D : Dimension; Buf : in out String; Last : out Natural; Status : out Error)
+     (D      : Dimension;
+      Buf    : in out String;
+      Last   : out Natural;
+      Status : out Error)
    is
       Symbols : constant array (1 .. Base_Count) of Text :=
-        [To_Text ("kg"), To_Text ("m"), To_Text ("s"), To_Text ("A"),
-         To_Text ("K"), To_Text ("mol"), To_Text ("cd")];
+        [To_Text ("kg"),
+         To_Text ("m"),
+         To_Text ("s"),
+         To_Text ("A"),
+         To_Text ("K"),
+         To_Text ("mol"),
+         To_Text ("cd")];
       Scratch : String (1 .. Max_Text);
-      N : Natural := 0;
+      N       : Natural := 0;
       procedure Append (S : String) is
       begin
          Scratch (N + 1 .. N + S'Length) := S;
@@ -24,7 +33,9 @@ package body Ricemath_Units_Glue.Format is
             end if;
             Append (Image (Symbols (I)));
             if D (I) /= 1 then
-               Append ("^" & Ada.Strings.Fixed.Trim (D (I)'Image, Ada.Strings.Both));
+               Append
+                 ("^"
+                  & Ada.Strings.Fixed.Trim (D (I)'Image, Ada.Strings.Both));
             end if;
          end if;
       end loop;

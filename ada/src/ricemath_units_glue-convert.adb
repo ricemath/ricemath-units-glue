@@ -1,13 +1,14 @@
 with Ricemath_Units_Glue.Float_Ops;
+
 package body Ricemath_Units_Glue.Convert is
    use A;
    package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
    procedure Convert
      (Value : Real; From, To : Unit; Result : out Real; Status : out Error)
    is
-      C : Conversion_Map;
+      C        : Conversion_Map;
       R, Z, Pi : Real;
-      U : Unit := One;
+      U        : Unit := One;
    begin
       Result := 0.0;
       if not Ops.Is_Finite (Value) then
@@ -48,8 +49,10 @@ package body Ricemath_Units_Glue.Convert is
          Status := Not_Finite;
    end Convert;
    procedure Convert_Exact
-     (Value : Rational; From, To : Unit;
-      Result : out Rational; Status : out Error)
+     (Value    : Rational;
+      From, To : Unit;
+      Result   : out Rational;
+      Status   : out Error)
    is
       C : Conversion_Map;
    begin
@@ -59,8 +62,9 @@ package body Ricemath_Units_Glue.Convert is
          return;
       end if;
       if C.Pi /= 0 then
-         Status := (No_Value,
-           To_Text ("the conversion contains a nonzero power of pi"));
+         Status :=
+           (No_Value,
+            To_Text ("the conversion contains a nonzero power of pi"));
          return;
       end if;
       Result := Multiply (Subtract (Value, C.Zero), C.Ratio);

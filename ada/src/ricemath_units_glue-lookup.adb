@@ -1,6 +1,7 @@
 package body Ricemath_Units_Glue.Lookup is
    use type A.Int128;
-   procedure Find_Prefix (Symbol : String; Value : out Prefix; Status : out Error) is
+   procedure Find_Prefix
+     (Symbol : String; Value : out Prefix; Status : out Error) is
    begin
       Value := Prefixes (1);
       for P of Prefixes loop
@@ -12,9 +13,11 @@ package body Ricemath_Units_Glue.Lookup is
       end loop;
       Status := (Unknown_Unit, 0);
    end Find_Prefix;
-   procedure Find_Unit (Symbol : String; Value : out A.Unit; Status : out Error) is
+   procedure Find_Unit
+     (Symbol : String; Value : out A.Unit; Status : out Error)
+   is
       Scale : A.Unit := A.One;
-      S : constant String (1 .. Symbol'Length) := Symbol;
+      S     : constant String (1 .. Symbol'Length) := Symbol;
    begin
       Value := A.One;
       for Row of Units loop
@@ -30,7 +33,8 @@ package body Ricemath_Units_Glue.Lookup is
                N : constant Natural := P.Symbol.Length;
             begin
                if (Image (P.Symbol) = "da") = (Pass = 1)
-                 and then S'Length > N and then S (1 .. N) = Image (P.Symbol)
+                 and then S'Length > N
+                 and then S (1 .. N) = Image (P.Symbol)
                then
                   for Row of Units loop
                      if Image (Row.Symbol) = S (N + 1 .. S'Last) then
@@ -39,7 +43,8 @@ package body Ricemath_Units_Glue.Lookup is
                            return;
                         end if;
                         Scale.Factor :=
-                          (if P.Exponent >= 0 then A.Rational'(10**P.Exponent, 1)
+                          (if P.Exponent >= 0
+                           then A.Rational'(10**P.Exponent, 1)
                            else A.Rational'(1, 10**(-P.Exponent)));
                         A.Product (Scale, Row.Value, Value, Status);
                         return;
