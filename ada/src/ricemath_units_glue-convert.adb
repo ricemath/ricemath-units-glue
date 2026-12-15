@@ -2,7 +2,7 @@ with Ricemath_Units_Glue.Float_Ops;
 package body Ricemath_Units_Glue.Convert is use A;
    package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
    procedure Convert (Value : Real; From, To : Unit; Result : out Real; Status : out Error) is
-      C        : Conversion_Map; R, Z, Pi : Real; U        : Unit := One;
+      C : Conversion_Map; R, Z, Pi : Real;
    begin
       Result := 0.0;
       if not Ops.Is_Finite (Value) then
@@ -10,8 +10,8 @@ package body Ricemath_Units_Glue.Convert is use A;
       end if;
       Conversion (From, To, C, Status);
       if Status.Kind /= Ok then return;
-      end if; U.Factor := C.Ratio;
-      Factor_Value (U, R, Status);
+      end if;
+      Factor_Value ((One with delta Factor => C.Ratio), R, Status);
       if Status.Kind /= Ok then return;
       end if;
       if C.Pi /= 0 then
@@ -21,8 +21,8 @@ package body Ricemath_Units_Glue.Convert is use A;
          if not Ops.Is_Finite (R) or else R < Ops.Tiny then
             Status := Not_Finite; return;
          end if;
-      end if; U.Factor := C.Zero;
-      Factor_Value (U, Z, Status);
+      end if;
+      Factor_Value ((One with delta Factor => C.Zero), Z, Status);
       if Status.Kind /= Ok then return;
       end if; Result := (Value - Z) * R;
       if not Ops.Is_Finite (Result) then
