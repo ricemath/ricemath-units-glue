@@ -41,3 +41,4 @@ The full gate remains active in unchanged binding checks. No further implementat
 The full gate remains active in unchanged binding checks. No further implementation changes; continuing to wait for the gate result.
 The full gate remains active in unchanged binding checks. No further implementation changes; continuing to wait for the gate result.
 The gate reached the final XLL Wine harness after passing all earlier checks, then Wine failed to create its server directory under read-only /run/user/1000. Directing XDG_RUNTIME_DIR to target/ for the final rerun; no source change is needed.
+Wine still uses /run/user/1000/wine despite XDG_RUNTIME_DIR and TMPDIR overrides. Testing a fresh prefix to distinguish prefix state from a fixed system runtime path; protected system paths remain untouched.
