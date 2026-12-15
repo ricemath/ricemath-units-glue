@@ -24,3 +24,5 @@ The cache override is in the command environment only. Kept the row within its l
 The third run has reached Go static analysis with the writable cache; Rust and C suites remain green.
 Go race tests are still running without reported failures. Waiting for the Ada and later packaging stages.
 Go race tests and benchmarks passed. Cross builds are still in progress; the Ada example had already passed its standalone and AUnit checks.
+The gate continues its Go cross builds with no errors. Keeping the source and documentation stable while it finishes.
+All Go cross builds passed. The archive pipeline failed once, but the same git archive command now yields a valid tar; rerunning the gate with warmed writable caches.
