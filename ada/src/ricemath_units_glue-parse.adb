@@ -21,7 +21,7 @@ package body Ricemath_Units_Glue.Parse is
          Acc : Unit := One;
          Op  : Character := '*';
       end record;
-      Stack     : array (1 .. 9) of Frame;
+      Stack     : array (1 .. 9) of Frame;  --  Bounded grammar stack.
       U, V, W   : Unit := One;
       Need_Atom : Boolean := True;
       procedure Fail (Reason : String) is
@@ -120,7 +120,6 @@ package body Ricemath_Units_Glue.Parse is
             Value := Row.Value;
             return;
          end loop;
-         --  Explicit frames preserve the recursive grammar without recursion.
          loop
             Spaces;
             if Need_Atom then
