@@ -31,8 +31,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       package Cvt is new Ricemath_Units_Glue.Convert (A);
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A);
-      package Parser is new Ricemath_Units_Glue.Parse (A);
-      package Sig is new Ricemath_Units_Glue.Signature (A); use type Sig.Argument;
+      package Parser is new Ricemath_Units_Glue.Parse (A); package Sig is new Ricemath_Units_Glue.Signature (A); use type Sig.Argument;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
@@ -49,55 +48,19 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                Product (U, W, V, E); Assert (E.Kind = Ok, "product " & S); U := V; I := I + 1; end; end loop; return U;
       end Unit_Of;
       function Code (E : Error) return String is (case E.Kind is when Ok => "-", when Invalid_Input => "InvalidInput:" & Image (E.Name),
-         when Syntax => "Syntax@" & Ada.Strings.Fixed.Trim (E.Syntax_Position'Image, Ada.Strings.Both),
-         when Affine_In_Compound => "AffineInCompound@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
+         when Syntax => "Syntax@" & Ada.Strings.Fixed.Trim (E.Syntax_Position'Image, Ada.Strings.Both), when Affine_In_Compound => "AffineInCompound@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
          when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when Prefix_Not_Allowed => "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both));
       U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors, Converts, Convert_Errors, Xs : Natural := 0; F : Ada.Text_IO.File_Type;
       Extra_Counts : Dimension := [others => 0];
-      Parse_Count, Parse_Errors, Text_Count, Text_Errors : Natural := 0;
-      Signature_Counts : Dimension := [others => 0];
-      function Trim (N : Natural) return String is (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
-      function Role_Text (Arg : Sig.Argument) return String is (if Arg.Mode = Input then "input" else "output");
-      procedure Signature_Row (R : String) is
-         Name : constant String := Field (R, 1); Args : constant String := Field (R, 2);
-         Want : constant String := Field (R, 4); First, Last, Index : Natural;
-         Got : Unbounded_String;
-      begin
-         if Name not in "arguments" | "find_argument" | "check_argument" then return; end if;
-         if Name = "arguments" then Index := 1;
-            Sig.Arguments (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), First, Last, E);
-         else
-            Index := (if Name = "find_argument" then 2 else 3);
-            Sig.Find_Argument (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), Part (Args, 4, ','), First, E);
-            if E.Kind = Ok and Name = "check_argument" then Sig.Check_Argument (Sig.Data.Table (First), Unit_Of (Part (Args, 5, ',')), C, E); end if;
-         end if;
-         Signature_Counts (Index) := Signature_Counts (Index) + 1;
-         Assert (Code (E) = Field (R, 3), R & Message (E));
-         if E.Kind /= Ok then return; end if;
-         if Index = 1 then
-            Got := To_Unbounded_String (Trim (Last - First + 1) & "|");
-            for I in First .. Last loop
-               if I /= First then Append (Got, ","); end if;
-               Append (Got, Image (Sig.Data.Table (I).Name) & ":" & Role_Text (Sig.Data.Table (I)));
-            end loop; Assert (To_String (Got) = Want, R);
-         elsif Index = 2 then
-            declare Arg : constant Sig.Argument := Sig.Data.Table (First); begin
-               Assert (Role_Text (Arg) & "|" & Image (Arg.Stated) & "|" & Image (Arg.Expression) =
-                 Part (Want, 1, '|') & "|" & Part (Want, 2, '|') & "|" & Part (Want, 3, '|'), R);
-               Assert (Arg.Value = Decode (Part (Want, 4, '|')), R);
-            end;
-         else Assert (C = Conversion_Map'(Rat (Part (Want, 1, ';')), Integer'Value (Part (Want, 2, ';')), Rat (Part (Want, 3, ';'))), R);
-         end if;
-      end Signature_Row;
-      procedure Parse_Row (R : String) is begin
-         if Field (R, 1) /= "parse_unit" then return; end if;
-         Parse_Count := Parse_Count + 1; Parser.Parse_Unit (Field (R, 2), W, E);
-         Assert (Code (E) = Field (R, 3), R & Message (E));
-         if E.Kind = Ok then Assert (W = Decode (Field (R, 4)), R);
-            if Field (R, 5) /= "-" then Factor_Value (W, Y, E);
-               Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5))) <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), R); end if;
-         else Parse_Errors := Parse_Errors + 1; end if;
-      end Parse_Row;
+      Parse_Count, Parse_Errors, Text_Count, Text_Errors : Natural := 0; Signature_Counts : Dimension := [others => 0]; function Trim (N : Natural) return String is (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both)); function Role_Text (Arg : Sig.Argument) return String is (if Arg.Mode = Input then "input" else "output");
+      procedure Signature_Row (R : String) is Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); Want : constant String := Field (R, 4); First, Last, Index : Natural; Got : Unbounded_String; begin if Name not in "arguments" | "find_argument" | "check_argument" then return; end if;
+         if Name = "arguments" then Index := 1; Sig.Arguments (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), First, Last, E); else Index := (if Name = "find_argument" then 2 else 3); Sig.Find_Argument (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), Part (Args, 4, ','), First, E);
+            if E.Kind = Ok and Name = "check_argument" then Sig.Check_Argument (Sig.Data.Table (First), Unit_Of (Part (Args, 5, ',')), C, E); end if; end if; Signature_Counts (Index) := Signature_Counts (Index) + 1; Assert (Code (E) = Field (R, 3), R & Message (E)); if E.Kind /= Ok then return; end if; if Index = 1 then
+            Got := To_Unbounded_String (Trim (Last - First + 1) & "|"); for I in First .. Last loop if I /= First then Append (Got, ","); end if; Append (Got, Image (Sig.Data.Table (I).Name) & ":" & Role_Text (Sig.Data.Table (I))); end loop; Assert (To_String (Got) = Want, R); elsif Index = 2 then
+            declare Arg : constant Sig.Argument := Sig.Data.Table (First); begin Assert (Role_Text (Arg) & "|" & Image (Arg.Stated) & "|" & Image (Arg.Expression) = Part (Want, 1, '|') & "|" & Part (Want, 2, '|') & "|" & Part (Want, 3, '|'), R); Assert (Arg.Value = Decode (Part (Want, 4, '|')), R); end;
+         else Assert (C = Conversion_Map'(Rat (Part (Want, 1, ';')), Integer'Value (Part (Want, 2, ';')), Rat (Part (Want, 3, ';'))), R); end if; end Signature_Row; procedure Parse_Row (R : String) is begin if Field (R, 1) /= "parse_unit" then return; end if; Parse_Count := Parse_Count + 1; Parser.Parse_Unit (Field (R, 2), W, E);
+         Assert (Code (E) = Field (R, 3), R & Message (E)); if E.Kind = Ok then Assert (W = Decode (Field (R, 4)), R); if Field (R, 5) /= "-" then Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5))) <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), R); end if;
+         else Parse_Errors := Parse_Errors + 1; end if; end Parse_Row;
       procedure Extra_Row (R : String) is Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); Want : constant String := Field (R, 4);
          Buf : String (1 .. Max_Text) := [others => '?']; N : Natural; Txt : Text; Prefix : L.Prefix; Value : Rational; Index : Positive; begin if Name = "find_unit" then Index := 1; L.Find_Unit (Args, W, E);
          elsif Name = "find_prefix" then Index := 2; L.Find_Prefix (Args, Prefix, E); elsif Name = "symbol_of" then Index := 3; Fmt.Symbol_Of (Unit_Of (Args), Txt, E); elsif Name = "format_base" then Index := 4; Fmt.Format_Base
@@ -119,16 +82,11 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                           Integer'Value (Part (Field (R, 4), 2, ';')), Rat (Part (Field (R, 4), 3, ';'))), R); else Assert (W = Decode (Field (R, 4)), R); if Field (R, 5) /= "-" then
                            Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5)))
                              <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), "route X " & R); end if; end if; end if; end if; end; end loop;
-         Assert (Signature_Counts = Dimension'[33, 89, 33, 0, 0, 0, 0], "signature coverage");
-         Assert (Parse_Count = 112 and Parse_Errors = 41, "parse coverage");
+         Assert (Signature_Counts = Dimension'[33, 89, 33, 0, 0, 0, 0], "signature coverage"); Assert (Parse_Count = 112 and Parse_Errors = 41, "parse coverage");
          Assert (Extra_Counts = Dimension'[156, 31, 68, 60, 16, 0, 0], "extra coverage");
          Assert (Count = 110, "exact coverage"); Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "tests/fixtures/" & (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv"));
-         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) = "convert_text" then
-                  Text_Count := Text_Count + 1; Parser.Convert_Text (Number (Field (R, 2)), Part (Field (R, 3), 1, ','), Part (Field (R, 3), 2, ','), Y, E);
-                  Assert (Code (E) = Field (R, 4), R & Message (E));
-                  if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R);
-                  else Text_Errors := Text_Errors + 1; end if;
-               elsif Field (R, 1) in "factor_value" | "convert" then
+         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) = "convert_text" then Text_Count := Text_Count + 1; Parser.Convert_Text (Number (Field (R, 2)), Part (Field (R, 3), 1, ','), Part (Field (R, 3), 2, ','), Y, E);
+                  Assert (Code (E) = Field (R, 4), R & Message (E)); if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R); else Text_Errors := Text_Errors + 1; end if; elsif Field (R, 1) in "factor_value" | "convert" then
                   if Field (R, 1) = "factor_value" then Factors := Factors + 1; Factor_Value (Unit_Of (Field (R, 3)), Y, E);
                   else Converts := Converts + 1; Cvt.Convert (Number (Field (R, 2)), Unit_Of (Part (Field (R, 3), 1, ',')), Unit_Of (Part (Field (R, 3), 2, ',')), Y, E); end if; Assert (Code (E) = Field (R, 4), R);
                   if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R); if Field (R, 1) = "convert" and Field (R, 8) /= "-" then Xs := Xs + 1; end if;
@@ -138,37 +96,16 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          Assert (Converts = 452 and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
                  and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "convert coverage");
       end Replay_Fixtures;
-      procedure Parser_Properties is
-         First, Last, Found, Covered : Natural := 0;
-      begin
+      procedure Parser_Properties is First, Last, Found, Covered : Natural := 0; begin
          --  Given table rows, when parsed and selected, then identities and first matches hold.
-         for Row of L.Units loop Parser.Parse_Unit (Image (Row.Symbol), U, E); Assert (E.Kind = Ok and U = Row.Value, "symbol parses"); end loop;
-         Parser.Parse_Unit (" kg * m / s ^ 2 ", U, E); Assert (E.Kind = Ok, "spaces");
-         Parser.Parse_Unit ("kg*m/s^2", V, E); Assert (E.Kind = Ok and U = V, "spaces invariant");
-         Parser.Parse_Unit ("m/s*s", U, E); Parser.Parse_Unit ("(m/s)*s", V, E); Assert (E.Kind = Ok and U = V, "left to right");
-         Parser.Parse_Unit ("BTU_IT/(h*ft^2*degF)", U, E); Assert (E = Error'(Affine_In_Compound, 15), "affine position");
-         for I in Sig.Data.Table'Range loop declare Arg : constant Sig.Argument := Sig.Data.Table (I); begin
-            Sig.Find_Argument (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), Image (Arg.Name), Found, E);
-            Assert (E.Kind = Ok and then Found <= I and then Sig.Data.Table (Found) = Arg, "first matching argument");
-            Assert ((for all J in 1 .. Found - 1 => not (Sig.Data.Table (J).Krate = Arg.Krate and Sig.Data.Table (J).Func = Arg.Func
-              and Sig.Data.Table (J).Variant = Arg.Variant and Sig.Data.Table (J).Name = Arg.Name)), "first duplicate");
-            Sig.Check_Argument (Arg, Arg.Value, C, E); Assert (E.Kind = Ok and C = Conversion_Map'((1, 1), 0, (0, 1)), "identity map");
-            if I > Covered then Sig.Arguments (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), First, Last, E);
-               Assert (E.Kind = Ok and First = I and Last >= First, "contiguous run"); Covered := Last; end if;
-         end; end loop;
-         Assert (Covered = Sig.Data.Table'Last, "run coverage");
-         for K_Missing in 1 .. 4 loop
-            declare Missing : constant Text := To_Text (Part (",not_in_signature_table, ,λ", K_Missing, ',')); begin
-            declare Arg : constant Sig.Argument := Sig.Data.Table (1); begin
-               for K in 1 .. 4 loop Sig.Find_Argument
-                 ((if K = 1 then Image (Missing) else Image (Arg.Krate)),
-                  (if K <= 2 then Image (Missing) else Image (Arg.Func)),
-                  (if K <= 3 then Image (Missing) else Image (Arg.Variant)), Image (Missing), Found, E);
-                  Assert (E = Invalid (Part ("krate,function,variant,name", K, ','), "not in the signature table"), "lookup error order");
-               end loop;
-            end;
-         end; end loop;
-      end Parser_Properties;
+         for Row of L.Units loop Parser.Parse_Unit (Image (Row.Symbol), U, E); Assert (E.Kind = Ok and U = Row.Value, "symbol parses"); end loop; Parser.Parse_Unit (" kg * m / s ^ 2 ", U, E); Assert (E.Kind = Ok, "spaces"); Parser.Parse_Unit ("kg*m/s^2", V, E); Assert (E.Kind = Ok and U = V, "spaces invariant");
+         Parser.Parse_Unit ("m/s*s", U, E); Parser.Parse_Unit ("(m/s)*s", V, E); Assert (E.Kind = Ok and U = V, "left to right"); Parser.Parse_Unit ("BTU_IT/(h*ft^2*degF)", U, E); Assert (E = Error'(Affine_In_Compound, 15), "affine position");
+         for I in Sig.Data.Table'Range loop declare Arg : constant Sig.Argument := Sig.Data.Table (I); begin Sig.Find_Argument (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), Image (Arg.Name), Found, E); Assert (E.Kind = Ok and then Found <= I and then Sig.Data.Table (Found) = Arg, "first matching argument");
+            Assert ((for all J in 1 .. Found - 1 => not (Sig.Data.Table (J).Krate = Arg.Krate and Sig.Data.Table (J).Func = Arg.Func and Sig.Data.Table (J).Variant = Arg.Variant and Sig.Data.Table (J).Name = Arg.Name)), "first duplicate");
+            Sig.Check_Argument (Arg, Arg.Value, C, E); Assert (E.Kind = Ok and C = Conversion_Map'((1, 1), 0, (0, 1)), "identity map"); if I > Covered then Sig.Arguments (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), First, Last, E);
+               Assert (E.Kind = Ok and First = I and Last >= First, "contiguous run"); Covered := Last; end if; end; end loop; Assert (Covered = Sig.Data.Table'Last, "run coverage"); for K_Missing in 1 .. 4 loop declare Missing : constant Text := To_Text (Part (",not_in_signature_table, ,λ", K_Missing, ',')); begin
+            declare Arg : constant Sig.Argument := Sig.Data.Table (1); begin for K in 1 .. 4 loop Sig.Find_Argument ((if K = 1 then Image (Missing) else Image (Arg.Krate)), (if K <= 2 then Image (Missing) else Image (Arg.Func)), (if K <= 3 then Image (Missing) else Image (Arg.Variant)), Image (Missing), Found, E);
+                  Assert (E = Invalid (Part ("krate,function,variant,name", K, ','), "not in the signature table"), "lookup error order"); end loop; end; end; end loop; end Parser_Properties;
       procedure Properties is begin
          Parser_Properties;
          --  Given linear units, when reversed or combined, then Rust algebra properties hold.
@@ -202,33 +139,22 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             Fmt.Format_Base (D, Exact, M, E); Assert (E.Kind = Ok and M = N and Exact = Buf (5 .. 4 + N), "exact"); end; end Format_Check; procedure Extra_Properties is Txt : Text; Prefix : L.Prefix; R, Input : Rational; X, Z, Exact : Real;
          type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8; function Bits is new Ada.Unchecked_Conversion (Real, Bytes); begin
          --  Given table rows, when looked up, then exact symbols win, aliases use the first row, and identity preserves bits.
-         for Row of L.Units loop U := Row.Value; Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok, "symbol"); for First of L.Units loop if First.Value = U then Assert (First.Symbol = Txt, "first alias"); exit; end if; end loop;
-            for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
-               Cvt.Convert (X, U, U, Y, E); Assert (E.Kind = Ok and then Bits (X) = Bits (Y), "identity"); end loop; Format_Check (U.Dims); end loop;
-         for I in 1 .. 6 loop declare Sym : constant String := (if I = 4 then L.Micro else Part ("k m h u u da", I, ' ')); Base : constant String := Part ("m g Pa s s m", I, ' '); begin
+         for Row of L.Units loop U := Row.Value; Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok, "symbol"); for First of L.Units loop if First.Value = U then Assert (First.Symbol = Txt, "first alias"); exit; end if; end loop; for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
+               Cvt.Convert (X, U, U, Y, E); Assert (E.Kind = Ok and then Bits (X) = Bits (Y), "identity"); end loop; Format_Check (U.Dims); end loop; for I in 1 .. 6 loop declare Sym : constant String := (if I = 4 then L.Micro else Part ("k m h u u da", I, ' ')); Base : constant String := Part ("m g Pa s s m", I, ' '); begin
             L.Find_Prefix (Sym, Prefix, E); Assert (E.Kind = Ok, "prefix"); W := One; W.Factor := (if Prefix.Exponent >= 0 then Rational'(10**Prefix.Exponent, 1) else Rational'(1, 10**(-Prefix.Exponent)));
             Product (W, Unit_Of (Base), V, E); Assert (E.Kind = Ok, "prefix product"); L.Find_Unit (Sym & Base, U, E); Assert (E.Kind = Ok and U = V, "prefixed unit"); end; end loop;
          --  Given binary inputs, when converted exactly and back, then rounded values meet the Rust bounds.
          for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' ')); for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
-               declare Exp : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa; Mantissa : constant Int128 := Int128 (Real'Scaling (X, -Exp)); begin
-                  Input := (if Exp < 0 then Rational'(Mantissa, 2**(-Exp)) else Rational'(Mantissa * 2**Exp, 1)); end;
-               Cvt.Convert_Exact (Input, U, V, R, E); Assert (E.Kind = Ok, "exact conversion"); W := One; W.Factor := R; Factor_Value (W, Exact, E); Assert (E.Kind = Ok, "round exact");
-               Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
+               declare Exp : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa; Mantissa : constant Int128 := Int128 (Real'Scaling (X, -Exp)); begin Input := (if Exp < 0 then Rational'(Mantissa, 2**(-Exp)) else Rational'(Mantissa * 2**Exp, 1)); end;
+               Cvt.Convert_Exact (Input, U, V, R, E); Assert (E.Kind = Ok, "exact conversion"); W := One; W.Factor := R; Factor_Value (W, Exact, E); Assert (E.Kind = Ok, "round exact"); Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
                Cvt.Convert (Y, V, U, Z, E); Assert (E.Kind = Ok and then abs (Z - X) <= 2.0 * Ops.Epsilon * abs X, "round trip"); end loop; end loop;
          for I in 1 .. 2 loop Cvt.Convert (Real (Long_Float'(if I = 1 then 32.0 else 273.15)), Unit_Of ((if I = 1 then "degF" else "K")), Unit_Of ("degC"), Y, E); Assert (E.Kind = Ok and Y = 0.0, "zero"); end loop;
          Format_Check (Dimensionless); Format_Check (Area); Format_Check (Volume); Format_Check (Speed); Format_Check ([others => Integer'First]); Format_Check ([others => Integer'Last]);
          declare Buf : String (Positive'Last .. Positive'Last) := "?"; N : Natural; begin Fmt.Format_Base (Dimensionless, Buf, N, E); Assert (E.Kind = Ok and N = 1 and Buf = "1", "last index"); end;
          --  Given exceptional inputs, when called, then the Rust error order and texts are retained.
          for I in 1 .. 3 loop Cvt.Convert (Number (Part ("NaN inf -inf", I, ' ')), Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E = Invalid ("value", "must be finite"), "nonfinite first"); end loop;
-         Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");
-         Cvt.Convert_Exact ((Int128'Last, 1), Unit_Of ("km"), Unit_Of ("m"), R, E); Assert (E = Too_Large, "overflow");
+         Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi"); Cvt.Convert_Exact ((Int128'Last, 1), Unit_Of ("km"), Unit_Of ("m"), R, E); Assert (E = Too_Large, "overflow");
          Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, U, E); Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound");
-         declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, U, E); Assert (E.Kind = Ok and U = Unit_Of ("km"), "symbol bounds"); end; end Extra_Properties;
-      procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; Extra_Properties; end if;
-      end Run;
-   end Checks;
-   package F32 is new Checks (Float, Single);
-   package F64 is new Checks (Long_Float, To_Number);
-   procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (True); F64.Run (True); end Test_Replay;
-   procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (False); F64.Run (False); end Test_Properties;
-end Test_Algebra;
+         declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, U, E); Assert (E.Kind = Ok and U = Unit_Of ("km"), "symbol bounds"); end; end Extra_Properties; procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; Extra_Properties; end if; end Run; end Checks;
+   package F32 is new Checks (Float, Single); package F64 is new Checks (Long_Float, To_Number); procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (True); F64.Run (True); end Test_Replay;
+   procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (False); F64.Run (False); end Test_Properties; end Test_Algebra;
