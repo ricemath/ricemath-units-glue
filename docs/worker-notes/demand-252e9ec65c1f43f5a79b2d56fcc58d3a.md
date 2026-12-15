@@ -7,3 +7,4 @@ Added the AUnit documentation and metadata check first; building it before addin
 - 2026-12-15T09:37:39Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 - 2026-12-15T09:38:39Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 - 2026-12-15T09:39:40Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
+The first AUnit run failed on the absent page as intended. The page now passes check_pages; compiling the checked example and source/output comparison next.

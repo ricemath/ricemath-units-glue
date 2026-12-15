@@ -1,4 +1,5 @@
 with Ada.Directories, Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO;
+with Units_Glue_Example;
 with AUnit.Assertions; use AUnit.Assertions;
 package body Test_Documentation is
    use Ada.Text_IO, Ada.Strings.Unbounded;
@@ -13,6 +14,41 @@ package body Test_Documentation is
       Close (F);
       return To_String (S);
    end Read;
+   procedure Blocks (Page : String) is
+      Output : File_Type;
+      procedure Compare (Marker, Actual : String) is
+         Start : Natural := Ada.Strings.Fixed.Index (Page, Marker);
+         Line : Positive := 1;
+         Pos : Natural := 0;
+      begin
+         Assert (Start /= 0, "missing example block " & Marker);
+         Start := Ada.Strings.Fixed.Index (Page, "```", Start) + 3;
+         Start := Ada.Strings.Fixed.Index (Page, String'(1 => ASCII.LF), Start) + 1;
+         for I in Page'First .. Start - 1 loop
+            if Page (I) = ASCII.LF then Line := Line + 1; end if;
+         end loop;
+         for C of Actual loop
+            Assert (Start + Pos <= Page'Last and then Page (Start + Pos) = C,
+                    "docs/ada.md line" & Line'Image & ": " & Marker & " differs");
+            Pos := Pos + 1;
+            if C = ASCII.LF then Line := Line + 1; end if;
+         end loop;
+         Assert (Page (Start + Pos .. Start + Pos + 2) = "```",
+                 "docs/ada.md line" & Line'Image & ": extra example line");
+      end Compare;
+   begin
+      --  Given the example, when run, then source and every output line match the page.
+      Compare ("<!-- ada-example-source -->", Read ("ada/examples/units_glue_example.adb"));
+      Create (Output, Out_File, "target/ada/example-output.txt");
+      Set_Output (Output);
+      begin
+         Units_Glue_Example;
+      exception
+         when others => Set_Output (Standard_Output); Close (Output); raise;
+      end;
+      Set_Output (Standard_Output); Close (Output);
+      Compare ("<!-- ada-example-output -->", Read ("target/ada/example-output.txt"));
+   end Blocks;
    procedure Check (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
       Page : constant String := Read ("docs/ada.md");
@@ -54,6 +90,7 @@ package body Test_Documentation is
          Assert (Has (Meta, Value), "Alire field: " & Value);
       end Field;
    begin
+      Blocks (Page);
       --  Given the public specs, when checked, then each declaration has a page section.
       Ada.Directories.Start_Search (Search, "ada/src", "*.ads");
       while Ada.Directories.More_Entries (Search) loop
