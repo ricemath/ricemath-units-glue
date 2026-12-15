@@ -4,9 +4,9 @@
 generic
    type Real is digits <>;
 package Ricemath_Units_Glue.Algebra with
-  SPARK_Mode => Off  --  Float evaluation is outside SPARK.
+    SPARK_Mode => Off  --  Float evaluation is outside SPARK.
 is
-   type Int128 is range -(2 ** 127 - 1) .. 2 ** 127 - 1;
+   type Int128 is range -(2**127 - 1) .. 2**127 - 1;
    type Rational is record
       Num : Int128 := 0;
       Den : Int128 range 1 .. Int128'Last := 1;
@@ -32,10 +32,12 @@ is
    procedure Quotient (A, B : Unit; Value : out Unit; Status : out Error);
    --  SI u**k: multiply exponents by dimensionless k and raise the factor.
    --  Invalid_Input rejects affine u even for k=0; No_Value rejects overflow.
-   procedure Power_Unit (U : Unit; K : Integer; Value : out Unit; Status : out Error);
+   procedure Power_Unit
+     (U : Unit; K : Integer; Value : out Unit; Status : out Error);
    --  SI u**(1/n): divide dimensions and pi by n, take exact rational roots.
    --  Invalid_Input names affine u, then n<1, then u for an inexact root.
-   procedure Root (U : Unit; N : Integer; Value : out Unit; Status : out Error);
+   procedure Root
+     (U : Unit; N : Integer; Value : out Unit; Status : out Error);
    --  Coherent SI scale: round factor once, then multiply by rounded pi**pi.
    --  No_Value rejects |pi|>4 or a nonnormal intermediate or final result.
    procedure Factor_Value (U : Unit; Value : out Real; Status : out Error);

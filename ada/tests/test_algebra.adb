@@ -114,27 +114,24 @@ package body Test_Algebra is
                P : Rational := (1, 1);
             begin
                if Ada.Strings.Fixed.Index (Base, "|") /= 0 then
-                  declare
-                  begin
-                     for Data of Definitions loop
-                        declare
-                           R : constant String := To_String (Data);
-                        begin
-                           if Field (R, 1) = "find_prefix"
-                             and then Field (R, 2) = Part (Base, 1, '|')
-                           then
-                              declare
-                                 K : constant Integer := Integer'Value
-                                   (Part (Field (R, 4), 3, '|'));
-                              begin
-                                 if K >= 0 then P.Num := 10 ** K;
-                                 else P.Den := 10 ** (-K); end if;
-                              end;
-                              exit;
-                           end if;
-                        end;
-                     end loop;
-                  end;
+                  for Data of Definitions loop
+                     declare
+                        R : constant String := To_String (Data);
+                     begin
+                        if Field (R, 1) = "find_prefix"
+                          and then Field (R, 2) = Part (Base, 1, '|')
+                        then
+                           declare
+                              K : constant Integer := Integer'Value
+                                (Part (Field (R, 4), 3, '|'));
+                           begin
+                              if K >= 0 then P.Num := 10 ** K;
+                              else P.Den := 10 ** (-K); end if;
+                           end;
+                           exit;
+                        end if;
+                     end;
+                  end loop;
                   V := Lookup (Part (Base, 2, '|'));
                   W.Factor := P;
                   declare
@@ -274,7 +271,7 @@ package body Test_Algebra is
             Product (U, V, R, E);
             Assert (E.Kind = Ok and R = One and C.Pi = -D.Pi, "map inverse");
             if C.Pi = 0 then
-               Assert (-C.Zero.Num * C.Ratio.Num * D.Zero.Den =
+               Assert ((-C.Zero.Num) * C.Ratio.Num * D.Zero.Den =
                  D.Zero.Num * C.Zero.Den * C.Ratio.Den, "reverse zero point");
             end if;
          end loop;
@@ -313,10 +310,10 @@ package body Test_Algebra is
          Root (One, Integer'Last, W, E); Assert (E.Kind = Ok and W = One, "large n");
          Power_Unit (One, Integer'First, W, E);
          Assert (E.Kind = Ok and W = One, "minimum exponent");
-         U := One; U.Dims := Length; U.Factor := (Int128'Last, 1);
+         U := One; U.Dims := Ricemath_Units_Glue.Length; U.Factor := (Int128'Last, 1);
          V := One; V.Dims := Time; V.Factor := (1, Int128'Last);
          Conversion (U, V, C, E);
-         Assert (E = Error'(Dimension_Mismatch, Length, Time), "dimensions before ratio");
+         Assert (E = Error'(Dimension_Mismatch, Ricemath_Units_Glue.Length, Time), "dimensions before ratio");
          U := One; U.Pi := 5; Factor_Value (U, Y, E);
          Assert (E = Error'(No_Value,
            To_Text ("the power of pi of the unit is larger than 4")), "pi limit text");
