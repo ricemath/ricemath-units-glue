@@ -7,3 +7,4 @@ The library builds with warnings as errors after replacing repeated SI exponent 
 The replay now uses one generic procedure instead of a package with a one-method dispatcher; all 12 tests pass after reduction.
 The first full gate stopped at staticcheck because its default cache is read-only; rerunning with a writable cache under target/.
 The eight task files total 381 lines; every original assertion call remains, and the final Ada build and 12 AUnit tests pass.
+With a writable cache, Go lint and race tests pass; the gate next fails at the unchanged standalone Go tar-copy step. I am checking that environment failure.
