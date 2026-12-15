@@ -26,3 +26,4 @@ All 8,456 Perl tests and Perl lint checks pass. The gate is validating the stand
 Standalone Perl, C smoke tests, WebAssembly checks and all 3,154 Python tests passed. The gate is building the Python extension and then checks the remaining bindings.
 - 2026-12-15T10:04:39Z launcher: no commit for 60 s; 1893 s elapsed. Files changed so far: README.md, ada/alire.toml, ada/examples/example.gpr, ada/examples/units_glue_example.adb, ada/tests/ricemath_units_glue_tests.gpr, ada/tests/test_documentation.adb, ada/tests/test_documentation.ads, ada/tests/test_runner.adb, docs/ada.md, docs/pages/under-construction.md, docs/worker-notes/demand-252e9ec65c1f43f5a79b2d56fcc58d3a.md.
 Python extension and wheel tests passed. MATLAB replay matched all 3,662 rows with zero differences; final binding checks continue.
+Excel and XLL build/lint checks passed. Wine cannot write /run/user/1000; the final rerun sets XDG_RUNTIME_DIR under target as well as writable cache and temporary paths.
