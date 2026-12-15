@@ -3,3 +3,4 @@ The requested correction is to reduce the reported 725 lines to the 400-line bud
 I will reuse existing Ada helpers and preserve the public API, fixture coverage, and error order.
 I will run the focused Ada checks and the project gate after the reduction.
 Baseline AUnit run passes all 12 tests; the reduction will retain every fixture and property assertion.
+The library builds with warnings as errors after replacing repeated SI exponent arrays with named dimensions and reducing wrapped declarations.
