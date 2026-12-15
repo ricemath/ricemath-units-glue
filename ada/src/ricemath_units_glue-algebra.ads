@@ -1,5 +1,4 @@
---  Exact SI unit algebra. Factors and offsets are reduced rational numbers.
---  The generic selects only the precision of Factor_Value; unit data stay exact.
+--  Exact SI algebra; reduced rational factors are positive, offsets may be signed.
 
 generic
    type Real is digits <>;
@@ -23,22 +22,17 @@ is
       Pi    : Integer := 0;
       Zero  : Rational := (0, 1);
    end record;
-   --  SI a*b: add dimensions and pi powers, multiply factors; zero offset.
-   --  Invalid_Input names affine a, then b. No_Value rejects integer or pi overflow.
+   --  SI a*b: add exponents, multiply factors. Invalid_Input: affine a/b; No_Value: overflow.
    procedure Product (A, B : Unit; Value : out Unit; Status : out Error);
-   --  SI a/b: subtract dimensions and pi powers, divide factors; zero offset.
-   --  Invalid_Input names affine a, then b. No_Value rejects integer or pi overflow.
+   --  SI a/b: subtract exponents, divide factors. Invalid_Input: affine a/b; No_Value: overflow.
    procedure Quotient (A, B : Unit; Value : out Unit; Status : out Error);
-   --  SI u**k: multiply exponents by dimensionless k and raise the factor.
-   --  Invalid_Input rejects affine u even for k=0; No_Value rejects overflow.
+   --  SI u**k: scale exponents and raise factor. Invalid_Input: affine u; No_Value: overflow.
    procedure Power_Unit
      (U : Unit; K : Integer; Value : out Unit; Status : out Error);
-   --  SI u**(1/n): divide dimensions and pi by n, take exact rational roots.
-   --  Invalid_Input names affine u, then n<1, then u for an inexact root.
+   --  SI u**(1/n): divide exponents, root factor. Invalid_Input: affine u, n<1, inexact u.
    procedure Root
      (U : Unit; N : Integer; Value : out Unit; Status : out Error);
-   --  Coherent SI scale: round factor once, then multiply by rounded pi**pi.
-   --  No_Value rejects |pi|>4 or a nonnormal intermediate or final result.
+   --  SI scale: round factor, multiply pi**pi. No_Value: |pi|>4 or nonnormal value.
    procedure Factor_Value (U : Unit; Value : out Real; Status : out Error);
    --  Same-dimension map v_to=(v_from-zero)*ratio*pi**pi, ratio=f_from/f_to.
    --  zero=offset_to*f_to/f_from-offset_from. Dimension_Mismatch comes first.

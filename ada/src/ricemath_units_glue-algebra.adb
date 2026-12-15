@@ -40,7 +40,7 @@ package body Ricemath_Units_Glue.Algebra is
        elsif K < 0
        then Rational'(R.Den**(-K), R.Num**(-K))
        else Rational'(R.Num**K, R.Den**K));
-   --  Long division emits mantissa bits and retains the exact remainder for ties.
+   --  Unit factors are positive. Long division retains the remainder for ties.
    procedure Factor_Value (U : Unit; Value : out Real; Status : out Error) is
       package F_Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       A   : UInt128 := UInt128 (abs U.Factor.Num);
@@ -55,9 +55,6 @@ package body Ricemath_Units_Glue.Algebra is
          Status :=
            (No_Value,
             To_Text ("the power of pi of the unit is larger than 4"));
-         return;
-      end if;
-      if A = 0 then
          return;
       end if;
       while A < B loop
@@ -83,9 +80,6 @@ package body Ricemath_Units_Glue.Algebra is
          M := M + 1;
       end if;
       Value := Real'Scaling (Real (M), Exp - Real'Machine_Mantissa + 1);
-      if U.Factor.Num < 0 then
-         Value := -Value;
-      end if;
       if F_Ops.Pi_Power (U.Pi, Pi) then
          Value := Value * Pi;
       end if;
