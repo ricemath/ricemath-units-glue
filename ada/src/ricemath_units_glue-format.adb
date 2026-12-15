@@ -17,20 +17,17 @@ package body Ricemath_Units_Glue.Format is
       Written : Text := To_Text ("");
    begin
       Last := 0;
-      for I in D'Range loop
-         if D (I) /= 0 then
-            Written :=
-              To_Text
-                (Image (Written)
-                 & (if Written.Length = 0 then "" else "*")
-                 & Symbol (I)
-                 & (if D (I) = 1
-                    then ""
-                    else
-                      "^"
-                      & Ada.Strings.Fixed.Trim
-                          (D (I)'Image, Ada.Strings.Both)));
-         end if;
+      for I in D'Range when D (I) /= 0 loop
+         Written :=
+           To_Text
+             (Image (Written)
+              & (if Written.Length = 0 then "" else "*")
+              & Symbol (I)
+              & (if D (I) = 1
+                 then ""
+                 else
+                   "^"
+                   & Ada.Strings.Fixed.Trim (D (I)'Image, Ada.Strings.Both)));
       end loop;
       if Written.Length = 0 then
          Written := To_Text ("1");
@@ -49,12 +46,10 @@ package body Ricemath_Units_Glue.Format is
    begin
       Value := To_Text ("");
       Status := Invalid ("u", "no unit of the table is equal");
-      for Row of Table.Units loop
-         if Row.Value = U then
-            Value := Row.Symbol;
-            Status := (Kind => Ok);
-            return;
-         end if;
+      for Row of Table.Units when Row.Value = U loop
+         Value := Row.Symbol;
+         Status := (Kind => Ok);
+         return;
       end loop;
    end Symbol_Of;
 end Ricemath_Units_Glue.Format;
