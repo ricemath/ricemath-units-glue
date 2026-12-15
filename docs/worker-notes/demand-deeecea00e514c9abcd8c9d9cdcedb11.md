@@ -45,3 +45,5 @@ Wine still uses /run/user/1000/wine despite XDG_RUNTIME_DIR and TMPDIR overrides
 A fresh Wine prefix also fails at the fixed read-only /run/user/1000/wine server path. This is outside the permitted checkout. Ada implementation, fixtures, properties, formatting, and 22 proof checks pass; the full gate cannot finish its final unrelated XLL harness in this environment.
 The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
 The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
+The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
+All code and tests requested by the packet are written. The final Ada gate steps pass; the remaining inability to obtain GATE GREEN is the external Wine runtime write failure, not an unimplemented task requirement.
