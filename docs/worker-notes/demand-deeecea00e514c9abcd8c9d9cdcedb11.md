@@ -25,3 +25,4 @@ The gate rerun is still active with writable caches; no new source changes. Wait
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
+The writable-cache rerun passed Go lint, race tests, benchmarks, and cross-builds, then stopped in the existing standalone-Go tar step with an invalid archive. Investigating this environment failure without changing task-external source.
