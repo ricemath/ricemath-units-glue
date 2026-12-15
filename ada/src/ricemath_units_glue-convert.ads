@@ -5,7 +5,7 @@ generic
    --  Float conversion is outside SPARK.
 package Ricemath_Units_Glue.Convert with SPARK_Mode => Off is
    use A;
-   --  Target value=(value-Real(zero))*Real(ratio*pi**pi), separate IEEE operations.
+   --  Target units: (value-Real(zero))*(Real(ratio)*Real(pi**pi)).
    --  Invalid_Input value precedes Dimension_Mismatch; No_Value: overflow or
    --  nonnormal map. Nonfinite results fail; subnormal results are accepted.
    procedure Convert
