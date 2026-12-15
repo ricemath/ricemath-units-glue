@@ -2,3 +2,4 @@ I will inspect the merged Ada documentation, example, and tests against the work
 I will preserve the task plan and restrict implementation changes to the named task paths.
 I will first exercise the current checks, fix demonstrated gaps, and run tools/gate.sh.
 I will record test results and any remaining limitations here.
+The merged change contains the page, metadata, example and AUnit check; check_pages passes. I started the focused Ada build and the unchanged full gate, and am checking negative coverage.
