@@ -9,3 +9,4 @@ The first gate attempt stopped at a read-only staticcheck cache. The next run wi
 The shared decoder refactor passes all 12 AUnit tests in both precisions.
 The replays now share one fixture pass and decoder with algebra. I am checking native f32 input parsing and the gate archive failure.
 I am retaining every fixture and Rust property while reducing the test harness overhead; the gate itself is unchanged.
+The focused AUnit suite passes all 10 shared tests. git archive returns a tar stream with a bad checksum, which blocks the unchanged full gate.
