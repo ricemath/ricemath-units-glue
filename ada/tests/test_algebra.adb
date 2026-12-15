@@ -17,6 +17,15 @@ package body Test_Algebra is
             if Field (R, 1) = Name and then Field (R, 2) = Args and then Field (R, 3) = "-" then return Field (R, 4); end if; end; end loop;
       Assert (False, "missing fixture " & Name & " " & Args); return "";
    end Find;
+   function Single (S : String) return Float is
+      function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   begin
+      if S = "NaN" then return Cast (16#7fc0_0000#);
+      elsif S = "inf" then return Cast (16#7f80_0000#);
+      elsif S = "-inf" then return Cast (16#ff80_0000#);
+      else return Float'Value (S);
+      end if;
+   end Single;
    generic
       type Real is digits <>;
       with function Number (S : String) return Real;
@@ -362,23 +371,9 @@ package body Test_Algebra is
          N, M       : Natural;
          type Dims is array (Positive range <>) of Dimension;
          Dimensions : constant Dims :=
-           [Dimensionless,
-            Mass,
-            Ricemath_Units_Glue.Length,
-            Time,
-            Current,
-            Temperature,
-            Amount,
-            Luminous_Intensity,
-            Area,
-            Volume,
-            Speed,
-            Force,
-            Pressure,
-            Energy,
-            Power,
-            [others => Integer'First],
-            [others => Integer'Last]];
+           [Dimensionless, Mass, Ricemath_Units_Glue.Length, Time, Current,
+            Temperature, Amount, Luminous_Intensity, Area, Volume, Speed, Force,
+            Pressure, Energy, Power, [others => Integer'First], [others => Integer'Last]];
       begin
          --  Given extreme dimensions, when buffers are short/exact/ample, then writes are atomic and bounded.
          for D of Dimensions loop
@@ -388,20 +383,8 @@ package body Test_Algebra is
             Assert
               ((for all Ch of Buf (5 .. 4 + N) =>
                   Ch
-                  in '0' .. '9'
-                   | '^'
-                   | '-'
-                   | '*'
-                   | 'k'
-                   | 'g'
-                   | 'm'
-                   | 's'
-                   | 'A'
-                   | 'K'
-                   | 'o'
-                   | 'l'
-                   | 'c'
-                   | 'd'),
+                  in '0' .. '9' | '^' | '-' | '*' | 'k' | 'g' | 'm' | 's'
+                   | 'A' | 'K' | 'o' | 'l' | 'c' | 'd' ),
                "grammar bytes");
             Assert ((for all Ch of Buf (5 + N .. Buf'Last) => Ch = '?'), "suffix");
             declare
