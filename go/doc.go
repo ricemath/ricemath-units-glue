@@ -9,7 +9,7 @@
 //
 // The unit set holds the SI base and named derived units with prefixes. It
 // also holds inch, foot, mile, pound, pound-force, psi, atm, bar, torr, mmHg,
-// BTU_IT, cal_IT, kWh, horsepower, US gallon, litre, degree, minute, hour,
+// BTU_IT, cal_IT, kWh, horsepower, US gallon, liter, degree, minute, hour,
 // day, Rankine, Fahrenheit, Celsius, and temperature differences.
 // Use [FindUnit] to look up a symbol. Use [ParseUnit] to read a unit
 // expression. Use [Product], [Quotient], [Power], and [Root] to combine units.

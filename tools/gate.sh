@@ -192,6 +192,10 @@ python3 -I tools/check_fixtures.py
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages: functions.md and every page with the user-page line (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "public function rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -288,6 +292,31 @@ git archive --format=tar HEAD go | tar -xf - -C "$alone"
 )
 rm -rf "$alone"
 
+# Ada (ada/): each step prints one SKIPPED line when its tool is missing. Build files go to target/ada.
+ada_obj="$PWD/target/ada"
+ada_skip() { printf 'SKIPPED: %s\n' "$1"; }
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+else ada_skip gprbuild; fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+else ada_skip gnatformat; fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from=ada/gnatcheck.rules
+else ada_skip gnatcheck; fi
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+if command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
+else ada_skip gnatprove; fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && gprls -s -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" >/dev/null 2>&1; then
+  gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
+  "$ada_obj/tests/test_runner"
+else ada_skip "gprbuild with AUnit"; fi
+
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 for f in $perl_files; do
@@ -308,7 +337,9 @@ for f in $perl_files; do
   perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
 done
 step "Perl: tests under prove"
-prove -I perl/lib -r perl/t
+prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
+step "Perl: standalone CPAN tarball, metadata, distcheck and unpacked make test"
+prove -I perl/lib perl/t/21-dist.t
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
@@ -397,7 +428,7 @@ shopt -u nullglob
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
 wheel_file="$gate_root/${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathunitsglue-0.1.1-cp311-abi3-*.whl) ;;
+  pyrmathunitsglue-0.1.2-cp311-abi3-*.whl) ;;
   *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
 esac
 python3 -m venv --system-site-packages target/wheel-venv

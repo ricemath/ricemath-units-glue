@@ -279,5 +279,5 @@ else:
         try:
             __version__ = _metadata.version("pyrmathunitsglue")
         except _metadata.PackageNotFoundError:
-            __version__ = "0.1.1"
+            __version__ = "0.1.2"
     globals().update(_exports, __all__=sorted(_exports))

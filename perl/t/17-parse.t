@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks code);
 use Math::RiceMath::UnitsGlue qw(Error Unit find_unit
@@ -55,7 +56,7 @@ sub run_exact {
 my %counts;
 for my $row (
     grep { $_->{function} =~ m/\A(?:parse_unit|arguments|find_argument|check_argument)\z/xms }
-    @{ read_rows("$Bin/../../tests/fixtures/exact.tsv") } )
+    @{ read_rows( File::Spec->catfile( $Bin, 'fixtures', 'exact.tsv' ) ) } )
 {
     $counts{ $row->{function} }++;
     my $label = "$row->{function} $row->{args}";
@@ -68,7 +69,7 @@ for my $row (
 }
 for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     for my $row ( grep { $_->{function} eq 'convert_text' } @{$rows} ) {
         $counts{$file}++;
         my ( $from, $to ) = split /,/xms, $row->{units}, 2;

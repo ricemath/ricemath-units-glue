@@ -1,5 +1,17 @@
 //! Runnable README and guide examples, with checks for documentation coverage.
 
+const BASE: &str = "https://github.com/ricemath/ricemath-units-glue/blob/main/";
+
+/// The printed result block that follows the first Rust block of a function section of the README.
+fn readme_output(name: &str) -> String {
+    let readme = include_str!("../README.md");
+    let (_, section) = readme.split_once(&format!("\n### `{name}`\n")).unwrap();
+    let section = section.split("\n### ").next().unwrap();
+    let (_, example) = section.split_once("- **Example:**").unwrap();
+    let (_, after) = example.split_once("```text\n").unwrap();
+    after.split_once("```").unwrap().0.to_string()
+}
+
 #[test]
 fn readme_quick_start_block_1() -> Result<(), ricemath_units_glue::Error> {
     use ricemath_units_glue::{Dimension, Error, convert_text, converter, find_unit};
@@ -25,7 +37,10 @@ fn readme_indexes_every_root_function() {
         };
         for name in names.trim_end_matches("};").split(',').map(str::trim) {
             if name.starts_with(char::is_lowercase) {
-                assert!(readme.contains(&format!("| `{name}` |")), "missing {name}");
+                assert!(
+                    readme.contains(&format!("| [`{name}`](#{name}) |")),
+                    "missing {name}"
+                );
             }
         }
     }
@@ -99,7 +114,7 @@ fn guide_pages_have_sections_and_tested_rust_bodies() {
         .map(str::trim)
         .collect::<Vec<_>>()
         .join("\n");
-    for link in readme.split("](docs/guide/").skip(1) {
+    for link in readme.split(&format!("]({BASE}docs/guide/")).skip(1) {
         let (name, _) = link.split_once(')').unwrap();
         if name == "index.md" {
             continue;
@@ -218,7 +233,7 @@ fn readme_and_guide_links_resolve_and_index_covers_tasks() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     assert!(index.contains("## Which function do I need?"));
     let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
-    for task in readme.split("](docs/guide/").skip(1) {
+    for task in readme.split(&format!("]({BASE}docs/guide/")).skip(1) {
         let (name, _) = task.split_once(')').unwrap();
         if name != "index.md" {
             assert!(index.contains(&format!("]({name})")), "unindexed {name}");
@@ -231,7 +246,14 @@ fn readme_and_guide_links_resolve_and_index_covers_tasks() {
         let page = std::fs::read_to_string(&path).unwrap();
         for link in page.split("](").skip(1) {
             let (target, _) = link.split_once(')').unwrap();
-            let file = target.split('#').next().unwrap();
+            if target.starts_with("https://") && !target.starts_with(BASE) {
+                continue;
+            }
+            let file = target.strip_prefix(BASE).unwrap_or(target);
+            let file = file.split('#').next().unwrap();
+            if file.is_empty() {
+                continue;
+            }
             let resolved = path.parent().unwrap().join(file).canonicalize();
             assert!(resolved.is_ok(), "{}: broken {target}", path.display());
             assert!(
@@ -331,4 +353,473 @@ fn readme_compound_and_argument_block_2() -> Result<(), ricemath_units_glue::Err
     let value = convert(32.0_f64, &caller_unit, &argument.unit)?;
     assert_eq!(value.to_bits(), 0.0_f64.to_bits());
     Ok::<(), Error>(())
+}
+
+#[test]
+fn readme_function_example_product() {
+    // Given the product example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit, format_base, product};
+        let force = find_unit("N")?;
+        let length = find_unit("m")?;
+        let energy = product(&force, &length)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(energy.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("product"), "ACTUAL product:\n{out}");
+}
+
+#[test]
+fn readme_function_example_quotient() {
+    // Given the quotient example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit, format_base, quotient};
+        let length = find_unit("m")?;
+        let time = find_unit("s")?;
+        let speed = quotient(&length, &time)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(speed.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("quotient"), "ACTUAL quotient:\n{out}");
+}
+
+#[test]
+fn readme_function_example_power() {
+    // Given the power example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit, format_base, power};
+        let length = find_unit("m")?;
+        let volume = power(&length, 3)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(volume.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("power"), "ACTUAL power:\n{out}");
+}
+
+#[test]
+fn readme_function_example_root() {
+    // Given the root example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit, format_base, power, root};
+        let length = find_unit("m")?;
+        let area = power(&length, 2)?;
+        let side = root(&area, 2)?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(side.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("root"), "ACTUAL root:\n{out}");
+}
+
+#[test]
+fn readme_function_example_find_unit() {
+    // Given the find_unit example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit};
+        let kilometre = find_unit("km")?;
+        println!("{}", kilometre.factor());
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("find_unit"), "ACTUAL find_unit:\n{out}");
+}
+
+#[test]
+fn readme_function_example_find_prefix() {
+    // Given the find_prefix example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_prefix};
+        let prefix = find_prefix("k")?;
+        println!("{} {} {}", prefix.symbol, prefix.name, prefix.exponent);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("find_prefix"),
+        "ACTUAL find_prefix:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_parse_unit() {
+    // Given the parse_unit example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, format_base, parse_unit};
+        let newton = parse_unit("kg*m/s^2")?;
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(newton.dimension(), &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("parse_unit"),
+        "ACTUAL parse_unit:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_convert() {
+    // Given the convert example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, convert, find_unit};
+        let psi = find_unit("psi")?;
+        let pascal = find_unit("Pa")?;
+        let value = convert(30.0_f64, &psi, &pascal)?;
+        println!("{value:.1}");
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("convert"), "ACTUAL convert:\n{out}");
+}
+
+#[test]
+fn readme_function_example_convert_exact() {
+    // Given the convert_exact example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, Rational, convert_exact, find_unit};
+        let foot = find_unit("ft")?;
+        let metre = find_unit("m")?;
+        let one = Rational::from_int(1)?;
+        println!("{}", convert_exact(one, &foot, &metre)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("convert_exact"),
+        "ACTUAL convert_exact:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_convert_text() {
+    // Given the convert_text example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, convert_text};
+        let fahrenheit = convert_text(100.0_f64, "degC", "degF")?;
+        println!("{fahrenheit}");
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("convert_text"),
+        "ACTUAL convert_text:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_converter() {
+    // Given the converter example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, converter, find_unit};
+        let metre = find_unit("m")?;
+        let kilometre = find_unit("km")?;
+        let to_km = converter::<f64>(&metre, &kilometre)?;
+        println!(
+            "{} {} {}",
+            to_km.ratio(),
+            to_km.zero(),
+            to_km.apply(2500.0)?
+        );
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("converter"), "ACTUAL converter:\n{out}");
+}
+
+#[test]
+fn readme_function_example_convert_slice() {
+    // Given the convert_slice example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, convert_slice, find_unit};
+        let celsius = find_unit("degC")?;
+        let fahrenheit = find_unit("degF")?;
+        let mut values = [0.0_f64, 100.0];
+        convert_slice(&mut values, &celsius, &fahrenheit)?;
+        println!("{values:?}");
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("convert_slice"),
+        "ACTUAL convert_slice:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_factor_value() {
+    // Given the factor_value example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, factor_value, find_unit};
+        let inch = find_unit("in")?;
+        println!("{}", factor_value::<f64>(&inch)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("factor_value"),
+        "ACTUAL factor_value:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_conversion() {
+    // Given the conversion example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, conversion, find_unit};
+        let fahrenheit = find_unit("degF")?;
+        let celsius = find_unit("degC")?;
+        let map = conversion(&fahrenheit, &celsius)?;
+        println!("{} {} {}", map.ratio(), map.zero(), map.pi());
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("conversion"),
+        "ACTUAL conversion:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_format_base() {
+    // Given the format_base example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Dimension, Error, format_base};
+        let mut buffer = [0_u8; 32];
+        println!("{}", format_base(Dimension::PRESSURE, &mut buffer)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("format_base"),
+        "ACTUAL format_base:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_symbol_of() {
+    // Given the symbol_of example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_unit, symbol_of};
+        let unit = find_unit("Btu")?;
+        println!("{}", symbol_of(&unit)?);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("symbol_of"), "ACTUAL symbol_of:\n{out}");
+}
+
+#[test]
+fn readme_function_example_arguments() {
+    // Given the arguments example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, arguments};
+        let rows = arguments("ricemath-psychro", "calc_from_rel_hum", "si")?;
+        println!("{}", rows.len());
+        println!(
+            "{}",
+            rows.iter()
+                .map(|row| row.name)
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(out, readme_output("arguments"), "ACTUAL arguments:\n{out}");
+}
+
+#[test]
+fn readme_function_example_find_argument() {
+    // Given the find_argument example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, find_argument};
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+        println!("{} {}", argument.name, argument.stated);
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("find_argument"),
+        "ACTUAL find_argument:\n{out}"
+    );
+}
+
+#[test]
+fn readme_function_example_check_argument() {
+    // Given the check_argument example in the README, when it runs, then it prints the block after it.
+    let mut out = String::new();
+    macro_rules! println {
+        ($($arg:tt)*) => {{
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        }};
+    }
+    let result = (|| {
+        use ricemath_units_glue::{Error, check_argument, find_argument, find_unit};
+        let argument = find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")?;
+        let caller = find_unit("degF")?;
+        let map = check_argument(argument, &caller)?;
+        println!("{} {}", map.ratio(), map.zero());
+        Ok::<(), Error>(())
+    })();
+    result.unwrap();
+    assert_eq!(
+        out,
+        readme_output("check_argument"),
+        "ACTUAL check_argument:\n{out}"
+    );
+}
+
+#[test]
+fn readme_quick_start_error_block() {
+    // Given the error example in the README, when it runs, then it gives a dimension mismatch.
+    let outcome = {
+        use ricemath_units_glue::{Error, convert_text};
+        let result = convert_text(1.0_f64, "ft", "kg");
+        assert!(matches!(result, Err(Error::DimensionMismatch { .. })));
+        Ok::<(), Error>(())
+    };
+    outcome.unwrap();
 }

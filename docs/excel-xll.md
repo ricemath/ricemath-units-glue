@@ -1,5 +1,7 @@
 # Excel XLL
 
+This page holds the install and technical text of the XLL add-in (an XLL is a native Excel add-in file). The main Excel page, with every function in plain words, is [the Excel page](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md). That page links back here.
+
 ## Status
 
 This unpublished add-in supports **64-bit Excel for Windows only**. It is not

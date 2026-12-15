@@ -2,7 +2,7 @@
 
 ## Status
 
-`Math::RiceMath::UnitsGlue` version 0.1.1 in `perl/` is not on CPAN.
+`Math::RiceMath::UnitsGlue` version 0.1.2 in `perl/` is not on CPAN.
 Nothing is published. Its runtime dependencies are all Perl core modules;
 Test2::V0 is needed only for tests.
 
@@ -12,15 +12,15 @@ This is a pure-Perl port: no compiler, shared library, XS extension or FFI is
 needed. Exact arithmetic uses core Math::BigInt; floating operations follow the
 Rust method, with explicit single-precision rounding for `f32`.
 
-The current port reads the generated unit, prefix and signature tables from
-`src/generated/units.rs` and `src/generated/signatures.rs` in this checkout.
-Keep the repository layout intact. The dist tarball check verifies packaging;
-the tarball alone does not supply those tables or the repository fixtures.
-Use the checkout commands below for table-backed calls and the full test suite.
+The distribution includes copies of the generated unit, prefix, and signature
+tables. Tests use bundled fixtures. The source tarball builds and tests outside
+the repository without network access.
 
-## Setup
+## Install
 
-Perl 5.20 or later is required. From the repository root:
+Install the published package with `cpanm Math::RiceMath::UnitsGlue`. See the [MetaCPAN package page](https://metacpan.org/pod/Math::RiceMath::UnitsGlue).
+
+To use the source checkout, Perl 5.20 or later is required. From the repository root:
 
 ```sh
 perl -Iperl/lib perl/examples/example.pl
@@ -169,10 +169,11 @@ installed separately to run their steps; the gate reports skipped steps.
 coverage, and compares every output line with its document line number.
 `perl/t/21-dist.t` copies the MANIFEST entries into a temporary directory outside
 the checkout, runs `perl Makefile.PL`, `make distcheck` and `make dist`, and
-checks every manifest entry in the tarball. It skips with a reason if `make`
+checks every manifest entry and the CPAN metadata in the tarball.
+It unpacks the tarball in a second temporary directory and runs `make test`. It skips with a reason if `make`
 is missing. File::Temp cleans the copy; no dist artifact is written here.
-The checks do not upload anything. Existing replay tests under `perl/t/`
-use the repository fixtures; this row does not change or generate fixtures.
+The checks do not upload anything. Replay tests under `perl/t/` use bundled fixtures.
+Checkout tests compare bundled data with the generated repository files.
 
 ## Example
 

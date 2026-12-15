@@ -58,7 +58,7 @@ func TestFixtureCopies(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		copied, err := os.ReadFile(filepath.Join("testdata/fixtures", e.Name()))
+		copied, err := os.ReadFile(filepath.Join("testdata", "fixtures", e.Name()))
 		if err != nil {
 			t.Fatal(err)
 		}

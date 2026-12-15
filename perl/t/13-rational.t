@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows);
 use Math::RiceMath::UnitsGlue qw(Rational Error);
@@ -88,7 +89,7 @@ is( rational_text( r( 8,  2 ) ), '4/1',  'display whole' );
 # Given the fixtures, when read, then no row names a rational function (0 functions).
 my $total = 0;
 for my $file (qw(exact.tsv values.tsv values_f32.tsv)) {
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     ok( @{$rows} > 0, "$file decoded" );
     my @own = grep { $_->{function} =~ m/\A(?:from_int|checked_\w+|recip|to_float)\z/xms } @{$rows};
     is( scalar @own, 0, "$file has no rational function rows" );

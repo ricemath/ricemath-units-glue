@@ -22,3 +22,17 @@ rational arithmetic, correct rounding by integer division, recursive descent. No
 
 Statement: the authors did not read, translate or run the source or tests of any units library while
 writing this repository. Nothing was downloaded.
+
+## Citations
+
+These citations give the definitions and their provenance.
+`read: none` means that the source text was not read.
+
+| Source | Recorded read state | Recorded locator | Read |
+|---|---|---|---|
+| SI Brochure (BIPM): SI base and derived units, symbols and prefixes | `none` | `missing` | none |
+| NIST Special Publication 811, Guide for the Use of the International System of Units: non-SI factors and temperature scales | `none` | `missing` | none |
+| Engineering unit-text conventions: the stated `* / ^` grammar | `none` | `missing` | none |
+| Spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx | `direct` (signature generator) | `spec/**/*.yaml` of each crate; commits in `src/generated/signatures.rs` | direct |
+
+The specs in `spec/` give the citations for each function.

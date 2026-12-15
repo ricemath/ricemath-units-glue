@@ -140,4 +140,12 @@ C<f64> (default) or C<f32>. C<conversion(from, to)> gives a
 C<Math::RiceMath::UnitsGlue::Conversion> or throws C<DimensionMismatch> or
 C<NoValue>.
 
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0.
+
 =cut

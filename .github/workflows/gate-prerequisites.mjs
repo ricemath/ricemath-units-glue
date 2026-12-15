@@ -73,6 +73,42 @@ function assertRefused(result, message) {
   assert.ok(!result.out.includes("unexpected cargo invocation"), result.out);
 }
 
+// Given each tool that the gate requires, when the setup is read, then the setup or the runner image provides it.
+const PROVIDERS = {
+  "c++": "build-essential", "cc": "build-essential", "g++": "build-essential", "gcc": "build-essential",
+  "nm": "binutils", "clang-tidy": "clang-tidy", "cppcheck": "cppcheck", "cargo": "RUNNER:ci.yml:rustup toolchain install",
+  "rustup": "RUNNER:ci.yml:rustup toolchain install", "go": "RUNNER:ci.yml:setup-go", "node": "RUNNER:ci.yml:setup-node",
+  "gofumpt": "mvdan.cc/gofumpt@", "goimports": "x/tools/cmd/goimports@", "golangci-lint": "golangci-lint/v2/cmd/golangci-lint@",
+  "staticcheck": "cmd/staticcheck@", "mh_lint": "miss_hit==", "mh_metric": "miss_hit==", "mh_style": "miss_hit==",
+  "mkoctfile": "octave-dev", "octave": " octave ", "perl": "RUNNER", "perlcritic": "libperl-critic-perl",
+  "perltidy": "Perl::Tidy@", "podchecker": "RUNNER", "prove": "RUNNER", "python3": "RUNNER", "ruff": "ruff==",
+  "tsc": "typescript@", "wine": " wine ", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
+};
+describe("setup provides every gate tool", () => {
+  const setup = readFileSync(join(here, "gate-setup.sh"), "utf8") + " ";
+  const ci = readFileSync(join(here, "ci.yml"), "utf8");
+  for (const tool of TOOLS) {
+    it(`${tool} is provided`, () => {
+      const key = PROVIDERS[tool];
+      assert.ok(key, `no provider listed for tool ${tool}`);
+      if (key === "RUNNER") return;
+      if (key.startsWith("RUNNER:")) {
+        assert.ok(ci.includes(key.split(":")[2]), `tool ${tool} is not installed by ci.yml`);
+        return;
+      }
+      assert.ok(setup.includes(key), `tool ${tool} is not installed by gate-setup.sh`);
+    });
+  }
+  it("Perl::Tidy has a fixed version and apt perltidy is not used", () => {
+    assert.match(setup, /Perl::Tidy@\d{8}/);
+    assert.ok(!/\bperltidy\b/.test(setup.split("\n").filter((l) => l.includes("apt-get")).join("\n")));
+  });
+  it("pytest and Test2::V0 are installed", () => {
+    assert.ok(setup.includes("pytest=="));
+    assert.ok(setup.includes("libtest2-suite-perl"));
+  });
+});
+
 describe("missing tool", () => {
   for (const tool of TOOLS) {
     it(`${tool} missing`, () => {
@@ -297,13 +333,13 @@ describe("release workflow", () => {
     assert.equal((workflow.match(/^on:/gm) || []).length, 1);
     assert.ok(!/pull_request|workflow_dispatch|schedule|branches:/.test(workflow));
   });
-  it("grants id-token: write only in publish-crate, which needs check and uses crates-io", () => {
+  it("uses the secret only in publish-crate, which needs check and uses crates-io", () => {
     assert.match(workflow, /^permissions:\n  contents: read$/m);
-    assert.equal((workflow.match(/id-token: write/g) || []).length, 1);
+    assert.doesNotMatch(workflow, /id-token|crates-io-auth-action|has never run/);
     const [before, job] = workflow.split(/^ {2}publish-crate:$/m);
     assert.ok(job, "missing job publish-crate");
-    assert.ok(!before.includes("id-token"));
-    assert.match(job, /id-token: write/);
+    assert.ok(!before.includes("secrets."));
+    assert.match(job, /secrets\.CARGO_REGISTRY_TOKEN/);
     assert.match(job, /^ {4}needs: check$/m);
     assert.match(job, /^ {4}environment: crates-io$/m);
     assert.match(workflow, /^ {2}check:\n {4}runs-on: ubuntu-24\.04$/m);
@@ -312,14 +348,13 @@ describe("release workflow", () => {
   });
   it("pins each action by a full commit hash with its tag", () => {
     const actions = workflow.split("\n").filter((line) => /uses:/.test(line));
-    assert.ok(actions.length >= 5);
+    assert.ok(actions.length >= 4);
     for (const action of actions) {
       assert.match(action, /^\s+(- )?uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
     }
-    assert.ok(workflow.includes("rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9"));
   });
-  it("has no stored secret", () => {
-    assert.ok(!workflow.includes("secrets."));
-    assert.ok(workflow.includes("CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}"));
+  it("has exactly one secret, the organization token", () => {
+    assert.deepEqual(workflow.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
+    assert.ok(workflow.includes("CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}"));
   });
 });

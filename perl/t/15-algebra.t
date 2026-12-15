@@ -5,6 +5,7 @@ use warnings;
 use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
+use File::Spec;
 use lib "$Bin/lib";
 use Fixture                   qw(read_rows float_checks exact_checks code);
 use Math::RiceMath::UnitsGlue qw(Dimension Error Rational Unit Conversion
@@ -23,7 +24,8 @@ sub slurp {
 }
 
 # The unit and prefix tables are read from the generated Rust table (no value is typed here).
-my $table = slurp("$Bin/../../src/generated/units.rs");
+my $table = slurp(
+    File::Spec->catfile( $Bin, '..', 'lib', 'Math', 'RiceMath', 'UnitsGlue', 'data', 'units.rs' ) );
 my ( %unit, %prefix );
 my $raw_re  = qr{Rational::raw\(([-\d_]+),\s([\d_]+)\)}xms;
 my $head_re = qr{symbol:\s"([^"]+)".*?Dimension::new\(([^)]*)\),\s}xms;
@@ -99,7 +101,7 @@ my %mine  = map { $_ => 1 } qw(product quotient power root factor_value conversi
 my $total = 0;
 
 # Given an exact fixture row, when the function runs, then the text or the error code equals Rust.
-my $exact = read_rows("$Bin/../../tests/fixtures/exact.tsv");
+my $exact = read_rows( File::Spec->catfile( $Bin, 'fixtures', 'exact.tsv' ) );
 for my $row ( grep { $mine{ $_->{function} } } @{$exact} ) {
     $total++;
     my $label = "$row->{function} $row->{args}";
@@ -114,7 +116,7 @@ for my $row ( grep { $mine{ $_->{function} } } @{$exact} ) {
 # Given a float row, when factor_value runs, then the value is within the Rust tolerance.
 for my $file (qw(values.tsv values_f32.tsv)) {
     my $f32  = $file eq 'values_f32.tsv';
-    my $rows = read_rows("$Bin/../../tests/fixtures/$file");
+    my $rows = read_rows( File::Spec->catfile( $Bin, 'fixtures', $file ) );
     for my $row ( grep { $mine{ $_->{function} } } @{$rows} ) {
         $total++;
         my $label = "$file factor_value $row->{units}";

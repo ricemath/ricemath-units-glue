@@ -1368,20 +1368,28 @@ fn core_signature_lines(c_abi: bool, suf: &str, [k, f, v, n]: [&str; 4]) -> Vec<
 }
 
 /// Runs `command` with `input` on stdin and returns its stdout.
+///
+/// A driver that exits before it reads all of stdin closes the pipe; that is not an error of the
+/// writer. The exit status and the stderr of the driver say what went wrong.
 fn pipe(command: &mut Command, input: &str) -> String {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
+        .unwrap_or_else(|e| panic!("driver did not start: {command:?}: {e}"));
+    let mut stdin = child.stdin.take().unwrap();
+    let data = input.to_string();
+    let writer = std::thread::spawn(move || {
+        let _ = stdin.write_all(data.as_bytes());
+    });
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "driver failed: {command:?}");
+    writer.join().unwrap();
+    assert!(
+        out.status.success(),
+        "driver failed: {command:?}\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     String::from_utf8(out.stdout).unwrap()
 }
 
@@ -1635,13 +1643,22 @@ fn r3_2_fresh_go_against_oracle_and_core() {
             .current_dir(&dir)
             .env("GOWORK", "off")
             .env("GOPROXY", "off")
-            .env("GOFLAGS", "-mod=mod"),
+            .env("GOFLAGS", "-mod=mod")
+            .env("GOCACHE", go_cache()),
         &fresh.input,
     );
     let (exact_got, rest): (Vec<&str>, Vec<&str>) =
         got.lines().partition(|l| l.starts_with("exact "));
     assert_eq!(exact_got, exact, "Go signed limits");
     fresh.check(&rest.join("\n"));
+}
+
+/// The Go build cache: the caller's own when set, else a private folder of the test target.
+fn go_cache() -> PathBuf {
+    match std::env::var_os("GOCACHE") {
+        Some(c) if !c.is_empty() => PathBuf::from(c),
+        _ => driver_dir("sverif-go-cache"),
+    }
 }
 
 const PYTHON_DRIVER: &str = r#"
