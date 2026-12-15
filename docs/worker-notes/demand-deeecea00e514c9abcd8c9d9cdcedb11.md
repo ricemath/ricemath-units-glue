@@ -8,3 +8,4 @@ The gate is running. Next I will reuse the algebra test decoder and remove redun
 The first gate attempt stopped at a read-only staticcheck cache. The next run will place tool caches under target/.
 The shared decoder refactor passes all 12 AUnit tests in both precisions.
 The replays now share one fixture pass and decoder with algebra. I am checking native f32 input parsing and the gate archive failure.
+I am retaining every fixture and Rust property while reducing the test harness overhead; the gate itself is unchanged.
