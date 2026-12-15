@@ -9,14 +9,15 @@ package body Ricemath_Units_Glue.Format is
       Last   : out Natural;
       Status : out Error)
    is
-      Symbols : constant array (1 .. Base_Count) of Text :=
-        [To_Text ("kg"),
-         To_Text ("m"),
-         To_Text ("s"),
-         To_Text ("A"),
-         To_Text ("K"),
-         To_Text ("mol"),
-         To_Text ("cd")];
+      function Symbol (I : Positive) return String
+      is (case I is
+            when 1      => "kg",
+            when 2      => "m",
+            when 3      => "s",
+            when 4      => "A",
+            when 5      => "K",
+            when 6      => "mol",
+            when others => "cd");
       Written : Text := To_Text ("");
    begin
       Last := 0;
@@ -26,7 +27,7 @@ package body Ricemath_Units_Glue.Format is
               To_Text
                 (Image (Written)
                  & (if Written.Length = 0 then "" else "*")
-                 & Image (Symbols (I))
+                 & Symbol (I)
                  & (if D (I) = 1
                     then ""
                     else
@@ -38,19 +39,20 @@ package body Ricemath_Units_Glue.Format is
       if Written.Length = 0 then
          Written := To_Text ("1");
       end if;
+      Status := (Kind => Ok);
       if Buf'Length < Written.Length then
          Status := Invalid ("buf", "is too short for the text");
       else
          Buf (Buf'First .. Buf'First + (Written.Length - 1)) :=
            Image (Written);
          Last := Written.Length;
-         Status := (Kind => Ok);
       end if;
    end Format_Base;
    procedure Symbol_Of (U : A.Unit; Value : out Text; Status : out Error) is
       use type A.Unit;
    begin
       Value := To_Text ("");
+      Status := Invalid ("u", "no unit of the table is equal");
       for Row of Table.Units loop
          if Row.Value = U then
             Value := Row.Symbol;
@@ -58,6 +60,5 @@ package body Ricemath_Units_Glue.Format is
             return;
          end if;
       end loop;
-      Status := Invalid ("u", "no unit of the table is equal");
    end Symbol_Of;
 end Ricemath_Units_Glue.Format;
