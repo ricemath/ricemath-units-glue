@@ -40,27 +40,4 @@ package body Ricemath_Units_Glue.Convert is
       when Constraint_Error =>
          Status := Not_Finite;
    end Convert;
-   procedure Convert_Exact
-     (Value    : Rational;
-      From, To : Unit;
-      Result   : out Rational;
-      Status   : out Error)
-   is
-      C : Conversion_Map;
-   begin
-      Result := (0, 1);
-      Conversion (From, To, C, Status);
-      if Status.Kind = Ok then
-         if C.Pi /= 0 then
-            Status :=
-              (No_Value,
-               To_Text ("the conversion contains a nonzero power of pi"));
-         else
-            Result := Multiply (Subtract (Value, C.Zero), C.Ratio);
-         end if;
-      end if;
-   exception
-      when Constraint_Error =>
-         Status := Too_Large;
-   end Convert_Exact;
 end Ricemath_Units_Glue.Convert;

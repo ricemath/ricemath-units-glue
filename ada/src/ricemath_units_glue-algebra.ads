@@ -22,9 +22,6 @@ is
       Pi    : Integer := 0;
       Zero  : Rational := (0, 1);
    end record;
-   --  Exact a*b and a-b; Constraint_Error when checked arithmetic leaves i128.
-   function Multiply (A, B : Rational) return Rational;
-   function Subtract (A, B : Rational) return Rational;
    --  SI a*b: add exponents, multiply factors. Invalid_Input: affine a/b; No_Value: overflow.
    procedure Product (A, B : Unit; Value : out Unit; Status : out Error);
    --  SI a/b: subtract exponents, divide factors. Invalid_Input: affine a/b; No_Value: overflow.
@@ -42,4 +39,10 @@ is
    --  No_Value rejects rational overflow or an affine map with unequal pi powers.
    procedure Conversion
      (From, To : Unit; Value : out Conversion_Map; Status : out Error);
+   --  Exact target value=(value-zero)*ratio; Dimension_Mismatch or No_Value.
+   procedure Exact_Conversion
+     (Value    : Rational;
+      From, To : Unit;
+      Result   : out Rational;
+      Status   : out Error);
 end Ricemath_Units_Glue.Algebra;

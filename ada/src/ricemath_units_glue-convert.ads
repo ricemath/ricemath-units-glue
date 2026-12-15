@@ -15,5 +15,6 @@ package Ricemath_Units_Glue.Convert with SPARK_Mode => Off is
      (Value    : Rational;
       From, To : Unit;
       Result   : out Rational;
-      Status   : out Error);
+      Status   : out Error)
+   renames A.Exact_Conversion;
 end Ricemath_Units_Glue.Convert;

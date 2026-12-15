@@ -251,4 +251,27 @@ package body Ricemath_Units_Glue.Algebra is
       when Constraint_Error =>
          Status := Too_Large;
    end Conversion;
+   procedure Exact_Conversion
+     (Value    : Rational;
+      From, To : Unit;
+      Result   : out Rational;
+      Status   : out Error)
+   is
+      C : Conversion_Map;
+   begin
+      Result := (0, 1);
+      Conversion (From, To, C, Status);
+      if Status.Kind = Ok then
+         if C.Pi /= 0 then
+            Status :=
+              (No_Value,
+               To_Text ("the conversion contains a nonzero power of pi"));
+         else
+            Result := Multiply (Subtract (Value, C.Zero), C.Ratio);
+         end if;
+      end if;
+   exception
+      when Constraint_Error =>
+         Status := Too_Large;
+   end Exact_Conversion;
 end Ricemath_Units_Glue.Algebra;

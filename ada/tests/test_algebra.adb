@@ -12,8 +12,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             if Field (R, 1) = Name and then Field (R, 2) = Args and then Field (R, 3) = "-" then return Field (R, 4); end if; end; end loop;
       Assert (False, "missing fixture " & Name & " " & Args); return "";
    end Find;
-   function Single (S : String) return Float is function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float); begin if S in "NaN" | "nan" then return Cast (16#7fc0_0000#); elsif S = "inf" then return Cast (16#7f80_0000#); elsif S = "-inf" then return Cast (16#ff80_0000#); else return Float'Value (S); end if; end Single;
-   generic type Real is digits <>; with function Number (S : String) return Real;
+   function Single (S : String) return Float is function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float); begin if S in "NaN" | "nan" then return Cast (16#7fc0_0000#); elsif S = "inf" then return Cast (16#7f80_0000#); elsif S = "-inf" then return Cast (16#ff80_0000#); else return Float'Value (S); end if; end Single; generic type Real is digits <>; with function Number (S : String) return Real;
    package Checks is
       procedure Run (Fixtures : Boolean);
    end Checks;
@@ -116,8 +115,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             Assert ((for all Ch of Buf (5 + N .. Buf'Last) => Ch = '?'), "suffix"); declare Short : String (1 .. N - 1) := [others => '?']; Exact : String (1 .. N); begin Fmt.Format_Base (D, Short, M, E); Assert (E = Invalid ("buf", "is too short for the text") and then (for all Ch of Short => Ch = '?'), "short");
                Fmt.Format_Base (D, Exact, M, E); Assert (E.Kind = Ok and then M = N and then Exact = Buf (5 .. 4 + N), "exact"); end; end loop;
          --  Given compound lbf/in**2, when a symbol is requested, then psi is found.
-         Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, P, E); Fmt.Symbol_Of (P, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound"); U := Unit_Of ("km"); Fmt.Symbol_Of (U, Txt, E); Assert (E = Invalid ("u", "no unit of the table is equal"), "absent symbol");
-         declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, V, E); Assert (E.Kind = Ok and V = U, "symbol bounds"); end;
+         Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, P, E); Fmt.Symbol_Of (P, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound"); U := Unit_Of ("km"); Fmt.Symbol_Of (U, Txt, E); Assert (E = Invalid ("u", "no unit of the table is equal"), "absent symbol"); declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, V, E); Assert (E.Kind = Ok and V = U, "symbol bounds"); end;
          --  Given forbidden/empty symbols, when looked up, then positions remain byte zero.
          L.Find_Unit ("mkg", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "mkg"); L.Find_Unit ("kdegC", U, E); Assert (E = Error'(Prefix_Not_Allowed, 0), "kdegC"); L.Find_Unit ("", U, E); Assert (E = Error'(Unknown_Unit, 0), "empty");
          --  Given invalid values or dimensions, when converting, then Rust error precedence holds.
