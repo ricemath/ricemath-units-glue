@@ -36,3 +36,4 @@ The full gate rerun remains active with writable caches and a valid native Git a
 The full gate rerun remains active with writable caches and a valid native Git archive stream. Implementation is unchanged; waiting for the remaining checks.
 The extreme-index formatting regression and all AUnit groups pass after the last change. Formatting is clean; waiting for the unchanged Perl and remaining binding checks to finish.
 The full gate remains active in unchanged binding checks. No further implementation changes; continuing to wait for the gate result.
+The full gate remains active in unchanged binding checks. No further implementation changes; continuing to wait for the gate result.
