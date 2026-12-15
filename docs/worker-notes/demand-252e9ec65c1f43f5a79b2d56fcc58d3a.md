@@ -29,3 +29,4 @@ All Go cross builds passed. The archive pipeline failed once, but the same git a
 Recompiled the final Ada test helper and reran all 11 tests successfully. The fourth gate run is progressing through cached checks.
 The final Ada rebuild passes all tests. The gate continues through integration checks using the writable cache.
 The launcher Git wrapper corrupts binary archive output; system Git produces a valid archive. Running the unchanged gate with system Git for its read-only archive/grep calls.
+The system-Git gate run has passed lint stages and is running the cached suites. The task files remain ready for review.
