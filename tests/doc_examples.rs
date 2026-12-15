@@ -38,7 +38,7 @@ fn readme_indexes_every_root_function() {
         for name in names.trim_end_matches("};").split(',').map(str::trim) {
             if name.starts_with(char::is_lowercase) {
                 assert!(
-                    readme.contains(&format!("| [`{name}`](#{name}) |")),
+                    readme.contains(&format!("- [`{name}`](#{name}): ")),
                     "missing {name}"
                 );
             }
@@ -49,15 +49,18 @@ fn readme_indexes_every_root_function() {
 #[test]
 fn readme_rust_blocks_have_tested_bodies() {
     // Given README Rust blocks, when compared with this test file, then their bodies match.
+    // The README breaks lines at 72 characters, so compare without white space and trailing commas.
+    let squash = |text: &str| {
+        text.split_whitespace()
+            .collect::<String>()
+            .replace(",)", ")")
+            .replace(",}", "}")
+    };
     let readme = include_str!("../README.md");
-    let tests = include_str!("doc_examples.rs")
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join("\n");
+    let tests = squash(include_str!("doc_examples.rs"));
     for block in readme.split("```rust\n").skip(1) {
         let (body, _) = block.split_once("```").unwrap();
-        assert!(tests.contains(body.trim()), "untested README example");
+        assert!(tests.contains(&squash(body)), "untested README example");
     }
 }
 
@@ -271,7 +274,8 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
     let tests = include_str!("doc_examples.rs")
         .split_whitespace()
         .collect::<String>()
-        .replace(",)", ")");
+        .replace(",)", ")")
+        .replace(",}", "}");
     let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
     let pages =
         core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
@@ -283,7 +287,8 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
             let body = body
                 .split_whitespace()
                 .collect::<String>()
-                .replace(",)", ")");
+                .replace(",)", ")")
+                .replace(",}", "}");
             assert!(
                 tests.contains(&body),
                 "{}: untested Rust block",
