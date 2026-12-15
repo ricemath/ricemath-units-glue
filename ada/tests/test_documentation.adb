@@ -6,18 +6,13 @@ package body Test_Documentation is
    function Read (Path : String) return String is
       F : File_Type; S : Unbounded_String;
    begin
-      Open (F, In_File, Path);
-      while not End_Of_File (F) loop
-         Append (S, Get_Line (F) & ASCII.LF);
-      end loop;
-      Close (F); return To_String (S);
-   end Read;
-   procedure Blocks (Page : String) is
-      Output : File_Type;
+      Open (F, In_File, Path); while not End_Of_File (F) loop
+         Append (S, Get_Line (F) & ASCII.LF); end loop;
+      Close (F); return To_String (S); end Read;
+   procedure Blocks (Page : String) is Output : File_Type;
       procedure Compare (Marker, Actual : String) is
          Start : Natural := Ada.Strings.Fixed.Index (Page, Marker);
-         Line : Positive := 1; Pos : Natural := 0;
-      begin
+         Line : Positive := 1; Pos : Natural := 0; begin
          Assert (Start /= 0, "missing example block " & Marker);
          Start := Ada.Strings.Fixed.Index (Page, "```", Start) + 3;
          Start := Ada.Strings.Fixed.Index (Page, String'(1 => ASCII.LF), Start) + 1;
@@ -51,8 +46,7 @@ package body Test_Documentation is
       Page : constant String := Read ("docs/ada.md");
       Meta : constant String := Read ("ada/alire.toml");
       Search : Ada.Directories.Search_Type; Entry_Info : Ada.Directories.Directory_Entry_Type;
-      function Has (S, Part : String) return Boolean is
-        (Ada.Strings.Fixed.Index (S, Part) /= 0);
+      function Has (S, Part : String) return Boolean is (Ada.Strings.Fixed.Index (S, Part) /= 0);
       procedure Declarations (Path : String) is
          F : File_Type;
       begin
@@ -60,16 +54,14 @@ package body Test_Documentation is
          while not End_Of_File (F) loop
             declare
                S : constant String := Ada.Strings.Fixed.Trim (Get_Line (F), Ada.Strings.Both);
-               Start : Natural := 0;
-            begin
+               Start : Natural := 0; begin
                exit when S = "private";
                if S'Length > 10 and then S (1 .. 10) = "procedure " then Start := 11;
                elsif S'Length > 9 and then S (1 .. 9) = "function " then Start := 10;
                end if;
                if Start /= 0 then
                   declare
-                     Stop : Natural := Start;
-                  begin
+                     Stop : Natural := Start; begin
                      while Stop <= S'Last and then S (Stop) not in ' ' | '(' | ';' loop
                         Stop := Stop + 1;
                      end loop;
@@ -82,9 +74,7 @@ package body Test_Documentation is
          end loop;
          Close (F);
       end Declarations;
-      procedure Field (Value : String) is begin
-         Assert (Has (Meta, Value), "Alire field: " & Value);
-      end Field;
+      procedure Field (Value : String) is begin Assert (Has (Meta, Value), "Alire field: " & Value); end Field;
    begin
       Blocks (Page);
       --  Given the public specs, when checked, then each declaration has a page section.

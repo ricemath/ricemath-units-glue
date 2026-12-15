@@ -19,3 +19,4 @@ All six README tests pass after the URL fix. The second gate run has passed its 
 The numerical verification suites pass, including fresh C, Go, Python and WebAssembly checks. Waiting for the remaining gate stages.
 The no_std tests, Rust documentation and microcontroller build pass. The gate has reached Go checks.
 Go staticcheck hit a read-only user cache. Rerunning the unchanged gate with XDG_CACHE_HOME under target so tools can write their caches.
+The cache override is in the command environment only. Kept the row within its line budget while the unchanged gate runs again.
