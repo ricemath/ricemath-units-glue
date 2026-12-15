@@ -52,7 +52,6 @@ package Ricemath_Units_Glue.Lookup with SPARK_Mode => Off is
       (To_Text ("r"), To_Text ("ronto"), -27),
       (To_Text ("q"), To_Text ("quecto"), -30)];
 private
-   --  SI mapping defaults: coherent factor, no pi power, and no offset.
    function R
      (S  : String;
       D  : Dimension;
