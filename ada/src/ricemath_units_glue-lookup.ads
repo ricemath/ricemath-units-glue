@@ -9,8 +9,7 @@ package Ricemath_Units_Glue.Lookup with SPARK_Mode => Off is
       Prefixable : Boolean;
       Value      : A.Unit;
    end record;
-   Micro    : constant String :=
-     Character'Val (16#C2#) & Character'Val (16#B5#);
+   Micro    : constant String := "Âµ";
    type Prefix is record
       Symbol, Name : Text;
       Exponent     : Integer;

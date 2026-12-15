@@ -51,8 +51,5 @@ package body Ricemath_Units_Glue.Lookup is
          end;
       end loop;
       Status := (Unknown_Unit, 0);
-   exception
-      when Constraint_Error =>
-         Status := Too_Large;
    end Find_Unit;
 end Ricemath_Units_Glue.Lookup;
