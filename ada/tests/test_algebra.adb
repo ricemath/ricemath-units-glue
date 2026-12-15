@@ -121,7 +121,11 @@ package body Test_Algebra is
                   end;
                   V := Lookup (Part (Base, 2, '|'));
                   W.Factor := P;
-                  Product (W, V, V, E);
+                  declare
+                     Base_Unit : constant Unit := V;
+                  begin
+                     Product (W, Base_Unit, V, E);
+                  end;
                   Assert (E.Kind = Ok, "prefix " & S);
                else
                   V := Lookup (Base);
