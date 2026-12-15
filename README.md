@@ -17,7 +17,7 @@ This crate has these features:
 - It gives the same bits on every platform.
 - Its only dependency is `libm`.
 
-Ada 2022: see the [Ada user guide](docs/ada.md) for the native port.
+Ada 2022: see the [Ada user guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) for the native port.
 
 ## Install
 
