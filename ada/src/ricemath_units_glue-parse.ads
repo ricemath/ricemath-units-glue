@@ -4,7 +4,7 @@ generic
    with package A is new Ricemath_Units_Glue.Algebra (<>);
    --  Evaluation calls the float algebra instance.
 package Ricemath_Units_Glue.Parse with SPARK_Mode => Off is
-   --  SI=(v+offset)*factor*pi**pi. Evaluate *, / left to right, then powers.
+   --  SI=(v+offset)*factor*pi**pi. Powers precede *, /; these act left to right.
    --  Syntax, lookup and affine errors have byte positions; No_Value: overflow.
    procedure Parse_Unit
      (Text : String; Value : out A.Unit; Status : out Error);

@@ -96,7 +96,11 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          Assert (Converts = 452 and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
                  and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "convert coverage");
       end Replay_Fixtures;
-      procedure Parser_Properties is First, Last, Found, Covered : Natural := 0; begin
+      procedure Parser_Properties is First, Last, Found, Covered : Natural := 0; Buf : String (1 .. Max_Text); N : Natural; begin
+         --  Given base dimensions, when formatted and parsed, then the exact SI unit is restored.
+         for K in 1 .. 3 loop declare Dims : constant Dimension := (case K is when 1 => Pressure, when 2 => Ricemath_Units_Glue.Power, when others => [2, -3, 1, 0, -1, 4, -2]); begin
+            Fmt.Format_Base (Dims, Buf, N, E); Assert (E.Kind = Ok, "format base"); Parser.Parse_Unit (Buf (1 .. N), U, E);
+            Assert (E.Kind = Ok and U = Unit'(Dims, (1, 1), 0, (0, 1)), "base form parses back"); end; end loop;
          --  Given table rows, when parsed and selected, then identities and first matches hold.
          for Row of L.Units loop Parser.Parse_Unit (Image (Row.Symbol), U, E); Assert (E.Kind = Ok and U = Row.Value, "symbol parses"); end loop; Parser.Parse_Unit (" kg * m / s ^ 2 ", U, E); Assert (E.Kind = Ok, "spaces"); Parser.Parse_Unit ("kg*m/s^2", V, E); Assert (E.Kind = Ok and U = V, "spaces invariant");
          Parser.Parse_Unit ("m/s*s", U, E); Parser.Parse_Unit ("(m/s)*s", V, E); Assert (E.Kind = Ok and U = V, "left to right"); Parser.Parse_Unit ("BTU_IT/(h*ft^2*degF)", U, E); Assert (E = Error'(Affine_In_Compound, 15), "affine position");
