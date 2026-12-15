@@ -8,3 +8,4 @@ The replay now uses one generic procedure instead of a package with a one-method
 The first full gate stopped at staticcheck because its default cache is read-only; rerunning with a writable cache under target/.
 The eight task files total 381 lines; every original assertion call remains, and the final Ada build and 12 AUnit tests pass.
 With a writable cache, Go lint and race tests pass; the gate next fails at the unchanged standalone Go tar-copy step. I am checking that environment failure.
+Finished: 381 lines in the eight task Ada files, all 12 AUnit tests pass; full gate is blocked by invalid archive input at the unchanged Go standalone-copy step.
