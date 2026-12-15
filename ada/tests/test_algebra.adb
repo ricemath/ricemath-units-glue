@@ -112,8 +112,10 @@ package body Test_Algebra is
             when Invalid_Input      => "InvalidInput:" & Image (E.Name),
             when No_Value           => "NoValue",
             when Dimension_Mismatch => "DimensionMismatch",
-            when Unknown_Unit       => "UnknownUnit@0",
-            when Prefix_Not_Allowed => "PrefixNotAllowed@0",
+            when Unknown_Unit       =>
+              "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
+            when Prefix_Not_Allowed =>
+              "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
             when others             => "unexpected");
       U, V, W, P, Q, Inv     : Unit := One;
       C, D                   : Conversion_Map;
