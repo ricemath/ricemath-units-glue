@@ -54,7 +54,7 @@ package body Test_Algebra is
       function Lookup (Symbol : String) return Unit is
          F : Ada.Text_IO.File_Type;
       begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
+         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
          while not Ada.Text_IO.End_Of_File (F) loop
             declare
                R : constant String := Ada.Text_IO.Get_Line (F);
@@ -98,7 +98,7 @@ package body Test_Algebra is
                   declare
                      F : Ada.Text_IO.File_Type;
                   begin
-                     Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
+                     Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
                      while not Ada.Text_IO.End_Of_File (F) loop
                         declare
                            R : constant String := Ada.Text_IO.Get_Line (F);
@@ -213,7 +213,7 @@ package body Test_Algebra is
          Path : constant String := Dir &
            (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
       begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
+         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
          while not Ada.Text_IO.End_Of_File (F) loop
             Exact_Row (Ada.Text_IO.Get_Line (F), Count);
          end loop;
