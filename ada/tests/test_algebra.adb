@@ -105,8 +105,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          function Bits is new Ada.Unchecked_Conversion (Real, Bytes); Values : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0]; type Dims is array (Positive range <>) of Dimension; Dimensions : constant Dims := [Dimensionless, Mass, Ricemath_Units_Glue.Length, Time, Current, Temperature,
            Amount, Luminous_Intensity, Area, Volume, Speed, Force, Pressure, Energy, Power, [others => Integer'First], [others => Integer'Last]]; begin
          --  Given linear pairs, when converted twice, then values round trip within two eps.
-         for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' ')); for Input of Values loop X := Real (Input); Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok, "forward"); Cvt.Convert (Y, V, U, Z, E); Assert (E.Kind = Ok and then
-                 abs (Z - X) <= 2.0 * Ops.Epsilon * abs X, "round trip"); end loop; end loop;
+         for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' ')); for Input of Values loop X := Real (Input); Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok, "forward"); Cvt.Convert (Y, V, U, Z, E); Assert (E.Kind = Ok and then abs (Z - X) <= 2.0 * Ops.Epsilon * abs X, "round trip"); end loop; end loop;
          --  Given rounded temperature zero points, when converted, then the result is exact zero.
          for I in 1 .. 2 loop U := Unit_Of ((if I = 1 then "degF" else "K")); Cvt.Convert (Real (Long_Float'(if I = 1 then 32.0 else 273.15)), U, Unit_Of ("degC"), Y, E); Assert (E.Kind = Ok and Y = 0.0, "zero point"); end loop;
          --  Given each unit and prefix row, when looked up, then exact rows win and aliases use first match.
