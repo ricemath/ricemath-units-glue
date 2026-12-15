@@ -23,7 +23,6 @@ is
       Pi    : Integer := 0;
       Zero  : Rational := (0, 1);
    end record;
-
    --  SI a*b: add dimensions and pi powers, multiply factors; zero offset.
    --  Invalid_Input names affine a, then b. No_Value rejects integer or pi overflow.
    procedure Product (A, B : Unit; Value : out Unit; Status : out Error);
