@@ -29,3 +29,4 @@ The writable-cache rerun passed Go lint, race tests, benchmarks, and cross-build
 Confirmed the worker Git wrapper inserts text into the binary archive stream. Native /usr/bin/git archive produces a valid tar stream. Rerunning the gate with only its read-only archive command routed to native Git, plus writable tool caches.
 The full gate rerun remains active with writable caches and a valid native Git archive stream. Implementation is unchanged; waiting for the remaining checks.
 The full gate rerun remains active with writable caches and a valid native Git archive stream. Implementation is unchanged; waiting for the remaining checks.
+The full gate rerun remains active with writable caches and a valid native Git archive stream. Implementation is unchanged; waiting for the remaining checks.
