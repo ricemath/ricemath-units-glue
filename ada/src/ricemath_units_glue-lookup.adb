@@ -27,7 +27,7 @@ package body Ricemath_Units_Glue.Lookup is
             return;
          end if;
       end loop;
-      --  The table puts da before d; no other prefix can begin with da.
+      --  Exact symbols have already won. The table puts da before d.
       for P of Prefixes loop
          declare
             N : constant Natural := P.Symbol.Length;
