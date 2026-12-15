@@ -1,9 +1,11 @@
-with Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO;
+with Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO, Ada.Unchecked_Conversion;
+with Interfaces;
 use Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader, Replay; use Fixture_Reader;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 with Ricemath_Units_Glue.Algebra, Ricemath_Units_Glue.Float_Ops;
+with Ricemath_Units_Glue.Convert, Ricemath_Units_Glue.Format, Ricemath_Units_Glue.Lookup;
 package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
    Definitions : constant Rows := [for I in Rows'Range => To_Unbounded_String (Row ("tests/fixtures/exact.tsv", I))];
    function Part (S : String; N : Positive; Sep : Character) return String is (Field (String'[for C of S => (if C = Sep then Character'Val (9) else C)], N));
@@ -11,13 +13,23 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             if Field (R, 1) = Name and then Field (R, 2) = Args and then Field (R, 3) = "-" then return Field (R, 4); end if; end; end loop;
       Assert (False, "missing fixture " & Name & " " & Args); return "";
    end Find;
+   function Single (S : String) return Float is
+      function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   begin
+      return (if S = "NaN" then Cast (16#7fc0_0000#) elsif S = "inf" then Cast (16#7f80_0000#)
+              elsif S = "-inf" then Cast (16#ff80_0000#) else Float'Value (S));
+   end Single;
    generic
       type Real is digits <>;
+      with function Number (S : String) return Real;
    package Checks is
       procedure Run (Fixtures : Boolean);
    end Checks;
    package body Checks is
       package A is new Ricemath_Units_Glue.Algebra (Real); use A;
+      package Cvt is new Ricemath_Units_Glue.Convert (A);
+      package Fmt is new Ricemath_Units_Glue.Format (A);
+      package L is new Ricemath_Units_Glue.Lookup (A);
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
@@ -34,11 +46,22 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                Product (U, W, V, E); Assert (E.Kind = Ok, "product " & S); U := V; I := I + 1; end; end loop; return U;
       end Unit_Of;
       function Code (E : Error) return String is (case E.Kind is when Ok => "-", when Invalid_Input => "InvalidInput:" & Image (E.Name),
-         when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when others => "unexpected");
-      U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors : Natural := 0; F : Ada.Text_IO.File_Type;
+         when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when Prefix_Not_Allowed => "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when others => "unexpected");
+      U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors, Converts, Convert_Errors, Xs : Natural := 0; F : Ada.Text_IO.File_Type;
+      Extra_Counts : Dimension := [others => 0];
+      procedure Extra_Row (R : String) is Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); Want : constant String := Field (R, 4);
+         Buf : String (1 .. Max_Text) := [others => '?']; N : Natural; Txt : Text; Prefix : L.Prefix; Value : Rational; Index : Positive; begin if Name = "find_unit" then Index := 1; L.Find_Unit (Args, W, E);
+         elsif Name = "find_prefix" then Index := 2; L.Find_Prefix (Args, Prefix, E); elsif Name = "symbol_of" then Index := 3; Fmt.Symbol_Of (Unit_Of (Args), Txt, E); elsif Name = "format_base" then Index := 4; Fmt.Format_Base
+           ([for I in 1 .. Base_Count => Integer'Value (Part (Args, I, ','))], Buf (1 .. Natural'Value (Part (Args, 8, ','))), N, E); elsif Name = "convert_exact" then Index := 5;
+            Cvt.Convert_Exact (Rat (Part (Args, 1, ',')), Unit_Of (Part (Args, 2, ',')), Unit_Of (Part (Args, 3, ',')), Value, E); else return; end if;
+         Extra_Counts (Index) := Extra_Counts (Index) + 1; Assert (Code (E) = Field (R, 3), R & Message (E)); if E.Kind = Ok then case Index is when 1 => Assert (W = Decode (Want), R);
+                  if Field (R, 5) /= "-" then Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5))) <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), "X " & R); end if;
+               when 2 => Assert (Image (Prefix.Symbol) & "|" & Image (Prefix.Name) & "|" & Ada.Strings.Fixed.Trim (Prefix.Exponent'Image, Ada.Strings.Both) = Want, R); when 3 => Assert (Image (Txt) = Want, R);
+               when 4 => Assert (Buf (1 .. N) = Want, R); when others => Assert (Value = Rat (Want), R); end case; elsif Index = 4 then Assert ((for all Ch of Buf => Ch = '?'), "atomic"); end if; end Extra_Row;
       procedure Replay_Fixtures is begin
          --  Given generated rows, when replayed in each precision, then exact results and O/X bounds match.
          for Data of Definitions loop declare R : constant String := To_String (Data); Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); begin
+               Extra_Row (R);
                if Name in "product" | "quotient" | "power" | "root" | "conversion" then Count := Count + 1; U := Unit_Of (Part (Args, 1, ','));
                   if Name = "power" then Power_Unit (U, Integer'Value (Part (Args, 2, ',')), W, E); elsif Name = "root" then Root (U, Integer'Value (Part (Args, 2, ',')), W, E); else
                      V := Unit_Of (Part (Args, 2, ',')); if Name = "product" then Product (U, V, W, E);
@@ -47,11 +70,16 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                           Integer'Value (Part (Field (R, 4), 2, ';')), Rat (Part (Field (R, 4), 3, ';'))), R); else Assert (W = Decode (Field (R, 4)), R); if Field (R, 5) /= "-" then
                            Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5)))
                              <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), "route X " & R); end if; end if; end if; end if; end; end loop;
+         Assert (Extra_Counts = Dimension'[156, 31, 68, 60, 16, 0, 0], "extra coverage");
          Assert (Count = 110, "exact coverage"); Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "tests/fixtures/" & (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv"));
-         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) = "factor_value" then
-                  Factors := Factors + 1; Factor_Value (Unit_Of (Field (R, 3)), Y, E); Assert (Code (E) = Field (R, 4), R);
-                  if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R); else Errors := Errors + 1; end if; end if; end;
+         while not Ada.Text_IO.End_Of_File (F) loop declare R : constant String := Ada.Text_IO.Get_Line (F); begin if Field (R, 1) in "factor_value" | "convert" then
+                  if Field (R, 1) = "factor_value" then Factors := Factors + 1; Factor_Value (Unit_Of (Field (R, 3)), Y, E);
+                  else Converts := Converts + 1; Cvt.Convert (Number (Field (R, 2)), Unit_Of (Part (Field (R, 3), 1, ',')), Unit_Of (Part (Field (R, 3), 2, ',')), Y, E); end if; Assert (Code (E) = Field (R, 4), R);
+                  if E.Kind = Ok then Assert (Replay.Row_Ok (R, Long_Float (Y), Long_Float (Ops.Epsilon), Long_Float (Ops.Tiny)), R); if Field (R, 1) = "convert" and Field (R, 8) /= "-" then Xs := Xs + 1; end if;
+                  elsif Field (R, 1) = "convert" then Convert_Errors := Convert_Errors + 1; else Errors := Errors + 1; end if; end if; end;
          end loop; Ada.Text_IO.Close (F); Assert (Factors = 98 and Errors = (if Real'Machine_Mantissa = 24 then 1 else 0), "factor coverage");
+         Assert (Converts = 452 and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
+                 and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "convert coverage");
       end Replay_Fixtures;
       procedure Properties is begin
          --  Given linear units, when reversed or combined, then Rust algebra properties hold.
@@ -79,11 +107,39 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          U.Factor.Num := U.Factor.Num + 2; Factor_Value (U, Y, E);
          Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa + 4.0, "round tie up");
       end Properties;
-      procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; end if;
+      procedure Format_Check (D : Dimension) is Buf : String (5 .. 132) := [others => '?']; N, M : Natural; begin Fmt.Format_Base (D, Buf, N, E); Assert (E.Kind = Ok, "ample");
+         Assert ((for all Ch of Buf (5 + N .. Buf'Last) => Ch = '?'), "suffix"); Assert ((for all Ch of Buf (5 .. 4 + N) => Ch in '0' .. '9' | '^' | '-' | '*' | 'k' | 'g' | 'm' | 's' | 'A' | 'K' | 'o' | 'l' | 'c' | 'd'), "grammar");
+         declare Short : String (1 .. N - 1) := [others => '?']; Exact : String (1 .. N); begin Fmt.Format_Base (D, Short, M, E); Assert (E = Invalid ("buf", "is too short for the text") and then (for all Ch of Short => Ch = '?'), "short");
+            Fmt.Format_Base (D, Exact, M, E); Assert (E.Kind = Ok and M = N and Exact = Buf (5 .. 4 + N), "exact"); end; end Format_Check; procedure Extra_Properties is Txt : Text; Prefix : L.Prefix; R, Input : Rational; X, Z, Exact : Real;
+         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8; function Bits is new Ada.Unchecked_Conversion (Real, Bytes); begin
+         --  Given table rows, when looked up, then exact symbols win, aliases use the first row, and identity preserves bits.
+         for Row of L.Units loop U := Row.Value; Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok, "symbol"); for First of L.Units loop if First.Value = U then Assert (First.Symbol = Txt, "first alias"); exit; end if; end loop;
+            for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
+               Cvt.Convert (X, U, U, Y, E); Assert (E.Kind = Ok and then Bits (X) = Bits (Y), "identity"); end loop; Format_Check (U.Dims); end loop;
+         for I in 1 .. 6 loop declare Sym : constant String := (if I = 4 then L.Micro else Part ("k m h u u da", I, ' ')); Base : constant String := Part ("m g Pa s s m", I, ' '); begin
+            L.Find_Prefix (Sym, Prefix, E); Assert (E.Kind = Ok, "prefix"); W := One; W.Factor := (if Prefix.Exponent >= 0 then Rational'(10**Prefix.Exponent, 1) else Rational'(1, 10**(-Prefix.Exponent)));
+            Product (W, Unit_Of (Base), V, E); Assert (E.Kind = Ok, "prefix product"); L.Find_Unit (Sym & Base, U, E); Assert (E.Kind = Ok and U = V, "prefixed unit"); end; end loop;
+         --  Given binary inputs, when converted exactly and back, then rounded values meet the Rust bounds.
+         for I in 1 .. 4 loop U := Unit_Of (Part ("m psi BTU_IT gal", I, ' ')); V := Unit_Of (Part ("ft Pa J L", I, ' ')); for J in 1 .. 6 loop X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5 0.0 -0.0", J, ' ')));
+               declare Exp : constant Integer := Real'Exponent (X) - Real'Machine_Mantissa; Mantissa : constant Int128 := Int128 (Real'Scaling (X, -Exp)); begin
+                  Input := (if Exp < 0 then Rational'(Mantissa, 2**(-Exp)) else Rational'(Mantissa * 2**Exp, 1)); end;
+               Cvt.Convert_Exact (Input, U, V, R, E); Assert (E.Kind = Ok, "exact conversion"); W := One; W.Factor := R; Factor_Value (W, Exact, E); Assert (E.Kind = Ok, "round exact");
+               Cvt.Convert (X, U, V, Y, E); Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
+               Cvt.Convert (Y, V, U, Z, E); Assert (E.Kind = Ok and then abs (Z - X) <= 2.0 * Ops.Epsilon * abs X, "round trip"); end loop; end loop;
+         for I in 1 .. 2 loop Cvt.Convert (Real (Long_Float'(if I = 1 then 32.0 else 273.15)), Unit_Of ((if I = 1 then "degF" else "K")), Unit_Of ("degC"), Y, E); Assert (E.Kind = Ok and Y = 0.0, "zero"); end loop;
+         Format_Check (Dimensionless); Format_Check (Area); Format_Check (Volume); Format_Check (Speed); Format_Check ([others => Integer'First]); Format_Check ([others => Integer'Last]);
+         declare Buf : String (Positive'Last .. Positive'Last) := "?"; N : Natural; begin Fmt.Format_Base (Dimensionless, Buf, N, E); Assert (E.Kind = Ok and N = 1 and Buf = "1", "last index"); end;
+         --  Given exceptional inputs, when called, then the Rust error order and texts are retained.
+         for I in 1 .. 3 loop Cvt.Convert (Number (Part ("NaN inf -inf", I, ' ')), Unit_Of ("m"), Unit_Of ("s"), Y, E); Assert (E = Invalid ("value", "must be finite"), "nonfinite first"); end loop;
+         Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");
+         Cvt.Convert_Exact ((Int128'Last, 1), Unit_Of ("km"), Unit_Of ("m"), R, E); Assert (E = Too_Large, "overflow");
+         Power_Unit (Unit_Of ("in"), -2, V, E); Product (Unit_Of ("lbf"), V, U, E); Fmt.Symbol_Of (U, Txt, E); Assert (E.Kind = Ok and Image (Txt) = "psi", "compound");
+         declare Sym : constant String (3 .. 4) := "km"; begin L.Find_Unit (Sym, U, E); Assert (E.Kind = Ok and U = Unit_Of ("km"), "symbol bounds"); end; end Extra_Properties;
+      procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; Extra_Properties; end if;
       end Run;
    end Checks;
-   package F32 is new Checks (Float);
-   package F64 is new Checks (Long_Float);
+   package F32 is new Checks (Float, Single);
+   package F64 is new Checks (Long_Float, To_Number);
    procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (True); F64.Run (True); end Test_Replay;
    procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin F32.Run (False); F64.Run (False); end Test_Properties;
 end Test_Algebra;

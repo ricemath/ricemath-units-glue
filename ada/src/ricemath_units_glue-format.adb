@@ -1,0 +1,48 @@
+with Ada.Strings.Fixed; use Ada.Strings.Fixed;
+with Ricemath_Units_Glue.Lookup;
+
+package body Ricemath_Units_Glue.Format is
+   package Table is new Ricemath_Units_Glue.Lookup (A);
+   procedure Format_Base
+     (D      : Dimension;
+      Buf    : in out String;
+      Last   : out Natural;
+      Status : out Error)
+   is
+      Symbols : constant String := "kg m  s  A  K  molcd ";
+      function Symbol (I : Positive) return String
+      is (Trim (Symbols (3 * I - 2 .. 3 * I), Ada.Strings.Both));
+      W       : Text := To_Text ("");
+   begin
+      Last := 0;
+      for I in D'Range when D (I) /= 0 loop
+         W :=
+           To_Text
+             (Image (W)
+              & (if W.Length = 0 then "" else "*")
+              & Symbol (I)
+              & (if D (I) = 1
+                 then ""
+                 else "^" & Trim (D (I)'Image, Ada.Strings.Both)));
+      end loop;
+      W := (if W.Length = 0 then To_Text ("1") else W);
+      Status := (Kind => Ok);
+      if Buf'Length < W.Length then
+         Status := Invalid ("buf", "is too short for the text");
+      else
+         Buf (Buf'First .. Buf'First + (W.Length - 1)) := Image (W);
+         Last := W.Length;
+      end if;
+   end Format_Base;
+   procedure Symbol_Of (U : A.Unit; Value : out Text; Status : out Error) is
+      use type A.Unit;
+   begin
+      Value := To_Text ("");
+      Status := Invalid ("u", "no unit of the table is equal");
+      for Row of Table.Units when Row.Value = U loop
+         Value := Row.Symbol;
+         Status := (Kind => Ok);
+         return;
+      end loop;
+   end Symbol_Of;
+end Ricemath_Units_Glue.Format;

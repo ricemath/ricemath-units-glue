@@ -39,4 +39,10 @@ is
    --  No_Value rejects rational overflow or an affine map with unequal pi powers.
    procedure Conversion
      (From, To : Unit; Value : out Conversion_Map; Status : out Error);
+   --  Exact target value=(value-zero)*ratio; Dimension_Mismatch or No_Value.
+   procedure Exact_Conversion
+     (Value    : Rational;
+      From, To : Unit;
+      Result   : out Rational;
+      Status   : out Error);
 end Ricemath_Units_Glue.Algebra;
