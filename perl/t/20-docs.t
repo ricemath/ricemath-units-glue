@@ -34,8 +34,9 @@ for my $part (@parts) {
     my ($title) = $part =~ m{\A\#\#\#\s`(\w+)`}xms;
     $section{$title} = $part if defined $title;
 }
-my @fields = ( 'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method' );
-my %is_type = map { $_ => 1 } qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
+my @fields  = ( 'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method' );
+my %is_type = map { $_ => 1 }
+    qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
 
 for my $name (@Math::RiceMath::UnitsGlue::EXPORT_OK) {
     if ( $is_type{$name} ) {
@@ -46,12 +47,16 @@ for my $name (@Math::RiceMath::UnitsGlue::EXPORT_OK) {
     for my $field (@fields) {
         like( $section{$name}, qr{^-\s\*\*\Q$field\E:\*\*}xms, "$name has $field" );
     }
-    like( $section{$name}, qr{^\|\sName\s\|\sType\s\|\sUnit\s\|\sMeaning\s\|\sLimits\s\|}xms, "$name inputs table" );
+    like(
+        $section{$name},
+        qr{^\|\sName\s\|\sType\s\|\sUnit\s\|\sMeaning\s\|\sLimits\s\|}xms,
+        "$name inputs table"
+    );
 }
 like( $text, qr{<!--\suser-page\s-->\s*\z}xms, 'page ends with the user-page marker' );
-like( $text, qr{^\#\#\sInstall\n}xms, 'has Install' );
-like( $text, qr{^\#\#\sQuick\sstart\n}xms, 'has Quick start' );
-like( $text, qr{^\#\#\sFunctions\n}xms, 'has Functions' );
+like( $text, qr{^\#\#\sInstall\n}xms,          'has Install' );
+like( $text, qr{^\#\#\sQuick\sstart\n}xms,     'has Quick start' );
+like( $text, qr{^\#\#\sFunctions\n}xms,        'has Functions' );
 unlike( $text, qr{^\#\#\s(?:Status|Why\sthis\sroute|Lint\sand\stests)}xms, 'no internal sections' );
 for my $banned ( 'dev-0', 'PLAN.md', 'mutants', 'fixture', 'names no overlap' ) {
     unlike( $text, qr{\Q$banned\E}xms, "no banned term $banned" );
