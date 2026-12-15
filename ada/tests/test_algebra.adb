@@ -59,9 +59,7 @@ package body Test_Algebra is
          return (if Count = N then S (First .. S'Last) else "");
       end Part;
       function Rat (S : String) return Rational is
-      begin
-         return (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
-      end Rat;
+        (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is
          U : Unit := One;
       begin
@@ -109,7 +107,7 @@ package body Test_Algebra is
                Item : constant String := Part (S, I, ' ');
                Base : constant String := Part (Item, 1, '^');
                Exp : constant String := Part (Item, 2, '^');
-               V, W : Unit := One;
+               V, W, Base_Unit : Unit := One;
                P : Rational := (1, 1);
             begin
                if Ada.Strings.Fixed.Index (Base, "|") /= 0 then
@@ -133,11 +131,8 @@ package body Test_Algebra is
                   end loop;
                   V := Lookup (Part (Base, 2, '|'));
                   W.Factor := P;
-                  declare
-                     Base_Unit : constant Unit := V;
-                  begin
-                     Product (W, Base_Unit, V, E);
-                  end;
+                  Base_Unit := V;
+                  Product (W, Base_Unit, V, E);
                   Assert (E.Kind = Ok, "prefix " & S);
                else
                   V := Lookup (Base);
