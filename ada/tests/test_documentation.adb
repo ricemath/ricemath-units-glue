@@ -1,3 +1,4 @@
+with Ada.Characters.Handling;
 with Ada.Directories, Ada.Strings.Fixed, Ada.Strings.Unbounded, Ada.Text_IO;
 with Units_Glue_Example;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -41,6 +42,26 @@ package body Test_Documentation is
       Set_Output (Standard_Output); Close (Output);
       Compare ("<!-- ada-example-output -->", Read ("target/ada/example-output.txt"));
    end Blocks;
+   procedure Section (Page, Name : String) is
+      use Ada.Strings.Fixed;
+      Lower : constant String := Ada.Characters.Handling.To_Lower (Page);
+      Start : Natural := Index (Lower, "### `" & Ada.Characters.Handling.To_Lower (Name) & "`");
+      Stop : Natural;
+   begin
+      if Start = 0 then
+         Start := Index (Lower, "(ada `" & Ada.Characters.Handling.To_Lower (Name) & "`)");
+      end if;
+      Assert (Start /= 0, "undocumented Ada declaration: " & Name);
+      Stop := Index (Lower, ASCII.LF & "##", Start);
+      if Stop = 0 then Stop := Lower'Last + 1; end if;
+      declare
+         Body_Text : constant String := Lower (Start .. Stop - 1);
+      begin
+         Assert (Index (Body_Text, "call") /= 0 and then Index (Body_Text, "unit") /= 0
+                 and then Index (Body_Text, "error") /= 0 and then Index (Body_Text, "example") /= 0,
+                 "Ada section needs call, units, errors and example: " & Name);
+      end;
+   end Section;
    procedure Check (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
       Page : constant String := Read ("docs/ada.md");
@@ -65,9 +86,7 @@ package body Test_Documentation is
                      while Stop <= S'Last and then S (Stop) not in ' ' | '(' | ';' loop
                         Stop := Stop + 1;
                      end loop;
-                     Assert (Has (Page, "### `" & S (Start .. Stop - 1) & "`")
-                             or else Has (Page, "(Ada `" & S (Start .. Stop - 1) & "`)"),
-                             "undocumented Ada declaration: " & S);
+                     Section (Page, S (Start .. Stop - 1));
                   end;
                end if;
             end;

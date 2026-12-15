@@ -94,41 +94,41 @@ Call and example: `S.Check_Argument (S.Data.Table (First), U, Map, E);`
 Parameters, units and result: Arg: S.Argument; U: A.Unit; Map: out A.Conversion_Map, caller to stated units. Limits and errors: Dimension_Mismatch: wrong dimension; No_Value: overflow or affine pi map.
 ### `Exact_Conversion`
 A.Exact_Conversion is the same operation as C.Convert_Exact above.
-Example: `A.Exact_Conversion ((1, 1), U, V, R, E);` uses the same types, units and errors.
+Example and call: `A.Exact_Conversion ((1, 1), U, V, R, E);` uses the same types, units and errors.
 ## Text and error helpers
 ### `To_Text`
-Example and call: `To_Text ("ft")`. String to Text; at most 128 bytes; a longer input violates its precondition.
+Example and call: `To_Text ("ft")`. String to Text; at most 128 bytes; a longer input violates its precondition (Assertion_Error with checks). No units.
 ### `Image`
 Example and call: `Image (To_Text ("ft"))`. Text to String; no units or errors.
 ### `Message`
 Example and call: `Message (E)`. Error to String; Ok gives empty text; no units or errors.
 ### `Invalid`
-Example and call: `Invalid ("value", "must be finite")`. Two String inputs to Error; each at most 128 bytes; no units.
+Example and call: `Invalid ("value", "must be finite")`. Two String inputs to Error; each at most 128 bytes; Assertion_Error if longer with checks; no units.
 ### `Too_Large`
-Example and call: `Too_Large`. No inputs; returns No_Value for exact overflow; no units.
+Example and call: `Too_Large`. No inputs; returns the No_Value error for exact overflow; no units.
 ### `Not_Finite`
-Example and call: `Not_Finite`. No inputs; returns No_Value for a bad floating result; no units.
+Example and call: `Not_Finite`. No inputs; returns the No_Value error for a bad floating result; no units.
 ## Float helpers
 Float_Ops is generic over Real. These numerical helpers have no physical units.
 Instantiate `package Ops is new Ricemath_Units_Glue.Float_Ops (Long_Float);`.
 ### `Epsilon`
-Example and call: `Ops.Epsilon`. No inputs; returns Real machine epsilon. No status error.
+Example and call: `Ops.Epsilon`. No inputs; returns Real machine epsilon. No physical units. No status error.
 ### `Tiny`
-Example and call: `Ops.Tiny`. No inputs; returns the smallest normal Real. No status error.
+Example and call: `Ops.Tiny`. No inputs; returns the smallest normal Real. No physical units. No status error.
 ### `From_Long`
-Example and call: `Ops.From_Long (1.0)`. Long_Float to Real; Constraint_Error if out of range. No status error.
+Example and call: `Ops.From_Long (1.0)`. Long_Float to Real; Constraint_Error if out of range. No physical units. No status error.
 ### `To_Long`
-Example and call: `Ops.To_Long (1.0)`. Real to Long_Float; Constraint_Error if out of range. No status error.
+Example and call: `Ops.To_Long (1.0)`. Real to Long_Float; Constraint_Error if out of range. No physical units. No status error.
 ### `From_Mantissa`
-Example and call: `Ops.From_Mantissa (1)`. Interfaces.Unsigned_64 to Real; rounds the value. No status error.
+Example and call: `Ops.From_Mantissa (1)`. Interfaces.Unsigned_64 to Real; rounds the value. No physical units. No status error.
 ### `Abs_Of`
-Example and call: `Ops.Abs_Of (-1.0)`. Real to its absolute Real value. No status error.
+Example and call: `Ops.Abs_Of (-1.0)`. Real to its absolute Real value. No physical units. No status error.
 ### `Ldexp`
-Example and call: `Ops.Ldexp (1.0, 2)`. Real and Integer to Real scaled by 2**E; Constraint_Error can report overflow. No status error.
+Example and call: `Ops.Ldexp (1.0, 2)`. Real and Integer to Real scaled by 2**E; Constraint_Error can report overflow. No physical units. No status error.
 ### `Is_Finite`
-Example and call: `Ops.Is_Finite (1.0)`. Real to Boolean; rejects infinity and NaN. No status error.
+Example and call: `Ops.Is_Finite (1.0)`. Real to Boolean; rejects infinity and NaN. No physical units. No status error.
 ### `Pi_Power`
-Example and call: `Ops.Pi_Power (1, Y)`. Integer and out Real to Boolean; false outside -8 to 8. No status error.
+Example and call: `Ops.Pi_Power (1, Y)`. Integer and out Real to Boolean; false outside -8 to 8. No physical units. No status error.
 ## Checked example
 <!-- ada-example-source -->
 ```ada
