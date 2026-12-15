@@ -6,3 +6,4 @@ Baseline AUnit run passes all 12 tests; the reduction will retain every fixture 
 The library builds with warnings as errors after replacing repeated SI exponent arrays with named dimensions and reducing wrapped declarations.
 The replay now uses one generic procedure instead of a package with a one-method dispatcher; all 12 tests pass after reduction.
 The first full gate stopped at staticcheck because its default cache is read-only; rerunning with a writable cache under target/.
+The eight task files total 381 lines; every original assertion call remains, and the final Ada build and 12 AUnit tests pass.
