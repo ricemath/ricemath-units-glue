@@ -47,3 +47,5 @@ The last gate rerun is still active. Its final XLL harness has a confirmed exter
 The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
 The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
 All code and tests requested by the packet are written. The final Ada gate steps pass; the remaining inability to obtain GATE GREEN is the external Wine runtime write failure, not an unimplemented task requirement.
+The last gate rerun is still active. Its final XLL harness has a confirmed external runtime blocker; source and Ada test results are final.
+About five minutes remain in the session. Source work is complete, all final Ada checks pass, and the full gate is finishing unchanged bindings before its confirmed Wine runtime blocker. No protected paths or gate rules were changed.
