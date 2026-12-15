@@ -8,8 +8,7 @@ is
       Symbol     : Text;
       Prefixable : Boolean;
       Value      : A.Unit;
-   end record;
-   Micro    : constant String := Character'Val (16#C2#) & Character'Val (16#B5#);
+   end record; Micro    : constant String := Character'Val (16#C2#) & Character'Val (16#B5#);
    type Prefix is record
       Symbol, Name : Text;
       Exponent     : Integer;
