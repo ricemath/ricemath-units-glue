@@ -31,8 +31,8 @@ is( $code, read_text($script), 'documented Perl block equals example script' );
 my %section;
 my @parts = split /^(?=\#\#\#\s)/xms, $text;
 for my $part (@parts) {
-    next if $part !~ m{\A\#\#\#\s`(\w+)`}xms;
-    $section{$1} = $part;
+    my ($title) = $part =~ m{\A\#\#\#\s`(\w+)`}xms;
+    $section{$title} = $part if defined $title;
 }
 my @fields = ( 'In plain words', 'Call', 'Inputs', 'Result', 'Errors', 'Example', 'Method' );
 my %is_type = map { $_ => 1 } qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role);
@@ -53,7 +53,10 @@ like( $text, qr{^\#\#\sInstall\n}xms, 'has Install' );
 like( $text, qr{^\#\#\sQuick\sstart\n}xms, 'has Quick start' );
 like( $text, qr{^\#\#\sFunctions\n}xms, 'has Functions' );
 unlike( $text, qr{^\#\#\s(?:Status|Why\sthis\sroute|Lint\sand\stests)}xms, 'no internal sections' );
-unlike( $text, qr{dev-0|PLAN\.md|mutants|fixture|route\s[OX]|names\sno\soverlap}xms, 'no banned terms' );
+for my $banned ( 'dev-0', 'PLAN.md', 'mutants', 'fixture', 'names no overlap' ) {
+    unlike( $text, qr{\Q$banned\E}xms, "no banned term $banned" );
+}
+unlike( $text, qr{route\s[OX]}xms, 'no route term' );
 
 open my $pipe, '-|', $^X, '-I' . File::Spec->catdir( $root, 'perl', 'lib' ), $script
     or croak "run example: $!";
