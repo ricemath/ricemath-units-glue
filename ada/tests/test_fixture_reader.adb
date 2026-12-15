@@ -82,13 +82,18 @@ package body Test_Fixture_Reader is
       Assert (Ops.Abs_Of (-2.5) = 2.5, Name & " abs");
       Assert (Ops.Is_Finite (1.0), Name & " finite");
       declare
-         V0, V1, V8, V9, VM : Real := 0.0;
+         V0, V1, V8 : Real;
+         function Has (K : Integer) return Boolean is
+            V : Real;
+         begin
+            return Ops.Pi_Power (K, V);
+         end Has;
       begin
          Assert (Ops.Pi_Power (0, V0) and then V0 = 1.0, Name & " pi^0");
          Assert (Ops.Pi_Power (1, V1) and then V1 = Real (Ada.Numerics.Pi), Name & " pi^1");
-         Assert (Ops.Pi_Power (-8, V8), Name & " pi^-8");
-         Assert (not Ops.Pi_Power (9, V9), Name & " pi^9");
-         Assert (not Ops.Pi_Power (-9, VM), Name & " pi^-9");
+         Assert (Ops.Pi_Power (-8, V8) and then V8 > 0.0, Name & " pi^-8");
+         Assert (not Has (9), Name & " pi^9");
+         Assert (not Has (-9), Name & " pi^-9");
       end;
       Assert (Ops.From_Mantissa (16_777_215) = 16_777_215.0, Name & " mantissa");
    end Check_Ops;
