@@ -19,3 +19,5 @@ All fixture and property groups pass after the UTF-8 correction. Added grammar-b
 Final focused AUnit run passes all 12 groups in 0.5 seconds. Implementation and tests are complete; the full gate has passed fixture integrity, specs, formatting, lints, and the core Rust tests so far.
 The final additions use eight new Ada files and remain below the 800-line row limit. All required exact fixture counts and f32/f64 conversion success/error/X counts are asserted; core gate checks remain green through the validation report.
 The final focused tests pass and the longest added subprogram is 79 lines. The full gate also passed the no_std test suite; waiting for its remaining cross-target and binding steps without changing implementation.
+No further code changes are needed. Documentation and the microcontroller no_std build passed; the full gate is now checking the existing Go port.
+The gate stopped at staticcheck because its default cache is on a read-only filesystem. Rerunning the unchanged gate with XDG_CACHE_HOME and Go lint caches directed to target/; no repository configuration change is needed.
