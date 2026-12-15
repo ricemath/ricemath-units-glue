@@ -16,8 +16,7 @@ package body Test_Documentation is
       Output : File_Type;
       procedure Compare (Marker, Actual : String) is
          Start : Natural := Ada.Strings.Fixed.Index (Page, Marker);
-         Line : Positive := 1;
-         Pos : Natural := 0;
+         Line : Positive := 1; Pos : Natural := 0;
       begin
          Assert (Start /= 0, "missing example block " & Marker);
          Start := Ada.Strings.Fixed.Index (Page, "```", Start) + 3;
@@ -83,8 +82,7 @@ package body Test_Documentation is
          end loop;
          Close (F);
       end Declarations;
-      procedure Field (Value : String) is
-      begin
+      procedure Field (Value : String) is begin
          Assert (Has (Meta, Value), "Alire field: " & Value);
       end Field;
    begin
@@ -97,10 +95,8 @@ package body Test_Documentation is
       end loop;
       Ada.Directories.End_Search (Search);
       --  Given metadata, when read, then the owner fields and short description are present.
-      Field ("authors = [""Kevin J. Rice""]");
-      Field ("maintainers = [""Kevin J. Rice <info@ricemath.com>""]");
-      Field ("maintainers-logins = [""justanyone""]");
-      Field ("licenses = ""MIT OR Apache-2.0""");
+      Field ("authors = [""Kevin J. Rice""]"); Field ("maintainers = [""Kevin J. Rice <info@ricemath.com>""]");
+      Field ("maintainers-logins = [""justanyone""]"); Field ("licenses = ""MIT OR Apache-2.0""");
       Field ("website = ""https://ricemath.com/unitsglue""");
       Field ("long-description = "); Field ("tags = [");
       declare
