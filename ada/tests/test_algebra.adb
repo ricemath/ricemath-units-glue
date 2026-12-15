@@ -61,16 +61,10 @@ package body Test_Algebra is
       function Rat (S : String) return Rational is
         (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is
-         U : Unit := One;
-      begin
-         for I in U.Dims'Range loop
-            U.Dims (I) := Integer'Value (Part (Part (S, 1, ';'), I, ','));
-         end loop;
-         U.Factor := Rat (Part (S, 2, ';'));
-         U.Pi := Integer'Value (Part (S, 3, ';'));
-         U.Offset := Rat (Part (S, 4, ';'));
-         return U;
-      end Decode;
+        (Dims => [for I in 1 .. Base_Count =>
+           Integer'Value (Part (Part (S, 1, ';'), I, ','))],
+         Factor => Rat (Part (S, 2, ';')), Pi => Integer'Value (Part (S, 3, ';')),
+         Offset => Rat (Part (S, 4, ';')));
       --  Definitions come only from generated fixture rows, never typed table values.
       function Lookup (Symbol : String) return Unit is
       begin
@@ -161,15 +155,12 @@ package body Test_Algebra is
            & ";" & Text (U.Offset);
       end Text;
       function Code (E : Error) return String is
-      begin
-         case E.Kind is
-            when Ok => return "-";
-            when Invalid_Input => return "InvalidInput:" & Image (E.Name);
-            when No_Value => return "NoValue";
-            when Dimension_Mismatch => return "DimensionMismatch";
-            when others => return "unexpected error";
-         end case;
-      end Code;
+        (case E.Kind is
+           when Ok => "-",
+           when Invalid_Input => "InvalidInput:" & Image (E.Name),
+           when No_Value => "NoValue",
+           when Dimension_Mismatch => "DimensionMismatch",
+           when others => "unexpected error");
       procedure Exact_Row (R : String; Count : in out Natural) is
          Name : constant String := Field (R, 1);
          Args : constant String := Field (R, 2);
