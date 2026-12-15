@@ -32,7 +32,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       package Fmt is new Ricemath_Units_Glue.Format (A);
       package L is new Ricemath_Units_Glue.Lookup (A);
       package Parser is new Ricemath_Units_Glue.Parse (A);
-      package Sig is new Ricemath_Units_Glue.Signature (A);
+      package Sig is new Ricemath_Units_Glue.Signature (A); use type Sig.Argument;
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       function Rat (S : String) return Rational is (Int128'Value (Part (S, 1, '/')), Int128'Value (Part (S, 2, '/')));
       function Decode (S : String) return Unit is ([for I in 1 .. Base_Count => Integer'Value (Part (Part (S, 1, ';'), I, ','))],
@@ -51,10 +51,44 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       function Code (E : Error) return String is (case E.Kind is when Ok => "-", when Invalid_Input => "InvalidInput:" & Image (E.Name),
          when Syntax => "Syntax@" & Ada.Strings.Fixed.Trim (E.Syntax_Position'Image, Ada.Strings.Both),
          when Affine_In_Compound => "AffineInCompound@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both),
-         when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when Prefix_Not_Allowed => "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when others => "unexpected");
+         when No_Value => "NoValue", when Dimension_Mismatch => "DimensionMismatch", when Unknown_Unit => "UnknownUnit@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both), when Prefix_Not_Allowed => "PrefixNotAllowed@" & Ada.Strings.Fixed.Trim (E.Position'Image, Ada.Strings.Both));
       U, V, W, P, Q, Inv : Unit := One; C, D : Conversion_Map; E : Error; Y : Real; Count, Factors, Errors, Converts, Convert_Errors, Xs : Natural := 0; F : Ada.Text_IO.File_Type;
       Extra_Counts : Dimension := [others => 0];
       Parse_Count, Parse_Errors, Text_Count, Text_Errors : Natural := 0;
+      Signature_Counts : Dimension := [others => 0];
+      function Trim (N : Natural) return String is (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
+      function Role_Text (Arg : Sig.Argument) return String is (if Arg.Mode = Input then "input" else "output");
+      procedure Signature_Row (R : String) is
+         Name : constant String := Field (R, 1); Args : constant String := Field (R, 2);
+         Want : constant String := Field (R, 4); First, Last, Index : Natural;
+         Got : Unbounded_String;
+      begin
+         if Name not in "arguments" | "find_argument" | "check_argument" then return; end if;
+         if Name = "arguments" then Index := 1;
+            Sig.Arguments (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), First, Last, E);
+         else
+            Index := (if Name = "find_argument" then 2 else 3);
+            Sig.Find_Argument (Part (Args, 1, ','), Part (Args, 2, ','), Part (Args, 3, ','), Part (Args, 4, ','), First, E);
+            if E.Kind = Ok and Name = "check_argument" then Sig.Check_Argument (Sig.Data.Table (First), Unit_Of (Part (Args, 5, ',')), C, E); end if;
+         end if;
+         Signature_Counts (Index) := Signature_Counts (Index) + 1;
+         Assert (Code (E) = Field (R, 3), R & Message (E));
+         if E.Kind /= Ok then return; end if;
+         if Index = 1 then
+            Got := To_Unbounded_String (Trim (Last - First + 1) & "|");
+            for I in First .. Last loop
+               if I /= First then Append (Got, ","); end if;
+               Append (Got, Image (Sig.Data.Table (I).Name) & ":" & Role_Text (Sig.Data.Table (I)));
+            end loop; Assert (To_String (Got) = Want, R);
+         elsif Index = 2 then
+            declare Arg : constant Sig.Argument := Sig.Data.Table (First); begin
+               Assert (Role_Text (Arg) & "|" & Image (Arg.Stated) & "|" & Image (Arg.Expression) =
+                 Part (Want, 1, '|') & "|" & Part (Want, 2, '|') & "|" & Part (Want, 3, '|'), R);
+               Assert (Arg.Value = Decode (Part (Want, 4, '|')), R);
+            end;
+         else Assert (C = Conversion_Map'(Rat (Part (Want, 1, ';')), Integer'Value (Part (Want, 2, ';')), Rat (Part (Want, 3, ';'))), R);
+         end if;
+      end Signature_Row;
       procedure Parse_Row (R : String) is begin
          if Field (R, 1) /= "parse_unit" then return; end if;
          Parse_Count := Parse_Count + 1; Parser.Parse_Unit (Field (R, 2), W, E);
@@ -76,7 +110,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
       procedure Replay_Fixtures is begin
          --  Given generated rows, when replayed in each precision, then exact results and O/X bounds match.
          for Data of Definitions loop declare R : constant String := To_String (Data); Name : constant String := Field (R, 1); Args : constant String := Field (R, 2); begin
-               Extra_Row (R); Parse_Row (R);
+               Extra_Row (R); Parse_Row (R); Signature_Row (R);
                if Name in "product" | "quotient" | "power" | "root" | "conversion" then Count := Count + 1; U := Unit_Of (Part (Args, 1, ','));
                   if Name = "power" then Power_Unit (U, Integer'Value (Part (Args, 2, ',')), W, E); elsif Name = "root" then Root (U, Integer'Value (Part (Args, 2, ',')), W, E); else
                      V := Unit_Of (Part (Args, 2, ',')); if Name = "product" then Product (U, V, W, E);
@@ -85,6 +119,7 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
                           Integer'Value (Part (Field (R, 4), 2, ';')), Rat (Part (Field (R, 4), 3, ';'))), R); else Assert (W = Decode (Field (R, 4)), R); if Field (R, 5) /= "-" then
                            Factor_Value (W, Y, E); Assert (E.Kind = Ok and then abs (Long_Float (Y) - To_Number (Field (R, 5)))
                              <= 8.0 * Long_Float (Ops.Epsilon) * abs To_Number (Field (R, 5)), "route X " & R); end if; end if; end if; end if; end; end loop;
+         Assert (Signature_Counts = Dimension'[33, 89, 33, 0, 0, 0, 0], "signature coverage");
          Assert (Parse_Count = 112 and Parse_Errors = 41, "parse coverage");
          Assert (Extra_Counts = Dimension'[156, 31, 68, 60, 16, 0, 0], "extra coverage");
          Assert (Count = 110, "exact coverage"); Ada.Text_IO.Open (F, Ada.Text_IO.In_File, "tests/fixtures/" & (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv"));
@@ -103,7 +138,39 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
          Assert (Converts = 452 and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
                  and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "convert coverage");
       end Replay_Fixtures;
+      procedure Parser_Properties is
+         First, Last, Found, Covered : Natural := 0;
+      begin
+         --  Given table rows, when parsed and selected, then identities and first matches hold.
+         for Row of L.Units loop Parser.Parse_Unit (Image (Row.Symbol), U, E); Assert (E.Kind = Ok and U = Row.Value, "symbol parses"); end loop;
+         Parser.Parse_Unit (" kg * m / s ^ 2 ", U, E); Assert (E.Kind = Ok, "spaces");
+         Parser.Parse_Unit ("kg*m/s^2", V, E); Assert (E.Kind = Ok and U = V, "spaces invariant");
+         Parser.Parse_Unit ("m/s*s", U, E); Parser.Parse_Unit ("(m/s)*s", V, E); Assert (E.Kind = Ok and U = V, "left to right");
+         Parser.Parse_Unit ("BTU_IT/(h*ft^2*degF)", U, E); Assert (E = Error'(Affine_In_Compound, 15), "affine position");
+         for I in Sig.Data.Table'Range loop declare Arg : constant Sig.Argument := Sig.Data.Table (I); begin
+            Sig.Find_Argument (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), Image (Arg.Name), Found, E);
+            Assert (E.Kind = Ok and then Found <= I and then Sig.Data.Table (Found) = Arg, "first matching argument");
+            Assert ((for all J in 1 .. Found - 1 => not (Sig.Data.Table (J).Krate = Arg.Krate and Sig.Data.Table (J).Func = Arg.Func
+              and Sig.Data.Table (J).Variant = Arg.Variant and Sig.Data.Table (J).Name = Arg.Name)), "first duplicate");
+            Sig.Check_Argument (Arg, Arg.Value, C, E); Assert (E.Kind = Ok and C = Conversion_Map'((1, 1), 0, (0, 1)), "identity map");
+            if I > Covered then Sig.Arguments (Image (Arg.Krate), Image (Arg.Func), Image (Arg.Variant), First, Last, E);
+               Assert (E.Kind = Ok and First = I and Last >= First, "contiguous run"); Covered := Last; end if;
+         end; end loop;
+         Assert (Covered = Sig.Data.Table'Last, "run coverage");
+         for K_Missing in 1 .. 4 loop
+            declare Missing : constant Text := To_Text (Part (",not_in_signature_table, ,λ", K_Missing, ',')); begin
+            declare Arg : constant Sig.Argument := Sig.Data.Table (1); begin
+               for K in 1 .. 4 loop Sig.Find_Argument
+                 ((if K = 1 then Image (Missing) else Image (Arg.Krate)),
+                  (if K <= 2 then Image (Missing) else Image (Arg.Func)),
+                  (if K <= 3 then Image (Missing) else Image (Arg.Variant)), Image (Missing), Found, E);
+                  Assert (E = Invalid (Part ("krate,function,variant,name", K, ','), "not in the signature table"), "lookup error order");
+               end loop;
+            end;
+         end; end loop;
+      end Parser_Properties;
       procedure Properties is begin
+         Parser_Properties;
          --  Given linear units, when reversed or combined, then Rust algebra properties hold.
          for I in 1 .. 10 loop U := Unit_Of (Part ("lbf in BTU_IT h k|m deg gal psi u|s mol", I, ' ')); for J in 1 .. 10 loop
                V := Unit_Of (Part ("lbf in BTU_IT h k|m deg gal psi u|s mol", J, ' '));
