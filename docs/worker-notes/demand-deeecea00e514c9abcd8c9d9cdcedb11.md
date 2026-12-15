@@ -4,3 +4,4 @@ I will reuse existing Ada helpers and preserve the public API, fixture coverage,
 I will run the focused Ada checks and the project gate after the reduction.
 Baseline AUnit run passes all 12 tests; the reduction will retain every fixture and property assertion.
 The library builds with warnings as errors after replacing repeated SI exponent arrays with named dimensions and reducing wrapped declarations.
+The replay now uses one generic procedure instead of a package with a one-method dispatcher; all 12 tests pass after reduction.

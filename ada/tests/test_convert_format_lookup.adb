@@ -7,10 +7,8 @@ package body Test_Convert_Format_Lookup is
       function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float); begin if S in "NaN" | "nan" then return Cast (16#7fc0_0000#);
       elsif S = "inf" then return Cast (16#7f80_0000#); elsif S = "-inf" then return Cast (16#ff80_0000#); else return Float'Value (S); end if; end Single;
    generic type Real is digits <>; with function Number (S : String) return Real;
-   package Checks is
-      procedure Run (Fixtures : Boolean);
-   end Checks;
-   package body Checks is
+   procedure Checks (Replaying : Boolean);
+   procedure Checks (Replaying : Boolean) is
       package A is new Ricemath_Units_Glue.Algebra (Real); use A;
       package C is new Ricemath_Units_Glue.Convert (A);
       package Fmt is new Ricemath_Units_Glue.Format (A);
@@ -110,12 +108,13 @@ package body Test_Convert_Format_Lookup is
          C.Convert_Exact ((1, 1), Unit_Of ("m"), Unit_Of ("s"), R, E); Assert (E.Kind = Dimension_Mismatch, "exact dimensions");
          C.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E); Assert (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");
       end Properties;
-      procedure Run (Fixtures : Boolean) is begin if Fixtures then Checks.Fixtures; else Properties; More_Properties; end if; end Run;
+   begin
+      if Replaying then Fixtures; else Properties; More_Properties; end if;
    end Checks;
-   package Single_Checks is new Checks (Float, Single);
-   package Double_Checks is new Checks (Long_Float, To_Number);
-   procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin Single_Checks.Run (True); Double_Checks.Run (True);
+   procedure Single_Checks is new Checks (Float, Single);
+   procedure Double_Checks is new Checks (Long_Float, To_Number);
+   procedure Test_Replay (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin Single_Checks (True); Double_Checks (True);
    end Test_Replay;
-   procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin Single_Checks.Run (False); Double_Checks.Run (False);
+   procedure Test_Properties (T : in out AUnit.Test_Fixtures.Test_Fixture) is pragma Unreferenced (T); begin Single_Checks (False); Double_Checks (False);
    end Test_Properties;
 end Test_Convert_Format_Lookup;
