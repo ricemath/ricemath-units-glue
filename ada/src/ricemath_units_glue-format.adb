@@ -31,7 +31,8 @@ package body Ricemath_Units_Glue.Format is package Table is new Ricemath_Units_G
       end if;
       if Buf'Length < N then
          Status := Invalid ("buf", "is too short for the text");
-         return; end if;
+         return;
+      end if;
       Buf (Buf'First .. Buf'First + (N - 1)) := Scratch (1 .. N);
       Last := N;
       Status := (Kind => Ok);
@@ -43,7 +44,8 @@ package body Ricemath_Units_Glue.Format is package Table is new Ricemath_Units_G
          if Row.Value = U then
             Value := Row.Symbol;
             Status := (Kind => Ok);
-            return; end if;
+            return;
+         end if;
       end loop;
       Status := Invalid ("u", "no unit of the table is equal");
    end Symbol_Of;

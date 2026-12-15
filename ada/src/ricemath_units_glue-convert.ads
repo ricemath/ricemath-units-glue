@@ -2,7 +2,8 @@ with Ricemath_Units_Glue.Algebra;
 generic
    with package A is new Ricemath_Units_Glue.Algebra (<>);
 package Ricemath_Units_Glue.Convert with
-    SPARK_Mode => Off  --  Float conversion is outside SPARK. is
+    SPARK_Mode => Off  --  Float conversion is outside SPARK.
+is
    --  y=(value-zero)*ratio*pi**pi, from source units to target units.
    --  Invalid_Input value precedes Dimension_Mismatch; No_Value: overflow/nonfinite.
    procedure Convert (Value    : A.Real;

@@ -2,7 +2,8 @@ with Ricemath_Units_Glue.Algebra;
 generic
    with package A is new Ricemath_Units_Glue.Algebra (<>);
 package Ricemath_Units_Glue.Format with
-    SPARK_Mode => Off  --  Unit equality uses the float algebra instance. is
+    SPARK_Mode => Off  --  Unit equality uses the float algebra instance.
+is
    --  SI base symbols kg*m*s*A*K*mol*cd, nonzero powers only; dimensionless is 1.
    --  Invalid_Input buf: text does not fit; buffer is unchanged on error.
    procedure Format_Base (D      : Dimension;

@@ -5,7 +5,8 @@ package body Ricemath_Units_Glue.Lookup is use type A.Int128;
          if Image (P.Symbol) = Symbol then
             Value := P;
             Status := (Kind => Ok);
-            return; end if;
+            return;
+         end if;
       end loop;
       Status := (Unknown_Unit, 0);
    end Find_Prefix;
@@ -18,7 +19,8 @@ package body Ricemath_Units_Glue.Lookup is use type A.Int128;
          if Image (Row.Symbol) = S then
             Value := Row.Value;
             Status := (Kind => Ok);
-            return; end if;
+            return;
+         end if;
       end loop;
       for Pass in 1 .. 2 loop
          for P of Prefixes loop
@@ -33,12 +35,14 @@ package body Ricemath_Units_Glue.Lookup is use type A.Int128;
                      if Image (Row.Symbol) = S (N + 1 .. S'Last) then
                         if not Row.Prefixable then
                            Status := (Prefix_Not_Allowed, 0);
-                           return; end if;
+                           return;
+                        end if;
                         Scale.Factor := (if P.Exponent >= 0
                            then A.Rational'(10**P.Exponent, 1)
                            else A.Rational'(1, 10**(-P.Exponent)));
                         A.Product (Scale, Row.Value, Value, Status);
-                        return; end if;
+                        return;
+                     end if;
                   end loop;
                end if;
             end;
