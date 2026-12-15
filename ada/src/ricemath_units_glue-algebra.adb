@@ -22,8 +22,8 @@ package body Ricemath_Units_Glue.Algebra is
    begin
       return ((A.Num / G1) * (B.Num / G2), (A.Den / G2) * (B.Den / G1));
    end Multiply;
-   function Divide (A, B : Rational) return Rational is
-     (Multiply (A, ((if B.Num < 0 then -B.Den else B.Den), abs B.Num)));
+   function Divide (A, B : Rational) return Rational
+   is (Multiply (A, ((if B.Num < 0 then -B.Den else B.Den), abs B.Num)));
    function Subtract (A, B : Rational) return Rational is
       G   : constant Int128 := Gcd (A.Den, B.Den);
       Num : constant Int128 := A.Num * (B.Den / G) - B.Num * (A.Den / G);
