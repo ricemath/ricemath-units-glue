@@ -55,6 +55,7 @@ package body Ricemath_Units_Glue.Convert is
       Status   : out Error)
    is
       C : Conversion_Map;
+      Difference : Rational;
    begin
       Result := (0, 1);
       Conversion (From, To, C, Status);
@@ -67,9 +68,9 @@ package body Ricemath_Units_Glue.Convert is
             To_Text ("the conversion contains a nonzero power of pi"));
          return;
       end if;
-      Result := Multiply (Subtract (Value, C.Zero), C.Ratio);
-   exception
-      when Constraint_Error =>
-         Status := Too_Large;
+      Rational_Subtract (Value, C.Zero, Difference, Status);
+      if Status.Kind = Ok then
+         Rational_Multiply (Difference, C.Ratio, Result, Status);
+      end if;
    end Convert_Exact;
 end Ricemath_Units_Glue.Convert;

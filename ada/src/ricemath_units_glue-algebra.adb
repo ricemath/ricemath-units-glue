@@ -32,6 +32,28 @@ package body Ricemath_Units_Glue.Algebra is
    begin
       return (Num / H, Den / H);
    end Subtract;
+   procedure Rational_Multiply
+     (A, B : Rational; Value : out Rational; Status : out Error)
+   is
+   begin
+      Value := (0, 1);
+      Value := Multiply (A, B);
+      Status := (Kind => Ok);
+   exception
+      when Constraint_Error =>
+         Status := Too_Large;
+   end Rational_Multiply;
+   procedure Rational_Subtract
+     (A, B : Rational; Value : out Rational; Status : out Error)
+   is
+   begin
+      Value := (0, 1);
+      Value := Subtract (A, B);
+      Status := (Kind => Ok);
+   exception
+      when Constraint_Error =>
+         Status := Too_Large;
+   end Rational_Subtract;
    function Rat_Power (R : Rational; K : Integer) return Rational
    is (if K = Integer'First and then R = Rational'(1, 1)
        then R

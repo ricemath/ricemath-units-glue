@@ -142,9 +142,49 @@ package body Test_Convert_Format_Lookup is
          Assert (Count = 452 and Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
            and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327), "float coverage");
       end Fixtures;
+      procedure More_Properties is
+         U, V, W, Scale : Unit := One;
+         E : Error; P : L.Prefix; R, Input : Rational; X, Y, Exact : Real;
+         --  Use exact IEEE input via a scaled integral mantissa, with no decimal rounding.
+         function Rational_Input (Value : Real) return Rational is
+            Exp : constant Integer := Real'Exponent (Value) - Real'Machine_Mantissa;
+            Mantissa : constant Int128 := Int128 (Real'Scaling (Value, -Exp));
+         begin
+            return (if Exp < 0 then Rational'(Mantissa, 2**(-Exp))
+                    else Rational'(Mantissa * 2**Exp, 1));
+         end Rational_Input;
+      begin
+         --  Given prefixed units, when looked up, then the exact algebraic product agrees.
+         for I in 1 .. 6 loop
+            declare Prefix : constant String := Part ("k m h µ u da", I, ' ');
+               Base : constant String := Part ("m g Pa s s m", I, ' ');
+            begin
+               L.Find_Prefix (Prefix, P, E); Assert (E.Kind = Ok, "prefix");
+               Scale.Factor := (if P.Exponent >= 0 then Rational'(10**P.Exponent, 1)
+                                else Rational'(1, 10**(-P.Exponent)));
+               L.Find_Unit (Base, V, E); Product (Scale, V, W, E);
+               L.Find_Unit (Prefix & Base, U, E); Assert (E.Kind = Ok and U = W, "prefixed product");
+            end;
+         end loop;
+         --  Given exact binary inputs, when float and rational conversions run, then rounded results agree.
+         for I in 1 .. 4 loop
+            U := Unit_Of (Part ("m psi BTU_IT gal", I, ' '));
+            V := Unit_Of (Part ("ft Pa J L", I, ' '));
+            for J in 1 .. 4 loop
+               X := Real (Long_Float'Value (Part ("0.1 1.0 1234.5678 -2.5", J, ' ')));
+               Input := Rational_Input (X); C.Convert_Exact (Input, U, V, R, E);
+               Assert (E.Kind = Ok, "exact conversion");
+               Scale := One; Scale.Factor := R; Factor_Value (Scale, Exact, E);
+               Assert (E.Kind = Ok, "exact rounding"); C.Convert (X, U, V, Y, E);
+               Assert (E.Kind = Ok and then abs (Y - Exact) <= 4.0 * Ops.Epsilon * abs Exact, "exact agreement");
+            end loop;
+         end loop;
+      end More_Properties;
       procedure Properties is
          U, V, P : Unit; E : Error; X, Y, Z : Real; R : Rational; Txt : Text;
          Buf : String (5 .. 132) := [others => '?']; N, M : Natural;
+         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
          Values : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
          type Dims is array (Positive range <>) of Dimension;
          Dimensions : constant Dims := [Dimensionless, Mass, Length, Time, Current, Temperature,
@@ -176,7 +216,7 @@ package body Test_Convert_Format_Lookup is
             end loop;
             for Input of Values loop
                X := Real (Input); C.Convert (X, U, U, Y, E);
-               Assert (E.Kind = Ok and Y = X, "identity");
+               Assert (E.Kind = Ok and then Bits (Y) = Bits (X), "identity");
             end loop;
          end loop;
          for Prefix of L.Prefixes loop
@@ -214,7 +254,7 @@ package body Test_Convert_Format_Lookup is
       end Properties;
       procedure Run (Fixtures : Boolean) is
       begin
-         if Fixtures then Checks.Fixtures; else Properties; end if;
+         if Fixtures then Checks.Fixtures; else Properties; More_Properties; end if;
       end Run;
    end Checks;
    package Single_Checks is new Checks (Float, Single);
