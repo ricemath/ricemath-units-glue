@@ -1,17 +1,13 @@
 with Ricemath_Units_Glue.Algebra;
 generic
    with package A is new Ricemath_Units_Glue.Algebra (<>);
-package Ricemath_Units_Glue.Lookup with
-    SPARK_Mode => Off  --  Prefix factors use the float algebra instance.
-is
+--  Prefix factors use the float algebra instance.
+package Ricemath_Units_Glue.Lookup with SPARK_Mode => Off is
    type Unit_Row is record
-      Symbol     : Text;
-      Prefixable : Boolean;
-      Value      : A.Unit;
+      Symbol : Text; Prefixable : Boolean; Value : A.Unit;
    end record; Micro    : constant String := Character'Val (16#C2#) & Character'Val (16#B5#);
    type Prefix is record
-      Symbol, Name : Text;
-      Exponent     : Integer;
+      Symbol, Name : Text; Exponent : Integer;
    end record;
    --  Exact symbol first, then da and single-character prefixes; factor*=10**exponent.
    --  Units retain SI dimensions. Prefix_Not_Allowed/Unknown_Unit: byte 0;
