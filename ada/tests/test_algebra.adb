@@ -194,9 +194,8 @@ package body Test_Algebra is
             Assert (V = Rat (Want), R);
          end if;
       end Exact_Row;
-      procedure Replay_Fixtures is
-         Extra_Counts                 : Dimension := [others => 0];
-         Converts, Convert_Errors, Xs : Natural := 0;
+      procedure Replay_Exact is
+         Extra_Counts : Dimension := [others => 0];
       begin
          --  Given generated rows, when replayed in each precision, then exact results and O/X bounds match.
          for Data of Definitions loop
@@ -253,6 +252,10 @@ package body Test_Algebra is
          Assert
            (Extra_Counts = Dimension'[156, 31, 68, 60, 16, 0, 0], "lookup/format/exact coverage");
          Assert (Count = 110, "exact coverage");
+      end Replay_Exact;
+      procedure Replay_Float is
+         Converts, Convert_Errors, Xs : Natural := 0;
+      begin
          Ada.Text_IO.Open
            (F,
             Ada.Text_IO.In_File,
@@ -303,7 +306,7 @@ package body Test_Algebra is
             and Convert_Errors = (if Real'Machine_Mantissa = 24 then 120 else 111)
             and Xs = (if Real'Machine_Mantissa = 24 then 325 else 327),
             "convert coverage");
-      end Replay_Fixtures;
+      end Replay_Float;
       procedure Properties is
       begin
          --  Given linear units, when reversed or combined, then Rust algebra properties hold.
@@ -356,6 +359,9 @@ package body Test_Algebra is
                   "reverse zero");
             end;
          end loop;
+      end Properties;
+      procedure Root_Properties is
+      begin
          --  Given integer root boundaries, when evaluated, then exactness agrees with Rust.
          for I in 1 .. 6 loop
             U := One;
@@ -397,7 +403,7 @@ package body Test_Algebra is
          U.Factor.Num := U.Factor.Num + 2;
          Factor_Value (U, Y, E);
          Assert (E.Kind = Ok and Y = 2.0**Real'Machine_Mantissa + 4.0, "round tie up");
-      end Properties;
+      end Root_Properties;
       procedure More_Properties is
          U, V, W, Scale : Unit := One;
          E              : Error;
@@ -416,7 +422,7 @@ package body Test_Algebra is
          --  Given prefixed units, when looked up, then the exact algebraic product agrees.
          for I in 1 .. 6 loop
             declare
-               Prefix : constant String := Part ("k m h Âµ u da", I, ' ');
+               Prefix : constant String := Part ("k m h ÃÂµ u da", I, ' ');
                Base   : constant String := Part ("m g Pa s s m", I, ' ');
             begin
                L.Find_Prefix (Prefix, P, E);
@@ -459,36 +465,10 @@ package body Test_Algebra is
          end;
       end More_Properties;
       procedure Conversion_Properties is
-         U, V, P    : Unit;
-         E          : Error;
-         X, Y, Z    : Real;
-         R          : Rational;
-         Txt        : Text;
-         Buf        : String (5 .. 132) := [others => '?'];
-         N, M       : Natural;
-         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
-         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
-         Values     : constant array (1 .. 6) of Long_Float :=
-           [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
-         type Dims is array (Positive range <>) of Dimension;
-         Dimensions : constant Dims :=
-           [Dimensionless,
-            Mass,
-            Ricemath_Units_Glue.Length,
-            Time,
-            Current,
-            Temperature,
-            Amount,
-            Luminous_Intensity,
-            Area,
-            Volume,
-            Speed,
-            Force,
-            Pressure,
-            Energy,
-            Power,
-            [others => Integer'First],
-            [others => Integer'Last]];
+         U, V    : Unit;
+         E       : Error;
+         X, Y, Z : Real;
+         Values  : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
       begin
          --  Given linear pairs, when converted twice, then values round trip within two eps.
          for I in 1 .. 4 loop
@@ -509,6 +489,16 @@ package body Test_Algebra is
               (Real (Long_Float'(if I = 1 then 32.0 else 273.15)), U, Unit_Of ("degC"), Y, E);
             Assert (E.Kind = Ok and Y = 0.0, "zero point");
          end loop;
+      end Conversion_Properties;
+      procedure Lookup_Properties is
+         U      : Unit;
+         E      : Error;
+         X, Y   : Real;
+         Txt    : Text;
+         type Bytes is array (1 .. Real'Size / 8) of Interfaces.Unsigned_8;
+         function Bits is new Ada.Unchecked_Conversion (Real, Bytes);
+         Values : constant array (1 .. 6) of Long_Float := [0.1, 1.0, 1234.5678, -2.5, 0.0, -0.0];
+      begin
          --  Given each unit and prefix row, when looked up, then exact rows win and aliases use first match.
          for Row of L.Units loop
             L.Find_Unit (Image (Row.Symbol), U, E);
@@ -535,6 +525,31 @@ package body Test_Algebra is
                Assert (E.Kind = Ok and then Got = Prefix, "own prefix");
             end;
          end loop;
+      end Lookup_Properties;
+      procedure Format_Properties is
+         E          : Error;
+         Buf        : String (5 .. 132) := [others => '?'];
+         N, M       : Natural;
+         type Dims is array (Positive range <>) of Dimension;
+         Dimensions : constant Dims :=
+           [Dimensionless,
+            Mass,
+            Ricemath_Units_Glue.Length,
+            Time,
+            Current,
+            Temperature,
+            Amount,
+            Luminous_Intensity,
+            Area,
+            Volume,
+            Speed,
+            Force,
+            Pressure,
+            Energy,
+            Power,
+            [others => Integer'First],
+            [others => Integer'Last]];
+      begin
          --  Given extreme dimensions, when buffers are short/exact/ample, then writes are atomic and bounded.
          for D of Dimensions loop
             Buf := [others => '?'];
@@ -572,6 +587,14 @@ package body Test_Algebra is
                Assert (E.Kind = Ok and then M = N and then Exact = Buf (5 .. 4 + N), "exact");
             end;
          end loop;
+      end Format_Properties;
+      procedure Error_Properties is
+         U, V, P : Unit;
+         E       : Error;
+         Y       : Real;
+         R       : Rational;
+         Txt     : Text;
+      begin
          --  Given compound lbf/in**2, when a symbol is requested, then psi is found.
          Power_Unit (Unit_Of ("in"), -2, V, E);
          Product (Unit_Of ("lbf"), V, P, E);
@@ -593,8 +616,13 @@ package body Test_Algebra is
          Assert (E = Error'(Prefix_Not_Allowed, 0), "kdegC");
          L.Find_Unit ("", U, E);
          Assert (E = Error'(Unknown_Unit, 0), "empty");
-         Cvt.Convert (Number ("NaN"), Unit_Of ("m"), Unit_Of ("s"), Y, E);
-         Assert (E = Invalid ("value", "must be finite"), "nonfinite first");
+         --  Given nonfinite values and mismatched dimensions, when converted,
+         --  then the input error wins for NaN and both signs of infinity.
+         for I in 1 .. 3 loop
+            Cvt.Convert
+              (Number (Part ("NaN inf -inf", I, ' ')), Unit_Of ("m"), Unit_Of ("s"), Y, E);
+            Assert (E = Invalid ("value", "must be finite"), "nonfinite first");
+         end loop;
          Cvt.Convert (1.0, Unit_Of ("m"), Unit_Of ("s"), Y, E);
          Assert (E.Kind = Dimension_Mismatch, "float dimensions");
          Cvt.Convert_Exact ((1, 1), Unit_Of ("m"), Unit_Of ("s"), R, E);
@@ -602,14 +630,23 @@ package body Test_Algebra is
          Cvt.Convert_Exact ((0, 1), Unit_Of ("deg"), Unit_Of ("rad"), R, E);
          Assert
            (E = Error'(No_Value, To_Text ("the conversion contains a nonzero power of pi")), "pi");
-      end Conversion_Properties;
+         --  Given an exact product outside i128, when converted, then overflow
+         --  is an error value with the same text as the Rust checked product.
+         Cvt.Convert_Exact ((Int128'Last, 1), Unit_Of ("km"), Unit_Of ("m"), R, E);
+         Assert (E = Too_Large, "exact multiplication overflow");
+      end Error_Properties;
       procedure Run (Fixtures : Boolean) is
       begin
          if Fixtures then
-            Replay_Fixtures;
+            Replay_Exact;
+            Replay_Float;
          else
             Properties;
+            Root_Properties;
             Conversion_Properties;
+            Lookup_Properties;
+            Format_Properties;
+            Error_Properties;
             More_Properties;
          end if;
       end Run;
