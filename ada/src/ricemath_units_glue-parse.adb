@@ -1,3 +1,4 @@
+with Ada.Strings.Fixed;
 with Ricemath_Units_Glue.Lookup, Ricemath_Units_Glue.Convert;
 with Ricemath_Units_Glue.Float_Ops;
 
@@ -6,9 +7,14 @@ package body Ricemath_Units_Glue.Parse is
    package C is new Ricemath_Units_Glue.Convert (A);
    package F is new Ricemath_Units_Glue.Float_Ops (A.Real);
    use A;
-   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error)
-   is
-      S         : constant String (1 .. Text'Length) := Text;
+   generic
+      Text : String;
+      Status : in out Error;
+   package Engine is
+      procedure Run (Value : out Unit);
+   end Engine;
+   package body Engine is
+      S : constant String (1 .. Text'Length) := Text;
       Pos       : Positive := 1;
       Depth     : Positive := 1;
       type Frame is record
@@ -81,32 +87,8 @@ package body Ricemath_Units_Glue.Parse is
             U := V;
          end if;
       end Exponent;
-   begin
-      Value := One;
-      Status := (Kind => Ok);
-      declare
-         First : Positive := 1;
-         Last  : Natural := S'Last;
+      procedure Atom is
       begin
-         while First <= Last and then S (First) = ' ' loop
-            First := First + 1;
-         end loop;
-         while Last >= First and then S (Last) = ' ' loop
-            Last := Last - 1;
-         end loop;
-         for Row of
-           L.Units
-           when Row.Value.Offset.Num /= 0
-           and then Image (Row.Symbol) = S (First .. Last)
-         loop
-            Value := Row.Value;
-            return;
-         end loop;
-      end;
-      --  Explicit frames preserve the recursive grammar without recursion.
-      loop
-         Spaces;
-         if Need_Atom then
             if Peek = '(' then
                if Depth = 9 then
                   Fail ("more than 8 open parentheses");
@@ -127,16 +109,23 @@ package body Ricemath_Units_Glue.Parse is
                end if;
                Need_Atom := False;
             end if;
+      end Atom;
+      procedure Run (Value : out Unit) is
+      begin
+         Value := One; Status := (Kind => Ok);
+         for Row of L.Units when Row.Value.Offset.Num /= 0 and then
+           Image (Row.Symbol) = Ada.Strings.Fixed.Trim (S, Ada.Strings.Both) loop
+            Value := Row.Value; return;
+         end loop;
+      --  Explicit frames preserve the recursive grammar without recursion.
+      loop
+         Spaces;
+         if Need_Atom then
+            Atom;
          else
             Spaces;
-            if Peek = '^' then
-               Pos := Pos + 1;
-               Spaces;
-               Exponent;
-            end if;
-            if Status.Kind /= Ok then
-               return;
-            end if;
+            if Peek = '^' then Pos := Pos + 1; Spaces; Exponent; end if;
+            if Status.Kind /= Ok then return; end if;
             V := Stack (Depth).Acc;
             if Stack (Depth).Op = '*' then
                Product (V, U, W, Status);
@@ -169,7 +158,14 @@ package body Ricemath_Units_Glue.Parse is
                return;
             end if;
          end if;
+         if Status.Kind /= Ok then return; end if;
       end loop;
+      end Run;
+   end Engine;
+   procedure Parse_Unit (Text : String; Value : out Unit; Status : out Error) is
+      package P is new Engine (Text, Status);
+   begin
+      P.Run (Value);
    end Parse_Unit;
    procedure Convert_Text
      (Value : Real; From, To : String; Result : out Real; Status : out Error)

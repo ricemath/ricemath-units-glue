@@ -4,27 +4,14 @@ package body Ricemath_Units_Glue.Signature is
       First, Last          : out Natural;
       Status               : out Error)
    is
-      Has_Krate, Has_Func : Boolean := False;
+      Has_Krate : constant Boolean := (for some Row of Data.Table => Image (Row.Krate) = Krate);
+      Has_Func : constant Boolean := (for some Row of Data.Table => Image (Row.Krate) = Krate and then Image (Row.Func) = Func);
    begin
-      First := 0;
-      Last := 0;
-      for I in Data.Table'Range loop
-         declare
-            Row : constant Argument := Data.Table (I);
-         begin
-            if Image (Row.Krate) = Krate then
-               Has_Krate := True;
-               if Image (Row.Func) = Func then
-                  Has_Func := True;
-                  if Image (Row.Variant) = Variant then
-                     if First = 0 then
-                        First := I;
-                     end if;
-                     Last := I;
-                  end if;
-               end if;
-            end if;
-         end;
+      First := 0; Last := 0;
+      for I in Data.Table'Range when Image (Data.Table (I).Krate) = Krate
+        and then Image (Data.Table (I).Func) = Func and then Image (Data.Table (I).Variant) = Variant loop
+         if First = 0 then First := I; end if;
+         Last := I;
       end loop;
       Status :=
         (if not Has_Krate
@@ -47,11 +34,8 @@ package body Ricemath_Units_Glue.Signature is
       if Status.Kind /= Ok then
          return;
       end if;
-      for I in First .. Last loop
-         if Image (Data.Table (I).Name) = Name then
-            Index := I;
-            return;
-         end if;
+      for I in First .. Last when Image (Data.Table (I).Name) = Name loop
+         Index := I; return;
       end loop;
       Status := Invalid ("name", "not in the signature table");
    end Find_Argument;
