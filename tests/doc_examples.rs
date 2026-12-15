@@ -274,7 +274,8 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
     let tests = include_str!("doc_examples.rs")
         .split_whitespace()
         .collect::<String>()
-        .replace(",)", ")");
+        .replace(",)", ")")
+        .replace(",}", "}");
     let guides = std::fs::read_dir(root.join("docs/guide")).unwrap();
     let pages =
         core::iter::once(root.join("README.md")).chain(guides.map(|entry| entry.unwrap().path()));
@@ -286,7 +287,8 @@ fn all_documentation_rust_blocks_have_tested_bodies() {
             let body = body
                 .split_whitespace()
                 .collect::<String>()
-                .replace(",)", ")");
+                .replace(",)", ")")
+                .replace(",}", "}");
             assert!(
                 tests.contains(&body),
                 "{}: untested Rust block",
