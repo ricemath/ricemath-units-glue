@@ -18,7 +18,10 @@ package body Ricemath_Units_Glue.Convert is
          Factor_Value ((One with delta Factor => C.Ratio), R, Status);
       end if;
       if Status.Kind = Ok and then C.Pi /= 0 then
-         R := R * (if Ops.Pi_Power (C.Pi, Pi) then Pi else 0.0);
+         if not Ops.Pi_Power (C.Pi, Pi) then
+            R := 0.0;
+         end if;
+         R := R * Pi;
          if not Ops.Is_Finite (R) or else R < Ops.Tiny then
             Status := Not_Finite;
          end if;
