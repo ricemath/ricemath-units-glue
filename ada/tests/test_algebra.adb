@@ -74,6 +74,10 @@ package body Test_Algebra is type Rows is array (1 .. 708) of Unbounded_String;
             Assert ((if I in 2 | 6 then E.Kind = Invalid_Input else E.Kind = Ok and then W.Factor.Num =
               (case I is when 1 | 4 => 100, when 3 => 10 ** 19, when others => Int128'Last)), "exact root boundary"); end loop;
          Root (One, Integer'Last, W, E); Assert (E.Kind = Ok and W = One, "large root degree"); Power_Unit (One, Integer'First, W, E); Assert (E.Kind = Ok and W = One, "minimum exponent");
+         U := One; U.Factor.Num := 2 ** Real'Machine_Mantissa + 1; Factor_Value (U, Y, E);
+         Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa, "round tie down");
+         U.Factor.Num := U.Factor.Num + 2; Factor_Value (U, Y, E);
+         Assert (E.Kind = Ok and Y = 2.0 ** Real'Machine_Mantissa + 4.0, "round tie up");
       end Properties;
       procedure Run (Fixtures : Boolean) is begin if Fixtures then Replay_Fixtures; else Properties; end if;
       end Run;

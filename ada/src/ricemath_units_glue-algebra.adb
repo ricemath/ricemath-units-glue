@@ -57,6 +57,9 @@ package body Ricemath_Units_Glue.Algebra is
             To_Text ("the power of pi of the unit is larger than 4"));
          return;
       end if;
+      if A = 0 then
+         return;
+      end if;
       while A < B loop
          A := A * 2;
          Exp := Exp - 1;
@@ -80,6 +83,9 @@ package body Ricemath_Units_Glue.Algebra is
          M := M + 1;
       end if;
       Value := Real'Scaling (Real (M), Exp - Real'Machine_Mantissa + 1);
+      if U.Factor.Num < 0 then
+         Value := -Value;
+      end if;
       if F_Ops.Pi_Power (U.Pi, Pi) then
          Value := Value * Pi;
       end if;
