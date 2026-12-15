@@ -20,6 +20,30 @@ package body Test_Algebra is
       package Ops is new Ricemath_Units_Glue.Float_Ops (Real);
       use A;
       Dir : constant String := "tests/fixtures/";
+      type Rows is array (1 .. 708) of Unbounded_String;
+      function Load return Rows is
+         F : Ada.Text_IO.File_Type;
+         Data : Rows;
+         I : Natural := 0;
+      begin
+         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
+         while not Ada.Text_IO.End_Of_File (F) loop
+            declare
+               R : constant String := Ada.Text_IO.Get_Line (F);
+            begin
+               if R'Length > 0 and then R (R'First) /= '#'
+                 and then Field (R, 1) /= "function"
+               then
+                  I := I + 1;
+                  Data (I) := To_Unbounded_String (R);
+               end if;
+            end;
+         end loop;
+         Ada.Text_IO.Close (F);
+         Assert (I = Data'Length, "loaded exact definitions");
+         return Data;
+      end Load;
+      Definitions : constant Rows := Load;
       function Part (S : String; N : Positive; Sep : Character) return String is
          First : Positive := S'First;
          Count : Positive := 1;
@@ -52,22 +76,18 @@ package body Test_Algebra is
       end Decode;
       --  Definitions come only from generated fixture rows, never typed table values.
       function Lookup (Symbol : String) return Unit is
-         F : Ada.Text_IO.File_Type;
       begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
-         while not Ada.Text_IO.End_Of_File (F) loop
+         for Data of Definitions loop
             declare
-               R : constant String := Ada.Text_IO.Get_Line (F);
+               R : constant String := To_String (Data);
             begin
                if Field (R, 1) = "find_unit" and then Field (R, 2) = Symbol
                  and then Field (R, 3) = "-"
                then
-                  Ada.Text_IO.Close (F);
                   return Decode (Field (R, 4));
                end if;
             end;
          end loop;
-         Ada.Text_IO.Close (F);
          Assert (False, "missing fixture unit " & Symbol);
          return One;
       end Lookup;
@@ -96,12 +116,10 @@ package body Test_Algebra is
             begin
                if Ada.Strings.Fixed.Index (Base, "|") /= 0 then
                   declare
-                     F : Ada.Text_IO.File_Type;
                   begin
-                     Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
-                     while not Ada.Text_IO.End_Of_File (F) loop
+                     for Data of Definitions loop
                         declare
-                           R : constant String := Ada.Text_IO.Get_Line (F);
+                           R : constant String := To_String (Data);
                         begin
                            if Field (R, 1) = "find_prefix"
                              and then Field (R, 2) = Part (Base, 1, '|')
@@ -117,7 +135,6 @@ package body Test_Algebra is
                            end if;
                         end;
                      end loop;
-                     Ada.Text_IO.Close (F);
                   end;
                   V := Lookup (Part (Base, 2, '|'));
                   W.Factor := P;
@@ -213,7 +230,7 @@ package body Test_Algebra is
          Path : constant String := Dir &
            (if Real'Machine_Mantissa = 24 then "values_f32.tsv" else "values.tsv");
       begin
-         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv", Form => "shared=yes");
+         Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Dir & "exact.tsv");
          while not Ada.Text_IO.End_Of_File (F) loop
             Exact_Row (Ada.Text_IO.Get_Line (F), Count);
          end loop;
