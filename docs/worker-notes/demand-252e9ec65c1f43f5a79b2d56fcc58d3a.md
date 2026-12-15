@@ -11,3 +11,4 @@ The first AUnit run failed on the absent page as intended. The page now passes c
 All 11 AUnit tests pass. A changed documented output was rejected with its document line; restored it. Checking the standalone build and full gate next.
 Standalone example builds and prints the documented output. The full gate has passed page, spec, formatting and Rust lint checks; waiting for the remaining language checks.
 The final Ada checks and TOML parse pass; git diff --check is clean. The full gate is still running C static analysis; no task failure has appeared.
+C, JavaScript, Python and shell lint stages passed. The gate is now building and running the Rust suites; the Ada documentation remains checked.
