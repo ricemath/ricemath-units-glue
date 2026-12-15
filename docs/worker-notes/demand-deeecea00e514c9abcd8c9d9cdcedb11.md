@@ -27,3 +27,4 @@ The gate rerun is still active with writable caches; no new source changes. Wait
 The gate rerun is still active with writable caches; no new source changes. Waiting for the final result.
 The writable-cache rerun passed Go lint, race tests, benchmarks, and cross-builds, then stopped in the existing standalone-Go tar step with an invalid archive. Investigating this environment failure without changing task-external source.
 Confirmed the worker Git wrapper inserts text into the binary archive stream. Native /usr/bin/git archive produces a valid tar stream. Rerunning the gate with only its read-only archive command routed to native Git, plus writable tool caches.
+The full gate rerun remains active with writable caches and a valid native Git archive stream. Implementation is unchanged; waiting for the remaining checks.
