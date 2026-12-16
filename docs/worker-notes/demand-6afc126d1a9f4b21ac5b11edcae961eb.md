@@ -8,3 +8,4 @@ Plan: run the gate, fix format, verify fixtures/sha, re-run gate, commit.
 - 2026-12-16T00:06:04Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-6afc126d1a9f4b21ac5b11edcae961eb.md.
 - 2026-12-16T00:07:04Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-6afc126d1a9f4b21ac5b11edcae961eb.md.
 - 2026-12-16T00:08:06Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-6afc126d1a9f4b21ac5b11edcae961eb.md.
+- gate fail = ruff format on python/README.md code blocks; ruff.toml is pinned by check_lints, so added the blank lines (outside listed scope). Next: full gate.
