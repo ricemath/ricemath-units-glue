@@ -1,3 +1,4 @@
 Run demand-6afc: continue refactory 12; resolve review finding (tools/gate.sh exits 1: ruff format would reformat 1 file, pyrmathunitsglue line).
 Plan: run the gate, fix format, verify fixtures/sha, re-run gate, commit.
 - 2026-12-16T00:01:00Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-6afc126d1a9f4b21ac5b11edcae961eb.md.
+- 2026-12-16T00:02:02Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-6afc126d1a9f4b21ac5b11edcae961eb.md.
