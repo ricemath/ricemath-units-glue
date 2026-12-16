@@ -36,15 +36,16 @@ func FormatBase(d Dimension, buf []uint8) (string, error) {
 // including dimension, factor, pi power, offset and stored value. InvalidInputError
 // names u when no row is equal. Table order resolves aliases.
 func SymbolOf(u *Unit) (string, error) {
-	for _, row := range &lookupUnits {
-		if equalLookupUnit(row.Unit, *u) {
+	for i := range lookupUnits {
+		row := &lookupUnits[i]
+		if equalLookupUnit(&row.Unit, u) {
 			return row.Symbol, nil
 		}
 	}
 	return "", &InvalidInputError{Name: "u", Reason: "no unit of the table is equal"}
 }
 
-func equalLookupUnit(a, b Unit) bool {
+func equalLookupUnit(a, b *Unit) bool {
 	return a.Dimension() == b.Dimension() && a.Pi() == b.Pi() && a.Value() == b.Value() &&
 		a.Factor().Numer().Cmp(b.Factor().Numer()) == 0 && a.Factor().Denom().Cmp(b.Factor().Denom()) == 0 &&
 		a.Offset().Numer().Cmp(b.Offset().Numer()) == 0 && a.Offset().Denom().Cmp(b.Offset().Denom()) == 0

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Check the package page: its sections, its examples and their output, its links and its metadata."""
+"""Check the package page: sections, examples and output, links and metadata."""
 
 import contextlib
 import io
@@ -11,11 +11,25 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parents[1]
 README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
-FUNCTIONS = (
-    "product quotient power root find_unit find_prefix parse_unit convert convert_exact "
-    "convert_text factor_value conversion format_base symbol_of arguments find_argument "
-    "check_argument"
-).split()
+FUNCTIONS = [
+    "product",
+    "quotient",
+    "power",
+    "root",
+    "find_unit",
+    "find_prefix",
+    "parse_unit",
+    "convert",
+    "convert_exact",
+    "convert_text",
+    "factor_value",
+    "conversion",
+    "format_base",
+    "symbol_of",
+    "arguments",
+    "find_argument",
+    "check_argument",
+]
 SECTION_FIELDS = ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method")
 
 
@@ -85,5 +99,7 @@ def test_pyproject_readme_and_urls() -> None:
     project = tomllib.loads(text)["project"]
     assert len(project["description"]) <= 120
     assert project["keywords"]
-    assert {"Homepage", "Documentation", "Repository", "Issues", "Changelog"} <= set(project["urls"])
+    assert {"Homepage", "Documentation", "Repository", "Issues", "Changelog"} <= set(
+        project["urls"]
+    )
     assert not [c for c in project["classifiers"] if c.startswith("License ::")]

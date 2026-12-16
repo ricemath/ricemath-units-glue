@@ -29,11 +29,11 @@ func TestArgumentsFindArgumentCheckArgumentReplays(t *testing.T) {
 				return "", err
 			}
 			if c.name == "find_argument" {
-				return fmt.Sprintf("%s|%s|%s|%s", r.Role, r.Stated, r.Expression, unitText(r.Unit)), nil
+				return fmt.Sprintf("%s|%s|%s|%s", r.Role, r.Stated, r.Expression, unitText(&r.Unit)), nil
 			}
 			u := unitOf(p[4])
 			conversion, err := CheckArgument(r, &u)
-			return conversionText(conversion), err
+			return conversionText(&conversion), err
 		})
 	}
 }

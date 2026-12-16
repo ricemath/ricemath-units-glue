@@ -42,8 +42,8 @@ func fixtureInt(s string) int32 {
 	}
 	return int32(v)
 }
-func args(s string) []string         { return strings.Split(s, ",") }
-func pair(s string) (string, string) { p := strings.SplitN(s, ",", 2); return p[0], p[1] }
+func args(s string) []string               { return strings.Split(s, ",") }
+func pair(s string) (first, second string) { p := strings.SplitN(s, ",", 2); return p[0], p[1] }
 func fixtureRational(s string) Rational {
 	p := strings.Split(s+"/1", "/")
 	return fixtureMust(NewRational(rationalInteger(p[0]), rationalInteger(p[1])))
@@ -112,11 +112,13 @@ func unitOf(s string) Unit {
 	return out
 }
 
-func unitText(u Unit) string {
+func unitText(u *Unit) string {
 	return strings.NewReplacer("[", "", "]", "", " ", ",").Replace(fmt.Sprintf("%v;%s;%d;%s", u.Dimension().Exponents, u.Factor(), u.Pi(), u.Offset()))
 }
 
-func conversionText(c Conversion) string { return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero()) }
+func conversionText(c *Conversion) string {
+	return fmt.Sprintf("%s;%d;%s", c.Ratio(), c.Pi(), c.Zero())
+}
 
 func code(e error) string {
 	if e == nil {
@@ -134,7 +136,7 @@ func code(e error) string {
 	return e.Error()
 }
 
-func replayCall[T Float](f any, s string) (string, float64, error) {
+func replayCall[T Float](f any, s string) (text string, value float64, err error) {
 	switch f := f.(type) {
 	case func(*Unit) (T, error):
 		u := unitOf(s)
@@ -144,17 +146,17 @@ func replayCall[T Float](f any, s string) (string, float64, error) {
 		a, b := pair(s)
 		u := unitOf(a)
 		v, e := f(&u, fixtureInt(b))
-		return unitText(v), 0, e
+		return unitText(&v), 0, e
 	case func(*Unit, *Unit) (Unit, error):
 		a, b := pair(s)
 		u, v := unitOf(a), unitOf(b)
 		out, e := f(&u, &v)
-		return unitText(out), 0, e
+		return unitText(&out), 0, e
 	case func(*Unit, *Unit) (Conversion, error):
 		a, b := pair(s)
 		u, v := unitOf(a), unitOf(b)
 		out, e := f(&u, &v)
-		return conversionText(out), 0, e
+		return conversionText(&out), 0, e
 	default:
 		panic("unsupported replay argument shape")
 	}
