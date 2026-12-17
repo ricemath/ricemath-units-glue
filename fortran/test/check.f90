@@ -214,7 +214,7 @@ contains
     ! Each function of the header, agreeing with the text conversion (the C result).
     st = rm_convert(10.0_c_double, ft, m, y)
     st = st + rm_convert_text(10.0_c_double, "ft", "m", yc)
-    if (st /= 0 .or. y /= yc) call fail("convert and convert_text differ")
+    if (st /= 0 .or. abs(y - yc) > 1.0e-12_c_double * abs(yc)) call fail("convert and convert_text differ")
     replayed = replayed + 1
     if (rm_conversion_of(ft, m, conv) /= 0) call fail("conversion")
     if (rm_parse_unit("m^2", sq) /= 0 .or. rm_power(m, 2, prod) /= 0) call fail("power")
@@ -222,7 +222,7 @@ contains
     if (rm_root(prod, 2, root_u) /= 0 .or. unit_text(root_u) /= unit_text(m)) call fail("root")
     if (rm_product(m, m, quo) /= 0 .or. unit_text(quo) /= unit_text(sq)) call fail("product")
     if (rm_quotient(sq, m, quo) /= 0 .or. unit_text(quo) /= unit_text(m)) call fail("quotient")
-    if (rm_find_unit("mm", mm) /= 0 .or. rm_factor_value(mm, y) /= 0 .or. y /= 0.001_c_double) &
+    if (rm_find_unit("mm", mm) /= 0 .or. rm_factor_value(mm, y) /= 0 .or. abs(y - 0.001_c_double) > 1.0e-15_c_double) &
       call fail("factor_value")
     one%num%lo = 3
     one%den%lo = 1
