@@ -198,6 +198,11 @@ contains
         if (rm_find_unit(trim(f(2)), u) /= 0) cycle
         st = rm_symbol_of(u, text, dt)
         replayed = replayed + 1
+        if (trim(f(2)) == "degC" .or. trim(f(2)) == "degF") then
+          ! the C library rejects an affine unit here (an error, not a stop)
+          if (st == 0) call fail("symbol_of affine accepted "//trim(f(2)))
+          cycle
+        end if
         if (st /= 0) then
           call fail("symbol_of status "//trim(f(2))//" "//rm_detail_reason(dt)//" "//unit_text(u))
         else if (text /= trim(f(4))) then
