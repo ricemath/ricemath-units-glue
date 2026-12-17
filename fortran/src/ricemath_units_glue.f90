@@ -146,7 +146,7 @@ module ricemath_units_glue
       import
       character(kind=c_char), intent(in) :: k(*), f(*), v(*)
       integer(c_size_t), value :: nk, nf, nv, cap
-      type(rm_argument), intent(out) :: buf(*)
+      type(rm_argument), intent(inout) :: buf(*)
       integer(c_size_t), intent(out) :: count
       type(rm_detail), intent(out) :: d
     end function
