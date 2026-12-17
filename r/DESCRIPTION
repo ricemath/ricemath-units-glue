@@ -1,0 +1,12 @@
+Package: ricemathunitsglue
+Type: Package
+Title: Unit Conversion and Dimension Checks
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"), email = "noreply@example.invalid")
+Description: Converts values between units and checks the dimensions of
+    units. It calls the C library of the ricemath units glue project.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.0.0)
+Suggests: testthat (>= 3.0.0)
+NeedsCompilation: yes
