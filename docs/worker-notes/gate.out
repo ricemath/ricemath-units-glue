@@ -733,3 +733,4 @@ lint standard v1: ok, 6 baseline exceptions
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138294-434312dac11c41838041381d4f3ddee2/demand-cf7615669d944f3dbcf9932d16db1ad0-20261217-101224/work/capi/examples/example.c.
 1756 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138294-434312dac11c41838041381d4f3ddee2/demand-cf7615669d944f3dbcf9932d16db1ad0-20261217-101224/work/capi/tests/smoke.c.
+5877 warnings generated.
