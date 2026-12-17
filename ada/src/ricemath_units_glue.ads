@@ -4,7 +4,7 @@
 package Ricemath_Units_Glue
   with SPARK_Mode => On, Pure
 is
-   Version : constant String := "0.1.2";
+   Version : constant String := "0.1.1";
 
    --  Same value as MAX_PI_POWER, MAX_UNIT_PI and BASE_COUNT of src/.
    Max_Pi_Power : constant := 8;

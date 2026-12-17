@@ -5,6 +5,9 @@ with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
+with Test_Fixture_Reader;
+with Test_Algebra;
+with Test_Documentation;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 procedure Test_Runner is
    use AUnit.Assertions;
@@ -35,7 +38,7 @@ procedure Test_Runner is
    procedure Test_Version (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      Check (Version, "0.1.2", "Version equals Cargo.toml");
+      Check (Version, "0.1.1", "Version equals Cargo.toml");
    end Test_Version;
    procedure Test_Texts (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
@@ -79,6 +82,14 @@ procedure Test_Runner is
       Result.Add_Test (Caller.Create ("Version", Test_Version'Access));
       Result.Add_Test (Caller.Create ("Error texts", Test_Texts'Access));
       Result.Add_Test (Caller.Create ("Constants", Test_Constants'Access));
+      Result.Add_Test (Caller.Create ("Fixture row counts", Test_Fixture_Reader.Test_Row_Counts'Access));
+      Result.Add_Test (Caller.Create ("Bad fixture row", Test_Fixture_Reader.Test_Bad_Row'Access));
+      Result.Add_Test (Caller.Create ("Fixture numbers", Test_Fixture_Reader.Test_Special_Numbers'Access));
+      Result.Add_Test (Caller.Create ("Replay rows", Test_Fixture_Reader.Test_Replay_Rows'Access));
+      Result.Add_Test (Caller.Create ("Float helpers", Test_Fixture_Reader.Test_Float_Ops'Access));
+      Result.Add_Test (Caller.Create ("Algebra, conversion, format, lookup fixtures", Test_Algebra.Test_Replay'Access));
+      Result.Add_Test (Caller.Create ("Algebra, conversion, format, lookup properties", Test_Algebra.Test_Properties'Access));
+      Result.Add_Test (Caller.Create ("Ada documentation", Test_Documentation.Check'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

@@ -1,0 +1,16 @@
+with Fixture_Reader; use Fixture_Reader;
+
+package body Replay is
+   function Row_Ok (Row : String; Y, Eps, Tiny : Long_Float) return Boolean is
+      O : constant Long_Float := To_Number (Field (Row, 5));
+      B : constant Long_Float :=
+        Bound (Eps, Tiny, To_Number (Field (Row, 6)), To_Number (Field (Row, 7)));
+      X_Text : constant String := Field (Row, 8);
+   begin
+      if not Within (Y, O, B) then
+         return False;
+      end if;
+      return X_Text = "-"
+        or else Within (Y, To_Number (X_Text), B + abs (To_Number (X_Text) - O));
+   end Row_Ok;
+end Replay;
