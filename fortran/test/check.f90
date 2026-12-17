@@ -83,6 +83,14 @@ contains
     end if
   end function
 
+  function int_text(i) result(s)
+    integer(c_int32_t), intent(in) :: i
+    character(len=:), allocatable :: s
+    character(len=16) :: b
+    write (b, "(i0)") i
+    s = trim(b)
+  end function
+
   function unit_text(u) result(s)
     type(rm_unit), intent(in) :: u
     character(len=:), allocatable :: s
@@ -225,8 +233,14 @@ contains
     if (rm_conversion_of(ft, m, conv) /= 0) call fail("conversion")
     if (rm_parse_unit("m^2", sq) /= 0 .or. rm_power(m, 2, prod) /= 0) call fail("power")
     if (unit_text(prod) /= unit_text(sq)) call fail("power value")
-    if (rm_root(prod, 2, root_u) /= 0 .or. unit_text(root_u) /= unit_text(m)) call fail("root")
-    if (rm_product(m, m, quo) /= 0 .or. unit_text(quo) /= unit_text(sq)) call fail("product")
+    st = rm_root(prod, 2, root_u, detail)
+    if (st /= 0 .or. unit_text(root_u) /= unit_text(m)) then
+      call fail("root "//int_text(st)//" "//unit_text(root_u)//" vs "//unit_text(m))
+    end if
+    st = rm_product(m, m, quo, detail)
+    if (st /= 0 .or. unit_text(quo) /= unit_text(sq)) then
+      call fail("product "//int_text(st)//" "//unit_text(quo)//" vs "//unit_text(sq))
+    end if
     if (rm_quotient(sq, m, quo) /= 0 .or. unit_text(quo) /= unit_text(m)) call fail("quotient")
     if (rm_find_unit("mm", mm) /= 0 .or. rm_factor_value(mm, y) /= 0 .or. abs(y - 0.001_c_double) > 1.0e-15_c_double) &
       call fail("factor_value")
