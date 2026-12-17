@@ -17,7 +17,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
         "Java (under construction)|#java",
     ),
     *("Ada (under construction)|#ada", "Kotlin (under construction)|#kotlin"),
-    *("Fortran (under construction)|#fortran", "MATLAB and Octave|docs/matlab.md"),
+    *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
     *("C# and .NET (under construction)|#csharp", "Excel|docs/excel.md"),
     *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
     *("Visual Basic (under construction)|#vb", "COBOL|cobol/README.md"),
@@ -38,7 +38,14 @@ BANNED = r"factory-progress|dev-0|PLAN\.md|mutants|lint standard|fixture|route [
 BANNED += r"|not yet published|names no overlap"
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
-PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "cobol/README.md")
+PAGES = (
+    "README.md",
+    "python/README.md",
+    "wasm/js/README.md",
+    "go/README.md",
+    "fortran/README.md",
+    "cobol/README.md",
+)
 
 
 def norm(name: str) -> str:
