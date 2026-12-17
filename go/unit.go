@@ -29,23 +29,23 @@ func unitFromParts(dimension Dimension, factor Rational, pi int32, offset Ration
 }
 
 // Dimension returns the seven SI exponents of the unit; it cannot fail.
-func (u Unit) Dimension() Dimension { return u.dimension }
+func (u Unit) Dimension() Dimension { return u.dimension } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Factor returns the positive, unitless rational part of the SI scale; no errors.
-func (u Unit) Factor() Rational { return u.factor }
+func (u Unit) Factor() Rational { return u.factor } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Pi returns the dimensionless integer power of pi in the SI scale; no errors.
-func (u Unit) Pi() int32 { return u.pi }
+func (u Unit) Pi() int32 { return u.pi } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Offset returns the exact additive offset in this unit, zero for linear units; no errors.
-func (u Unit) Offset() Rational { return u.offset }
+func (u Unit) Offset() Rational { return u.offset } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Value returns the cached SI scale: rounded factor times rounded pi^pi, rounded
 // to float64. With pi = 0 it has one rounding. It cannot fail.
-func (u Unit) Value() float64 { return u.value }
+func (u Unit) Value() float64 { return u.value } //nolint:gocritic // a pointer receiver changes the public method set
 
 // IsAffine reports offset != 0, identifying absolute temperature scales; no errors.
-func (u Unit) IsAffine() bool { return !u.offset.IsZero() }
+func (u Unit) IsAffine() bool { return !u.offset.IsZero() } //nolint:gocritic // a pointer receiver changes the public method set
 
 func factorValue[T Float](r Rational, pi int32) (T, error) {
 	if pi < -4 || pi > 4 {
@@ -94,10 +94,10 @@ func newConversion(ratio Rational, pi int32, zero Rational) Conversion {
 }
 
 // Ratio returns the positive, unitless rational ratio of SI factors; no errors.
-func (c Conversion) Ratio() Rational { return c.ratio }
+func (c Conversion) Ratio() Rational { return c.ratio } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Pi returns the dimensionless power of pi in the factor ratio; no errors.
-func (c Conversion) Pi() int32 { return c.pi }
+func (c Conversion) Pi() int32 { return c.pi } //nolint:gocritic // a pointer receiver changes the public method set
 
 // Zero returns the value in the source unit that maps to zero in the target; no errors.
-func (c Conversion) Zero() Rational { return c.zero }
+func (c Conversion) Zero() Rational { return c.zero } //nolint:gocritic // a pointer receiver changes the public method set
