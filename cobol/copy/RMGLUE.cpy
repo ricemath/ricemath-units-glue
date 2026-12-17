@@ -18,7 +18,7 @@
        78 RM-DETAIL-EXPECTED-VALUE VALUE 8.
        78 RM-DETAIL-FOUND-VALUE    VALUE 16.
       *> RmUnitsglueErrorDetail (208 bytes).
-       01 DETAIL.
+       01 DETAIL-AREA.
           05 DETAIL-CODE           USAGE BINARY-LONG.
           05 DETAIL-SET            USAGE BINARY-LONG UNSIGNED.
           05 DETAIL-EXPECTED       USAGE BINARY-DOUBLE UNSIGNED.

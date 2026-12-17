@@ -1,0 +1,735 @@
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: setup provides every gate tool
+    # Subtest: c++ is provided
+    ok 1 - c++ is provided
+      ---
+      duration_ms: 1.617764
+      type: 'test'
+      ...
+    # Subtest: cargo is provided
+    ok 2 - cargo is provided
+      ---
+      duration_ms: 0.237874
+      type: 'test'
+      ...
+    # Subtest: cc is provided
+    ok 3 - cc is provided
+      ---
+      duration_ms: 0.225636
+      type: 'test'
+      ...
+    # Subtest: clang-tidy is provided
+    ok 4 - clang-tidy is provided
+      ---
+      duration_ms: 0.244225
+      type: 'test'
+      ...
+    # Subtest: cobc is provided
+    ok 5 - cobc is provided
+      ---
+      duration_ms: 0.33916
+      type: 'test'
+      ...
+    # Subtest: cppcheck is provided
+    ok 6 - cppcheck is provided
+      ---
+      duration_ms: 0.198264
+      type: 'test'
+      ...
+    # Subtest: g++ is provided
+    ok 7 - g++ is provided
+      ---
+      duration_ms: 0.190083
+      type: 'test'
+      ...
+    # Subtest: gcc is provided
+    ok 8 - gcc is provided
+      ---
+      duration_ms: 0.271123
+      type: 'test'
+      ...
+    # Subtest: go is provided
+    ok 9 - go is provided
+      ---
+      duration_ms: 0.516924
+      type: 'test'
+      ...
+    # Subtest: gofumpt is provided
+    ok 10 - gofumpt is provided
+      ---
+      duration_ms: 0.777791
+      type: 'test'
+      ...
+    # Subtest: goimports is provided
+    ok 11 - goimports is provided
+      ---
+      duration_ms: 0.224159
+      type: 'test'
+      ...
+    # Subtest: golangci-lint is provided
+    ok 12 - golangci-lint is provided
+      ---
+      duration_ms: 0.16386
+      type: 'test'
+      ...
+    # Subtest: mh_lint is provided
+    ok 13 - mh_lint is provided
+      ---
+      duration_ms: 0.106495
+      type: 'test'
+      ...
+    # Subtest: mh_metric is provided
+    ok 14 - mh_metric is provided
+      ---
+      duration_ms: 0.096766
+      type: 'test'
+      ...
+    # Subtest: mh_style is provided
+    ok 15 - mh_style is provided
+      ---
+      duration_ms: 0.118583
+      type: 'test'
+      ...
+    # Subtest: mkoctfile is provided
+    ok 16 - mkoctfile is provided
+      ---
+      duration_ms: 0.098533
+      type: 'test'
+      ...
+    # Subtest: nm is provided
+    ok 17 - nm is provided
+      ---
+      duration_ms: 0.092213
+      type: 'test'
+      ...
+    # Subtest: node is provided
+    ok 18 - node is provided
+      ---
+      duration_ms: 0.166856
+      type: 'test'
+      ...
+    # Subtest: octave is provided
+    ok 19 - octave is provided
+      ---
+      duration_ms: 0.150787
+      type: 'test'
+      ...
+    # Subtest: perl is provided
+    ok 20 - perl is provided
+      ---
+      duration_ms: 0.159636
+      type: 'test'
+      ...
+    # Subtest: perlcritic is provided
+    ok 21 - perlcritic is provided
+      ---
+      duration_ms: 0.173766
+      type: 'test'
+      ...
+    # Subtest: perltidy is provided
+    ok 22 - perltidy is provided
+      ---
+      duration_ms: 0.166677
+      type: 'test'
+      ...
+    # Subtest: podchecker is provided
+    ok 23 - podchecker is provided
+      ---
+      duration_ms: 0.156857
+      type: 'test'
+      ...
+    # Subtest: prove is provided
+    ok 24 - prove is provided
+      ---
+      duration_ms: 0.158013
+      type: 'test'
+      ...
+    # Subtest: python3 is provided
+    ok 25 - python3 is provided
+      ---
+      duration_ms: 0.165577
+      type: 'test'
+      ...
+    # Subtest: ruff is provided
+    ok 26 - ruff is provided
+      ---
+      duration_ms: 0.196381
+      type: 'test'
+      ...
+    # Subtest: rustup is provided
+    ok 27 - rustup is provided
+      ---
+      duration_ms: 0.171131
+      type: 'test'
+      ...
+    # Subtest: staticcheck is provided
+    ok 28 - staticcheck is provided
+      ---
+      duration_ms: 0.160333
+      type: 'test'
+      ...
+    # Subtest: tsc is provided
+    ok 29 - tsc is provided
+      ---
+      duration_ms: 0.163997
+      type: 'test'
+      ...
+    # Subtest: wine is provided
+    ok 30 - wine is provided
+      ---
+      duration_ms: 0.148051
+      type: 'test'
+      ...
+    # Subtest: x86_64-w64-mingw32-gcc is provided
+    ok 31 - x86_64-w64-mingw32-gcc is provided
+      ---
+      duration_ms: 0.150294
+      type: 'test'
+      ...
+    # Subtest: Perl::Tidy has a fixed version and apt perltidy is not used
+    ok 32 - Perl::Tidy has a fixed version and apt perltidy is not used
+      ---
+      duration_ms: 0.85138
+      type: 'test'
+      ...
+    # Subtest: pytest and Test2::V0 are installed
+    ok 33 - pytest and Test2::V0 are installed
+      ---
+      duration_ms: 0.225113
+      type: 'test'
+      ...
+    1..33
+ok 1 - setup provides every gate tool
+  ---
+  duration_ms: 14.879977
+  type: 'suite'
+  ...
+# Subtest: missing tool
+    # Subtest: c++ missing
+    ok 1 - c++ missing
+      ---
+      duration_ms: 9.62355
+      type: 'test'
+      ...
+    # Subtest: cargo missing
+    ok 2 - cargo missing
+      ---
+      duration_ms: 5.801088
+      type: 'test'
+      ...
+    # Subtest: cc missing
+    ok 3 - cc missing
+      ---
+      duration_ms: 6.534179
+      type: 'test'
+      ...
+    # Subtest: clang-tidy missing
+    ok 4 - clang-tidy missing
+      ---
+      duration_ms: 5.820812
+      type: 'test'
+      ...
+    # Subtest: cobc missing
+    ok 5 - cobc missing
+      ---
+      duration_ms: 7.896273
+      type: 'test'
+      ...
+    # Subtest: cppcheck missing
+    ok 6 - cppcheck missing
+      ---
+      duration_ms: 8.132528
+      type: 'test'
+      ...
+    # Subtest: g++ missing
+    ok 7 - g++ missing
+      ---
+      duration_ms: 6.347183
+      type: 'test'
+      ...
+    # Subtest: gcc missing
+    ok 8 - gcc missing
+      ---
+      duration_ms: 4.974443
+      type: 'test'
+      ...
+    # Subtest: go missing
+    ok 9 - go missing
+      ---
+      duration_ms: 6.402536
+      type: 'test'
+      ...
+    # Subtest: gofumpt missing
+    ok 10 - gofumpt missing
+      ---
+      duration_ms: 6.764967
+      type: 'test'
+      ...
+    # Subtest: goimports missing
+    ok 11 - goimports missing
+      ---
+      duration_ms: 7.042685
+      type: 'test'
+      ...
+    # Subtest: golangci-lint missing
+    ok 12 - golangci-lint missing
+      ---
+      duration_ms: 11.025399
+      type: 'test'
+      ...
+    # Subtest: mh_lint missing
+    ok 13 - mh_lint missing
+      ---
+      duration_ms: 8.918541
+      type: 'test'
+      ...
+    # Subtest: mh_metric missing
+    ok 14 - mh_metric missing
+      ---
+      duration_ms: 8.190625
+      type: 'test'
+      ...
+    # Subtest: mh_style missing
+    ok 15 - mh_style missing
+      ---
+      duration_ms: 7.805921
+      type: 'test'
+      ...
+    # Subtest: mkoctfile missing
+    ok 16 - mkoctfile missing
+      ---
+      duration_ms: 10.512651
+      type: 'test'
+      ...
+    # Subtest: nm missing
+    ok 17 - nm missing
+      ---
+      duration_ms: 9.560428
+      type: 'test'
+      ...
+    # Subtest: node missing
+    ok 18 - node missing
+      ---
+      duration_ms: 10.932448
+      type: 'test'
+      ...
+    # Subtest: octave missing
+    ok 19 - octave missing
+      ---
+      duration_ms: 8.683922
+      type: 'test'
+      ...
+    # Subtest: perl missing
+    ok 20 - perl missing
+      ---
+      duration_ms: 9.080628
+      type: 'test'
+      ...
+    # Subtest: perlcritic missing
+    ok 21 - perlcritic missing
+      ---
+      duration_ms: 9.88786
+      type: 'test'
+      ...
+    # Subtest: perltidy missing
+    ok 22 - perltidy missing
+      ---
+      duration_ms: 8.637495
+      type: 'test'
+      ...
+    # Subtest: podchecker missing
+    ok 23 - podchecker missing
+      ---
+      duration_ms: 11.619065
+      type: 'test'
+      ...
+    # Subtest: prove missing
+    ok 24 - prove missing
+      ---
+      duration_ms: 8.398567
+      type: 'test'
+      ...
+    # Subtest: python3 missing
+    ok 25 - python3 missing
+      ---
+      duration_ms: 7.443191
+      type: 'test'
+      ...
+    # Subtest: ruff missing
+    ok 26 - ruff missing
+      ---
+      duration_ms: 8.105819
+      type: 'test'
+      ...
+    # Subtest: rustup missing
+    ok 27 - rustup missing
+      ---
+      duration_ms: 9.115591
+      type: 'test'
+      ...
+    # Subtest: staticcheck missing
+    ok 28 - staticcheck missing
+      ---
+      duration_ms: 8.92549
+      type: 'test'
+      ...
+    # Subtest: tsc missing
+    ok 29 - tsc missing
+      ---
+      duration_ms: 8.442805
+      type: 'test'
+      ...
+    # Subtest: wine missing
+    ok 30 - wine missing
+      ---
+      duration_ms: 8.295019
+      type: 'test'
+      ...
+    # Subtest: x86_64-w64-mingw32-gcc missing
+    ok 31 - x86_64-w64-mingw32-gcc missing
+      ---
+      duration_ms: 7.688071
+      type: 'test'
+      ...
+    1..31
+ok 2 - missing tool
+  ---
+  duration_ms: 260.317626
+  type: 'suite'
+  ...
+# Subtest: missing Rust target
+    # Subtest: thumbv7em-none-eabihf missing
+    ok 1 - thumbv7em-none-eabihf missing
+      ---
+      duration_ms: 12.800203
+      type: 'test'
+      ...
+    # Subtest: wasm32-unknown-unknown missing
+    ok 2 - wasm32-unknown-unknown missing
+      ---
+      duration_ms: 21.031173
+      type: 'test'
+      ...
+    # Subtest: x86_64-pc-windows-gnu missing
+    ok 3 - x86_64-pc-windows-gnu missing
+      ---
+      duration_ms: 26.20274
+      type: 'test'
+      ...
+    # Subtest: rustup fails
+    ok 4 - rustup fails
+      ---
+      duration_ms: 14.567723
+      type: 'test'
+      ...
+    1..4
+ok 3 - missing Rust target
+  ---
+  duration_ms: 75.300939
+  type: 'suite'
+  ...
+# Subtest: workflow pin step
+    # Subtest: an unpinned uses line fails
+    ok 1 - an unpinned uses line fails
+      ---
+      duration_ms: 47.535784
+      type: 'test'
+      ...
+    # Subtest: a pinned uses line passes the step
+    ok 2 - a pinned uses line passes the step
+      ---
+      duration_ms: 93.335937
+      type: 'test'
+      ...
+    # Subtest: a folder without a workflow passes the step
+    ok 3 - a folder without a workflow passes the step
+      ---
+      duration_ms: 90.784529
+      type: 'test'
+      ...
+    1..3
+ok 4 - workflow pin step
+  ---
+  duration_ms: 232.230607
+  type: 'suite'
+  ...
+# Subtest: toolchain prerequisites
+    # Subtest: declares every required Rust target
+    ok 1 - declares every required Rust target
+      ---
+      duration_ms: 1.074186
+      type: 'test'
+      ...
+    1..1
+ok 5 - toolchain prerequisites
+  ---
+  duration_ms: 1.330384
+  type: 'suite'
+  ...
+# Subtest: release files
+    # Subtest: real release files pass
+    ok 1 - real release files pass
+      ---
+      duration_ms: 90.439943
+      type: 'test'
+      ...
+    # Subtest: a filled CFF doi fails
+    ok 2 - a filled CFF doi fails
+      ---
+      duration_ms: 58.628503
+      type: 'test'
+      ...
+    # Subtest: a filled Zenodo doi fails
+    ok 3 - a filled Zenodo doi fails
+      ---
+      duration_ms: 75.45
+      type: 'test'
+      ...
+    # Subtest: a filled CFF orcid fails
+    ok 4 - a filled CFF orcid fails
+      ---
+      duration_ms: 72.072625
+      type: 'test'
+      ...
+    # Subtest: a filled CFF date-released fails
+    ok 5 - a filled CFF date-released fails
+      ---
+      duration_ms: 63.178112
+      type: 'test'
+      ...
+    # Subtest: explicitly empty CFF owner fields pass
+    ok 6 - explicitly empty CFF owner fields pass
+      ---
+      duration_ms: 79.492206
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo title: "different" fails
+    ok 7 - invalid Zenodo title: "different" fails
+      ---
+      duration_ms: 60.670814
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo license: "different" fails
+    ok 8 - invalid Zenodo license: "different" fails
+      ---
+      duration_ms: 64.504656
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo publication_date: "filled" fails
+    ok 9 - invalid Zenodo publication_date: "filled" fails
+      ---
+      duration_ms: 73.933241
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo creators: [{"name":"Test","orcid":"filled"}] fails
+    ok 10 - invalid Zenodo creators: [{"name":"Test","orcid":"filled"}] fails
+      ---
+      duration_ms: 61.704213
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo creators: [{"name":"Test","orcid":""},{"name":"Test","orcid":"filled"}] fails
+    ok 11 - invalid Zenodo creators: [{"name":"Test","orcid":""},{"name":"Test","orcid":"filled"}] fails
+      ---
+      duration_ms: 74.196296
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo creators: [] fails
+    ok 12 - invalid Zenodo creators: [] fails
+      ---
+      duration_ms: 58.474787
+      type: 'test'
+      ...
+    # Subtest: invalid Zenodo doi: null fails
+    ok 13 - invalid Zenodo doi: null fails
+      ---
+      duration_ms: 64.304421
+      type: 'test'
+      ...
+    # Subtest: malformed JSON fails
+    ok 14 - malformed JSON fails
+      ---
+      duration_ms: 233.172545
+      type: 'test'
+      ...
+    # Subtest: invalid CFF cff-version fails
+    ok 15 - invalid CFF cff-version fails
+      ---
+      duration_ms: 58.510022
+      type: 'test'
+      ...
+    # Subtest: invalid CFF license fails
+    ok 16 - invalid CFF license fails
+      ---
+      duration_ms: 59.442882
+      type: 'test'
+      ...
+    # Subtest: invalid CFF title fails
+    ok 17 - invalid CFF title fails
+      ---
+      duration_ms: 57.898271
+      type: 'test'
+      ...
+    1..17
+ok 6 - release files
+  ---
+  duration_ms: 1308.05382
+  type: 'suite'
+  ...
+# Subtest: release CI workflow
+    # Subtest: installs the Excel lint dependencies in the gate's JavaScript tools folder
+    ok 1 - installs the Excel lint dependencies in the gate's JavaScript tools folder
+      ---
+      duration_ms: 0.612053
+      type: 'test'
+      ...
+    # Subtest: runs the gate on push and pull request with pinned actions
+    ok 2 - runs the gate on push and pull request with pinned actions
+      ---
+      duration_ms: 1.054119
+      type: 'test'
+      ...
+    1..2
+ok 7 - release CI workflow
+  ---
+  duration_ms: 1.926976
+  type: 'suite'
+  ...
+# Subtest: crates.io package step
+    # Subtest: the list of this repository passes
+    ok 1 - the list of this repository passes
+      ---
+      duration_ms: 139.411663
+      type: 'test'
+      ...
+    # Subtest: an extra path fails and the message names it
+    ok 2 - an extra path fails and the message names it
+      ---
+      duration_ms: 112.160955
+      type: 'test'
+      ...
+    # Subtest: a list without LICENSE-MIT fails
+    ok 3 - a list without LICENSE-MIT fails
+      ---
+      duration_ms: 88.0445
+      type: 'test'
+      ...
+    # Subtest: a failing cargo fails
+    ok 4 - a failing cargo fails
+      ---
+      duration_ms: 81.105958
+      type: 'test'
+      ...
+    1..4
+ok 8 - crates.io package step
+  ---
+  duration_ms: 422.807945
+  type: 'suite'
+  ...
+# Subtest: release workflow
+    # Subtest: runs only on a pushed v* tag
+    ok 1 - runs only on a pushed v* tag
+      ---
+      duration_ms: 0.967042
+      type: 'test'
+      ...
+    # Subtest: uses read permissions and publish-crate needs check and uses crates-io
+    ok 2 - uses read permissions and publish-crate needs check and uses crates-io
+      ---
+      duration_ms: 0.650071
+      type: 'test'
+      ...
+    # Subtest: pins each action by a full commit hash with its tag
+    ok 3 - pins each action by a full commit hash with its tag
+      ---
+      duration_ms: 0.595993
+      type: 'test'
+      ...
+    # Subtest: keeps the version-exists step before the conditional publish step
+    ok 4 - keeps the version-exists step before the conditional publish step
+      ---
+      duration_ms: 0.301473
+      type: 'test'
+      ...
+    # Subtest: allows only the organisation secret in the conditional publish step env
+    ok 5 - allows only the organisation secret in the conditional publish step env
+      ---
+      duration_ms: 0.822659
+      type: 'test'
+      ...
+    # Subtest: rejects the token at job scope
+    ok 6 - rejects the token at job scope
+      ---
+      duration_ms: 2.985884
+      type: 'test'
+      ...
+    # Subtest: rejects the token at second step scope
+    ok 7 - rejects the token at second step scope
+      ---
+      duration_ms: 0.488478
+      type: 'test'
+      ...
+    1..7
+ok 9 - release workflow
+  ---
+  duration_ms: 7.405396
+  type: 'suite'
+  ...
+1..9
+# tests 102
+# suites 9
+# pass 102
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2819.612702
+
+== action pins: no known-bad publish pin, every uses: line has a full commit hash (standard-library check)
+
+== workflow actions are pinned by full commit hash
+
+== npm workflow: publish only on tag npm-v*, environment npm, dry run on manual run, pinned actions
+self-test: each rule fails and the good file passes
+
+== workflow runners: no retired macOS runner (macos-13, macos-14)
+
+== publish workflow: py-v* trigger, publish job, trusted publishing, version check
+publish workflow: trigger, publish job, trusted publishing and version check present
+
+== release files: CITATION.cff and .zenodo.json
+
+== crates.io package: file list and size
+crates.io package: 49 files, archive 120641 bytes
+
+== python/pyproject.toml version equals the root Cargo.toml version (standard-library check)
+python version: python/pyproject.toml and Cargo.toml both state 0.1.1
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 10 files match tests/fixtures/MANIFEST
+
+== each public function is in a spec, each spec names a function module (standard-library check)
+check_specs: 7 specs, 19 functions, 19 implemented, all consistent
+
+== user pages: functions.md and every page with the user-page line (standard-library check)
+check_pages: self-test passed
+check_pages: pages correct
+
+== public function rustdoc sections (standard-library check)
+public function docs: OK
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s
+
+== lint standard v1
+lint standard v1: ok, 6 baseline exceptions
+lint standard v1: ok, 6 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.14s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138294-434312dac11c41838041381d4f3ddee2/demand-cf7615669d944f3dbcf9932d16db1ad0-20261217-101224/work/capi/examples/example.c.
+1756 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138294-434312dac11c41838041381d4f3ddee2/demand-cf7615669d944f3dbcf9932d16db1ad0-20261217-101224/work/capi/tests/smoke.c.

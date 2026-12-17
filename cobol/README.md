@@ -43,7 +43,7 @@ The program `cobol/examples/example.cob` converts 30 psi to pascals. Then it ask
                      BY REFERENCE TO-TEXT
                      BY VALUE TO-LEN
                      BY REFERENCE RESULT
-                     BY REFERENCE DETAIL
+                     BY REFERENCE DETAIL-AREA
                RETURNING STATUS-CODE
            END-CALL
 ```
@@ -62,7 +62,7 @@ The full program is in the file. It prints this:
 - A whole number has the width of the C type: `int32_t` is `USAGE BINARY-LONG`, `size_t` and `uint64_t` are `USAGE BINARY-DOUBLE UNSIGNED`.
 - A number that C takes by value goes `BY VALUE`. A text, a unit or a result goes `BY REFERENCE`.
 - A text is given as the address of its bytes and its length in bytes. It does not end with a zero byte.
-- A unit is the group `UNIT-A` of `RMGLUE.cpy` (104 bytes). The detail is the group `DETAIL` (208 bytes). You can pass `BY VALUE NULL` for the detail when you do not need it.
+- A unit is the group `UNIT-A` of `RMGLUE.cpy` (104 bytes). The detail is the group `DETAIL-AREA` (208 bytes). You can pass `BY VALUE NULL` for the detail when you do not need it.
 - Each function returns a status in `RETURNING`. Use a `USAGE BINARY-LONG` field for it.
 
 ## How to read an error
@@ -83,7 +83,7 @@ A function returns `RM-OK` (0) when it works. Any other number is an error, and 
 | 9 | `RM-PANIC` | The library failed inside. |
 | 10 | `RM-UNKNOWN-ERROR` | A kind that this version does not know. |
 
-The group `DETAIL` gets the field name in `DETAIL-FIELD` and the reason in `DETAIL-REASON` (text, filled with spaces). The bits of `DETAIL-SET` (`RM-DETAIL-EXPECTED`, `RM-DETAIL-FOUND`, `RM-DETAIL-INDEX`, `RM-DETAIL-EXPECTED-VALUE`, `RM-DETAIL-FOUND-VALUE`) tell which number fields hold a value.
+The group `DETAIL-AREA` gets the field name in `DETAIL-FIELD` and the reason in `DETAIL-REASON` (text, filled with spaces). The bits of `DETAIL-SET` (`RM-DETAIL-EXPECTED`, `RM-DETAIL-FOUND`, `RM-DETAIL-INDEX`, `RM-DETAIL-EXPECTED-VALUE`, `RM-DETAIL-FOUND-VALUE`) tell which number fields hold a value.
 
 ## Functions
 

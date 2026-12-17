@@ -28,7 +28,7 @@
                      BY REFERENCE TO-TEXT
                      BY VALUE TO-LEN
                      BY REFERENCE RESULT
-                     BY REFERENCE DETAIL
+                     BY REFERENCE DETAIL-AREA
                RETURNING STATUS-CODE
            END-CALL
            IF STATUS-CODE = RM-OK
@@ -42,7 +42,7 @@
                      BY REFERENCE BAD-TEXT
                      BY VALUE BAD-LEN
                      BY REFERENCE RESULT
-                     BY REFERENCE DETAIL
+                     BY REFERENCE DETAIL-AREA
                RETURNING STATUS-CODE
            END-CALL
            CALL STATIC "rm_unitsglue_error_kind"

@@ -88,7 +88,7 @@
                      BY REFERENCE UNIT-TO
                      BY VALUE TO-LEN
                      BY REFERENCE RESULT
-                     BY REFERENCE DETAIL
+                     BY REFERENCE DETAIL-AREA
                RETURNING STATUS-CODE
            END-CALL
            IF F-ERROR(1:1) = "-"
