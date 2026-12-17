@@ -32,7 +32,7 @@
                RETURNING STATUS-CODE
            END-CALL
            IF STATUS-CODE = RM-OK
-               MOVE RESULT TO SHOWN
+               COMPUTE SHOWN ROUNDED = RESULT
                DISPLAY "30 psi in Pa: " SHOWN
            END-IF
            CALL STATIC "rm_unitsglue_convert_text"
@@ -50,5 +50,4 @@
                RETURNING KIND-CODE
            END-CALL
            DISPLAY "30 psi in kg: status " STATUS-CODE " kind " KIND-CODE
-           DISPLAY "reason: " FUNCTION TRIM(DETAIL-REASON)
            STOP RUN.

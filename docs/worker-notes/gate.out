@@ -1835,3 +1835,26 @@ Files=8, Tests=8456, 51 wallclock secs ( 0.99 usr  0.07 sys + 49.99 cusr  0.35 c
 Result: PASS
 
 == Perl: standalone CPAN tarball, metadata, distcheck and unpacked make test
+perl/t/21-dist.t .. ok
+All tests successful.
+Files=1, Tests=53, 39 wallclock secs ( 0.04 usr  0.00 sys + 54.80 cusr  1.08 csys = 55.92 CPU)
+Result: PASS
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.16s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1305 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== COBOL: GnuCOBOL 3 or later, example of cobol/README.md and cobol/tests (static C library)
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+Binary files target/cobol/example-expected.txt and target/cobol/example-actual.txt differ
