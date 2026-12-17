@@ -1820,3 +1820,10 @@ perl/t/22-pod.t source OK
 perl/t/lib/Fixture.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+perl/t/00-dist.t ....... ok
+perl/t/12-dimension.t .. ok
+perl/t/13-rational.t ... ok
+perl/t/14-unit.t ....... ok
+perl/t/15-algebra.t .... ok
