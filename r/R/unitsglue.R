@@ -182,6 +182,30 @@ exponents <- function(x, ...) {
   readBin(as_unit(x)[1:28], "integer", n = 7L, size = 4L)
 }
 
+#' @noRd
+i128_double <- function(raw16) {
+  w <- readBin(raw16, "integer", n = 4L, size = 4L)
+  u <- ifelse(w < 0, w + 4294967296, w)
+  lo <- u[1] + u[2] * 4294967296
+  hi <- u[3] + w[4] * 4294967296
+  lo + hi * 18446744073709551616
+}
+
+#' The fields of a unit: exponents, pi, factor and offset as fractions of doubles.
+#' @param u A unit.
+#' @return A list.
+#' @export
+unit_fields <- function(u) {
+  r <- as_unit(u)
+  list(
+    exponents = readBin(r[1:28], "integer", n = 7L, size = 4L),
+    pi = readBin(r[29:32], "integer", n = 1L, size = 4L),
+    factor = c(num = i128_double(r[33:48]), den = i128_double(r[49:64])),
+    offset = c(num = i128_double(r[65:80]), den = i128_double(r[81:96])),
+    value = readBin(r[97:104], "double", n = 1L, size = 8L)
+  )
+}
+
 #' @export
 print.unitsglue_unit <- function(x, ...) {
   cat("<unit> exponents", paste(exponents(x), collapse = ","),
