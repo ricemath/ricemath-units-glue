@@ -36,7 +36,7 @@ func lookupCode(err error) string {
 
 // Given lookup fixtures, when symbols are resolved, then O/X values and positioned errors match.
 func TestFindUnitReplays(t *testing.T) {
-	exactReplay(t, "find_unit", [3]int{156, 33, 122}, func(s string) (string, error) { u, e := FindUnit(s); return unitText(u), e })
+	exactReplay(t, "find_unit", [3]int{156, 33, 122}, func(s string) (string, error) { u, e := FindUnit(s); return unitText(&u), e })
 }
 
 func TestFindPrefixReplays(t *testing.T) {

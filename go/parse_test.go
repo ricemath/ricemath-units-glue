@@ -25,7 +25,7 @@ func TestParseUnitReplays(t *testing.T) {
 		if err != nil {
 			err = errors.New(parseCode(err))
 		}
-		return unitText(u), err
+		return unitText(&u), err
 	})
 }
 

@@ -40,6 +40,7 @@ The first program converts a length and a temperature:
 
 ```python
 import pyrmathunitsglue as glue
+
 foot = glue.find_unit("ft")
 metre = glue.find_unit("m")
 print(f"3 ft in m: {glue.convert(3.0, foot, metre):.15g}")
@@ -59,6 +60,7 @@ The second program asks for a conversion that makes no sense, and shows the erro
 
 ```python
 import pyrmathunitsglue as glue
+
 try:
     glue.convert_text(1.0, "m", "s")
 except glue.DimensionMismatchError as error:
@@ -118,6 +120,7 @@ A `Unit` is a frozen class: you read its fields and you do not change them.
 
 ```python
 import pyrmathunitsglue as glue
+
 m = glue.find_unit("m")
 area = glue.product(m, m)
 print(area.exponents, area.value)
@@ -150,6 +153,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 speed = glue.quotient(glue.find_unit("m"), glue.find_unit("s"))
 print(speed.exponents, speed.value)
 ```
@@ -181,6 +185,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 volume = glue.power(glue.find_unit("m"), 3)
 print(volume.exponents, volume.value)
 ```
@@ -211,6 +216,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 length = glue.root(glue.power(glue.find_unit("m"), 2), 2)
 print(length.exponents, length.value)
 ```
@@ -242,6 +248,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 km = glue.find_unit("km")
 print(km.exponents, km.value)
 ```
@@ -271,6 +278,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 prefix = glue.find_prefix("k")
 print(prefix.symbol, prefix.name, prefix.exponent)
 ```
@@ -304,6 +312,7 @@ k kilo 3
 
 ```python
 import pyrmathunitsglue as glue
+
 force = glue.parse_unit("kg*m/s^2")
 print(force.exponents, force.value)
 ```
@@ -337,6 +346,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 foot = glue.find_unit("ft")
 metre = glue.find_unit("m")
 print(glue.convert(3.0, foot, metre))
@@ -370,6 +380,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 foot = glue.find_unit("ft")
 metre = glue.find_unit("m")
 print(glue.convert_exact(glue.Rational(3, 1), foot, metre))
@@ -405,6 +416,7 @@ Rational(num=1143, den=1250)
 
 ```python
 import pyrmathunitsglue as glue
+
 print(glue.convert_text(32.0, "degF", "degC"))
 print(glue.convert_text(1500.0, "m", "km"))
 ```
@@ -435,6 +447,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 print(glue.factor_value(glue.find_unit("in")))
 ```
 
@@ -465,6 +478,7 @@ The example prints this output:
 
 ```python
 import pyrmathunitsglue as glue
+
 rule = glue.conversion(glue.find_unit("ft"), glue.find_unit("m"))
 print(rule)
 ```
@@ -495,6 +509,7 @@ Conversion(ratio=Rational(num=381, den=1250), pi=0, zero=Rational(num=0, den=1))
 
 ```python
 import pyrmathunitsglue as glue
+
 buf = bytearray(32)
 print(glue.format_base((1, -1, -2, 0, 0, 0, 0), buf))
 ```
@@ -524,6 +539,7 @@ kg*m^-1*s^-2
 
 ```python
 import pyrmathunitsglue as glue
+
 print(glue.symbol_of(glue.parse_unit("kg*m^2/s^2")))
 ```
 
@@ -554,6 +570,7 @@ J
 
 ```python
 import pyrmathunitsglue as glue
+
 for argument in glue.arguments("ricemath-psychro", "calc_from_rel_hum", "si"):
     print(argument.name, argument.stated)
 ```
@@ -593,6 +610,7 @@ degree_of_saturation 1
 
 ```python
 import pyrmathunitsglue as glue
+
 argument = glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "pressure")
 print(argument.stated, argument.unit.value)
 ```
@@ -625,6 +643,7 @@ Pa 1.0
 
 ```python
 import pyrmathunitsglue as glue
+
 argument = glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "pressure")
 print(glue.check_argument(argument, glue.find_unit("psi")))
 ```
@@ -667,6 +686,7 @@ This program catches an error and reads these attributes:
 
 ```python
 import pyrmathunitsglue as glue
+
 try:
     glue.convert(float("nan"), glue.find_unit("m"), glue.find_unit("ft"))
 except glue.InvalidInputError as error:
