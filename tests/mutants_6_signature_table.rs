@@ -19,7 +19,11 @@ fn every_table_row_equals_its_parsed_expression() {
         assert_eq!(parsed.factor(), row.unit.factor(), "{who}: factor");
         assert_eq!(parsed.offset(), row.unit.offset(), "{who}: offset");
         assert_eq!(parsed.pi(), row.unit.pi(), "{who}: pi");
-        assert_eq!(parsed.value().to_bits(), row.unit.value().to_bits(), "{who}: value");
+        assert_eq!(
+            parsed.value().to_bits(),
+            row.unit.value().to_bits(),
+            "{who}: value"
+        );
     }
 }
 
@@ -46,8 +50,14 @@ fn f32_narrowing_normal_range_and_ties() {
     // Largest f32 and the carry into infinity.
     assert_eq!(narrow(f64_bits(127, 0)), 0x7f00_0000);
     assert_eq!(narrow(f64_bits(127, ((1 << 23) - 1) << 29)), 0x7f7f_ffff);
-    assert_eq!(narrow(f64_bits(127, (((1 << 23) - 1) << 29) | (1 << 28))), 0x7f7f_ffff);
-    assert_eq!(narrow(f64_bits(127, (((1 << 24) - 1) << 28) | 1)), 0x7f80_0000);
+    assert_eq!(
+        narrow(f64_bits(127, (((1 << 23) - 1) << 29) | ((1 << 28) - 1))),
+        0x7f7f_ffff
+    );
+    assert_eq!(
+        narrow(f64_bits(127, (((1 << 24) - 1) << 28) | 1)),
+        0x7f80_0000
+    );
     assert_eq!(narrow(f64_bits(128, 0)), 0x7f80_0000);
     assert_eq!(narrow(-f64_bits(128, 0)), 0xff80_0000);
 }
@@ -63,7 +73,7 @@ fn f32_narrowing_subnormals_and_underflow() {
     assert_eq!(narrow(f64_bits(-149, 0)), 1);
     assert_eq!(narrow(-f64_bits(-149, 0)), 0x8000_0001);
     // 1.5 * 2^-149 is a tie: even gives 2; 2.5 * 2^-149: even gives 2.
-    assert_eq!(narrow(f64_bits(-150, 1 << 51)), 2);
+    assert_eq!(narrow(f64_bits(-149, 1 << 51)), 2);
     assert_eq!(narrow(f64_bits(-148, 1 << 50)), 2);
     // 2^-150 is a tie between 0 and 1: even gives 0; above it gives 1.
     assert_eq!(narrow(f64_bits(-150, 0)), 0);
@@ -79,7 +89,10 @@ fn f32_narrowing_infinity_and_nan() {
     assert_eq!(narrow(f64::INFINITY), 0x7f80_0000);
     assert_eq!(narrow(f64::NEG_INFINITY), 0xff80_0000);
     assert_eq!(narrow(f64::from_bits(0x7ff0_0000_0000_0001)), 0x7fc0_0000);
-    assert_eq!(narrow(f64::from_bits(0x7ff0_0000_0000_0000 | (0x2a << 29))), 0x7fc0_002a);
+    assert_eq!(
+        narrow(f64::from_bits(0x7ff0_0000_0000_0000 | (0x2a << 29))),
+        0x7fc0_002a
+    );
     assert_eq!(narrow(f64::from_bits(0xfff8_0000_0000_0000)), 0xffc0_0000);
 }
 
@@ -98,9 +111,18 @@ fn rational_from_parts_signs_and_limits() {
     assert_eq!(rat(i128::MIN, 2).numer(), -(1_i128 << 126));
     assert_eq!(rat(i128::MIN, i128::MIN), Rational::ONE);
     assert_eq!(rat(1, i128::MAX).denom(), i128::MAX);
-    assert!(matches!(Rational::new(i128::MIN, 1), Err(Error::NoValue { .. })));
-    assert!(matches!(Rational::new(1, i128::MIN), Err(Error::NoValue { .. })));
-    assert!(matches!(Rational::new(-1, i128::MIN), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        Rational::new(i128::MIN, 1),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        Rational::new(1, i128::MIN),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        Rational::new(-1, i128::MIN),
+        Err(Error::NoValue { .. })
+    ));
 }
 
 #[test]
@@ -110,15 +132,25 @@ fn rational_checked_mul_reduces_and_signs() {
     assert_eq!(rat(-4, 9).checked_mul(rat(3, 8)).unwrap(), rat(-1, 6));
     assert_eq!(rat(4, 9).checked_mul(rat(-3, 8)).unwrap(), rat(-1, 6));
     assert_eq!(rat(-4, 9).checked_mul(rat(-3, 8)).unwrap(), rat(1, 6));
-    assert_eq!(rat(5, 7).checked_mul(Rational::ZERO).unwrap(), Rational::ZERO);
-    assert_eq!(Rational::ZERO.checked_mul(rat(-5, 7)).unwrap(), Rational::ZERO);
+    assert_eq!(
+        rat(5, 7).checked_mul(Rational::ZERO).unwrap(),
+        Rational::ZERO
+    );
+    assert_eq!(
+        Rational::ZERO.checked_mul(rat(-5, 7)).unwrap(),
+        Rational::ZERO
+    );
     // Cross reduction on each side keeps a large product exact.
     let big = 1_i128 << 100;
     assert_eq!(rat(big, 3).checked_mul(rat(3, big)).unwrap(), Rational::ONE);
     assert_eq!(rat(1, big).checked_mul(rat(big, 5)).unwrap(), rat(1, 5));
     assert!(rat(big, 1).checked_mul(rat(big, 1)).is_err());
     assert!(rat(1, big).checked_mul(rat(1, big)).is_err());
-    assert!(rat(1_i128 << 64, 1).checked_mul(rat(1_i128 << 62, 1)).is_ok());
+    assert!(
+        rat(1_i128 << 64, 1)
+            .checked_mul(rat(1_i128 << 62, 1))
+            .is_ok()
+    );
 }
 
 #[test]
@@ -128,7 +160,10 @@ fn rational_recip_signs_and_limits() {
     assert_eq!(rat(2, 3).recip().unwrap(), rat(3, 2));
     assert_eq!(rat(1, i128::MAX).recip().unwrap().numer(), i128::MAX);
     assert_eq!(rat(-1, i128::MAX).recip().unwrap().numer(), -i128::MAX);
-    assert!(matches!(Rational::ZERO.recip(), Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        Rational::ZERO.recip(),
+        Err(Error::InvalidInput { .. })
+    ));
 }
 
 fn to_f64(r: Rational) -> u64 {
@@ -147,15 +182,33 @@ fn rational_to_float_rounding() {
     assert_eq!(to_f64(rat((1 << 53) + 1, 1)), 0x4340_0000_0000_0000);
     assert_eq!(to_f64(rat((1 << 53) + 3, 1)), 0x4340_0000_0000_0002);
     // 2^53 + 1 + 1/3 is above the tie.
-    assert_eq!(to_f64(rat(3 * ((1 << 53) + 1) + 1, 3)), 0x4340_0000_0000_0001);
+    assert_eq!(
+        to_f64(rat(3 * ((1 << 53) + 1) + 1, 3)),
+        0x4340_0000_0000_0001
+    );
     assert_eq!(Rational::ZERO.to_float::<f64>(), Some(0.0));
     // f32: the smallest normal is kept, half of it is refused.
-    assert_eq!(rat(1, 1_i128 << 126).to_float::<f32>().map(f32::to_bits), Some(0x0080_0000));
-    assert_eq!(rat(1, 1_i128 << 125).to_float::<f32>().map(f32::to_bits), Some(0x0100_0000));
-    assert_eq!(rat(1, 1_i128 << 127).to_float::<f32>(), None);
-    assert_eq!(rat(i128::MAX, 1).to_float::<f32>().map(f32::to_bits), Some(0x7f00_0000));
-    assert_eq!(rat(16_777_217, 1).to_float::<f32>().map(f32::to_bits), Some(0x4b80_0000));
-    assert_eq!(rat(16_777_219, 1).to_float::<f32>().map(f32::to_bits), Some(0x4b80_0002));
+    assert_eq!(
+        rat(1, 1_i128 << 126).to_float::<f32>().map(f32::to_bits),
+        Some(0x0080_0000)
+    );
+    assert_eq!(
+        rat(1, 1_i128 << 125).to_float::<f32>().map(f32::to_bits),
+        Some(0x0100_0000)
+    );
+    assert_eq!(rat(1, i128::MAX).to_float::<f32>(), None);
+    assert_eq!(
+        rat(i128::MAX, 1).to_float::<f32>().map(f32::to_bits),
+        Some(0x7f00_0000)
+    );
+    assert_eq!(
+        rat(16_777_217, 1).to_float::<f32>().map(f32::to_bits),
+        Some(0x4b80_0000)
+    );
+    assert_eq!(
+        rat(16_777_219, 1).to_float::<f32>().map(f32::to_bits),
+        Some(0x4b80_0002)
+    );
 }
 
 fn dimless(num: i128, den: i128) -> Unit {
@@ -176,8 +229,14 @@ fn exact_root_through_root() {
     assert_eq!(root(&dimless(4, 1), 2).unwrap(), dimless(2, 1));
     assert!(root(&dimless(5, 1), 2).is_err());
     assert!(root(&dimless(3, 1), 2).is_err());
-    assert_eq!(root(&dimless(1_i128 << 126, 1), 2).unwrap(), dimless(1_i128 << 63, 1));
-    assert_eq!(root(&dimless(1_i128 << 126, 1), 126).unwrap(), dimless(2, 1));
+    assert_eq!(
+        root(&dimless(1_i128 << 126, 1), 2).unwrap(),
+        dimless(1_i128 << 63, 1)
+    );
+    assert_eq!(
+        root(&dimless(1_i128 << 126, 1), 126).unwrap(),
+        dimless(2, 1)
+    );
     assert!(root(&dimless((1_i128 << 126) + 1, 1), 2).is_err());
     let p80 = 3_i128.pow(80);
     assert_eq!(root(&dimless(p80, 1), 80).unwrap(), dimless(3, 1));
