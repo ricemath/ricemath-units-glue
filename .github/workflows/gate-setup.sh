@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "${BASH_SOURCE[0]%/*}/../.."
 sudo apt-get update
-sudo apt-get install -y binutils build-essential clang-tidy cppcheck gcc-mingw-w64-x86-64 octave-dev libperl-critic-perl libtest2-suite-perl octave wine wine64 cpanminus
+sudo apt-get install -y binutils build-essential clang-tidy gnucobol cppcheck gcc-mingw-w64-x86-64 octave-dev libperl-critic-perl libtest2-suite-perl octave wine wine64 cpanminus
 sudo cpanm --notest Perl::Tidy@20260826
 rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
