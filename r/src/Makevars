@@ -1,0 +1,4 @@
+RICEMATH_CAPI_INCLUDE ?= ../../capi/include
+RICEMATH_CAPI_LIB ?= ../../target/release
+PKG_CPPFLAGS = -I$(RICEMATH_CAPI_INCLUDE)
+PKG_LIBS = $(RICEMATH_CAPI_LIB)/libricemath_units_glue_capi.a -ldl -lpthread -lm
