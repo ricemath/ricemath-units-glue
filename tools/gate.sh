@@ -4,7 +4,7 @@
 # "GATE GREEN". A tool or a Rust target that a step needs and that is missing fails the gate.
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$JS_TOOLS/node_modules/.bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$JS_TOOLS/node_modules/.bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
 export CARGO_NET_OFFLINE=true
@@ -316,6 +316,14 @@ if command -v gprbuild >/dev/null 2>&1 && gprls -s -P ada/tests/ricemath_units_g
   gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
   "$ada_obj/tests/test_runner"
 else ada_skip "gprbuild with AUnit"; fi
+
+step "Fortran: build and test the iso_c_binding package (fortran/)"
+require_tool gfortran
+require_tool fpm
+fortran_lib="$PWD/target/release"
+cargo build --offline --locked $J --quiet --release -p ricemath-units-glue-capi
+(cd fortran && fpm test --flag "-Wall -Wextra -Werror" --link-flag "-L$fortran_lib -Wl,-rpath,$fortran_lib" \
+  && fpm run --example example --flag "-Wall -Wextra -Werror" --link-flag "-L$fortran_lib -Wl,-rpath,$fortran_lib")
 
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
