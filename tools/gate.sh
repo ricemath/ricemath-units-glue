@@ -24,7 +24,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy podchecker prove python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -382,6 +382,28 @@ target/capi/example-static > target/capi/example-static.txt
 target/capi/example-shared > target/capi/example-shared.txt
 diff -u target/capi/example-expected.txt target/capi/example-static.txt
 diff -u target/capi/example-expected.txt target/capi/example-shared.txt
+
+step "COBOL: GnuCOBOL 3 or later, example of cobol/README.md and cobol/tests (static C library)"
+cobc_major=$(cobc --version | sed -n '1s/.*) *\([0-9][0-9]*\)\..*/\1/p')
+[ -n "$cobc_major" ] && [ "$cobc_major" -ge 3 ] || fail "required tool cobc must be GnuCOBOL 3 or later"
+mkdir -p target/cobol
+COBC="cobc -x -free -fstatic-call -Wall -I cobol/copy"
+CLIB="target/release/libricemath_units_glue_capi.a -ldl -lpthread -lm"
+$COBC -o target/cobol/example cobol/examples/example.cob $CLIB
+target/cobol/example > target/cobol/example-actual.txt
+awk '
+  $0 == "<!-- expected output of cobol/examples/example.cob -->" { marker = 1; next }
+  marker && $0 == "```text" { block = 1; next }
+  block && $0 == "```" { exit }
+  block { print }
+' cobol/README.md > target/cobol/example-expected.txt
+test -s target/cobol/example-expected.txt
+diff -u target/cobol/example-expected.txt target/cobol/example-actual.txt
+for t in cobol/tests/*.cob; do
+  name=${t##*/}; name=${name%.cob}
+  $COBC -o "target/cobol/$name" "$t" $CLIB
+  "target/cobol/$name"
+done
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-units-glue-wasm

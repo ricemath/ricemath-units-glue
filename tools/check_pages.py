@@ -20,7 +20,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
     *("C# and .NET (under construction)|#csharp", "Excel|docs/excel.md"),
     *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
-    "Visual Basic (under construction)|#vb",
+    *("Visual Basic (under construction)|#vb", "COBOL|cobol/README.md"),
 )
 _PAIRS = [x.split("|") for x in _LINKS]
 LANGUAGES = "**Languages:** " + " | ".join(
@@ -38,7 +38,7 @@ BANNED = r"factory-progress|dev-0|PLAN\.md|mutants|lint standard|fixture|route [
 BANNED += r"|not yet published|names no overlap"
 NO_FUNCTIONS = ("functions.md", "under-construction.md")
 PLAIN = "**In plain words:**"
-PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md")
+PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md", "cobol/README.md")
 
 
 def norm(name: str) -> str:

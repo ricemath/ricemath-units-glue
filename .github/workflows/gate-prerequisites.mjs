@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const gateSource = resolve(here, "..", "..", "tools", "gate.sh");
 
 const TOOLS = [
-  "c++", "cargo", "cc", "clang-tidy", "cppcheck", "g++", "gcc", "go", "gofumpt", "goimports",
+  "c++", "cargo", "cc", "clang-tidy", "cobc", "cppcheck", "g++", "gcc", "go", "gofumpt", "goimports",
   "golangci-lint", "mh_lint", "mh_metric", "mh_style", "mkoctfile", "nm", "node", "octave",
   "perl", "perlcritic", "perltidy", "podchecker", "prove", "python3", "ruff", "rustup",
   "staticcheck", "tsc", "wine", "x86_64-w64-mingw32-gcc",
@@ -76,7 +76,7 @@ function assertRefused(result, message) {
 // Given each tool that the gate requires, when the setup is read, then the setup or the runner image provides it.
 const PROVIDERS = {
   "c++": "build-essential", "cc": "build-essential", "g++": "build-essential", "gcc": "build-essential",
-  "nm": "binutils", "clang-tidy": "clang-tidy", "cppcheck": "cppcheck", "cargo": "RUNNER:ci.yml:rustup toolchain install",
+  "nm": "binutils", "clang-tidy": "clang-tidy", "cobc": "gnucobol", "cppcheck": "cppcheck", "cargo": "RUNNER:ci.yml:rustup toolchain install",
   "rustup": "RUNNER:ci.yml:rustup toolchain install", "go": "RUNNER:ci.yml:setup-go", "node": "RUNNER:ci.yml:setup-node",
   "gofumpt": "mvdan.cc/gofumpt@", "goimports": "x/tools/cmd/goimports@", "golangci-lint": "golangci-lint/v2/cmd/golangci-lint@",
   "staticcheck": "cmd/staticcheck@", "mh_lint": "miss_hit==", "mh_metric": "miss_hit==", "mh_style": "miss_hit==",
