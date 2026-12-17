@@ -164,6 +164,7 @@ contains
     character(len=:), allocatable :: f(:), text
     integer(c_int32_t) :: st, dims(7)
     type(rm_unit) :: u
+    type(rm_detail) :: dt
     open (newunit=io, file=DIR//"exact.tsv", status="old", action="read")
     do
       read (io, "(a)", end=10) line
@@ -195,10 +196,10 @@ contains
         end if
       case ("symbol_of")
         if (rm_find_unit(trim(f(2)), u) /= 0) cycle
-        st = rm_symbol_of(u, text)
+        st = rm_symbol_of(u, text, dt)
         replayed = replayed + 1
         if (st /= 0) then
-          call fail("symbol_of status "//trim(f(2)))
+          call fail("symbol_of status "//trim(f(2))//" "//rm_detail_reason(dt)//" "//unit_text(u))
         else if (text /= trim(f(4))) then
           call fail("symbol_of value "//trim(f(2)))
         end if
@@ -241,7 +242,10 @@ contains
     if (st /= 0 .or. unit_text(quo) /= unit_text(sq)) then
       call fail("product "//int_text(st)//" "//unit_text(quo)//" vs "//unit_text(sq))
     end if
-    if (rm_quotient(sq, m, quo) /= 0 .or. unit_text(quo) /= unit_text(m)) call fail("quotient")
+    st = rm_quotient(sq, m, quo, detail)
+    if (st /= 0 .or. unit_text(quo) /= unit_text(m)) then
+      call fail("quotient "//int_text(st)//" "//unit_text(quo)//" vs "//unit_text(m)//" "//unit_text(sq))
+    end if
     if (rm_find_unit("mm", mm) /= 0 .or. rm_factor_value(mm, y) /= 0 .or. abs(y - 0.001_c_double) > 1.0e-15_c_double) &
       call fail("factor_value")
     one%num%lo = 3
