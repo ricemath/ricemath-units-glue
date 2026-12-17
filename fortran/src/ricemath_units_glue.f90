@@ -337,16 +337,19 @@ contains
     call set_detail(detail, d)
   end function
 
-  integer(c_int32_t) function rm_format_base(dims, text, detail)
+  integer(c_int32_t) function rm_format_base(dims, text, detail, capacity)
     integer(c_int32_t), intent(in) :: dims(7)
+    integer(c_size_t), intent(in), optional :: capacity
     character(len=:), allocatable, intent(out) :: text
     type(rm_detail), intent(out), optional :: detail
     character(kind=c_char) :: buf(512)
-    integer(c_size_t) :: n
+    integer(c_size_t) :: n, cap
     integer :: i
     type(rm_detail) :: d
     n = 0
-    rm_format_base = c_format_base(dims, buf, 512_c_size_t, n, d)
+    cap = 512_c_size_t
+    if (present(capacity)) cap = min(capacity, 512_c_size_t)
+    rm_format_base = c_format_base(dims, buf, cap, n, d)
     call set_detail(detail, d)
     text = ""
     if (rm_format_base /= 0) return

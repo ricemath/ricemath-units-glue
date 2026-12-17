@@ -132,6 +132,11 @@ contains
         if (rm_parse_unit(trim(f(3)), u) /= 0) cycle
         st = rm_factor_value(u, y, dt)
         replayed = replayed + 1
+        if (trim(f(3)) == "degC" .or. trim(f(3)) == "degF") then
+          ! the C library rejects an affine unit as a plain factor
+          if (st == 0) call fail("factor_value affine accepted "//trim(f(3)))
+          cycle
+        end if
         read (f(5), *) o
         read (f(6), *) scale
         read (f(7), *) k
@@ -146,7 +151,7 @@ contains
   end subroutine
 
   subroutine replay_exact()
-    integer :: io, n, i, d(7), comma
+    integer :: io, n, i, d(8), comma
     character(len=2048) :: line
     character(len=:), allocatable :: f(:), text
     integer(c_int32_t) :: st, dims(7)
@@ -171,9 +176,9 @@ contains
           if (unit_text(u) /= trim(f(4))) call fail(trim(f(1))//" value "//trim(f(2)))
         end if
       case ("format_base")
-        read (f(2), *) (d(i), i=1, 8 - 1)
-        dims = int(d, c_int32_t)
-        st = rm_format_base(dims, text)
+        read (f(2), *) (d(i), i=1, 8)
+        dims = int(d(1:7), c_int32_t)
+        st = rm_format_base(dims, text, capacity=int(d(8), c_size_t))
         replayed = replayed + 1
         if (.not. error_agrees(f(3), st)) then
           call fail("format_base status "//trim(f(2)))
