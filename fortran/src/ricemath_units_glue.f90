@@ -207,7 +207,7 @@ contains
       if (a(n + 1) == c_null_char) exit
       n = n + 1
     end do
-    allocate (character(len=n) :: s)
+    s = repeat(" ", n)
     do i = 1, n
       s(i:i) = a(i)
     end do
@@ -222,7 +222,7 @@ contains
     s = ""
     if (.not. c_associated(t%ptr) .or. t%len == 0) return
     call c_f_pointer(t%ptr, a, [int(t%len)])
-    allocate (character(len=int(t%len)) :: s)
+    s = repeat(" ", int(t%len))
     do i = 1, int(t%len)
       s(i:i) = a(i)
     end do
