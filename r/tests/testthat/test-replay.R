@@ -10,6 +10,7 @@ read_rows <- function(name) {
   lines <- readLines(path, warn = FALSE)
   lines <- lines[!startsWith(lines, "#") & nzchar(lines)]
   cols <- strsplit(lines[1], "\t", fixed = TRUE)[[1]]
+  cols[cols == "function"] <- "fn"
   lapply(lines[-1], function(l) {
     f <- strsplit(l, "\t", fixed = TRUE)[[1]]
     f <- c(f, rep("-", length(cols) - length(f)))
@@ -94,7 +95,7 @@ test_that("unit functions replay the exact fixture, results and errors", {
   seen <- c(find_unit = 0L, parse_unit = 0L, product = 0L, quotient = 0L, power = 0L, root = 0L)
   errors <- 0L
   for (row in read_rows("exact.tsv")) {
-    fn <- row$`function`
+    fn <- row$fn
     if (!fn %in% names(seen)) next
     call <- function() {
       switch(fn,
@@ -127,7 +128,7 @@ test_that("unit functions replay the exact fixture, results and errors", {
 test_that("find_prefix, symbol_of, format_base and conversion replay the exact fixture", {
   seen <- c(find_prefix = 0L, symbol_of = 0L, format_base = 0L, conversion = 0L)
   for (row in read_rows("exact.tsv")) {
-    fn <- row$`function`
+    fn <- row$fn
     if (!fn %in% names(seen)) next
     if (row$error != "-") {
       err <- tryCatch(
