@@ -350,7 +350,7 @@ contains
     call set_detail(detail, d)
     text = ""
     if (rm_format_base /= 0) return
-    allocate (character(len=int(n)) :: text)
+    text = repeat(" ", int(n))
     do i = 1, int(n)
       text(i:i) = buf(i)
     end do

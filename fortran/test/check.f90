@@ -106,6 +106,7 @@ contains
     real(c_double) :: v, o, scale, k, y
     integer(c_int32_t) :: st
     integer :: comma
+    type(rm_detail) :: dt
     type(rm_unit) :: u
     open (newunit=io, file=DIR//"values.tsv", status="old", action="read")
     do
@@ -129,13 +130,13 @@ contains
       else if (trim(f(1)) == "factor_value") then
         if (scan(trim(f(3)), " |^") /= 0) cycle
         if (rm_parse_unit(trim(f(3)), u) /= 0) cycle
-        st = rm_factor_value(u, y)
+        st = rm_factor_value(u, y, dt)
         replayed = replayed + 1
         read (f(5), *) o
         read (f(6), *) scale
         read (f(7), *) k
         if (st /= 0) then
-          call fail("factor_value status "//trim(f(3)))
+          call fail("factor_value status "//trim(f(3))//" "//rm_detail_reason(dt)//" "//rm_error_kind_name(st))
         else if (abs(y - o) > k*(EPS*scale + TINY)) then
           call fail("factor_value value "//trim(f(3)))
         end if
