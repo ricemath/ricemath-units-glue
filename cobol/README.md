@@ -247,6 +247,8 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 - The layouts of `RMGLUE.cpy` follow the header `ricemath_unitsglue.h` of the folder `capi/include`. A 128-bit number is a pair of 64-bit numbers: low half unsigned, high half signed.
 - The tests replay the `convert_text` rows of the fixture files and compare other functions with the C library, with GnuCOBOL.
 
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
 
