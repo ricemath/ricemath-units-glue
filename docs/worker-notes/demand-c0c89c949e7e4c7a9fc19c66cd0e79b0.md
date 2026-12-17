@@ -1,1 +1,2 @@
 Plan: run tools/gate.sh, find why it exits 1 (node tests fail 33), fix.
+- 2026-12-17T15:34:31Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-c0c89c949e7e4c7a9fc19c66cd0e79b0.md, r/DESCRIPTION, r/LICENSE, r/NAMESPACE, r/R/unitsglue.R, r/src/Makevars, r/src/glue.c, r/tests/testthat.R, r/tests/testthat/test-errors.R, r/tests/testthat/test-replay.R.
