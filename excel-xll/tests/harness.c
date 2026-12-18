@@ -91,8 +91,8 @@ static void lifecycle(HMODULE dll) {
     XLOPER12 action = {0}; action.xltype = xltypeInt; action.val.w = 1;
     check(same(info.call(&action), "ricemath unitsglue")); check(close_fn.call() == 1);
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
-#include "docs.c" // NOLINT(bugprone-suspicious-include): The gate compiles one harness translation unit.
+#include "replay.c" // NOLINT(bugprone-suspicious-include): tools/gate.sh compiles harness.c as one translation unit and replay.c uses its static helpers.
+#include "docs.c" // NOLINT(bugprone-suspicious-include): tools/gate.sh compiles harness.c as one translation unit and docs.c uses its static helpers.
 int main(int argc, char **argv) {
     if (argc < 4) { return 2; }
     WCHAR path[1024];
