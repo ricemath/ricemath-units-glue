@@ -5,7 +5,7 @@
     expect(
         clippy::panic,
         clippy::indexing_slicing,
-        reason = "The shared fixture reader deliberately panics on malformed fixture data."
+        reason = "Includes shared tests/common/mod.rs (read-only test helper outside scope), which panics and indexes on malformed fixtures; clippy only exempts test targets, not examples."
     )
 )]
 #[path = "../tests/common/mod.rs"]
@@ -19,7 +19,7 @@ use std::io::{self, Write};
     expect(
         clippy::unwrap_used,
         clippy::indexing_slicing,
-        reason = "Replay closures use the same checked fixture layouts as the integration tests."
+        reason = "Replay closures mirror the integration tests over checked fixture layouts; keeping them avoids rewriting fixture replay logic, and clippy only exempts test targets, not examples."
     )
 )]
 mod fixtures {
