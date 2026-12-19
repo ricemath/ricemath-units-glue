@@ -112,6 +112,10 @@ mod fixtures {
         }
     }
 
+    fn within(err: f64, bound: f64) -> bool {
+        err <= bound
+    }
+
     fn check_error<V>(got: &Result<V, Error>, want: &str, at: &str) -> Result<(), String> {
         match got {
             Err(e) if code(e) == want => Ok(()),
@@ -171,12 +175,12 @@ mod fixtures {
             let unit = T::EPSILON.to_f64() * scale + T::MIN_POSITIVE.to_f64();
             let bound = k * unit;
             worst = worst.max((y - o).abs() / unit);
-            if !((y - o).abs() <= bound) {
+            if !within((y - o).abs(), bound) {
                 return Err(format!("{at}: route O: got {y:e}, oracle {o:e}"));
             }
             if let Some(x) = opt(x_str)? {
                 x_rows += 1;
-                if !((y - x).abs() <= bound + (x - o).abs()) {
+                if !within((y - x).abs(), bound + (x - o).abs()) {
                     return Err(format!("{at}: route X: got {y:e}, scipy {x:e}"));
                 }
             }
@@ -228,7 +232,7 @@ mod fixtures {
                 } else {
                     f64::NAN
                 };
-                if !((factor - x).abs() <= 8.0 * f64::EPSILON * x.abs()) {
+                if !within((factor - x).abs(), 8.0 * f64::EPSILON * x.abs()) {
                     return Err(format!("{at}: route X: factor {factor:e}, scipy {x:e}"));
                 }
             }
