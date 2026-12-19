@@ -44,19 +44,28 @@ mod common {
     }
 
     pub(crate) fn pair(s: &str) -> Result<(&str, &str), String> {
-        s.split_once(',').ok_or_else(|| format!("not a pair: {s:?}"))
+        s.split_once(',')
+            .ok_or_else(|| format!("not a pair: {s:?}"))
     }
 
     fn num(field: &str) -> Result<f64, String> {
-        field.parse().map_err(|e| format!("bad number {field:?}: {e}"))
+        field
+            .parse()
+            .map_err(|e| format!("bad number {field:?}: {e}"))
     }
 
     fn opt(field: &str) -> Result<Option<f64>, String> {
-        if field == "-" { Ok(None) } else { num(field).map(Some) }
+        if field == "-" {
+            Ok(None)
+        } else {
+            num(field).map(Some)
+        }
     }
 
     fn read_fixture(name: &str) -> Result<String, String> {
-        let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name].iter().collect();
+        let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
+            .iter()
+            .collect();
         fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 
@@ -77,7 +86,9 @@ mod common {
         }
         let mut out = Unit::ONE;
         for item in spec.split(' ') {
-            let (pre, rest) = item.split_once('|').map_or((None, item), |(p, r)| (Some(p), r));
+            let (pre, rest) = item
+                .split_once('|')
+                .map_or((None, item), |(p, r)| (Some(p), r));
             let (sym, k) = match rest.split_once('^') {
                 None => (rest, 1),
                 Some((s, exp)) => (s, exp.parse().map_err(|e| format!("{spec}: {e}"))?),
@@ -101,7 +112,12 @@ mod common {
     }
 
     pub(crate) fn unit_text(u: &Unit) -> String {
-        let d: Vec<String> = u.dimension().exponents.iter().map(ToString::to_string).collect();
+        let d: Vec<String> = u
+            .dimension()
+            .exponents
+            .iter()
+            .map(ToString::to_string)
+            .collect();
         format!("{};{};{};{}", d.join(","), u.factor(), u.pi(), u.offset())
     }
 
@@ -234,9 +250,17 @@ mod common {
         T: Float,
         F: Fn(Option<T>, &str) -> Result<Result<Out<T>, Error>, String>,
     {
-        let file = if T::MANTISSA_DIGITS == 53 { "values.tsv" } else { "values_f32.tsv" };
+        let file = if T::MANTISSA_DIGITS == 53 {
+            "values.tsv"
+        } else {
+            "values_f32.tsv"
+        };
         let report = replay_float(file, function, &f)?;
-        if report.rows > 0 { Ok(report) } else { replay_exact(function, &f) }
+        if report.rows > 0 {
+            Ok(report)
+        } else {
+            replay_exact(function, &f)
+        }
     }
 }
 
@@ -256,7 +280,10 @@ mod fixtures {
 
     fn int_arg(s: &str) -> Result<(Unit, i32), String> {
         let (spec, k) = pair(s)?;
-        Ok((unit_of(spec)?, k.parse().map_err(|e| format!("{k:?}: {e}"))?))
+        Ok((
+            unit_of(spec)?,
+            k.parse().map_err(|e| format!("{k:?}: {e}"))?,
+        ))
     }
 
     fn req<T: Float>(v: Option<T>) -> Result<T, String> {
@@ -378,7 +405,10 @@ mod fixtures {
 
     fn report_find_prefix() -> Result<common::Report, String> {
         common::replay::<f64, _>("find_prefix", |_, s| {
-            Ok(find_prefix(s).map(|p| Out::Text(format!("{}|{}|{}", p.symbol, p.name, p.exponent))))
+            Ok(
+                find_prefix(s)
+                    .map(|p| Out::Text(format!("{}|{}|{}", p.symbol, p.name, p.exponent))),
+            )
         })
     }
 
