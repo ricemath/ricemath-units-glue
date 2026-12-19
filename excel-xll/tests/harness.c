@@ -247,7 +247,7 @@ static int doc_line(FILE *file, char *line, size_t capacity, size_t *line_number
 static int doc_example(FILE *file, size_t *line_number, const char *const expected[4]) {
     char line[2048];
     for (size_t i = 0; i < 6; ++i) {
-        const char *wanted = i == 0 ? "```text" : (i < 5 ? expected[i - 1] : "```");
+        const char *wanted = "```"; if (i == 0) { wanted = "```text"; } else if (i < 5) { wanted = expected[i - 1]; }
         if (doc_line(file, line, sizeof(line), line_number) == 0) { (void)printf("FAIL: docs/excel-xll.md after line %llu: expected %s\n", (unsigned long long)*line_number, wanted); return 1; }
         if (strcmp(line, wanted) != 0) { (void)printf("FAIL: docs/excel-xll.md:%llu\n  document: %s\n  harness:  %s\n", (unsigned long long)*line_number, line, wanted); return 1; }
     }
