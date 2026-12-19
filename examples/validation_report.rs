@@ -114,8 +114,7 @@ mod common {
         let f3 = fields.next();
         let f4 = fields.next();
         let extra = fields.next();
-        let (Some(f0), Some(f1), Some(f2), Some(f3), Some(f4), None) =
-            (f0, f1, f2, f3, f4, extra)
+        let (Some(f0), Some(f1), Some(f2), Some(f3), Some(f4), None) = (f0, f1, f2, f3, f4, extra)
         else {
             return Err(format!("exact.tsv: bad row {line:?}"));
         };
@@ -157,7 +156,8 @@ mod common {
     }
 
     pub(crate) fn pair(s: &str) -> Result<(&str, &str), String> {
-        s.split_once(',').ok_or_else(|| format!("not a pair: {s:?}"))
+        s.split_once(',')
+            .ok_or_else(|| format!("not a pair: {s:?}"))
     }
 
     fn table_unit(symbol: &str) -> Result<Unit, String> {
@@ -385,7 +385,7 @@ mod fixtures {
         value.ok_or_else(|| format!("{function}: missing float value"))
     }
 
-    fn exact_args<const N: usize>(s: &str, function: &str) -> Result<[&str; N], String> {
+    fn exact_args<'a, const N: usize>(s: &'a str, function: &str) -> Result<[&'a str; N], String> {
         let mut iter = s.split(',');
         let mut out = [""; N];
         for slot in &mut out {
@@ -524,7 +524,10 @@ mod fixtures {
 
     fn report_find_prefix() -> Result<common::Report, String> {
         common::replay::<f64, _>("find_prefix", |_, s| {
-            Ok(find_prefix(s).map(|p| Out::Text(format!("{}|{}|{}", p.symbol, p.name, p.exponent))))
+            Ok(
+                find_prefix(s)
+                    .map(|p| Out::Text(format!("{}|{}|{}", p.symbol, p.name, p.exponent))),
+            )
         })
     }
 
