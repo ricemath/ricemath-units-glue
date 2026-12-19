@@ -45,6 +45,11 @@ func TestUnitNewUnits(t *testing.T) {
 }
 
 func TestConversionParts(t *testing.T) {
+	var zeroUnit Unit
+	check(t, zeroUnit.Dimension().IsDimensionless() && zeroUnit.Factor().IsZero() && zeroUnit.Pi() == 0, zeroUnit)
+	check(t, zeroUnit.Offset().IsZero() && zeroUnit.Value() == 0 && !zeroUnit.IsAffine(), zeroUnit)
+	var zeroConv Conversion
+	check(t, zeroConv.Ratio().IsZero() && zeroConv.Pi() == 0 && zeroConv.Zero().IsZero(), zeroConv)
 	c := newConversion(rationalTest(t, "1", "1"), 1, Rational{})
 	check(t, c.Ratio().String() == "1/1" && c.Pi() == 1 && c.Zero().IsZero(), c)
 	c = newConversion(rationalTest(t, "5", "7"), -8, rationalTest(t, "-3", "2"))
