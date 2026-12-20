@@ -11,10 +11,10 @@
 go get ricemath.com/units-glue@latest
 ```
 
-To use a fixed version, write `@v0.1.1`:
+To use a fixed version, write `@v0.1.2`:
 
 ```sh
-go get ricemath.com/units-glue@v0.1.1
+go get ricemath.com/units-glue@v0.1.2
 ```
 
 Import the package with this line:

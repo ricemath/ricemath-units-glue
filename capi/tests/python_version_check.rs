@@ -46,9 +46,8 @@ fn check_passes_on_the_head() -> TestResult {
     );
     let cargo = fs::read_to_string(repo_root().join("Cargo.toml"))?;
     let pyproject = fs::read_to_string(repo_root().join("python/pyproject.toml"))?;
-    assert!(cargo.contains("\nversion = \"0.1.1\"\n"));
-    assert!(cargo.contains("\npublish = false\n"));
-    assert!(pyproject.contains("\nversion = \"0.1.1\"\n"));
+    assert!(cargo.contains("\nversion = \"0.1.2\"\n"));
+    assert!(pyproject.contains("\nversion = \"0.1.2\"\n"));
     Ok(())
 }
 

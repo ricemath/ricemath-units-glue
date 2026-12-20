@@ -23,14 +23,14 @@ A wheel file name has this form: `pyrmathunitsglue-<version>-cp311-abi3-<platfor
 
 ## What is inside a wheel
 
-A wheel for version 0.1.1 holds these parts:
+A wheel for version 0.1.2 holds these parts:
 
 - The compiled pyo3 module `pyrmathunitsglue._native_pyo3`.
   On Linux, the file is `pyrmathunitsglue/_native_pyo3.abi3.so`.
 - The ctypes layer: `_native.py`, `_functions.py` and `_errors.py`.
 - The package file `__init__.py`.
 - The marker file `py.typed` and the stub file `_native_pyo3.pyi`.
-- The package metadata and a software bill of materials in the folder `pyrmathunitsglue-0.1.1.dist-info`.
+- The package metadata and a software bill of materials in the folder `pyrmathunitsglue-0.1.2.dist-info`.
 
 A wheel does not hold the C library of `capi/`.
 The pyo3 module calls the Rust core directly.

@@ -719,7 +719,7 @@ The largest difference in the report is 1.299, in units of `eps * scale + tiny`.
 
 Newest first. Read the [full list of changes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The functions have plain-language pages, and this page explains each function. No change in the Python package.
+- **0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
 - **0.1.1 (2026-12-11):** First release of `pyrmathunitsglue` on PyPI. It has the 17 functions of this page, each with an `_f32` form.
 - **0.1.0 (2026-12-08):** Release of the Rust crate only. There was no Python package.
 

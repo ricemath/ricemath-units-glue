@@ -1084,6 +1084,11 @@ The citation table with its "Read" column is in [PROVENANCE.md](https://github.c
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
+### 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
 ### 0.1.1 (2026-12-08)
 
 - Release of the Rust crate `ricemath-units-glue` 0.1.1 on crates.io.

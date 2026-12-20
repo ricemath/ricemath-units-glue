@@ -60,6 +60,7 @@ fn readme_start_has_languages_line_and_description_before_install() {
 fn readme_has_release_notes_with_dates_and_the_footer() {
     // Given the README, when searched, then it has dated release notes and the footer.
     for text in [
+        "### 0.1.2 (2026-12-14)",
         "### 0.1.1 (2026-12-08)",
         "### 0.1.0 (2026-12-08)",
         "justanyone.com",
