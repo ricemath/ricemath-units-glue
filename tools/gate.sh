@@ -458,7 +458,7 @@ shopt -u nullglob
 [ "${#wheels[@]}" -eq 1 ] || fail "expected exactly one wheel in target/wheels, found ${#wheels[@]}"
 wheel_file="$gate_root/${wheels[0]}"
 case "$(basename "$wheel_file")" in
-  pyrmathunitsglue-0.1.1-cp311-abi3-*.whl) ;;
+  pyrmathunitsglue-0.1.2-cp311-abi3-*.whl) ;;
   *) fail "unexpected wheel name (expected an abi3 wheel): $wheel_file" ;;
 esac
 python3 -m venv --system-site-packages target/wheel-venv

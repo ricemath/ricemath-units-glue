@@ -612,7 +612,7 @@ The MATLAB and Octave functions call the C library through one MEX gateway. Pars
 
 ### Octave package
 
-`build_pkg(out_dir, mex_file)` stages the sources, generated namespace, supplied MEX binary, DESCRIPTION, generated INDEX and both licence files under `out_dir`. It returns `ricemath-unitsglue-0.1.1.tar.gz` there and refuses an output directory inside the checkout. The archive has a binary for the host Octave ABI and platform. Rebuild it for another host.
+`build_pkg(out_dir, mex_file)` stages the sources, generated namespace, supplied MEX binary, DESCRIPTION, generated INDEX and both licence files under `out_dir`. It returns `ricemath-unitsglue-0.1.2.tar.gz` there and refuses an output directory inside the checkout. The archive has a binary for the host Octave ABI and platform. Rebuild it for another host.
 
 ```octave
 addpath('matlab/pkg');
