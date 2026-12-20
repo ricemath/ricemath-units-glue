@@ -8,3 +8,4 @@ Gate workflow checks, formatting, Clippy, C lint, and JavaScript/Python/shell li
 Rust tests, documentation, and the no_std microcontroller build passed. The gate is now checking the language bindings, beginning with Go.
 The gate stopped at Staticcheck because its default cache is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under /tmp to satisfy the sandbox.
 The gate rerun with a writable cache passed its prerequisite and workflow checks and is progressing through C lint. Repository configuration remains unchanged.
+The writable cache resolved the Staticcheck failure; Go lint reports zero issues. Rust and no_std checks passed again, and Go tests are running.
