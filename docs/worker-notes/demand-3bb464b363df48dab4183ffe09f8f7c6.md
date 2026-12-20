@@ -10,3 +10,5 @@ The gate stopped at Staticcheck because its default cache is read-only. Rerunnin
 The gate rerun with a writable cache passed its prerequisite and workflow checks and is progressing through C lint. Repository configuration remains unchanged.
 The writable cache resolved the Staticcheck failure; Go lint reports zero issues. Rust and no_std checks passed again, and Go tests are running.
 Go race tests and benchmarks passed. The gate is building its supported Go targets before continuing to other bindings.
+The gate rerun passed Go lint, race tests, and cross builds, then failed at git archive HEAD go piped to tar: the stream was not a tar archive. Checking that archive command independently; no source changes are justified by this environment failure.
+Finished: the specified checkout is the first publish step and occurs exactly once; final Node assertions and action-pin validation pass. The gate remains blocked by the independently reproduced git archive/tar failure. The required worker-notes file is the only extra file beyond the requested workflow change.
