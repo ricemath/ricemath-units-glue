@@ -5,3 +5,4 @@ Only the workflow implementation will change; this required session record is au
 The Node assertions failed before the edit and passed afterward; the workflow differs only by the checkout insertion. Action-pin validation passes, the optional wheels checker is absent, and the full gate is running.
 - 2026-12-20T18:28:59Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/worker-notes/demand-3bb464b363df48dab4183ffe09f8f7c6.md.
 Gate workflow checks, formatting, Clippy, C lint, and JavaScript/Python/shell lint passed; Rust tests are progressing. No implementation changes beyond the one workflow line are needed.
+Rust tests, documentation, and the no_std microcontroller build passed. The gate is now checking the language bindings, beginning with Go.
