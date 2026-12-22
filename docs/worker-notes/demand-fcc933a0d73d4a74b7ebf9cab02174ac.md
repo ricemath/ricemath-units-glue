@@ -14,3 +14,4 @@ The loader and executable user-page checks pass, as do page-checker self-tests a
 Full replay and page checks are green. The gate is running the existing Rust and cross-binding regression suites; no fixture, C API, dependency or plan changes were made.
 Replay now passes all 3,662 rows, and coverage identifies the correct total of 37 C exports. Adjusted the fixed-kind name assertion to accept the C spelling while checking its meaning; running the complete focused checks again.
 The added f32 signature checks found the existing C boundary restriction on affine unit records. Tests now verify that rejection, and the user page directs absolute-temperature users to convertText; no C behavior is changed.
+All main Java sources pass javac -Xlint:all -Werror and javadoc -Xdoclint:all -Werror. Replay, loader, documentation and page-link checks pass; the full gate is continuing through no_std and the remaining language bindings.
