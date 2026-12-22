@@ -20,3 +20,4 @@ Strengthened the resource-loader check to pack the native library into an actual
 The first full gate stopped at existing Go staticcheck because its default cache is outside the writable checkout. Restarted the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/; this is an execution-environment fix, not a source change.
 The actual-jar native resource test passes. Waiting for the full gate rerun with checkout-local caches; no additional implementation changes are needed.
 The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
+The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
