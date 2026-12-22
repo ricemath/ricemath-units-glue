@@ -57,7 +57,9 @@ public final class UnitsGlueException extends RuntimeException {
      * @param reason description
      */
     public record ErrorDetail(Kind kind, int code, int set, long expected, long found,
-            long index, double expectedValue, double foundValue, String field, String reason) { }
+            long index, double expectedValue, double foundValue, String field, String reason) implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
+    }
 
     private static String string(MemorySegment detail, long offset, long length) {
         byte[] bytes = detail.asSlice(offset, length).toArray(ValueLayout.JAVA_BYTE);
