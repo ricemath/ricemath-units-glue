@@ -94,6 +94,9 @@ and `ArgumentF32` are immutable records nested in `UnitsGlue`.
 A `Rational` holds `BigInteger` numerator and denominator values that fit signed 128-bit integers.
 Dimensions use the order kg, m, s, A, K, mol, cd. Units retain exact fractions and a power of pi.
 Use the records returned by the library when you pass units to an operation.
+Use `convertText` for absolute temperatures. The C boundary rejects an affine unit record
+when it is passed back as a unit or argument parameter. Temperature difference units,
+such as `delta_degC`, work with record operations.
 
 Methods with `double` and `Unit` parameters use double precision.
 Overloads with `float` and `UnitF32` parameters use single precision.

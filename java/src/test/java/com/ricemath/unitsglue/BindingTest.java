@@ -115,7 +115,11 @@ public final class BindingTest {
                     ArgumentF32 argument = singles.get(i);
                     check(argument.name().equals(doubles.get(i).name()), "Single precision argument text");
                     check(argument.equals(UnitsGlue.findArgumentF32(names[0], names[1], names[2], argument.name())), "Single precision argument lookup");
-                    check(UnitsGlue.checkArgument(argument, argument.unit()).ratio().equals(one), "Single precision argument check");
+                    if (argument.unit().offset().num().signum() == 0) {
+                        check(UnitsGlue.checkArgument(argument, argument.unit()).ratio().equals(one), "Single precision argument check");
+                    } else {
+                        rejected(() -> UnitsGlue.checkArgument(argument, argument.unit()), UnitsGlueException.Kind.INVALID_INPUT);
+                    }
                 }
                 return;
             }

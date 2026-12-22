@@ -13,3 +13,4 @@ All 3,662 replay rows matched before a coverage-count assertion failed: exact ro
 The loader and executable user-page checks pass, as do page-checker self-tests and all user pages. The full gate has passed prerequisites, provenance checks, Rust formatting/clippy and lint checks so far.
 Full replay and page checks are green. The gate is running the existing Rust and cross-binding regression suites; no fixture, C API, dependency or plan changes were made.
 Replay now passes all 3,662 rows, and coverage identifies the correct total of 37 C exports. Adjusted the fixed-kind name assertion to accept the C spelling while checking its meaning; running the complete focused checks again.
+The added f32 signature checks found the existing C boundary restriction on affine unit records. Tests now verify that rejection, and the user page directs absolute-temperature users to convertText; no C behavior is changed.
