@@ -44,8 +44,20 @@ fn python3_missing() -> bool {
     missing
 }
 
+/// True when `python3` cannot start: the test then prints a SKIP reason and returns.
+fn python3_missing() -> bool {
+    let missing = std::process::Command::new("python3").arg("--version").output().is_err();
+    if missing {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 #[test]
 fn check_passes_on_the_head() -> TestResult {
+    if python3_missing() {
+        return Ok(());
+    }
     // Given the head, when the check runs, then pyproject and Cargo.toml agree.
     let output = run_check(&repo_root())?;
     assert!(
@@ -62,6 +74,9 @@ fn check_passes_on_the_head() -> TestResult {
 
 #[test]
 fn check_passes_when_versions_are_equal() -> TestResult {
+    if python3_missing() {
+        return Ok(());
+    }
     // Given equal versions, when the check runs, then it exits 0.
     let output = run_on_tree(
         "equal",
@@ -78,6 +93,9 @@ fn check_passes_when_versions_are_equal() -> TestResult {
 
 #[test]
 fn check_fails_when_pyproject_version_differs() -> TestResult {
+    if python3_missing() {
+        return Ok(());
+    }
     // Given a pyproject version that differs from Cargo.toml, when the check runs, then it fails.
     let output = run_on_tree(
         "differs",
@@ -93,6 +111,9 @@ fn check_fails_when_pyproject_version_differs() -> TestResult {
 
 #[test]
 fn check_fails_when_pyproject_version_is_missing() -> TestResult {
+    if python3_missing() {
+        return Ok(());
+    }
     // Given a pyproject with no project version, when the check runs, then it fails.
     let output = run_on_tree("missing", CARGO, "[project]\nname = \"pyrmathunitsglue\"\n")?;
     assert!(!output.status.success());

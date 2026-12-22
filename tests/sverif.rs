@@ -81,6 +81,15 @@ fn check<T: Float>(name: &str) {
     assert!(n >= 5, "{name}: only {n} fresh rows");
 }
 
+/// True when `python3` cannot start: the test then prints a SKIP reason and returns.
+fn python3_missing() -> bool {
+    let missing = std::process::Command::new("python3").arg("--version").output().is_err();
+    if missing {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 #[test]
 fn fresh_convert_f64() {
     check::<f64>("convert");
@@ -1564,6 +1573,9 @@ fn r3_2_fresh_c_exports_against_oracle_and_core() {
 
 #[test]
 fn r3_2_fresh_python_ctypes_against_oracle_and_core() {
+    if python3_missing() {
+        return;
+    }
     let fresh = Fresh::new(true);
     let dir = driver_dir("sverif-python");
     build_library(&dir, &["-p", "ricemath-units-glue-capi"]);
