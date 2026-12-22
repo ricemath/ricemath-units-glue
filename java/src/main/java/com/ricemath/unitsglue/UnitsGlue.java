@@ -410,6 +410,7 @@ public final class UnitsGlue {
     public static void convertSlice(double[] values, Unit from, Unit to) {
         double[] converted = new double[values.length];
         conversion(from, to);
+        if (values.length == 0) convert(0.0, from, to);
         for (int i = 0; i < values.length; i++) converted[i] = convert(values[i], from, to);
         System.arraycopy(converted, 0, values, 0, values.length);
     }
@@ -709,6 +710,7 @@ public final class UnitsGlue {
     public static void convertSlice(float[] values, UnitF32 from, UnitF32 to) {
         float[] converted = new float[values.length];
         conversion(from, to);
+        if (values.length == 0) convert(0.0f, from, to);
         for (int i = 0; i < values.length; i++) converted[i] = convert(values[i], from, to);
         System.arraycopy(converted, 0, values, 0, values.length);
     }

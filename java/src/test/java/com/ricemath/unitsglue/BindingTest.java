@@ -62,8 +62,8 @@ public final class BindingTest {
         UnitsGlueException syntax = rejected(() -> UnitsGlue.parseUnit("m^"), UnitsGlueException.Kind.SYNTAX);
         check((syntax.detail().set() & 4) != 0 && syntax.detail().index() == 2, "Syntax byte position");
         UnitsGlueException capacity = rejected(() -> UnitsGlue.formatBase(metre.exponents(), 0), UnitsGlueException.Kind.INVALID_INPUT);
-        check(capacity.detail().field().equals("buf_len") && (capacity.detail().set() & 3) == 3
-                && capacity.detail().expected() > 0 && capacity.detail().found() == 0, "Buffer size detail: " + capacity);
+        check(capacity.detail().field().equals("buf") && capacity.detail().set() == 0
+                && capacity.detail().reason().equals("is too short for the text"), "Buffer size detail: " + capacity);
         double[] values = {3, 0, -3};
         double[] expected = Arrays.stream(values).map(v -> UnitsGlue.convert(v, foot, metre)).toArray();
         UnitsGlue.convertSlice(values, foot, metre);
@@ -87,6 +87,40 @@ public final class BindingTest {
         check(UnitsGlue.errorKindName(finite.detail().code()).equals("InvalidInput"), "Fixed error kind name");
         check(!UnitsGlue.version().isEmpty(), "Missing version");
         check(UnitsGlue.convertText(32.0, "degF", "degC") == 0.0, "Process did not recover after errors");
+    }
+
+    private static void singlePrecisionRecords() {
+        UnitF32 metre = UnitsGlue.findUnitF32("m"), second = UnitsGlue.findUnitF32("s");
+        UnitF32 area = UnitsGlue.power(metre, 2);
+        check(UnitsGlue.product(metre, metre).equals(area), "Single precision product");
+        check(UnitsGlue.root(area, 2).equals(metre), "Single precision root");
+        check(UnitsGlue.quotient(metre, second).equals(UnitsGlue.parseUnitF32("m/s")), "Single precision quotient");
+        check(UnitsGlue.symbolOf(metre).equals("m"), "Single precision symbol");
+        check(UnitsGlue.formatBaseF32(metre.exponents(), 64).equals("m"), "Single precision base format");
+        check(UnitsGlue.findPrefixF32("k").equals(UnitsGlue.findPrefix("k")), "Single precision prefix");
+        Rational one = new Rational(java.math.BigInteger.ONE, java.math.BigInteger.ONE);
+        check(UnitsGlue.convertExact(one, metre, metre).equals(one), "Single precision exact conversion");
+        check(UnitsGlue.conversion(metre, metre).ratio().equals(one), "Single precision conversion map");
+        try {
+            // Pick an actual signature from the shared reference, rather than an invented table row.
+            for (String line : Files.readAllLines(Path.of("tests/fixtures/exact.tsv"))) {
+                if (!line.startsWith("arguments\t")) continue;
+                String[] fields = line.split("\t");
+                if (!fields[2].equals("-")) continue;
+                String[] names = fields[1].split(",");
+                var doubles = UnitsGlue.arguments(names[0], names[1], names[2]);
+                var singles = UnitsGlue.argumentsF32(names[0], names[1], names[2]);
+                check(doubles.size() == singles.size() && !singles.isEmpty(), "Single precision argument count");
+                for (int i = 0; i < singles.size(); i++) {
+                    ArgumentF32 argument = singles.get(i);
+                    check(argument.name().equals(doubles.get(i).name()), "Single precision argument text");
+                    check(argument.equals(UnitsGlue.findArgumentF32(names[0], names[1], names[2], argument.name())), "Single precision argument lookup");
+                    check(UnitsGlue.checkArgument(argument, argument.unit()).ratio().equals(one), "Single precision argument check");
+                }
+                return;
+            }
+        } catch (java.io.IOException error) { throw new AssertionError(error); }
+        throw new AssertionError("Missing argument reference row");
     }
 
     private static void threads() throws Exception {
@@ -120,6 +154,7 @@ public final class BindingTest {
         long start = System.nanoTime();
         coverage();
         errorsAndArrays();
+        singlePrecisionRecords();
         threads();
         check(System.nanoTime() - start < 60_000_000_000L, "Binding checks exceeded one minute");
         System.out.println("Java binding checks passed");

@@ -12,7 +12,7 @@ public final class UnitsGlueException extends RuntimeException {
 
     /** Construct an exception from copied error detail.
      * @param detail the C detail
-      */
+     */
     public UnitsGlueException(ErrorDetail detail) {
         super(detail.kind() + " field=" + detail.field() + " reason=" + detail.reason()
                 + " set=" + detail.set() + " expected=" + Long.toUnsignedString(detail.expected())
@@ -23,12 +23,12 @@ public final class UnitsGlueException extends RuntimeException {
 
     /** Return the error kind.
      * @return the kind
-      */
+     */
     public Kind kind() { return detail.kind(); }
 
     /** Return every field of the C error detail.
      * @return copied detail
-      */
+     */
     public ErrorDetail detail() { return detail; }
 
     /** The C error kinds, in their ABI order. */

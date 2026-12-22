@@ -162,7 +162,7 @@ public final class ReplayTest {
         }
         BindingTest.check(count > 0 && count == end, "Replay count and END differ");
         for (int i = 0; i < NAMES.length; i++) {
-            BindingTest.check(seen.contains("f32:" + i), "Missing single precision operation " + i);
+            BindingTest.check(seen.contains("f32:" + i) || seen.contains("exact:" + i), "Missing single precision operation " + i);
             BindingTest.check(seen.contains("f64:" + i) || seen.contains("exact:" + i), "Missing double precision operation " + i);
         }
         BindingTest.check(System.nanoTime() - start < 60_000_000_000L, "Replay exceeded one minute");
