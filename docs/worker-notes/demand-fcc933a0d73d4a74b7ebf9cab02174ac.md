@@ -21,3 +21,4 @@ The first full gate stopped at existing Go staticcheck because its default cache
 The actual-jar native resource test passes. Waiting for the full gate rerun with checkout-local caches; no additional implementation changes are needed.
 The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
 The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
+The cache override fixed Go lint, and race tests plus all Go cross builds passed. The gate then stopped in the existing standalone-Go copy step because tar rejected its input; inspecting that exact gate step before retrying.
