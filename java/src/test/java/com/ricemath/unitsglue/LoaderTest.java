@@ -62,11 +62,14 @@ public final class LoaderTest {
         BindingTest.check(process(List.of("-Dricemath.units-glue.lib=" + missing), library, probe, classpath, true).contains(version), "Environment loader fallback");
         String filename = System.mapLibraryName("ricemath_units_glue_capi");
         Path resources = Files.createTempDirectory(Path.of("target"), "java-loader-");
-        Path destination = resources.resolve("com/ricemath/unitsglue/native").resolve(filename);
-        Files.createDirectories(destination.getParent());
-        Files.copy(Path.of(library), destination);
+        Path jarPath = resources.resolve("native.jar");
+        try (var jar = new java.util.jar.JarOutputStream(Files.newOutputStream(jarPath))) {
+            jar.putNextEntry(new java.util.jar.JarEntry("com/ricemath/unitsglue/native/" + filename));
+            Files.copy(Path.of(library), jar);
+            jar.closeEntry();
+        }
         BindingTest.check(process(List.of("-Dricemath.units-glue.lib=" + missing), missing, probe,
-                classpath + java.io.File.pathSeparator + resources, true).contains(version), "Jar resource loader");
+                classpath + java.io.File.pathSeparator + jarPath, true).contains(version), "Jar resource loader");
         BindingTest.check(process(List.of("-Djava.library.path=" + Path.of(library).getParent()), null,
                 probe, classpath, true).contains(version), "System library path loader");
         String failure = process(List.of("-Djava.library.path=" + missing, "-Dricemath.units-glue.lib=" + missing),
