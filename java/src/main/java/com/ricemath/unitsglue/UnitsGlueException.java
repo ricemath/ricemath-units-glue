@@ -7,9 +7,12 @@ import java.nio.charset.StandardCharsets;
 /** A rejected C call. Numeric presence bits follow the C error detail contract. */
 public final class UnitsGlueException extends RuntimeException {
     private static final long serialVersionUID = 1L;
+    /** The copied error detail, retained for Java serialization. */
     private final ErrorDetail detail;
 
-    /** Construct an exception from copied error detail. @param detail the C detail */
+    /** Construct an exception from copied error detail.
+     * @param detail the C detail
+      */
     public UnitsGlueException(ErrorDetail detail) {
         super(detail.kind() + " field=" + detail.field() + " reason=" + detail.reason()
                 + " set=" + detail.set() + " expected=" + Long.toUnsignedString(detail.expected())
@@ -18,10 +21,14 @@ public final class UnitsGlueException extends RuntimeException {
         this.detail = detail;
     }
 
-    /** Return the error kind. @return the kind */
+    /** Return the error kind.
+     * @return the kind
+      */
     public Kind kind() { return detail.kind(); }
 
-    /** Return every field of the C error detail. @return copied detail */
+    /** Return every field of the C error detail.
+     * @return copied detail
+      */
     public ErrorDetail detail() { return detail; }
 
     /** The C error kinds, in their ABI order. */
