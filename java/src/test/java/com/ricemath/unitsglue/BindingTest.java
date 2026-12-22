@@ -63,7 +63,7 @@ public final class BindingTest {
         check((syntax.detail().set() & 4) != 0 && syntax.detail().index() == 2, "Syntax byte position");
         UnitsGlueException capacity = rejected(() -> UnitsGlue.formatBase(metre.exponents(), 0), UnitsGlueException.Kind.INVALID_INPUT);
         check(capacity.detail().field().equals("buf_len") && (capacity.detail().set() & 3) == 3
-                && capacity.detail().expected() > 0 && capacity.detail().found() == 0, "Buffer size detail");
+                && capacity.detail().expected() > 0 && capacity.detail().found() == 0, "Buffer size detail: " + capacity);
         double[] values = {3, 0, -3};
         double[] expected = Arrays.stream(values).map(v -> UnitsGlue.convert(v, foot, metre)).toArray();
         UnitsGlue.convertSlice(values, foot, metre);
