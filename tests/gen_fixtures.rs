@@ -110,7 +110,10 @@ else:
 
 /// True when `python3` cannot start: the test then prints a SKIP reason and returns.
 fn python3_missing() -> bool {
-    let missing = std::process::Command::new("python3").arg("--version").output().is_err();
+    let missing = std::process::Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_err();
     if missing {
         eprintln!("SKIP: python3 cannot start");
     }
