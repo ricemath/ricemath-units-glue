@@ -22,3 +22,4 @@ The actual-jar native resource test passes. Waiting for the full gate rerun with
 The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
 The full gate rerun is still running with checkout-local caches. Java checks are green; no source changes are being made while validation continues.
 The cache override fixed Go lint, and race tests plus all Go cross builds passed. The gate then stopped in the existing standalone-Go copy step because tar rejected its input; inspecting that exact gate step before retrying.
+Confirmed the worker git shim corrupts binary archive output. The system git read-only archive produces valid tar. Restarted the full gate with only git archive dispatched to /usr/bin/git, retaining the shim for every other git command and the local cache overrides.
