@@ -14,7 +14,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     *(
         "R (under construction)|#r",
         "Perl|docs/perl.md",
-        "Java (under construction)|#java",
+        "Java|java/README.md",
     ),
     *("Ada (under construction)|#ada", "Kotlin (under construction)|#kotlin"),
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
@@ -45,6 +45,7 @@ PAGES = (
     "go/README.md",
     "fortran/README.md",
     "cobol/README.md",
+    "java/README.md",
 )
 
 

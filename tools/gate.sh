@@ -425,6 +425,19 @@ awk '
 test -s target/wasm/example-expected.txt
 diff -u target/wasm/example-expected.txt target/wasm/example-actual.txt
 
+step "Java: required JDK tools, release 22 compilation, native replay and warning-free documentation"
+require_tool javac
+require_tool java
+require_tool javadoc
+mkdir -p target/java target/java-doc
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/unitsglue/*.java java/src/test/java/com/ricemath/unitsglue/*.java java/examples/Example.java
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/java/fixture_results.tsv
+JAVA_NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
+java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.BindingTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.ReplayTest target/java/fixture_results.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.LoaderTest
+javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/unitsglue/*.java
+
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
