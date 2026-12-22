@@ -11,7 +11,7 @@ from pyrmathunitsglue import _native_pyo3 as native
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "wheels.yml"
-PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
+PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-x64")
 
 
 def fallback() -> tuple[str, dict[str, object]]:
@@ -63,7 +63,7 @@ def test_workflow_builds_with_maturin_without_publish() -> None:
     assert "PyO3/maturin-action@" not in text
     assert "cibuildwheel" not in text
     for platform in PLATFORMS:
-        assert f"name: {platform}\n" in text, platform
+        assert f"name: {platform}," in text, platform
     lowered = text.lower()
     for word in ("secrets.", "twine", "upload-pypi", "pypi-token"):
         assert word not in lowered, word
