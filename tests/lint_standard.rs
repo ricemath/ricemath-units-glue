@@ -1,6 +1,15 @@
 //! Regression tests for lint standard v1 enforcement.
 use std::process::{Command, Output};
 
+/// True when `python3` cannot start: the test then prints a SKIP reason and returns.
+fn python3_missing() -> bool {
+    let missing = std::process::Command::new("python3").arg("--version").output().is_err();
+    if missing {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 #[test]
 fn refactored_python_tools_pass_without_lint_exceptions() {
     // Given the refactored tools, when Ruff checks without the baseline, then no finding remains.
@@ -31,6 +40,9 @@ fn refactored_python_tools_pass_without_lint_exceptions() {
 #[cfg(unix)]
 #[test]
 fn ruff_process_preserves_arguments_diagnostics_and_errors() {
+    if python3_missing() {
+        return;
+    }
     // Given a symlinked root and spaced paths, when Ruff runs, then preserve diagnostics and errors.
     let script = r#"
 import json, pathlib, runpy, sys, tempfile
@@ -96,6 +108,9 @@ fn check_attributes(source: &str) -> Output {
 
 #[test]
 fn reason_strings_do_not_create_lint_attributes() {
+    if python3_missing() {
+        return;
+    }
     // Given lint-like reason text, when scanned, then count only the actual expected lint.
     for source in [
         r#"#[expect(dead_code, reason = "replaces allow(dead_code)")]"#,
@@ -112,6 +127,9 @@ fn reason_strings_do_not_create_lint_attributes() {
 
 #[test]
 fn real_attributes_are_counted_and_require_reasons() {
+    if python3_missing() {
+        return;
+    }
     // Given direct and conditional attributes, when scanned, then reject allows and missing reasons.
     for source in [
         "#[allow(dead_code)]",
@@ -131,6 +149,9 @@ fn real_attributes_are_counted_and_require_reasons() {
 
 #[test]
 fn repository_standard_and_mutation_self_tests_pass() {
+    if python3_missing() {
+        return;
+    }
     // Given the repository, when checked and independently mutated, then enforce standard v1.
     for arguments in [
         vec!["-I", "tools/lint/check_lints.py"],

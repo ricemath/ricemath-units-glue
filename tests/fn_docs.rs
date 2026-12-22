@@ -10,8 +10,20 @@ fn check(source: &str) -> std::process::Output {
         .unwrap()
 }
 
+/// True when `python3` cannot start: the test then prints a SKIP reason and returns.
+fn python3_missing() -> bool {
+    let missing = std::process::Command::new("python3").arg("--version").output().is_err();
+    if missing {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 #[test]
 fn missing_sections_fail_with_location() {
+    if python3_missing() {
+        return;
+    }
     // Given an undocumented function, when checked, then list missing sections at its location.
     let output = check("pub fn missing() -> Result<(), Error> {}\n");
     assert!(!output.status.success());
@@ -29,6 +41,9 @@ fn missing_sections_fail_with_location() {
 
 #[test]
 fn qualified_multiline_functions_and_attributes_are_checked() {
+    if python3_missing() {
+        return;
+    }
     // Given documented methods, when checked, then only Result returns require Errors.
     let docs =
         "/// # Usage\n/// Call it.\n/// # Examples\n/// Example.\n/// # See also\n/// Related.\n";
@@ -50,6 +65,9 @@ fn qualified_multiline_functions_and_attributes_are_checked() {
 
 #[test]
 fn comments_strings_private_items_and_example_headings_are_ignored() {
+    if python3_missing() {
+        return;
+    }
     // Given source text and fenced examples, when checked, then count only real item docs.
     let ignored = "// pub fn fake() {}\n/* pub fn fake() {} */\nconst S: &str = r#\"pub fn fake() {}\"#;\npub(crate) fn private() {}\nfn local() {}";
     assert!(check(ignored).status.success());
@@ -60,6 +78,9 @@ fn comments_strings_private_items_and_example_headings_are_ignored() {
 
 #[test]
 fn crate_and_gate_keep_documentation_checks() {
+    if python3_missing() {
+        return;
+    }
     // Given the crate and gate, when validated, then docs pass and both checks are wired in.
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
