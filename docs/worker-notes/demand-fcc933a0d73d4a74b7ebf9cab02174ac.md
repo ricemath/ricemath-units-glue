@@ -2,3 +2,4 @@ Read the repository plan and provenance rules, then check the C header and Java 
 Implement the Java FFM binding, replay and coverage tests, and user documentation within the authorized paths.
 Run focused Java checks and the project gate; record any concrete blocker without changing the task plan.
 The first Java test fails as expected because UnitsGlue does not exist; the installed javac supports release 22. The C ABI has no callback or slice exports.
+- 2026-12-22T17:27:11Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-fcc933a0d73d4a74b7ebf9cab02174ac.md, java/src/main/java/com/ricemath/unitsglue/Native.java, java/src/main/java/com/ricemath/unitsglue/NativeExport.java, java/src/main/java/com/ricemath/unitsglue/UnitsGlueException.java, java/src/test/java/com/ricemath/unitsglue/BindingTest.java.
