@@ -1,5 +1,6 @@
 //! Tests of the gate check `tools/check_python_version.py`: the version in
 //! python/pyproject.toml must equal the version in the root Cargo.toml.
+#![cfg(test)]
 
 use core::error::Error;
 use std::fs;
