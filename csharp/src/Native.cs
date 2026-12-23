@@ -53,8 +53,14 @@ internal static unsafe partial class Native
     internal const string Lib = "ricemath_units_glue_capi";
     internal const string Variable = "RICEMATH_UNITS_GLUE_LIB";
 
-    [ModuleInitializer]
-    internal static void Init() => NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, Resolve);
+    private static int _installed;
+
+    /// <summary>Install the resolver once, before the first call into the C library.</summary>
+    internal static void Install()
+    {
+        if (Interlocked.Exchange(ref _installed, 1) == 0)
+            NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, Resolve);
+    }
 
     internal static string FileName =>
         OperatingSystem.IsWindows() ? "ricemath_units_glue_capi.dll"

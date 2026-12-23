@@ -7,6 +7,8 @@ namespace RiceMath.UnitsGlue;
 /// <summary>Unit algebra, conversion, lookup and signature checks over the C library.</summary>
 public static unsafe class UnitsGlue
 {
+    static UnitsGlue() => Native.Install();
+
     // ---- marshalling helpers -------------------------------------------------
     private static BigInteger Big(NI128 v) => new BigInteger(v.Lo) + (new BigInteger(v.Hi) << 64);
     private static NI128 Wide(BigInteger v)

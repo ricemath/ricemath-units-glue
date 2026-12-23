@@ -29,27 +29,43 @@ public readonly record struct ArgumentF32(string Krate, string Function, string 
 /// <summary>The error kinds of the C library.</summary>
 public enum ErrorKind
 {
-    /// <summary>Success.</summary> Ok = 0,
-    /// <summary>An argument is invalid.</summary> InvalidInput,
-    /// <summary>A unit expression has a syntax error.</summary> Syntax,
-    /// <summary>A symbol is not in the table.</summary> UnknownUnit,
-    /// <summary>A prefix is not allowed on this unit.</summary> PrefixNotAllowed,
-    /// <summary>An absolute temperature is in a compound unit.</summary> AffineInCompound,
-    /// <summary>The dimensions differ.</summary> DimensionMismatch,
-    /// <summary>The result has no value.</summary> NoValue,
-    /// <summary>A pointer argument is null.</summary> NullPointer,
-    /// <summary>The library panicked.</summary> Panic,
-    /// <summary>An error kind this binding does not know.</summary> UnknownError,
+    /// <summary>Success.</summary>
+    Ok = 0,
+    /// <summary>An argument is invalid.</summary>
+    InvalidInput,
+    /// <summary>A unit expression has a syntax error.</summary>
+    Syntax,
+    /// <summary>A symbol is not in the table.</summary>
+    UnknownUnit,
+    /// <summary>A prefix is not allowed on this unit.</summary>
+    PrefixNotAllowed,
+    /// <summary>An absolute temperature is in a compound unit.</summary>
+    AffineInCompound,
+    /// <summary>The dimensions differ.</summary>
+    DimensionMismatch,
+    /// <summary>The result has no value.</summary>
+    NoValue,
+    /// <summary>A pointer argument is null.</summary>
+    NullPointer,
+    /// <summary>The library panicked.</summary>
+    Panic,
+    /// <summary>An error kind this binding does not know.</summary>
+    UnknownError,
 }
 
 /// <summary>The fields of the C error detail. Number fields are valid when their bit is in Set.</summary>
 public sealed record ErrorDetail(uint Set, ulong Expected, ulong Found, ulong Index, double ExpectedValue, double FoundValue, string Field, string Reason)
 {
-    /// <summary>Bit of Expected.</summary> public const uint ExpectedBit = 1;
-    /// <summary>Bit of Found.</summary> public const uint FoundBit = 2;
-    /// <summary>Bit of Index.</summary> public const uint IndexBit = 4;
-    /// <summary>Bit of ExpectedValue.</summary> public const uint ExpectedValueBit = 8;
-    /// <summary>Bit of FoundValue.</summary> public const uint FoundValueBit = 16;
+    /// <summary>Bit of Expected.</summary>
+    public const uint ExpectedBit = 1;
+    /// <summary>Bit of Found.</summary>
+    public const uint FoundBit = 2;
+    /// <summary>Bit of Index.</summary>
+    public const uint IndexBit = 4;
+    /// <summary>Bit of ExpectedValue.</summary>
+    public const uint ExpectedValueBit = 8;
+    /// <summary>Bit of FoundValue.</summary>
+    public const uint FoundValueBit = 16;
 }
 
 /// <summary>The one exception of the library: the C library rejected a call.</summary>
