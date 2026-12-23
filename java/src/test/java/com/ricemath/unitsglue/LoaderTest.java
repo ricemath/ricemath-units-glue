@@ -64,7 +64,8 @@ public final class LoaderTest {
         Path resources = Files.createTempDirectory(Path.of("target"), "java-loader-");
         Path jarPath = resources.resolve("native.jar");
         try (var jar = new java.util.jar.JarOutputStream(Files.newOutputStream(jarPath))) {
-            jar.putNextEntry(new java.util.jar.JarEntry("com/ricemath/unitsglue/native/" + filename));
+            String platform = Bundled.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
+            jar.putNextEntry(new java.util.jar.JarEntry("native/" + platform + "/" + Bundled.file(platform)));
             Files.copy(Path.of(library), jar);
             jar.closeEntry();
         }
@@ -75,6 +76,25 @@ public final class LoaderTest {
         String failure = process(List.of("-Djava.library.path=" + missing, "-Dricemath.units-glue.lib=" + missing),
                 missing, probe, classpath, false);
         BindingTest.check(failure.contains("ricemath.units-glue.lib") && failure.contains(filename), "Missing library diagnostic");
+        // Given a platform that the jar does not hold, when the loader runs, then the error names the platform and the property.
+        for (String[] unknown : new String[][] {{"Plan9", "mips"}, {"Linux", "riscv64"}, {"Linux", "ppc64le"}}) {
+            try {
+                Bundled.extract(unknown[0], unknown[1]);
+                BindingTest.check(false, "Unknown platform was accepted");
+            } catch (UnsatisfiedLinkError error) {
+                BindingTest.check(error.getMessage().contains(unknown[0] + "-" + unknown[1]) || error.getMessage().contains(unknown[0].toLowerCase() + "-" + unknown[1])
+                        , "Error does not name the platform: " + error.getMessage());
+                BindingTest.check(error.getMessage().contains("ricemath.units-glue.lib"), "Error does not name the property");
+            }
+        }
+        // A platform name with a jar that lacks it (linux-aarch64 name form).
+        try {
+            Bundled.extract("Mac OS X", "aarch64");
+            Bundled.extract("Windows 11", "amd64");
+        } catch (UnsatisfiedLinkError error) {
+            BindingTest.check(error.getMessage().contains("platform ") && error.getMessage().contains("ricemath.units-glue.lib"), "Missing-jar-entry error");
+        }
+        BindingTest.check("macos-aarch64".equals(Bundled.platform("Mac OS X", "arm64")) && "windows-x86_64".equals(Bundled.platform("Windows 11", "amd64")), "Platform names");
         String page = Files.readString(Path.of("java/README.md"));
         BindingTest.check(block(page, "java").equals(Files.readString(Path.of("java/examples/Example.java"))), "Page example differs from executable source");
         String actual = process(List.of("-Dricemath.units-glue.lib=" + library), null, "Example", classpath, true);

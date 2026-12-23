@@ -1,0 +1,221 @@
+name: Maven
+
+# One jar holds the C library of every platform. A tag v* publishes it to Maven Central from the
+# environment maven-central. A manual start builds and tests only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-units-glue-capi
+  LIB_CAPI_FILE: ricemath_units_glue_capi
+  CARGO_BUILD_JOBS: '2'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_units_glue_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_units_glue_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_units_glue_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_units_glue_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_units_glue_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build the C library
+        run: cargo build --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library at native/PLATFORM/FILE
+        run: |
+          mkdir -p "stage/native/${{ matrix.platform }}"
+          cp "target/$TARGET/release/${{ matrix.file }}" "stage/native/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: stage
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/src/main/resources
+      - name: Check the platform set
+        run: |
+          for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
+            test -d "java/src/main/resources/native/$p" || { echo "::error::no library for $p"; exit 1; }
+          done
+      - name: Select JDK 25 (preinstalled on the runner)
+        run: |
+          home="${JAVA_HOME_25_X64:-}"
+          test -n "$home" || { echo "::error::JDK 25 is not on this runner"; exit 1; }
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Build the jar, the source jar and the javadoc jar
+        run: mvn -B -ntp -f java/pom.xml package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-jar
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  test:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-jar
+          path: jar
+      - name: Select JDK 25 (preinstalled on the runner)
+        run: |
+          case "$(uname -m)" in
+            x86_64|AMD64) name=JAVA_HOME_25_X64 ;;
+            *) name=JAVA_HOME_25_arm64 ;;
+          esac
+          home="${!name:-}"
+          test -n "$home" || { echo "::error::JDK 25 is not on this runner ($name)"; exit 1; }
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Replay the fixtures from the jar with no library property and no library path
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          jar="jar/ricemath-units-glue-${version}.jar"
+          test -s "$jar"
+          sep=':'
+          if [[ "$RUNNER_OS" == Windows ]]; then sep=';'; fi
+          unset RICEMATH_UNITS_GLUE_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          mkdir -p target/java-test target/java
+          javac --release 22 -cp "$jar" -d target/java-test java/src/test/java/com/ricemath/unitsglue/BindingTest.java java/src/test/java/com/ricemath/unitsglue/ReplayTest.java
+          cargo run --locked --quiet -p ricemath-units-glue-wasm --example fixture_results > target/java/fixture_results.tsv
+          java --enable-native-access=ALL-UNNAMED -cp "target/java-test${sep}${jar}" com.ricemath.unitsglue.BindingTest
+          java --enable-native-access=ALL-UNNAMED -cp "target/java-test${sep}${jar}" com.ricemath.unitsglue.ReplayTest target/java/fixture_results.tsv
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Stop when the secrets are not set
+        run: |
+          missing=""
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD MAVEN_GPG_PRIVATE_KEY MAVEN_GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Publish stopped: set these secrets in the environment maven-central:$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag and the version, and skip a version that is already published
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          pom=$(sed -n 's|^  <version>\(.*\)</version>$|\1|p' java/pom.xml | head -n 1)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::tag $GITHUB_REF_NAME does not match v$version"; exit 1; }
+          test "$pom" = "$version" || { echo "::error::java/pom.xml version $pom does not match $version"; exit 1; }
+          url="https://repo1.maven.org/maven2/com/ricemath/ricemath-units-glue/${version}/ricemath-units-glue-${version}.pom"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+          if [ "$code" = 200 ]; then
+            echo "Version $version is already on Maven Central: nothing to publish."
+            echo "published=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=no" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.version.outputs.published == 'no'
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/src/main/resources
+      - name: Select JDK 25 (preinstalled on the runner)
+        if: steps.version.outputs.published == 'no'
+        run: |
+          home="${JAVA_HOME_25_X64:-}"
+          test -n "$home" || { echo "::error::JDK 25 is not on this runner"; exit 1; }
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Sign and publish to Maven Central
+        if: steps.version.outputs.published == 'no'
+        run: |
+          printf '%s' "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'XML'
+          <settings>
+            <servers>
+              <server>
+                <id>central</id>
+                <username>${env.MAVEN_CENTRAL_USERNAME}</username>
+                <password>${env.MAVEN_CENTRAL_PASSWORD}</password>
+              </server>
+            </servers>
+          </settings>
+          XML
+          mvn -B -ntp -f java/pom.xml -P release -Dgpg.passphrase="$MAVEN_GPG_PASSPHRASE" deploy

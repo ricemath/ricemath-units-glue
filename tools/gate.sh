@@ -438,6 +438,70 @@ java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE"
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.LoaderTest
 javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/unitsglue/*.java
 
+step "Java jar: library for this platform inside the jar, replay from the jar with no library property and no library path"
+require_tool jar
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) JAR_PLATFORM=linux-x86_64; JAR_LIB=libricemath_units_glue_capi.so ;;
+  Linux-aarch64) JAR_PLATFORM=linux-aarch64; JAR_LIB=libricemath_units_glue_capi.so ;;
+  Darwin-x86_64) JAR_PLATFORM=macos-x86_64; JAR_LIB=libricemath_units_glue_capi.dylib ;;
+  Darwin-arm64) JAR_PLATFORM=macos-aarch64; JAR_LIB=libricemath_units_glue_capi.dylib ;;
+  *) fail "Java jar step: unsupported gate platform $(uname -s)-$(uname -m)" ;;
+esac
+rm -rf target/java-jar
+mkdir -p target/java-jar/classes "target/java-jar/classes/native/$JAR_PLATFORM" target/java-jar/test
+javac --release 22 -Xlint:all -Werror -d target/java-jar/classes java/src/main/java/com/ricemath/unitsglue/*.java
+cp "target/release/$JAR_LIB" "target/java-jar/classes/native/$JAR_PLATFORM/$JAR_LIB"
+jar --create --file target/java-jar/ricemath-units-glue.jar -C target/java-jar/classes .
+jar --list --file target/java-jar/ricemath-units-glue.jar | grep -qx "native/$JAR_PLATFORM/$JAR_LIB"
+javac --release 22 -Xlint:all -Werror -cp target/java-jar/ricemath-units-glue.jar -d target/java-jar/test java/src/test/java/com/ricemath/unitsglue/BindingTest.java java/src/test/java/com/ricemath/unitsglue/ReplayTest.java
+env -u RICEMATH_UNITS_GLUE_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp target/java-jar/test:target/java-jar/ricemath-units-glue.jar com.ricemath.unitsglue.BindingTest
+env -u RICEMATH_UNITS_GLUE_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp target/java-jar/test:target/java-jar/ricemath-units-glue.jar com.ricemath.unitsglue.ReplayTest target/java/fixture_results.tsv
+
+step "Java: pom.xml is well formed with the Maven Central fields and the Cargo.toml version; maven.yml publishes only on a v* tag with pinned actions"
+python3 -I - <<'PY_POM'
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("java pom/maven workflow: " + message)
+
+
+ns = "{http://maven.apache.org/POM/4.0.0}"
+root = ET.parse("java/pom.xml").getroot()
+
+
+def text(path):
+    node = root.find("/".join(ns + part for part in path.split("/")))
+    return (node.text or "").strip() if node is not None else ""
+
+
+cargo = re.search(r'^version = "([^"]+)"', Path("Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+require(text("groupId") == "com.ricemath", "groupId")
+require(text("artifactId") == "ricemath-units-glue", "artifactId")
+require(text("version") == cargo, "pom version differs from Cargo.toml")
+for field in ("name", "description", "url", "scm/url", "scm/connection", "developers/developer/name"):
+    require(text(field), "missing " + field)
+require(text("url") == "https://ricemath.com", "url")
+licences = [n.text for n in root.findall(f"{ns}licenses/{ns}license/{ns}name")]
+require(len(licences) == 2 and any("MIT" in x for x in licences) and any("Apache" in x for x in licences), "licences")
+require(not root.findall(f"{ns}dependencies"), "pom must have no dependency")
+pom_text = Path("java/pom.xml").read_text(encoding="utf-8")
+require("maven-source-plugin" in pom_text and "maven-javadoc-plugin" in pom_text, "source and javadoc jars")
+
+workflow = Path(".github/workflows/maven.yml").read_text(encoding="utf-8")
+require("tags: ['v*']" in workflow, "trigger must be the v* tag")
+require(workflow.count("environment: maven-central") == 1, "environment maven-central")
+require("startsWith(github.ref, 'refs/tags/v')" in workflow, "publish must need a v* tag")
+for number, line in enumerate(workflow.splitlines(), 1):
+    match = re.match(r"^\s*(?:-\s+)?uses:\s*(\S+)", line)
+    if match:
+        require(re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", match.group(1)), f"maven.yml:{number}: action not pinned to a full commit")
+        require(not match.group(1).startswith("ricemath/"), f"maven.yml:{number}: uses another repository workflow")
+PY_POM
+
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
