@@ -438,6 +438,37 @@ CSHARP_NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
 RICEMATH_UNITS_GLUE_LIB="$CSHARP_NATIVE" dotnet target/csharp/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
 test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
 
+step "C#: dotnet pack for this platform, version check, replay against the package only"
+CS_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+test -n "$CS_VERSION"
+grep -q "<Version>$CS_VERSION</Version>" csharp/src/RiceMath.UnitsGlue.csproj || fail "csharp package version differs from Cargo.toml ($CS_VERSION)"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) CS_RID=linux-x64 ;;
+  Linux-aarch64 | Linux-arm64) CS_RID=linux-arm64 ;;
+  Darwin-x86_64) CS_RID=osx-x64 ;;
+  Darwin-arm64) CS_RID=osx-arm64 ;;
+  *) fail "no C# runtime identifier for this platform" ;;
+esac
+rm -rf target/csharp-native target/csharp-pkg target/csharp-pkg-test
+mkdir -p "target/csharp-native/runtimes/$CS_RID/native" target/csharp-pkg
+cp "$CSHARP_NATIVE" "target/csharp-native/runtimes/$CS_RID/native/"
+dotnet pack csharp/src/RiceMath.UnitsGlue.csproj --artifacts-path target/csharp-pack -p:NativeRuntimes="$PWD/target/csharp-native" -o target/csharp-pkg
+test -s "target/csharp-pkg/RiceMath.UnitsGlue.$CS_VERSION.nupkg"
+python3 -I - "target/csharp-pkg/RiceMath.UnitsGlue.$CS_VERSION.nupkg" "$CS_RID" "$CS_VERSION" <<'PY'
+import sys, zipfile
+names, rid, version = zipfile.ZipFile(sys.argv[1]).namelist(), sys.argv[2], sys.argv[3]
+spec = zipfile.ZipFile(sys.argv[1]).read("RiceMath.UnitsGlue.nuspec").decode()
+for need in ("<license type=\"expression\">MIT OR Apache-2.0</license>", "<readme>README.md</readme>", "<repository ", f"<version>{version}</version>", "<projectUrl>https://ricemath.com</projectUrl>"):
+    assert need in spec, need
+assert "<dependency " not in spec, "package has a dependency"
+assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
+assert "README.md" in names and any(n.endswith("RiceMath.UnitsGlue.xml") for n in names), names
+PY
+dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/target/csharp-pkg" -p:PackageVersion="$CS_VERSION"
+dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -warnaserror -p:PackageVersion="$CS_VERSION"
+env -u RICEMATH_UNITS_GLUE_LIB dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
+test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
+
 step "Java: required JDK tools, release 22 compilation, native replay and warning-free documentation"
 require_tool javac
 require_tool java
