@@ -8,8 +8,30 @@ The package uses the C library through Java's Foreign Function and Memory API. I
 
 ## Install
 
-Use a 64-bit JDK 22 or later and the C library for your operating system and CPU.
-Build from the [Java source](https://github.com/ricemath/ricemath-units-glue/tree/main/java)
+Use a 64-bit JDK 22 or later. The jar from Maven Central holds the C library for each platform below,
+so there is no C library to install.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-units-glue</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-units-glue:0.1.2'
+```
+
+Platforms in the jar (`native/<os>-<arch>/<file>`): linux-x86_64, linux-aarch64, macos-x86_64,
+macos-aarch64 and windows-x86_64. On another platform the loader error names the platform and the
+property `ricemath.units-glue.lib`; set that property to the path of a C library that you built.
+
+To build the jar yourself, build from the [Java source](https://github.com/ricemath/ricemath-units-glue/tree/main/java)
 and the C library source in the same release:
 
 ```sh
