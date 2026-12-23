@@ -1,0 +1,156 @@
+name: nuget
+# Publish csharp/ as the NuGet package RiceMath.UnitsGlue, with the C library for each platform
+# that c-release.yml builds. A tag v<version> publishes from the environment nuget. A manual run
+# builds and tests only. The secret NUGET_API_KEY belongs to the environment nuget.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+concurrency:
+  group: nuget-${{ github.ref }}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            file: libricemath_units_glue_capi.so
+          - rid: linux-arm64
+            target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            file: libricemath_units_glue_capi.so
+          - rid: osx-x64
+            target: x86_64-apple-darwin
+            os: macos-15-intel
+            file: libricemath_units_glue_capi.dylib
+          - rid: osx-arm64
+            target: aarch64-apple-darwin
+            os: macos-15
+            file: libricemath_units_glue_capi.dylib
+          - rid: win-x64
+            target: x86_64-pc-windows-msvc
+            os: windows-2025
+            file: ricemath_units_glue_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Build the C library
+        run: |
+          cargo fetch --locked --target "${{ matrix.target }}"
+          cargo build --offline --locked --release --target "${{ matrix.target }}" -p ricemath-units-glue-capi
+      - name: Stage the library as runtimes/<rid>/native
+        run: |
+          mkdir -p "stage/runtimes/${{ matrix.rid }}/native"
+          cp "target/${{ matrix.target }}/release/${{ matrix.file }}" "stage/runtimes/${{ matrix.rid }}/native/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: stage/runtimes
+          if-no-files-found: error
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: native/runtimes
+      - name: Check the tag and the version
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          grep -q "<Version>$version</Version>" csharp/src/RiceMath.UnitsGlue.csproj
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match v$version from Cargo.toml" >&2
+            exit 1
+          fi
+      - name: Pack
+        run: dotnet pack csharp/src/RiceMath.UnitsGlue.csproj -c Release -p:NativeRuntimes="$PWD/native" -o nupkg
+      - name: Check that the package holds every platform
+        run: |
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            unzip -l nupkg/RiceMath.UnitsGlue.*.nupkg | grep -q "runtimes/$rid/native/"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nupkg
+          path: nupkg/*.nupkg
+          if-no-files-found: error
+  replay:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: nupkg
+      - name: Replay the fixtures against the package with no library variable
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p target/csharp
+          cargo run --locked --quiet -p ricemath-units-glue-wasm --example fixture_results > target/csharp/fixture_results.tsv
+          dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/nupkg" -p:ReplayPackageVersion="$version"
+          dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -p:ReplayPackageVersion="$version"
+          unset RICEMATH_UNITS_GLUE_LIB
+          dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
+  publish:
+    needs: replay
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: nupkg
+      - name: Publish when the version is not on NuGet yet
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "ERROR: the secret NUGET_API_KEY is not set in the environment nuget; nothing was published." >&2
+            exit 1
+          fi
+          file=$(ls nupkg/RiceMath.UnitsGlue.*.nupkg)
+          version=${file#nupkg/RiceMath.UnitsGlue.}
+          version=${version%.nupkg}
+          listed=$(curl -fsS https://api.nuget.org/v3-flatcontainer/ricemath.unitsglue/index.json || true)
+          if printf '%s' "$listed" | grep -q "\"$version\""; then
+            echo "RiceMath.UnitsGlue $version is already on NuGet; nothing to do."
+            exit 0
+          fi
+          dotnet nuget push "$file" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

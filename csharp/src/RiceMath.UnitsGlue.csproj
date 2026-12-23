@@ -8,5 +8,19 @@
     <AssemblyName>RiceMath.UnitsGlue</AssemblyName>
     <RootNamespace>RiceMath.UnitsGlue</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RiceMath.UnitsGlue</PackageId>
+    <Version>0.1.2</Version>
+    <Description>Convert engineering values between units, read unit expressions and check dimensions. The package carries the C library for each platform.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-units-glue</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<file>. The workflow and the gate set it. -->
+    <None Include="$(NativeRuntimes)/runtimes/**/*" Condition="'$(NativeRuntimes)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
