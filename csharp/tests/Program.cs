@@ -58,6 +58,14 @@ Run("rejected input throws a C# exception, the process goes on", () =>
     Check.That(!string.IsNullOrEmpty(UnitsGlue.Version()), "version");
 });
 
+Run("the example of csharp/README.md gives its output", () =>
+{
+    Check.That($"{UnitsGlue.ConvertText(3.0, "ft", "m"):F4}" == "0.9144", "3 ft");
+    Check.That($"{UnitsGlue.ConvertText(32.0, "degF", "degC"):F0}" == "0", "32 degF");
+    var e = Assert.Throws(() => UnitsGlue.ConvertText(1.0, "m", "kg"));
+    Check.That(e.Kind.ToString() == "DimensionMismatch", "error kind name");
+});
+
 Run("slice conversion is atomic", () =>
 {
     var km = UnitsGlue.ParseUnit("km"); var m = UnitsGlue.ParseUnit("m");

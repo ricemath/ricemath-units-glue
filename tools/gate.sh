@@ -425,6 +425,19 @@ awk '
 test -s target/wasm/example-expected.txt
 diff -u target/wasm/example-expected.txt target/wasm/example-actual.txt
 
+step "C#: required dotnet tool, offline restore, warning-free build, format check, replay and thread tests"
+require_tool dotnet
+cargo build --offline --locked $J --release -p ricemath-units-glue-capi
+mkdir -p target/csharp
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/csharp/fixture_results.tsv
+dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp
+dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp -warnaserror
+dotnet format csharp/tests/RiceMath.UnitsGlue.Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.UnitsGlue.csproj --verify-no-changes --no-restore
+CSHARP_NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
+RICEMATH_UNITS_GLUE_LIB="$CSHARP_NATIVE" dotnet target/csharp/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
+test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
+
 step "Java: required JDK tools, release 22 compilation, native replay and warning-free documentation"
 require_tool javac
 require_tool java
