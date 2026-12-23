@@ -1,7 +1,6 @@
 package com.ricemath.unitsglue;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -10,7 +9,6 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,15 +41,11 @@ final class Native {
                 }
             }
         }
-        try (InputStream resource = Native.class.getResourceAsStream("/com/ricemath/unitsglue/native/" + filename)) {
-            if (resource != null) {
-                Path temporary = Files.createTempFile("unitsglue-", "-" + filename);
-                temporary.toFile().deleteOnExit();
-                Files.copy(resource, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(temporary, Arena.global());
-            }
+        try {
+            Path bundled = Bundled.extract(System.getProperty("os.name"), System.getProperty("os.arch"));
+            return SymbolLookup.libraryLookup(bundled, Arena.global());
         } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError error) {
-            failures.add("jar resource: " + error.getMessage());
+            failures.add("jar: " + error.getMessage());
         }
         try {
             return SymbolLookup.libraryLookup(filename, Arena.global());
