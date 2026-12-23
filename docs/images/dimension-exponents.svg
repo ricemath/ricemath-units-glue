@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" width="640" height="250" role="img">
+<title>A dimension is seven exponents</title>
+<desc>Two rows of seven boxes, one box for each SI base unit: kg, m, s, A, K, mol, cd. The first row shows force with exponents 1, 1, -2, 0, 0, 0, 0. The second row shows pressure with exponents 1, -1, -2, 0, 0, 0, 0. Illustration, not to scale.</desc>
+<g font-family="sans-serif" font-size="15" fill="currentColor" text-anchor="middle">
+<text x="320" y="24" font-size="16" font-weight="bold">A dimension is a list of 7 exponents</text>
+<text x="40" y="62" text-anchor="start" font-size="13">Base unit:</text>
+<g stroke="#888" stroke-width="1.5" fill="none">
+<rect x="130" y="40" width="70" height="30"/><rect x="200" y="40" width="70" height="30"/><rect x="270" y="40" width="70" height="30"/><rect x="340" y="40" width="70" height="30"/><rect x="410" y="40" width="70" height="30"/><rect x="480" y="40" width="70" height="30"/><rect x="550" y="40" width="70" height="30"/>
+<rect x="130" y="100" width="70" height="30"/><rect x="200" y="100" width="70" height="30"/><rect x="270" y="100" width="70" height="30"/><rect x="340" y="100" width="70" height="30"/><rect x="410" y="100" width="70" height="30"/><rect x="480" y="100" width="70" height="30"/><rect x="550" y="100" width="70" height="30"/>
+<rect x="130" y="160" width="70" height="30"/><rect x="200" y="160" width="70" height="30"/><rect x="270" y="160" width="70" height="30"/><rect x="340" y="160" width="70" height="30"/><rect x="410" y="160" width="70" height="30"/><rect x="480" y="160" width="70" height="30"/><rect x="550" y="160" width="70" height="30"/>
+</g>
+<text x="165" y="61">kg</text><text x="235" y="61">m</text><text x="305" y="61">s</text><text x="375" y="61">A</text><text x="445" y="61">K</text><text x="515" y="61">mol</text><text x="585" y="61">cd</text>
+<text x="40" y="121" text-anchor="start">Force</text>
+<text x="165" y="121">1</text><text x="235" y="121">1</text><text x="305" y="121">-2</text><text x="375" y="121">0</text><text x="445" y="121">0</text><text x="515" y="121">0</text><text x="585" y="121">0</text>
+<text x="40" y="181" text-anchor="start">Pressure</text>
+<text x="165" y="181">1</text><text x="235" y="181">-1</text><text x="305" y="181">-2</text><text x="375" y="181">0</text><text x="445" y="181">0</text><text x="515" y="181">0</text><text x="585" y="181">0</text>
+<text x="320" y="218" font-size="14">Force = kg*m*s^-2. Pressure = kg*m^-1*s^-2.</text>
+<text x="320" y="238" font-size="13">Two units have the same dimension when all 7 exponents match.</text>
+</g>
+</svg>

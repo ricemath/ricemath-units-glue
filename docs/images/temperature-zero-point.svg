@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" role="img">
+<title>Converting a temperature needs a zero point and a ratio</title>
+<desc>Two parallel scales. The Fahrenheit scale shows 32, 122 and 212 degrees. The Celsius scale shows 0, 50 and 100 degrees. 32 degF lines up with 0 degC and 212 degF lines up with 100 degC. The conversion subtracts the zero point 32, then multiplies by the ratio 5/9. Illustration, not to scale.</desc>
+<g font-family="sans-serif" font-size="15" fill="currentColor" text-anchor="middle">
+<text x="320" y="24" font-size="16" font-weight="bold">degF to degC: subtract the zero point, then multiply</text>
+<text x="40" y="76" text-anchor="start">degF</text>
+<text x="40" y="176" text-anchor="start">degC</text>
+<line x1="100" y1="80" x2="600" y2="80" stroke="#888" stroke-width="2"/>
+<line x1="100" y1="170" x2="600" y2="170" stroke="#888" stroke-width="2"/>
+<g stroke="#4a90d9" stroke-width="2" stroke-dasharray="5 4">
+<line x1="140" y1="84" x2="140" y2="166"/><line x1="380" y1="84" x2="380" y2="166"/><line x1="580" y1="84" x2="580" y2="166"/>
+</g>
+<g stroke="#888" stroke-width="2">
+<line x1="140" y1="74" x2="140" y2="86"/><line x1="380" y1="74" x2="380" y2="86"/><line x1="580" y1="74" x2="580" y2="86"/>
+<line x1="140" y1="164" x2="140" y2="176"/><line x1="380" y1="164" x2="380" y2="176"/><line x1="580" y1="164" x2="580" y2="176"/>
+</g>
+<text x="140" y="62">32</text><text x="380" y="62">122</text><text x="580" y="62">212</text>
+<text x="140" y="198">0</text><text x="380" y="198">50</text><text x="580" y="198">100</text>
+<text x="140" y="124" font-size="13" fill="#4a90d9">zero point</text>
+<text x="320" y="232">value in degC = (value in degF - 32) * 5/9</text>
+<text x="320" y="252" font-size="13">The zero point is 32. The ratio is 5/9.</text>
+</g>
+</svg>

@@ -70,6 +70,9 @@ impl<T: Float> Converter<T> {
     /// # Examples
     ///
     ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().ratio(), 1.0);
+    /// # How it fits
+    /// Get the converter from [`converter`]. [`Self::zero`] and [`Self::apply`] use the same stored numbers.
+    ///
     /// # See also
     /// [`converter`].
     #[must_use]
@@ -87,6 +90,9 @@ impl<T: Float> Converter<T> {
     /// # Examples
     ///
     ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().zero(), 0.0);
+    /// # How it fits
+    /// Get the converter from [`converter`]. [`Self::ratio`] gives the factor. [`Self::apply`] subtracts this number first.
+    ///
     /// # See also
     /// [`converter`].
     #[must_use]
@@ -105,6 +111,9 @@ impl<T: Float> Converter<T> {
     /// # Examples
     ///
     ///     use ricemath_units_glue::*; assert_eq!(converter::<f64>(&Unit::ONE, &Unit::ONE).unwrap().apply(2.0).unwrap(), 2.0);
+    /// # How it fits
+    /// Build the converter once with [`converter`], then call this for each value. [`convert_slice`] loops over a list for you.
+    ///
     /// # See also
     /// [`converter`].
     pub fn apply(&self, value: T) -> Result<T, Error> {
@@ -140,6 +149,9 @@ impl<T: Float> Converter<T> {
 /// assert_eq!(c.apply(2.0)?.to_bits(), 2.0_f64.to_bits());
 /// # Ok::<(), ricemath_units_glue::Error>(())
 /// ```
+/// # How it fits
+/// Use it when [`crate::convert()`] would repeat the same work. [`convert_slice`] does the loop on a list. The method is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units), rounded once to `T`.
+///
 /// # See also
 /// [`convert_slice`].
 pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error> {
@@ -174,6 +186,9 @@ pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error
 /// let mut v = [2.0_f64]; convert_slice(&mut v, &Unit::ONE, &Unit::ONE)?; assert_eq!(v, [2.0]);
 /// # Ok::<(), Error>(())
 /// ```
+/// # How it fits
+/// It builds a [`converter`] inside. Use [`crate::convert()`] for one value. The list changes in place, so keep a copy if you need the old numbers.
+///
 /// # See also
 /// [`converter`].
 pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error> {

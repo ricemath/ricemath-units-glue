@@ -237,6 +237,9 @@ impl Parser<'_> {
 /// assert_eq!(newton.dimension(), Dimension::FORCE);
 /// assert!(parse_unit("m2").is_err());
 /// ```
+/// # How it fits
+/// It calls [`crate::find_unit`] for each symbol and [`crate::product`], [`crate::quotient`] and [`crate::power`] for each operator. [`convert_text`] reads two texts and converts. The reader is a [recursive descent parser](https://en.wikipedia.org/wiki/Recursive_descent_parser).
+///
 /// # See also
 /// [`convert_text`].
 pub fn parse_unit(text: &str) -> Result<Unit, Error> {
@@ -278,6 +281,9 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 /// let km = convert_text(1000.0_f64, "m", "km").unwrap();
 /// assert!((km - 1.0).abs() < 1e-12);
 /// ```
+/// # How it fits
+/// Use it for unit text from a person. Use [`crate::convert()`] when you hold the units. The method is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
+///
 /// # See also
 /// [`parse_unit`].
 pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error> {

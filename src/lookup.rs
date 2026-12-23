@@ -64,6 +64,9 @@ use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
 /// assert_eq!(kilometre.dimension(), Dimension::LENGTH);
 /// assert_eq!(kilometre.factor(), Rational::new(1000, 1).unwrap());
 /// ```
+/// # How it fits
+/// [`crate::parse_unit`] calls it for each symbol. [`find_prefix`] looks up the prefix alone. The prefixes are the [SI prefixes](https://en.wikipedia.org/wiki/Metric_prefix).
+///
 /// # See also
 /// [`crate::parse_unit`].
 pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
@@ -103,6 +106,9 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
 /// # Examples
 ///
 ///     use ricemath_units_glue::*; assert_eq!(find_prefix("k").unwrap().exponent, 3);
+/// # How it fits
+/// [`find_unit`] uses the same table. The prefixes are the [SI prefixes](https://en.wikipedia.org/wiki/Metric_prefix).
+///
 /// # See also
 /// [`find_unit`].
 pub fn find_prefix(symbol: &str) -> Result<&'static Prefix, Error> {
