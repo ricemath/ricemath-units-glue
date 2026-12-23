@@ -35,7 +35,10 @@ fn check(text: &str) -> Result<(), String> {
             return Err(format!("workflow of another repository: {line}"));
         }
     }
-    let publish = text.split("\n  publish:\n").nth(1).ok_or("no publish job")?;
+    let publish = text
+        .split("\n  publish:\n")
+        .nth(1)
+        .ok_or("no publish job")?;
     let gate = publish
         .lines()
         .find(|l| l.trim_start().starts_with("if:"))
