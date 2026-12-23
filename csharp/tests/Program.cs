@@ -19,8 +19,11 @@ Run("coverage: each header function has a method or a named reason", () =>
     var methods = typeof(UnitsGlue).GetMethods().Select(m => m.Name).ToHashSet();
     var special = new Dictionary<string, string>
     {
-        ["conversion"] = "GetConversion", ["conversion_f32"] = "GetConversion", ["error_kind_name"] = "KindName",
-        ["convert_exact"] = "ConvertExact", ["convert_exact_f32"] = "ConvertExact",
+        ["conversion"] = "GetConversion",
+        ["conversion_f32"] = "GetConversion",
+        ["error_kind_name"] = "KindName",
+        ["convert_exact"] = "ConvertExact",
+        ["convert_exact_f32"] = "ConvertExact",
     };
     var exceptions = new[] { "rm_unitsglue_error_kind" };
     var header = File.ReadAllText(Path.Combine(root, "capi/include/ricemath_unitsglue.h"));
@@ -44,7 +47,7 @@ Run("replay of the repository fixtures", () => Replay.Run(args[0]));
 
 Run("rejected input throws a C# exception, the process goes on", () =>
 {
-    var e = Assert.Throws(() => UnitsGlue.ParseUnit("kg*(")) ;
+    var e = Assert.Throws(() => UnitsGlue.ParseUnit("kg*("));
     Check.That(e.Kind == ErrorKind.Syntax, "syntax kind, got " + e.Kind);
     Check.That(e.Detail.Reason.Length > 0 || e.Detail.Field.Length > 0, "detail has field or reason");
     var m = Assert.Throws(() => UnitsGlue.ConvertText(1.0, "m", "s"));
