@@ -8,6 +8,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - Go module, built from a checkout (see [docs/go.md](docs/go.md)). `go get` does not work yet.
 - Perl, MATLAB and Octave, and Excel add-ins; see [Perl](docs/perl.md), [MATLAB and Octave](docs/matlab.md) and [Excel](docs/excel.md).
 - Plain-language pages for each function: [docs/pages/functions.md](docs/pages/functions.md).
+- C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 
 ## 0.1.1 (2026-12-11)
 
