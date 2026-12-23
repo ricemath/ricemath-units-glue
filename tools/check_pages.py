@@ -18,7 +18,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     ),
     *("Ada (under construction)|#ada", "Kotlin (under construction)|#kotlin"),
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
-    *("C# and .NET (under construction)|#csharp", "Excel|docs/excel.md"),
+    *("C# and .NET|csharp/README.md", "Excel|docs/excel.md"),
     *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
     *("Visual Basic (under construction)|#vb", "COBOL|cobol/README.md"),
 )
@@ -46,6 +46,7 @@ PAGES = (
     "fortran/README.md",
     "cobol/README.md",
     "java/README.md",
+    "csharp/README.md",
 )
 
 
