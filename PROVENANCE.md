@@ -36,3 +36,4 @@ These citations give the definitions and their provenance.
 | Spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx | `direct` (signature generator) | `spec/**/*.yaml` of each crate; commits in `src/generated/signatures.rs` | direct |
 
 The specs in `spec/` give the citations for each function.
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |

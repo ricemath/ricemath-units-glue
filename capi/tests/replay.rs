@@ -820,6 +820,18 @@ fn report(fails: &[String]) -> String {
     format!("{} failed rows:\n{}", fails.len(), head.join("\n"))
 }
 
+/// True when `python3` cannot start: the test then prints a SKIP reason and returns.
+fn python3_missing() -> bool {
+    let missing = std::process::Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_err();
+    if missing {
+        eprintln!("SKIP: python3 cannot start");
+    }
+    missing
+}
+
 #[test]
 fn every_row_gives_the_core_bits_or_the_expected_code() {
     let fails = run_all(&dispatch_ref);
@@ -1434,6 +1446,9 @@ print("LIBRARY MISSING OK")
 
 #[test]
 fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
+    if python3_missing() {
+        return;
+    }
     // Given the 17 ordinary and _f32 entry points, ten error kinds, i128 limits and a missing
     // library, when the controlled Python checker runs over the built C library, then it passes.
     let exe = std::env::current_exe().unwrap();
