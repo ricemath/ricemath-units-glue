@@ -87,7 +87,7 @@ Not in this language: converter
 
 The C header has no prepared-converter export. Use `Convert` repeatedly for a fixed pair of units.
 The header has no callback or solve function, so this API takes no callbacks.
-The C header has no slice function; `ConvertAll` accepts `ReadOnlySpan<double>` or `ReadOnlySpan<float>` and uses checked scalar calls.
+The C header has no slice function; `ConvertSlice` accepts `ReadOnlySpan<double>` or `ReadOnlySpan<float>` and uses checked scalar calls.
 The C function `rm_unitsglue_error_kind` has no method: it turns a status code into an error kind, and this library does that inside the exception so that no status code reaches you.
 Every other function of the C header has a method.
 
@@ -161,7 +161,7 @@ Every other function of the C header has a method.
 - **Result:** The value in the unit `to`.
 - **It fails when:** `value` is not finite, either text is not a valid unit, or the conversion fails as for `convert`.
 
-### `ConvertAll`
+### `ConvertSlice`
 
 **In plain words:** Converts a whole list of numbers into a destination span. Use it for a column of data. Either all numbers change or none changes.
 - **Inputs:** `values`: a list of finite numbers (it can be empty). `from` and `to`: units with the same dimension.
@@ -175,7 +175,7 @@ Every other function of the C header has a method.
 - **Result:** The factor as a number (`f32` or `f64`).
 - **It fails when:** the factor or the power of pi is outside the range of the number type, or too small to be a normal number (for `f32`, below about 1.18e-38).
 
-### `GetConversion`
+### `Conversion`
 
 **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.
 - **Inputs:** `from` and `to`: units with the same dimension. Affine units are allowed.
@@ -185,9 +185,9 @@ Every other function of the C header has a method.
 ### `FormatBase`
 
 **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
-- **Inputs:** `d`: a dimension. `buf`: a list of bytes that you own, long enough for the text.
-- **Result:** The text, a part of `buf`. A dimension with no exponents gives `1`.
-- **It fails when:** `buf` is too short for the text.
+- **Inputs:** `dimension`: a dimension. `capacity`: the size in bytes of the text buffer (the default is 256).
+- **Result:** The text. A dimension with no exponents gives `1`.
+- **It fails when:** `capacity` is too short for the text.
 
 
 ### `SymbolOf`
@@ -226,8 +226,11 @@ The result is an immutable `List<Argument>`, or `List<ArgumentF32>` for `argumen
 
 ## Release notes
 
-Version 0.1.2 adds Java 22 bindings for all C functions, both floating-point precisions,
-exact fractions, error details and atomic array conversion.
+Version 0.1.2 adds the C# and .NET assembly `RiceMath.UnitsGlue`: all C functions, both floating-point precisions,
+exact fractions, error details and atomic slice conversion.
+See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md) for what is new in each release.
+
+More: [C# source and tests](https://github.com/ricemath/ricemath-units-glue/tree/main/csharp).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -93,7 +93,7 @@ internal static class Replay
                 case 2: return UnitsGlue.Power((Unit)a[0], (int)a[1]);
                 case 3: return UnitsGlue.Root((Unit)a[0], (int)a[1]);
                 case 4: return UnitsGlue.FactorValue((Unit)a[0]);
-                case 5: return UnitsGlue.GetConversion((Unit)a[0], (Unit)a[1]);
+                case 5: return UnitsGlue.Conversion((Unit)a[0], (Unit)a[1]);
                 case 6: return UnitsGlue.Convert((double)a[0], (Unit)a[1], (Unit)a[2]);
                 case 7: return UnitsGlue.ConvertExact((Rational)a[0], (Unit)a[1], (Unit)a[2]);
                 case 9: return UnitsGlue.SymbolOf((Unit)a[0]);
@@ -115,7 +115,7 @@ internal static class Replay
                 case 2: return UnitsGlue.Power((UnitF32)a[0], (int)a[1]);
                 case 3: return UnitsGlue.Root((UnitF32)a[0], (int)a[1]);
                 case 4: return UnitsGlue.FactorValue((UnitF32)a[0]);
-                case 5: return UnitsGlue.GetConversion((UnitF32)a[0], (UnitF32)a[1]);
+                case 5: return UnitsGlue.Conversion((UnitF32)a[0], (UnitF32)a[1]);
                 case 6: return UnitsGlue.Convert((float)a[0], (UnitF32)a[1], (UnitF32)a[2]);
                 case 7: return UnitsGlue.ConvertExact((Rational)a[0], (UnitF32)a[1], (UnitF32)a[2]);
                 case 9: return UnitsGlue.SymbolOf((UnitF32)a[0]);

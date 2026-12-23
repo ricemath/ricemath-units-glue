@@ -95,9 +95,9 @@ public static unsafe class UnitsGlue
 
     // ---- conversion ----------------------------------------------------------
     /// <summary>The conversion map from one unit to another.</summary>
-    public static Conversion GetConversion(Unit from, Unit to) { Check(Native.Conversion(N(from), N(to), out var o, out var d), d); return Conv(o); }
+    public static Conversion Conversion(Unit from, Unit to) { Check(Native.Conversion(N(from), N(to), out var o, out var d), d); return Conv(o); }
     /// <summary>The conversion map from one unit to another.</summary>
-    public static Conversion GetConversion(UnitF32 from, UnitF32 to) { Check(Native.Conversion(N(from), N(to), out var o, out var d), d); return Conv(o); }
+    public static Conversion Conversion(UnitF32 from, UnitF32 to) { Check(Native.Conversion(N(from), N(to), out var o, out var d), d); return Conv(o); }
     /// <summary>Converts a value from one unit to another.</summary>
     public static double Convert(double value, Unit from, Unit to) { Check(Native.Convert(value, N(from), N(to), out double o, out var d), d); return o; }
     /// <summary>Converts a value from one unit to another.</summary>
@@ -114,7 +114,7 @@ public static unsafe class UnitsGlue
     { Check(Native.ConvertText(value, Bytes(from), Len(from), Bytes(to), Len(to), out float o, out var d), d); return o; }
 
     /// <summary>Converts each value of a slice. If one conversion fails, the destination is not changed.</summary>
-    public static void ConvertAll(ReadOnlySpan<double> values, Unit from, Unit to, Span<double> destination)
+    public static void ConvertSlice(ReadOnlySpan<double> values, Unit from, Unit to, Span<double> destination)
     {
         if (destination.Length < values.Length) throw new ArgumentException("The destination is too short.", nameof(destination));
         var tmp = new double[values.Length];
@@ -122,7 +122,7 @@ public static unsafe class UnitsGlue
         tmp.CopyTo(destination);
     }
     /// <summary>Converts each value of a slice. If one conversion fails, the destination is not changed.</summary>
-    public static void ConvertAll(ReadOnlySpan<float> values, UnitF32 from, UnitF32 to, Span<float> destination)
+    public static void ConvertSlice(ReadOnlySpan<float> values, UnitF32 from, UnitF32 to, Span<float> destination)
     {
         if (destination.Length < values.Length) throw new ArgumentException("The destination is too short.", nameof(destination));
         var tmp = new float[values.Length];

@@ -19,8 +19,8 @@ Run("coverage: each header function has a method or a named reason", () =>
     var methods = typeof(UnitsGlue).GetMethods().Select(m => m.Name).ToHashSet();
     var special = new Dictionary<string, string>
     {
-        ["conversion"] = "GetConversion",
-        ["conversion_f32"] = "GetConversion",
+        ["conversion"] = "Conversion",
+        ["conversion_f32"] = "Conversion",
         ["error_kind_name"] = "KindName",
         ["convert_exact"] = "ConvertExact",
         ["convert_exact_f32"] = "ConvertExact",
@@ -62,11 +62,11 @@ Run("slice conversion is atomic", () =>
 {
     var km = UnitsGlue.ParseUnit("km"); var m = UnitsGlue.ParseUnit("m");
     double[] src = [1, 2, 3]; var dst = new double[3];
-    UnitsGlue.ConvertAll(src, km, m, dst);
+    UnitsGlue.ConvertSlice(src, km, m, dst);
     Check.That(dst.SequenceEqual([1000.0, 2000.0, 3000.0]), "values");
     var s = UnitsGlue.ParseUnit("s");
     var before = new double[] { 7, 7, 7 };
-    Assert.Throws(() => UnitsGlue.ConvertAll(src, km, s, before));
+    Assert.Throws(() => UnitsGlue.ConvertSlice(src, km, s, before));
     Check.That(before.All(x => x == 7), "destination unchanged");
 });
 
