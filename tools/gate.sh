@@ -458,7 +458,7 @@ python3 -I - "target/csharp-pkg/RiceMath.UnitsGlue.$CS_VERSION.nupkg" "$CS_RID" 
 import sys, zipfile
 names, rid, version = zipfile.ZipFile(sys.argv[1]).namelist(), sys.argv[2], sys.argv[3]
 spec = zipfile.ZipFile(sys.argv[1]).read("RiceMath.UnitsGlue.nuspec").decode()
-for need in ("<license type=\"expression\">MIT OR Apache-2.0</license>", "<readme>README.md</readme>", "<repository ", f"<version>{version}</version>", "<projectUrl>https://ricemath.com</projectUrl>"):
+for need in ("<license type=\"expression\">MIT OR Apache-2.0</license>", "<readme>README.md</readme>", "<repository ", f"<version>{version}</version>", "<projectUrl>https://ricemath.com/</projectUrl>"):
     assert need in spec, need
 assert "<dependency " not in spec, "package has a dependency"
 assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
