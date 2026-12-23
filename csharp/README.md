@@ -163,7 +163,7 @@ Every other function of the C header has a method.
 
 ### `ConvertSlice`
 
-**In plain words:** Converts a whole list of numbers into a destination span. Use it for a column of data. Either all numbers change or none changes.
+**In plain words:** Converts a whole list of numbers in place. Use it for a column of data. Either all numbers change or none changes.
 - **Inputs:** `values`: a list of finite numbers (it can be empty). `from` and `to`: units with the same dimension.
 - **Result:** Nothing. The destination span holds the new values.
 - **It fails when:** one number is not finite, the dimensions differ, the factor is too large or too small, or one result is not finite. In each case no number changes.
