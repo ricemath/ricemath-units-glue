@@ -8,6 +8,5 @@
     <AssemblyName>RiceMath.UnitsGlue</AssemblyName>
     <RootNamespace>RiceMath.UnitsGlue</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <BaseIntermediateOutputPath>obj/</BaseIntermediateOutputPath>
   </PropertyGroup>
 </Project>
