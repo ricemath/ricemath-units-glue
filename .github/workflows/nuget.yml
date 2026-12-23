@@ -121,8 +121,8 @@ jobs:
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
           mkdir -p target/csharp
           cargo run --locked --quiet -p ricemath-units-glue-wasm --example fixture_results > target/csharp/fixture_results.tsv
-          dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/nupkg" -p:PackageVersion="$version"
-          dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -p:PackageVersion="$version"
+          dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/nupkg" -p:ReplayPackageVersion="$version"
+          dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -p:ReplayPackageVersion="$version"
           unset RICEMATH_UNITS_GLUE_LIB
           dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
   publish:

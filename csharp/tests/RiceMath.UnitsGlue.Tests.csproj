@@ -7,11 +7,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>RiceMath.UnitsGlue.Tests</RootNamespace>
   </PropertyGroup>
-  <!-- PackageVersion set: replay against the built package (restore from one local folder) instead of the project. -->
-  <ItemGroup Condition="'$(PackageVersion)' == ''">
+  <!-- ReplayPackageVersion set: replay against the built package (restore from one local folder) instead of the project. -->
+  <ItemGroup Condition="'$(ReplayPackageVersion)' == ''">
     <ProjectReference Include="../src/RiceMath.UnitsGlue.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(PackageVersion)' != ''">
-    <PackageReference Include="RiceMath.UnitsGlue" Version="$(PackageVersion)" />
+  <ItemGroup Condition="'$(ReplayPackageVersion)' != ''">
+    <PackageReference Include="RiceMath.UnitsGlue" Version="$(ReplayPackageVersion)" />
   </ItemGroup>
 </Project>
