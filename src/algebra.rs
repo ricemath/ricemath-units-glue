@@ -58,6 +58,9 @@ fn make(dimension: Dimension, factor: Rational, pi: i32) -> Result<Unit, Error> 
 /// assert_eq!(energy.dimension(), Dimension::ENERGY);
 /// ```
 ///
+/// # How it fits
+/// Get the two units from [`find_unit`](crate::find_unit) or [`parse_unit`](crate::parse_unit). Divide with [`quotient`]. The method is [dimensional analysis](https://en.wikipedia.org/wiki/Dimensional_analysis): the exponents of the dimensions add.
+///
 /// # See also
 ///
 /// [`quotient`] divides units; [`power`] repeats a unit factor.
@@ -92,6 +95,9 @@ pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 /// assert_eq!(speed, ricemath_units_glue::parse_unit("m/s").unwrap());
 /// ```
 ///
+/// # How it fits
+/// Get the units from [`find_unit`](crate::find_unit) or [`parse_unit`](crate::parse_unit). Multiply with [`product`]. The exponents of the dimensions subtract, as in [dimensional analysis](https://en.wikipedia.org/wiki/Dimensional_analysis).
+///
 /// # See also
 ///
 /// [`product`] multiplies units; [`power`] can form a reciprocal unit.
@@ -104,6 +110,8 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     make(d, f, pi)
 }
 
+/// Gives the unit that you get when you multiply a unit by itself `k` times, for example the square foot. Use it for areas, volumes and reciprocals.
+///
 /// The power unit `u^k` for any `i32` exponent (`u^0` is [`Unit::ONE`]).
 ///
 /// # Usage
@@ -126,6 +134,9 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 /// let area = power(&find_unit("ft").unwrap(), 2).unwrap();
 /// assert_eq!(area, ricemath_units_glue::parse_unit("ft^2").unwrap());
 /// ```
+///
+/// # How it fits
+/// Undo it with [`root`]. Join two different units with [`product`]. The text `ft^2` in [`parse_unit`](crate::parse_unit) gives the same unit.
 ///
 /// # See also
 ///
@@ -155,6 +166,8 @@ fn exact_root(x: u128, n: u32) -> Option<u128> {
     (lo.checked_pow(n) == Some(x)).then_some(lo)
 }
 
+/// Gives the unit whose `n`-th power is the unit that you give, for example metre from square metre. Use it to go back after [`power`].
+///
 /// The root unit `u^(1/n)` (`n >= 1`): `(m^2)^(1/2)` is `m`, `(ft^2)^(1/2)` is `ft`.
 ///
 /// # Usage
@@ -180,6 +193,9 @@ fn exact_root(x: u128, n: u32) -> Option<u128> {
 /// assert_eq!(root(&area, 2).unwrap(), foot);
 /// ```
 ///
+/// # How it fits
+/// Call it after [`power`] to go back. Divide two different units with [`quotient`]. The method is the exact integer root of the factor and the division of each exponent, as in [dimensional analysis](https://en.wikipedia.org/wiki/Dimensional_analysis).
+///
 /// # See also
 ///
 /// [`power`] forms integer powers; [`quotient`] divides distinct units.
@@ -202,6 +218,8 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
     make(d, Rational::new(num, den)?, u.pi() / n)
 }
 
+/// Gives the number that changes a unit to its SI unit, for example 0.0254 for the inch. Use it to show the scale of a unit.
+///
 /// The factor of `u` as a value of `T`: the rational part rounded to nearest (one rounding,
 /// [`Rational::to_float`]); when `pi` is not 0, times `pi^pi` rounded to nearest, rounded.
 ///
@@ -227,6 +245,9 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
 /// assert_eq!(scale, 0.0254);
 /// ```
 ///
+/// # How it fits
+/// Use [`conversion`] for the exact rule between two units and [`crate::convert()`] for a measured value. The number is a rounded [rational number](https://en.wikipedia.org/wiki/Rational_number).
+///
 /// # See also
 ///
 /// [`conversion`] returns an exact map between units; [`Unit::value`] returns the stored `f64` scale.
@@ -234,6 +255,8 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
     unit::factor_value(u.factor(), u.pi())
 }
 
+/// Gives the exact rule (ratio and zero point) that changes one unit to another. Use it to look at a conversion before you apply it.
+///
 /// The exact map from `from` to `to`: `v_to = (v_from - zero) * ratio * pi^pi` with
 /// `ratio = f_from / f_to`, `pi = pi_from - pi_to` and
 /// `zero = offset_to * f_to / f_from - offset_from` (the value in `from` that is 0 in `to`).
@@ -261,6 +284,9 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// assert_eq!(map.ratio(), Rational::new(5, 9).unwrap());
 /// assert_eq!(map.zero(), Rational::from_int(32).unwrap());
 /// ```
+///
+/// # How it fits
+/// [`crate::convert()`], [`crate::convert_exact`] and [`crate::converter`] start from this rule. [`crate::check_argument`] calls it. The rule is the [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
 ///
 /// # See also
 ///

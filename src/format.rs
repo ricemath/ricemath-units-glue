@@ -83,6 +83,9 @@ fn write_bytes(buf: &mut [u8], position: &mut usize, bytes: &[u8]) -> Result<(),
 /// assert_eq!(text, "kg*m^-1*s^-2");
 /// # Ok::<(), ricemath_units_glue::Error>(())
 /// ```
+/// # How it fits
+/// Use [`symbol_of`] for the short table symbol. [`crate::parse_unit`] reads the text back. The text lists the [SI base units](https://en.wikipedia.org/wiki/SI_base_unit) with their exponents.
+///
 /// # See also
 /// [`symbol_of`].
 pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
@@ -135,6 +138,9 @@ pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
 /// # Examples
 ///
 ///     use ricemath_units_glue::*; assert_eq!(symbol_of(&find_unit("m").unwrap()).unwrap(), "m");
+/// # How it fits
+/// Call it on the result of [`crate::product`], [`crate::quotient`] or [`crate::power`]. It is the reverse of [`crate::find_unit`]. Use [`format_base`] when no table symbol exists.
+///
 /// # See also
 /// [`format_base`].
 pub fn symbol_of(u: &Unit) -> Result<&'static str, Error> {

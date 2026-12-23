@@ -64,6 +64,9 @@ use crate::{Error, Float, Rational, Unit};
 /// let zero = convert(32.0_f64, &unit("degF"), &unit("degC")).unwrap();
 /// assert_eq!(zero.to_bits(), 0.0_f64.to_bits());
 /// ```
+/// # How it fits
+/// Get the units from [`crate::find_unit`] or [`crate::parse_unit`]. For many values use [`crate::converter`] or [`crate::convert_slice`]. For unit text use [`crate::convert_text`]. The method is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
+///
 /// # See also
 /// [`convert_exact`].
 pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
@@ -100,6 +103,9 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 /// # Examples
 ///
 ///     use ricemath_units_glue::*; assert_eq!(convert_exact(Rational::ONE, &Unit::ONE, &Unit::ONE).unwrap(), Rational::ONE);
+/// # How it fits
+/// Use [`convert`] for an `f32` or `f64` result. The method uses [rational numbers](https://en.wikipedia.org/wiki/Rational_number), so nothing is rounded.
+///
 /// # See also
 /// [`convert`].
 pub fn convert_exact(value: Rational, from: &Unit, to: &Unit) -> Result<Rational, Error> {

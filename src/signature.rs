@@ -37,6 +37,8 @@
 use crate::error::{Error, invalid};
 use crate::{ARGUMENTS, Argument, Conversion, Unit};
 
+/// Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to learn which units that function expects.
+///
 /// The contiguous run of stated arguments for a crate, function and variant.
 /// # Usage
 ///
@@ -51,6 +53,9 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 /// # Examples
 ///
 ///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert!(!arguments(row.krate, row.function, row.variant).unwrap().is_empty());
+/// # How it fits
+/// Use [`find_argument`] for one name. Give an item to [`crate::check_argument`] to get the conversion rule.
+///
 /// # See also
 /// [`find_argument`].
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
@@ -71,6 +76,8 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
     ARGUMENTS.get(start..=end).ok_or_else(missing)
 }
 
+/// Finds one argument of a function of another ricemath library by its name. Use it to get the unit of one input.
+///
 /// The first argument with this exact name in the run returned by [`arguments`].
 /// # Usage
 ///
@@ -83,6 +90,9 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 /// # Examples
 ///
 ///     use ricemath_units_glue::*; let row = ARGUMENTS.first().unwrap(); assert_eq!(find_argument(row.krate, row.function, row.variant, row.name).unwrap().name, row.name);
+/// # How it fits
+/// It calls [`arguments`] first. Give the result to [`crate::check_argument`].
+///
 /// # See also
 /// [`arguments`].
 pub fn find_argument(
@@ -97,6 +107,8 @@ pub fn find_argument(
         .ok_or_else(|| invalid("name", "not in the signature table"))
 }
 
+/// Tells you how to change your unit to the unit that an argument of another library states. Use it before you call that function.
+///
 /// The exact conversion map from the caller's `unit` to the argument's stated unit.
 /// # Usage
 ///
@@ -119,6 +131,9 @@ pub fn find_argument(
 /// assert_eq!(map.pi(), 0);
 /// assert_eq!(map.zero(), Rational::ZERO);
 /// ```
+/// # How it fits
+/// Get the argument from [`crate::find_argument`] or [`crate::arguments`]. Convert your value with the rule, or with [`crate::convert()`]. The rule is the [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
+///
 /// # See also
 /// [`find_argument`].
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
