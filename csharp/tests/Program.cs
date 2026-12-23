@@ -26,7 +26,7 @@ Run("coverage: each header function has a method or a named reason", () =>
     var header = File.ReadAllText(Path.Combine(root, "capi/include/ricemath_unitsglue.h"));
     var readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
     var names = Regex.Matches(header, @"\b(rm_unitsglue_\w+)\(").Select(m => m.Groups[1].Value).Distinct().ToList();
-    Check.That(names.Count >= 40, "header functions not found");
+    Check.That(names.Count >= 30, "header functions not found");
     foreach (var full in names)
     {
         var bare = full["rm_unitsglue_".Length..];

@@ -60,7 +60,7 @@ internal static class Replay
             switch (codec)
             {
                 case 'n': return (int)Next();
-                case 'v': return _f32 ? (float)Next() : Next();
+                case 'v': if (_f32) return (float)Next(); return Next();
                 case 'u': return Unit();
                 case 'r': return Rat();
                 case 'c': { var r = Rat(); int p = (int)Next(); return new Conversion(r, p, Rat()); }
