@@ -691,6 +691,19 @@ Each archive has the header, the shared library, the static library and the lice
 The archive name is `ricemath-units-glue-capi-<version>-<target>.tar.gz`.
 On Windows the archive name ends in `.zip`.
 
+Some archives are built for a fixed processor level. Their names end in `-<level>`, for example
+`ricemath-units-glue-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3.tar.gz`.
+
+| Archive | Processor | Use |
+| --- | --- | --- |
+| Normal (baseline) archive, name ends in the target | Any processor of the target | Recommended |
+| x86-64-v3 archive, Linux and Windows on x86-64 | AVX2, BMI2, FMA and the other v3 features | Only if you know the processor has them |
+| x86-64-v4 archive, Linux and Windows on x86-64 | The v3 features and AVX-512 | Only if you know the processor has them |
+
+A program stops on a processor below the level of its archive. To see the level of a processor on Linux, run
+`/lib64/ld-linux-x86-64.so.2 --help`: it lists `x86-64-v3 (supported, searched)` for each level that the processor has.
+All level builds turn off fused multiply-add, so the results have the same bits as the normal archive.
+
 These targets are supported:
 
 - `x86_64-unknown-linux-gnu`
@@ -698,6 +711,7 @@ These targets are supported:
 - `x86_64-apple-darwin`
 - `aarch64-apple-darwin`
 - `x86_64-pc-windows-msvc`
+- `aarch64-pc-windows-msvc`
 
 Each release has a file named `SHA256SUMS.txt`.
 Put it in the folder of the archives.
