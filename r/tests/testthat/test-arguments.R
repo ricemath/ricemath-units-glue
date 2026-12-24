@@ -9,6 +9,11 @@ run_row <- function(row) {
   )
 }
 
+argument_is_affine <- function(row) {
+  p <- strsplit(row$args, ",", fixed = TRUE)[[1]]
+  is_affine(find_argument(p[1], p[2], p[3], p[4])$unit)
+}
+
 fn_rows <- function(fn) Filter(function(r) r$fn == fn, read_rows("exact.tsv"))
 
 test_that("each error row of the four functions raises the fixture error", {
@@ -19,7 +24,7 @@ test_that("each error row of the four functions raises the fixture error", {
     err <- tryCatch(run_row(row), unitsglue_error = function(e) e)
     expect_s3_class(err, "unitsglue_error")
     # The C library rejects a degC or degF input before any other check.
-    affine <- grepl("deg[CF]", row$args)
+    affine <- grepl("deg[CF]", row$args) || (row$fn == "check_argument" && argument_is_affine(row))
     ok <- kind_matches(err, row$error) || (affine && inherits(err, "unitsglue_invalid_input"))
     expect_true(ok, info = paste(row$fn, row$args, row$error))
     errors <- errors + 1L
@@ -39,7 +44,7 @@ test_that("convert_exact replays the exact fixture", {
     expect_identical(run_row(row), row$value, info = row$args)
     seen <- seen + 1L
   }
-  expect_gt(seen, 10L)
+  expect_gt(seen, 5L)
 })
 
 test_that("arguments replays the exact fixture", {

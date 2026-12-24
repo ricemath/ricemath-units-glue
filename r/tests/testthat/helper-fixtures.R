@@ -22,6 +22,7 @@ num <- function(x) if (identical(x, "-")) NA_real_ else as.numeric(x)
 
 # A unit spec: items split by a space, each "prefix|symbol^k" (the prefix part is optional).
 spec_unit <- function(spec) {
+  if (identical(spec, "1")) return(parse_unit("1"))
   items <- strsplit(spec, " ", fixed = TRUE)[[1]]
   units <- lapply(items, function(item) {
     item <- sub("|", "", item, fixed = TRUE)
