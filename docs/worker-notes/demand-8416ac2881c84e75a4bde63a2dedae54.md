@@ -1,0 +1,2 @@
+- Plan: replace release.yml with trusted-publishing text, update gate-prerequisites.mjs release tests, fix 'not released' sentences in listed docs.
+- Read AGENTS.md, PLAN.md, release.yml, gate-prerequisites.mjs, grep for not-released sentences.
