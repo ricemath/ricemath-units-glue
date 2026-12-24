@@ -115,3 +115,60 @@ fn page_has_archive_section() -> Result<(), String> {
     }
     Ok(())
 }
+
+fn entries(text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut target = String::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(v) = line.strip_prefix("- target:") {
+            target = v.trim().to_string();
+        } else if let Some(v) = line.strip_prefix("level:") {
+            out.push((target.clone(), v.trim().to_string()));
+        }
+    }
+    out
+}
+
+#[test]
+fn matrix_has_ten_entries() -> Result<(), String> {
+    let found = entries(&workflow().map_err(|e| e.to_string())?);
+    assert_eq!(found.len(), 10, "{found:?}");
+    let baseline = found.iter().filter(|(_, l)| l == "baseline").count();
+    assert_eq!(baseline, 6);
+    assert!(found.contains(&("aarch64-pc-windows-msvc".into(), "baseline".into())));
+    for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for level in ["x86-64-v3", "x86-64-v4"] {
+            assert!(
+                found.contains(&(target.into(), level.into())),
+                "{target} {level}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn level_build_flags_and_count() -> Result<(), String> {
+    let text = workflow().map_err(|e| e.to_string())?;
+    assert!(text.contains("RUSTFLAGS=\"-C target-cpu=$LEVEL -C target-feature=-fma\""));
+    assert!(!text.contains("target-cpu=native"));
+    assert!(text.contains("test \"${#archives[@]}\" -eq 10"));
+    assert!(text.contains("-eq 10") && !text.contains("-eq 5"));
+    assert!(text.contains("built and not run"));
+    assert!(text.contains("RICEMATH_UNITS_GLUE_LIB=") && text.contains("test_replay.py"));
+    assert!(text.contains("-arch=$arch -host_arch=$arch"));
+    assert!(text.contains("windows-11-arm"));
+    Ok(())
+}
+
+#[test]
+fn page_has_archive_table() -> Result<(), String> {
+    let page = fs::read_to_string(root().join("docs/c-api.md")).map_err(|e| e.to_string())?;
+    let normal = page.find("| Normal (baseline)").ok_or("no normal row")?;
+    let v3 = page.find("| x86-64-v3").ok_or("no v3 row")?;
+    let v4 = page.find("| x86-64-v4").ok_or("no v4 row")?;
+    assert!(normal < v3 && normal < v4);
+    assert!(page.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+    Ok(())
+}
