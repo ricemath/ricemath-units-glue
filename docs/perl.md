@@ -753,7 +753,7 @@ The [validation report](https://github.com/ricemath/ricemath-units-glue/blob/mai
 
 Newest first. Read the [full list of changes](https://github.com/ricemath/ricemath-units-glue/blob/main/perl/Changes).
 
-- **Unreleased:** This page explains each function.
+- **Docs:** This page explains each function.
 - **0.1.1 (2026-12-14):** Complete package data and tests of the unpacked package.
 
 ## Help
