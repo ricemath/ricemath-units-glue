@@ -139,7 +139,10 @@ fn matrix_has_ten_entries() -> Result<(), String> {
     assert!(found.contains(&("aarch64-pc-windows-msvc".into(), "baseline".into())));
     for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
         for level in ["x86-64-v3", "x86-64-v4"] {
-            assert!(found.contains(&(target.into(), level.into())), "{target} {level}");
+            assert!(
+                found.contains(&(target.into(), level.into())),
+                "{target} {level}"
+            );
         }
     }
     Ok(())
