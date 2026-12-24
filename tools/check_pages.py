@@ -47,6 +47,7 @@ PAGES = (
     "cobol/README.md",
     "java/README.md",
     "csharp/README.md",
+    "r/README.md",
 )
 
 
