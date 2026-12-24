@@ -2,6 +2,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ricemath_unitsglue.h"
@@ -199,6 +200,154 @@ SEXP C_convert_text(SEXP value, SEXP from, SEXP to) {
   return res;
 }
 
+/* Exact fractions cross as the text "num/den" (a 128-bit integer has no R type). */
+typedef unsigned __int128 u128;
+
+static int parse_i128(const char *s, size_t n, RmUnitsglueI128 *out) {
+  size_t i = 0;
+  int neg = 0;
+  if (i < n && (s[i] == '-' || s[i] == '+')) neg = s[i++] == '-';
+  if (i >= n) return 0;
+  u128 v = 0;
+  const u128 limit = ((u128)1) << 127;
+  for (; i < n; i++) {
+    if (s[i] < '0' || s[i] > '9') return 0;
+    u128 d = (u128)(s[i] - '0');
+    if (v > (limit - d) / 10) return 0;
+    v = v * 10 + d;
+  }
+  if (!neg && v >= limit) return 0;
+  u128 bits = neg ? (~v + 1) : v;
+  out->lo = (uint64_t)bits;
+  out->hi = (int64_t)(uint64_t)(bits >> 64);
+  return 1;
+}
+
+static int parse_rational(SEXP x, RmUnitsglueRational *r) {
+  if (TYPEOF(x) != STRSXP || XLENGTH(x) != 1 || STRING_ELT(x, 0) == NA_STRING) return 0;
+  const char *s = CHAR(STRING_ELT(x, 0));
+  const char *slash = strchr(s, '/');
+  size_t n = strlen(s);
+  if (slash == NULL) {
+    if (!parse_i128(s, n, &r->num)) return 0;
+    r->den.lo = 1;
+    r->den.hi = 0;
+    return 1;
+  }
+  return parse_i128(s, (size_t)(slash - s), &r->num) && parse_i128(slash + 1, n - (size_t)(slash - s) - 1, &r->den);
+}
+
+static size_t format_i128(RmUnitsglueI128 v, char *buf) {
+  u128 bits = ((u128)(uint64_t)v.hi << 64) | v.lo;
+  int neg = v.hi < 0;
+  u128 mag = neg ? (~bits + 1) : bits;
+  char tmp[48];
+  size_t k = 0, n = 0;
+  do {
+    tmp[k++] = (char)('0' + (int)(mag % 10));
+    mag /= 10;
+  } while (mag != 0);
+  if (neg) buf[n++] = '-';
+  while (k > 0) buf[n++] = tmp[--k];
+  buf[n] = '\0';
+  return n;
+}
+
+static SEXP rational_text(const RmUnitsglueRational *r) {
+  char a[48], b[48], all[100];
+  format_i128(r->num, a);
+  format_i128(r->den, b);
+  snprintf(all, sizeof all, "%s/%s", a, b);
+  return mkString(all);
+}
+
+SEXP C_convert_exact(SEXP value, SEXP from, SEXP to) {
+  RmUnitsglueUnit a, b;
+  RmUnitsglueRational v, out;
+  if (!get_unit(from, &a) || !get_unit(to, &b) || !parse_rational(value, &v)) return bad_argument();
+  RmUnitsglueErrorDetail d;
+  memset(&out, 0, sizeof out);
+  memset(&d, 0, sizeof d);
+  int32_t c = rm_unitsglue_convert_exact(&v, &a, &b, &out, &d);
+  return make_result(c, &d, c == 0 ? rational_text(&out) : R_NilValue);
+}
+
+static SEXP argument_list(const RmUnitsglueArgument *a) {
+  const char *nm[8] = {"krate", "function", "variant", "name", "stated", "expression", "role", "unit"};
+  SEXP v = PROTECT(allocVector(VECSXP, 8));
+  SEXP names = PROTECT(allocVector(STRSXP, 8));
+  for (int i = 0; i < 8; i++) SET_STRING_ELT(names, i, mkChar(nm[i]));
+  setAttrib(v, R_NamesSymbol, names);
+  const RmUnitsglueText *t[6] = {&a->krate, &a->function, &a->variant, &a->name, &a->stated, &a->expression};
+  for (int i = 0; i < 6; i++) SET_VECTOR_ELT(v, i, text_text(t[i]->ptr, t[i]->len));
+  SET_VECTOR_ELT(v, 6, mkString(a->role == 0 ? "input" : "output"));
+  SET_VECTOR_ELT(v, 7, unit_raw(&a->unit));
+  UNPROTECT(2);
+  return v;
+}
+
+#define ARGUMENT_CAP 256
+
+SEXP C_arguments(SEXP krate, SEXP function, SEXP variant) {
+  const uint8_t *k, *f, *va;
+  size_t kn, fn, vn;
+  if (!get_text(krate, &k, &kn) || !get_text(function, &f, &fn) || !get_text(variant, &va, &vn))
+    return bad_argument();
+  RmUnitsglueArgument rows[ARGUMENT_CAP];
+  size_t count = 0;
+  RmUnitsglueErrorDetail d;
+  memset(rows, 0, sizeof rows);
+  memset(&d, 0, sizeof d);
+  int32_t c = rm_unitsglue_arguments(k, kn, f, fn, va, vn, rows, ARGUMENT_CAP, &count, &d);
+  if (c != 0) return make_result(c, &d, R_NilValue);
+  SEXP list = PROTECT(allocVector(VECSXP, (R_xlen_t)count));
+  for (size_t i = 0; i < count; i++) SET_VECTOR_ELT(list, (R_xlen_t)i, argument_list(&rows[i]));
+  SEXP res = make_result(c, &d, list);
+  UNPROTECT(1);
+  return res;
+}
+
+SEXP C_find_argument(SEXP krate, SEXP function, SEXP variant, SEXP name) {
+  const uint8_t *k, *f, *va, *nm;
+  size_t kn, fn, vn, nn;
+  if (!get_text(krate, &k, &kn) || !get_text(function, &f, &fn) || !get_text(variant, &va, &vn) ||
+      !get_text(name, &nm, &nn))
+    return bad_argument();
+  RmUnitsglueArgument out;
+  RmUnitsglueErrorDetail d;
+  memset(&out, 0, sizeof out);
+  memset(&d, 0, sizeof d);
+  int32_t c = rm_unitsglue_find_argument(k, kn, f, fn, va, vn, nm, nn, &out, &d);
+  if (c != 0) return make_result(c, &d, R_NilValue);
+  SEXP v = PROTECT(argument_list(&out));
+  SEXP res = make_result(c, &d, v);
+  UNPROTECT(1);
+  return res;
+}
+
+/* Only the unit of the argument row is used: the text fields stay empty. */
+SEXP C_check_argument(SEXP argument, SEXP unit) {
+  RmUnitsglueArgument row;
+  RmUnitsglueUnit u;
+  memset(&row, 0, sizeof row);
+  if (!get_unit(argument, &row.unit) || !get_unit(unit, &u)) return bad_argument();
+  RmUnitsglueConversion out;
+  RmUnitsglueErrorDetail d;
+  memset(&out, 0, sizeof out);
+  memset(&d, 0, sizeof d);
+  int32_t c = rm_unitsglue_check_argument(&row, &u, &out, &d);
+  if (c != 0) return make_result(c, &d, R_NilValue);
+  SEXP v = PROTECT(allocVector(REALSXP, 5));
+  REAL(v)[0] = i128_double(out.ratio.num);
+  REAL(v)[1] = i128_double(out.ratio.den);
+  REAL(v)[2] = (double)out.pi;
+  REAL(v)[3] = i128_double(out.zero.num);
+  REAL(v)[4] = i128_double(out.zero.den);
+  SEXP res = make_result(c, &d, v);
+  UNPROTECT(1);
+  return res;
+}
+
 SEXP C_format_base(SEXP e) {
   if (TYPEOF(e) != INTSXP || XLENGTH(e) != 7) return bad_argument();
   int32_t dim[7];
@@ -244,6 +393,10 @@ static const R_CallMethodDef calls[] = {
     {"C_conversion", (DL_FUNC)&C_conversion, 2},
     {"C_convert", (DL_FUNC)&C_convert, 3},
     {"C_convert_text", (DL_FUNC)&C_convert_text, 3},
+    {"C_convert_exact", (DL_FUNC)&C_convert_exact, 3},
+    {"C_arguments", (DL_FUNC)&C_arguments, 3},
+    {"C_find_argument", (DL_FUNC)&C_find_argument, 4},
+    {"C_check_argument", (DL_FUNC)&C_check_argument, 2},
     {"C_format_base", (DL_FUNC)&C_format_base, 1},
     {"C_symbol_of", (DL_FUNC)&C_symbol_of, 1},
     {"C_error_kind_name", (DL_FUNC)&C_error_kind_name, 1},
