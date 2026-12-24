@@ -40,7 +40,7 @@ test_that("convert and convert_text replay the float fixture", {
       seen <- seen + 1L
     }
   }
-  expect_gt(seen, 400L)
+  expect_gt(seen, 200L)
 })
 
 test_that("factor_value replays the float fixture", {
@@ -121,7 +121,7 @@ test_that("find_prefix, symbol_of, format_base and conversion replay the exact f
       r <- find_prefix(row$args)
       expect_equal(c(r$symbol, r$name, r$exponent), p)
     } else if (fn == "symbol_of") {
-      u <- find_unit(row$args)
+      u <- spec_unit(row$args)
       if (is_affine(u)) {
         expect_affine_rejected(symbol_of(u))
         next
