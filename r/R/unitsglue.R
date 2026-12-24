@@ -146,6 +146,59 @@ conversion <- function(from, to) {
   list(ratio = v[1] / v[2], pi = as.integer(v[3]), zero = v[4] / v[5])
 }
 
+#' Convert an exact fraction from one unit to another.
+#' @param value One text for an exact fraction, for example "32/1" or "-5".
+#' @param from,to Units.
+#' @return One text, a fraction such as "0/1".
+#' @export
+convert_exact <- function(value, from, to) {
+  check_result(.Call(C_convert_exact, text_arg(value), as_unit(from), as_unit(to)))
+}
+
+#' The arguments of a function of another ricemath library.
+#' @param krate,function_name,variant Texts, for example "ricemath-psychro", "calc_from_rel_hum", "si".
+#' @return A list of arguments. Each has krate, function, variant, name, stated,
+#'   expression, role ("input" or "output") and unit.
+#' @export
+arguments <- function(krate, function_name, variant) {
+  rows <- check_result(.Call(C_arguments, text_arg(krate), text_arg(function_name), text_arg(variant)))
+  lapply(rows, new_argument)
+}
+
+#' One argument of a function of another ricemath library, found by its name.
+#' @param krate,function_name,variant,name Texts.
+#' @return An argument (see `arguments`).
+#' @export
+find_argument <- function(krate, function_name, variant, name) {
+  new_argument(check_result(.Call(C_find_argument, text_arg(krate), text_arg(function_name),
+                                  text_arg(variant), text_arg(name))))
+}
+
+#' Check the unit of your value against an argument.
+#' @param argument An argument from `find_argument` or `arguments`.
+#' @param unit The unit of your value.
+#' @return A list: ratio, pi and zero, the map from your unit to the stated unit.
+#' @export
+check_argument <- function(argument, unit) {
+  if (!inherits(argument, "unitsglue_argument")) {
+    stop("the argument is not an argument: use find_argument or arguments", call. = FALSE)
+  }
+  v <- check_result(.Call(C_check_argument, as_unit(argument$unit), as_unit(unit)))
+  list(ratio = v[1] / v[2], pi = as.integer(v[3]), zero = v[4] / v[5])
+}
+
+#' @noRd
+new_argument <- function(row) {
+  row$unit <- new_unit(row$unit)
+  structure(row, class = "unitsglue_argument")
+}
+
+#' @export
+print.unitsglue_argument <- function(x, ...) {
+  cat("<argument>", x$name, x$role, x$stated, "\n")
+  invisible(x)
+}
+
 #' The base form of 7 exponents.
 #' @param exponents Seven whole numbers (kg, m, s, A, K, mol, cd).
 #' @return One text.

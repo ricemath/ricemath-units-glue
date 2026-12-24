@@ -678,4 +678,14 @@ xll_start=$SECONDS
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures
 printf 'XLL harness: %ss\n' "$((SECONDS - xll_start))"
+step "R: build and install the package, run testthat (r/)"
+require_tool Rscript
+require_tool R
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' || fail "required R package testthat is not installed"
+cargo build --offline --locked $J --quiet --release -p ricemath-units-glue-capi
+r_work=$(mktemp -d "${TMPDIR:-/tmp}/rpkg.XXXXXX")
+mkdir -p "$r_work/lib" "$r_work/src"
+cp -R r/. "$r_work/src/"
+RICEMATH_CAPI_INCLUDE="$PWD/capi/include" RICEMATH_CAPI_LIB="$PWD/target/release" R CMD INSTALL --no-docs -l "$r_work/lib" "$r_work/src" > "$r_work/install.log" 2>&1 || { cat "$r_work/install.log"; fail "R package build failed"; }
+(cd r/tests && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
 printf '\nGATE GREEN\n'

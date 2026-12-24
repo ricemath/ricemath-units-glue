@@ -12,7 +12,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     *("Rust|README.md", "Go|go/README.md", "Python|python/README.md"),
     *("JavaScript and TypeScript|wasm/js/README.md", "C|docs/c-api.md"),
     *(
-        "R (under construction)|#r",
+        "R|r/README.md",
         "Perl|docs/perl.md",
         "Java|java/README.md",
     ),
@@ -47,6 +47,7 @@ PAGES = (
     "cobol/README.md",
     "java/README.md",
     "csharp/README.md",
+    "r/README.md",
 )
 
 
