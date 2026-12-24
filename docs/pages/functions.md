@@ -6,6 +6,8 @@
 
 This library changes a number from one [unit of measurement](https://en.wikipedia.org/wiki/Unit_of_measurement) to another, for example from feet to metres. It also refuses a conversion that makes no sense, for example feet into kilograms.
 
+For R, see the [R page](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md): it now has `convert_exact`, `arguments`, `find_argument` and `check_argument`, each with its units, errors and an example with its real output. The C library rejects degC and degF as unit objects, so use `convert_text` for them in R.
+
 **What you can do with it:**
 
 - Convert one value between two units: [convert](#convert). Convert many values in a row: [convert_slice](#convert_slice) or [converter](#converter).
