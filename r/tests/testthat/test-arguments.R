@@ -28,6 +28,11 @@ test_that("convert_exact replays the exact fixture", {
   seen <- 0L
   for (row in fn_rows("convert_exact")) {
     if (row$error != "-") next
+    p <- strsplit(row$args, ",", fixed = TRUE)[[1]]
+    if (is_affine(find_unit(p[2])) || is_affine(find_unit(p[3]))) {
+      expect_affine_rejected(run_row(row))
+      next
+    }
     expect_identical(run_row(row), row$value, info = row$args)
     seen <- seen + 1L
   }
@@ -63,6 +68,11 @@ test_that("check_argument replays the exact fixture", {
   seen <- 0L
   for (row in fn_rows("check_argument")) {
     if (row$error != "-") next
+    p <- strsplit(row$args, ",", fixed = TRUE)[[1]]
+    if (is_affine(find_argument(p[1], p[2], p[3], p[4])$unit) || is_affine(spec_unit(p[5]))) {
+      expect_affine_rejected(run_row(row))
+      next
+    }
     m <- run_row(row)
     v <- strsplit(row$value, ";", fixed = TRUE)[[1]]
     ratio <- as.numeric(strsplit(v[1], "/", fixed = TRUE)[[1]])

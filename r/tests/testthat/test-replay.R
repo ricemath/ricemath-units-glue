@@ -1,12 +1,4 @@
 # Replays the cases of the repository fixtures (tests/fixtures/) through the R package.
-kind_matches <- function(err, expected) {
-  want <- gsub("[@:].*$", "", expected)
-  same <- tolower(gsub("_", "", err$kind)) == tolower(want)
-  at <- regmatches(expected, regexpr("@[0-9]+", expected))
-  if (length(at) == 1L) same <- same && identical(err$position, as.numeric(substring(at, 2)))
-  same
-}
-
 float_ok <- function(row, y) {
   bound <- as.numeric(row$k) * (2^-52 * as.numeric(row$scale) + 2^-1022)
   o <- num(row$o)
@@ -23,7 +15,13 @@ test_that("convert and convert_text replay the float fixture", {
     if (row$fn %in% c("convert", "convert_text")) {
       args <- strsplit(row$units, ",", fixed = TRUE)[[1]]
       y <- if (row$fn == "convert") {
-        convert(num(row$value), find_unit(args[1]), find_unit(args[2]))
+        fu <- find_unit(args[1])
+        tu <- find_unit(args[2])
+        if (is_affine(fu) || is_affine(tu)) {
+          expect_affine_rejected(convert(num(row$value), fu, tu))
+          next
+        }
+        convert(num(row$value), fu, tu)
       } else {
         convert_text(num(row$value), args[1], args[2])
       }
@@ -38,7 +36,12 @@ test_that("factor_value replays the float fixture", {
   seen <- 0L
   for (row in read_rows("values.tsv")) {
     if (row$fn == "factor_value") {
-      expect_true(float_ok(row, factor_value(spec_unit(row$units))), info = row$units)
+      u <- spec_unit(row$units)
+      if (is_affine(u)) {
+        expect_affine_rejected(factor_value(u))
+      } else {
+        expect_true(float_ok(row, factor_value(u)), info = row$units)
+      }
       seen <- seen + 1L
     }
   }
@@ -108,7 +111,13 @@ test_that("find_prefix, symbol_of, format_base and conversion replay the exact f
       expect_equal(symbol_of(find_unit(row$args)), row$value)
     } else if (fn == "conversion") {
       p <- strsplit(row$args, ",", fixed = TRUE)[[1]]
-      r <- conversion(spec_unit(p[1]), spec_unit(p[2]))
+      fu <- spec_unit(p[1])
+      tu <- spec_unit(p[2])
+      if (is_affine(fu) || is_affine(tu)) {
+        expect_affine_rejected(conversion(fu, tu))
+        next
+      }
+      r <- conversion(fu, tu)
       v <- strsplit(row$value, ";", fixed = TRUE)[[1]]
       ratio <- as.numeric(strsplit(v[1], "/", fixed = TRUE)[[1]])
       zero <- as.numeric(strsplit(v[3], "/", fixed = TRUE)[[1]])

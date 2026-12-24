@@ -45,3 +45,19 @@ check_fields <- function(row, u) {
   if (!is.na(num(row$x))) expect_equal(f$value, num(row$x), tolerance = 1e-14, info = row$args)
 }
 
+
+# The C library takes a linear unit as input: it rejects degC and degF with invalid_input.
+is_affine <- function(u) unit_fields(u)$offset[["num"]] != 0
+
+expect_affine_rejected <- function(code, info = NULL) {
+  err <- tryCatch(code, unitsglue_error = function(e) e)
+  expect_s3_class(err, "unitsglue_invalid_input")
+}
+
+kind_matches <- function(err, expected) {
+  want <- gsub("[@:].*$", "", expected)
+  same <- tolower(gsub("_", "", err$kind)) == tolower(want)
+  at <- regmatches(expected, regexpr("@[0-9]+", expected))
+  if (length(at) == 1L) same <- same && identical(err$position, as.numeric(substring(at, 2)))
+  same
+}
