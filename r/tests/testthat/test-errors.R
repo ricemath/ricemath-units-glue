@@ -30,7 +30,7 @@ test_that("values convert as vectors and functions agree with the C library", {
   expect_equal(exponents(root(power(m, 2L), 2L)), exponents(m))
   expect_equal(exponents(quotient(m, find_unit("s"))), c(0L, 1L, -1L, 0L, 0L, 0L, 0L))
   expect_error(conversion(find_unit("degF"), find_unit("degC")), class = "unitsglue_invalid_input")
-  expect_equal(conversion(find_unit("K"), find_unit("degR"))$ratio, 5 / 9)
+  expect_equal(conversion(find_unit("degR"), find_unit("K"))$ratio, 5 / 9)
   expect_equal(find_prefix("k")$exponent, 3L)
   expect_type(unitsglue_version(), "character")
   expect_type(format_base(c(0, 1, 0, 0, 0, 0, 0)), "character")

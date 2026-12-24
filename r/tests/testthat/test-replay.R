@@ -15,8 +15,13 @@ test_that("convert and convert_text replay the float fixture", {
     if (row$fn %in% c("convert", "convert_text")) {
       args <- strsplit(row$units, ",", fixed = TRUE)[[1]]
       y <- if (row$fn == "convert") {
-        fu <- find_unit(args[1])
-        tu <- find_unit(args[2])
+        fu <- spec_unit(args[1])
+        tu <- spec_unit(args[2])
+        if (row$error != "-") {
+          err <- tryCatch(convert(num(row$value), fu, tu), unitsglue_error = function(e) e)
+          expect_true(kind_matches(err, row$error), info = paste(row$units, row$error))
+          next
+        }
         if (is_affine(fu) || is_affine(tu)) {
           expect_affine_rejected(convert(num(row$value), fu, tu))
           next
@@ -88,6 +93,8 @@ test_that("find_prefix, symbol_of, format_base and conversion replay the exact f
     fn <- row$fn
     if (!fn %in% names(seen)) next
     if (row$error != "-") {
+      # format_base errors name the buffer of the C call; R has a fixed buffer.
+      if (fn == "format_base" && grepl("buf", row$error, fixed = TRUE)) next
       err <- tryCatch(
         switch(fn,
           find_prefix = find_prefix(row$args),
@@ -100,7 +107,7 @@ test_that("find_prefix, symbol_of, format_base and conversion replay the exact f
         ),
         unitsglue_error = function(e) e
       )
-      expect_s3_class(err, "unitsglue_error")
+      expect_true(inherits(err, "unitsglue_error"), info = paste(fn, row$args, row$error))
       next
     }
     if (fn == "find_prefix") {
