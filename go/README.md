@@ -14,7 +14,7 @@ Package `unitsglue` (module `ricemath.com/units-glue`) is the Go version of this
 
 Go 1.24 or later is needed. The package uses only the Go standard library, so it works on each platform that Go supports.
 
-The module is not released yet, and `go get` does not work yet. Build it from a checkout of the repository:
+Install the module with `go get ricemath.com/units-glue@v0.1.2`. To build it from a checkout of the repository instead:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-units-glue
@@ -743,7 +743,7 @@ The Go tests replay the same checks, including the expected errors. Each Go resu
 
 Newest first. These are the changes that a Go user can see. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Go module exists in the repository. Build it from a checkout. `go get` does not work yet.
+- **Published.** The Go module `ricemath.com/units-glue` v0.1.2 is on proxy.golang.org. Install it with `go get ricemath.com/units-glue@v0.1.2`, or build it from a checkout.
 - The Go functions have the same names and checks as the Rust crate `ricemath-units-glue` (crates.io, 0.1.0 and 0.1.1, both released 2026-12-08): 17 functions, with `float32` and `float64`.
 
 ## Help
