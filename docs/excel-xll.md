@@ -166,7 +166,7 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
   target/xll/fixture_results.tsv tests/fixtures
 ```
 
-`excel-xll/tests/docs.c` calls the exported UDFs to print the example below.
+`excel-xll/tests/harness.c` calls the exported UDFs to print the example below.
 It checks each output line against the fenced block immediately after the
 marker, and requires exactly one table row for every registered Excel ID.
 A missing document, missing ID, missing marker or changed example fails the
