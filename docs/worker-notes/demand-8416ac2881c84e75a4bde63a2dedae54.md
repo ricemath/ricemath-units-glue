@@ -1,3 +1,4 @@
 - Plan: replace release.yml with trusted-publishing text, update gate-prerequisites.mjs release tests, fix 'not released' sentences in listed docs.
 - Read AGENTS.md, PLAN.md, release.yml, gate-prerequisites.mjs, grep for not-released sentences.
 - 2026-12-24T05:58:06Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/perl.md, docs/worker-notes/demand-8416ac2881c84e75a4bde63a2dedae54.md, go/README.md.
+- 2026-12-24T05:59:06Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/perl.md, docs/worker-notes/demand-8416ac2881c84e75a4bde63a2dedae54.md, go/README.md.
