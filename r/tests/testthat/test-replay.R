@@ -29,6 +29,11 @@ test_that("convert and convert_text replay the float fixture", {
         }
         convert(num(row$value), fu, tu)
       } else {
+        if (row$error != "-") {
+          err <- tryCatch(convert_text(num(row$value), args[1], args[2]), unitsglue_error = function(e) e)
+          expect_true(kind_matches(err, row$error), info = paste(row$units, row$error))
+          next
+        }
         convert_text(num(row$value), args[1], args[2])
       }
       expect_true(float_ok(row, y), info = paste(row$fn, row$units, row$value))
@@ -116,7 +121,12 @@ test_that("find_prefix, symbol_of, format_base and conversion replay the exact f
       r <- find_prefix(row$args)
       expect_equal(c(r$symbol, r$name, r$exponent), p)
     } else if (fn == "symbol_of") {
-      expect_equal(symbol_of(find_unit(row$args)), row$value)
+      u <- find_unit(row$args)
+      if (is_affine(u)) {
+        expect_affine_rejected(symbol_of(u))
+        next
+      }
+      expect_equal(symbol_of(u), row$value)
     } else if (fn == "conversion") {
       p <- strsplit(row$args, ",", fixed = TRUE)[[1]]
       fu <- spec_unit(p[1])
