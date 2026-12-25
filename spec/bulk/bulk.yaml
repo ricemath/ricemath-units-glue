@@ -1,0 +1,25 @@
+# Spec of the bulk table and call_batch; checked by tools/check_bulk.py.
+name: bulk
+module: bulk
+functions: [call_batch, call_batch_f32, status_code]
+signatures: |
+  pub fn call_batch(function: u32, inputs: &[&[f64]], outputs: &mut [&mut [f64]], row_status: &mut [i32]) -> Result<(), CallError>
+  pub fn call_batch_f32(function: u32, inputs: &[&[f32]], outputs: &mut [&mut [f32]], row_status: &mut [i32]) -> Result<(), CallError>
+  pub fn status_code(error: &Error) -> i32
+summary: "one call for a column: each row uses the plain function of the bulk table; a bad row has NaN results and a status code that is not 0"
+formula: "none: a bulk call has no formula of its own; each row is the plain function (see the citations of that function below)"
+tests: tests/bulk_core.rs, tests/bulk_threads.rs, tests/bulk_citations.rs
+bulk_functions:
+  - name: convert
+    plain: "src/convert.rs; spec/convert.yaml"
+    citations:
+      - source: "Derived in this repository: PLAN.md design point G6 (the stable form (value - zero) * ratio with the ratio and zero point rounded once)"
+        derived: "PLAN.md design point G6"
+        locator: "missing"
+        read: none
+  - name: convert_u
+    plain: "src/uncertain.rs; spec/uncertain.yaml"
+    citations: []
+  - name: factor_value
+    plain: "src/algebra.rs; spec/algebra.yaml"
+    citations: []
