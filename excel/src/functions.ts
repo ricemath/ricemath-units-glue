@@ -215,6 +215,21 @@ export function convert_text(value: number, from: string, to: string): number {
   return call(() => engine().f64.convertText(value, from, to));
 }
 /**
+ * Convert a value with its standard deviation between unit expressions.
+ * @customfunction CONVERT_TEXT_U
+ * @param value Finite value in from units; result must be finite.
+ * @param std_dev Standard deviation in from units; zero means exact; negative, infinite or NaN is an error that names std_dev. A temperature std_dev is a difference: only the factor applies.
+ * @param from Source unit text; exponents -99..99, eight open parentheses maximum.
+ * @param to Target unit text of the same dimension; absolute temperatures allowed.
+ * @returns Row: value in to units, std_dev in to units.
+ */
+export function convert_text_u(value: number, std_dev: number, from: string, to: string): Row {
+  return call(() => {
+    const result = engine().f64.convertText({ value, stdDev: std_dev }, from, to);
+    return [[result.value, result.stdDev]];
+  });
+}
+/**
  * List the stated arguments in table order.
  * @customfunction ARGUMENTS
  * @param krate Exact crate name in the signature table.
