@@ -3,28 +3,14 @@
 
 import ctypes as ct
 from collections.abc import Callable
-from dataclasses import dataclass
 from functools import wraps
-from typing import Protocol, cast
+from typing import cast
 
 from . import _functions
 from . import _native as native
 from ._errors import check
-
-
-class _HasMeasure(Protocol):
-    """Anything with `nominal` and `std_dev`."""
-
-    nominal: float
-    std_dev: float
-
-
-@dataclass(frozen=True)
-class Measured:
-    """A value with its standard deviation, in the unit of the value."""
-
-    nominal: float
-    std_dev: float
+from ._measured_type import HasMeasure as _HasMeasure
+from ._measured_type import Measured
 
 
 class _Out(ct.Structure):

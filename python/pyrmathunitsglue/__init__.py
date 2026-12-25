@@ -274,6 +274,8 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 else:
+    from functools import wraps
+
     # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
     try:
         from . import _native_pyo3 as _backend
@@ -305,4 +307,22 @@ else:
             __version__ = _metadata.version("pyrmathunitsglue")
         except _metadata.PackageNotFoundError:
             __version__ = "0.1.2"
+        from . import _measured_type
+
+        def _lazy(plain: object, name: str) -> object:
+            """Take a measured value too; the ctypes layer loads only on that call."""
+
+            @wraps(plain)  # type: ignore[arg-type]
+            def call(value: object, from_: object, to: object) -> object:
+                if hasattr(value, "nominal") and hasattr(value, "std_dev"):
+                    from . import _measured
+
+                    return getattr(_measured, name)(value, from_, to)
+                return plain(value, from_, to)  # type: ignore[operator]
+
+            return call
+
+        _exports["Measured"] = _measured_type.Measured
+        _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
+        _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
     globals().update(_exports, __all__=sorted(_exports))
