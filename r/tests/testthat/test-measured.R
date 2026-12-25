@@ -41,8 +41,9 @@ test_that("a temperature std_dev is a difference with no offset", {
   expect_equal(got$std_dev, 1)
   expect_equal(got$nominal, 20)
   expect_equal(convert_text(list(nominal = 25, std_dev = 0.3), "degC", "K")$std_dev, 0.3)
-  u <- convert(list(nominal = 68, std_dev = 1.8), find_unit("degF"), find_unit("degC"))
-  expect_equal(u$std_dev, 1)
+  u <- convert(list(nominal = c(1, 2), std_dev = c(0.5, 1)), find_unit("km"), find_unit("m"))
+  expect_equal(u$nominal, c(1000, 2000))
+  expect_equal(u$std_dev, c(500, 1000))
 })
 
 test_that("a std_dev that is negative, infinite or NaN is an error that names std_dev", {
