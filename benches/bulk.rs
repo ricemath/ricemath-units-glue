@@ -3,9 +3,10 @@
 //! Run: `cargo bench --bench bulk`. It prints one JSON line for each row count: the function
 //! name, the number of rows and the ns for each row of the loop and of the bulk call.
 
+use core::hint::black_box;
 use ricemath_units_glue::bulk::call_batch;
 use ricemath_units_glue::{UNITS, convert, find_unit};
-use std::hint::black_box;
+use std::io::{self, Write};
 use std::time::Instant;
 
 fn index_of(symbol: &str) -> f64 {
@@ -21,7 +22,7 @@ fn nanoseconds(start: Instant, rows: usize) -> f64 {
 fn main() {
     let (from, to) = (find_unit("ft"), find_unit("m"));
     let (Ok(from), Ok(to)) = (from, to) else {
-        println!("the units ft and m are not found");
+        let _ = writeln!(io::stdout().lock(), "the units ft and m are not found");
         return;
     };
     for rows in [1000_usize, 100_000] {
@@ -52,7 +53,8 @@ fn main() {
         }
         let bulk_ns = nanoseconds(start, rows * repeats);
         black_box(sink);
-        println!(
+        let _ = writeln!(
+            io::stdout().lock(),
             "{{\"function\":\"convert\",\"rows\":{rows},\"loop_ns_per_row\":{loop_ns:.1},\"bulk_ns_per_row\":{bulk_ns:.1}}}"
         );
     }

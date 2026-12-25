@@ -17,12 +17,20 @@ function in [the function list](../pages/functions.md): see
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
 let feet = [0.0, 1.0, 10.0];
 let mut metres = [0.0; 3];
 let mut status = [0_i32; 3];
 // Function 0 is convert: inputs value, from, to.
-call_batch(0, &[&feet, &[at("ft")], &[at("m")]], &mut [&mut metres], &mut status).unwrap();
+call_batch(
+    0,
+    &[&feet, &[at("ft")], &[at("m")]],
+    &mut [&mut metres],
+    &mut status,
+)
+.unwrap();
 assert_eq!(status, [0, 0, 0]);
 assert_eq!(metres[2], 3.048);
 ```
@@ -38,11 +46,19 @@ correct.
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
 let values = [1.0, f64::NAN, 2.0];
 let mut out = [0.0; 3];
 let mut status = [0_i32; 3];
-call_batch(0, &[&values, &[at("ft")], &[at("m")]], &mut [&mut out], &mut status).unwrap();
+call_batch(
+    0,
+    &[&values, &[at("ft")], &[at("m")]],
+    &mut [&mut out],
+    &mut status,
+)
+.unwrap();
 assert!(out[1].is_nan() && status[1] != 0);
 assert_eq!(status[0], 0);
 ```
@@ -53,11 +69,16 @@ Read the file in parts and call one time for each part. The results are the same
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
 let all: [f64; 10] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
 let mut out = [0.0; 10];
 let mut status = [0_i32; 10];
-for (v, (o, s)) in all.chunks(4).zip(out.chunks_mut(4).zip(status.chunks_mut(4))) {
+for (v, (o, s)) in all
+    .chunks(4)
+    .zip(out.chunks_mut(4).zip(status.chunks_mut(4)))
+{
     call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
 }
 assert!(status.iter().all(|s| *s == 0));
@@ -70,12 +91,17 @@ call. Each thread needs its own part of the output.
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
 let all: [f64; 8] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
 let mut out = [0.0; 8];
 let mut status = [0_i32; 8];
 std::thread::scope(|scope| {
-    for (v, (o, s)) in all.chunks(2).zip(out.chunks_mut(2).zip(status.chunks_mut(2))) {
+    for (v, (o, s)) in all
+        .chunks(2)
+        .zip(out.chunks_mut(2).zip(status.chunks_mut(2)))
+    {
         scope.spawn(move || {
             call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
         });
