@@ -74,3 +74,25 @@ foreach ($rows as $row) {
     }
 }
 check($checked > 0, 'checkArgument and checkArgumentF32 found no row that works');
+
+// Each C function of the header: a call in this file, or a line of the table with a reason.
+$table = file_exists(repo_root() . '/docs/language-coverage.md')
+    ? file(repo_root() . '/docs/language-coverage.md', FILE_IGNORE_NEW_LINES) : [];
+$source = (string) file_get_contents(__FILE__);
+$names = header_functions();
+$calls = 0;
+foreach ($names as $name) {
+    $method = php_name($name);
+    // The pattern is built from the name, so this line is not a call of its own.
+    $called = preg_match('/UnitsGlue::' . preg_quote($method, '/') . '\(/', $source) === 1;
+    $reason = false;
+    foreach ($table as $line) {
+        $cells = array_map(static fn (string $c): string => trim($c, " \t`"), explode('|', $line));
+        if (count($cells) >= 4 && $cells[1] === 'PHP' && $cells[2] === 'rm_unitsglue_' . $name && $cells[3] !== '') {
+            $reason = true;
+        }
+    }
+    check($called || $reason, 'No PHP call and no reason for rm_unitsglue_' . $name);
+    $calls += $called ? 1 : 0;
+}
+echo 'PHP coverage: ', count($names), ' functions, ', $calls, " with a PHP call\n";
