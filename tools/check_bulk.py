@@ -1,4 +1,6 @@
-"""Gate check of the bulk table (standard library only): python3 -I tools/check_bulk.py [--root DIR].
+"""Gate check of the bulk table (standard library only).
+
+Run: python3 -I tools/check_bulk.py [--root DIR].
 
 (a) Each function of the table in src/bulk.rs has a citation in spec/bulk/bulk.yaml, or is named
 in docs/missing-citations.txt. (b) Each public function of src/*.rs that fits the table
@@ -53,20 +55,21 @@ def check(root: pathlib.Path) -> list[str]:
     errors = []
     names = table_names(root)
     have, gaps = cited(root), listed(root)
-    for name in names:
-        if name not in have and name not in gaps:
-            errors.append(
-                f"bulk function {name} has no citation in spec/bulk/bulk.yaml"
-                " and is not in docs/missing-citations.txt"
-            )
+    errors += [
+        f"bulk function {name} has no citation in spec/bulk/bulk.yaml"
+        " and is not in docs/missing-citations.txt"
+        for name in names
+        if name not in have and name not in gaps
+    ]
     for path in sorted((root / "src").glob("*.rs")):
         if path.name == "bulk.rs":
             continue
-        for m in SIGNATURE.finditer(path.read_text(encoding="utf-8")):
-            if fits(m.group(2), m.group(3)) and m.group(1) not in names:
-                errors.append(
-                    f"pub fn {m.group(1)} in src/{path.name} fits the bulk table and is not in it"
-                )
+        found = SIGNATURE.finditer(path.read_text(encoding="utf-8"))
+        errors += [
+            f"pub fn {m.group(1)} in src/{path.name} fits the bulk table and is not in it"
+            for m in found
+            if fits(m.group(2), m.group(3)) and m.group(1) not in names
+        ]
     docs = (root / "src" / "bulk.rs").read_text(encoding="utf-8")
     if "/// # References" not in docs:
         errors.append("src/bulk.rs: the rustdoc has no '# References' part")

@@ -30,7 +30,9 @@ fn rows() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
 }
 
 fn unit_index(x: f64) -> usize {
-    (0..UNITS.len()).find(|&i| index(i) == x).unwrap()
+    (0..UNITS.len())
+        .find(|&i| index(i).to_bits() == x.to_bits())
+        .unwrap()
 }
 
 fn same<T: Float>(a: T, b: T) -> bool {
@@ -171,7 +173,11 @@ fn call_error_writes_nothing() {
             cols.truncate(outs);
             call_batch(function, inputs, &mut cols, &mut s[..rows.min(3)])
         };
-        assert!(a.iter().chain(b.iter()).all(|x| *x == mark));
+        assert!(
+            a.iter()
+                .chain(b.iter())
+                .all(|x| x.to_bits() == mark.to_bits())
+        );
         assert_eq!(s, [-9; 3]);
         r
     };
