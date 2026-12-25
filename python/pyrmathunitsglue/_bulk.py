@@ -82,7 +82,8 @@ def call_batch(function: str | int, inputs: object, outputs: object, status: obj
     else:
         identifier = function
         n_in, n_out = _shape_of(library.rm_unitsglue_bulk_shape(function))
-    ins, outs = list(cast("list[object]", inputs)), list(cast("list[object]", outputs))
+    ins = [*cast("list[object]", inputs)]
+    outs = [*cast("list[object]", outputs)]
     if len(ins) != n_in or len(outs) != n_out:
         message = f"the function takes {n_in} inputs and {n_out} results"
         raise ValueError(message)
