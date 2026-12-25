@@ -361,6 +361,18 @@ grep -hv '^/\*' capi/include/ricemath_unitsglue.h capi/include/ricemath_unitsglu
 nm -D --defined-only target/release/libricemath_units_glue_capi.so | awk '$3 ~ /^rm_unitsglue_/ { print $3 }' | sort > target/capi/exported.txt
 diff -u target/capi/declared.txt target/capi/exported.txt
 
+step "LibreOffice: generated files are current"
+python3 -I tools/gen_libreoffice.py --check
+
+step "LibreOffice: files, fixture replay, two equal builds, Calc test (skipped when soffice is missing)"
+python3 -I libreoffice/tests/files_check.py
+python3 -I libreoffice/tests/replay.py target/release/libricemath_units_glue_capi.so
+mkdir -p target/lo
+python3 -I tools/build_oxt.py target/lo/a.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
+python3 -I tools/build_oxt.py target/lo/b.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
+cmp target/lo/a.oxt target/lo/b.oxt
+python3 -I libreoffice/tests/soffice_test.py target/lo/a.oxt target/release/libricemath_units_glue_capi.so
+
 step "C library: header is valid C99 and C++11"
 echo '#include "capi/include/ricemath_unitsglue.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c -
 echo '#include "capi/include/ricemath_unitsglue.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c++ -

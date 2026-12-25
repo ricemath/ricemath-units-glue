@@ -1,0 +1,138 @@
+//! Given the `LibreOffice` extension in `libreoffice/`, when its files, the fixture replay through
+//! `bridge.py`, two builds and (when `soffice` and `unopkg` are installed) a headless Calc run are
+//! checked, then each function is offered or listed with a reason, the results agree with the
+//! fixtures, the two `.oxt` files have the same bytes and each generated cell has its value.
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn python(args: &[&str]) -> Result<Output, String> {
+    Command::new("python3")
+        .arg("-I")
+        .args(args)
+        .current_dir(root())
+        .output()
+        .map_err(|e| format!("python3: {e}"))
+}
+
+fn run_ok(args: &[&str]) -> Result<String, String> {
+    let out = python(args)?;
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    if out.status.success() {
+        Ok(text)
+    } else {
+        Err(format!(
+            "{args:?}: {text}{}",
+            String::from_utf8_lossy(&out.stderr)
+        ))
+    }
+}
+
+/// Builds the C library (a no-op when it is current) and returns the shared library path.
+fn library() -> Result<PathBuf, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let built = Command::new(cargo)
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "--release",
+            "-p",
+            "ricemath-units-glue-capi",
+        ])
+        .current_dir(root())
+        .status()
+        .map_err(|e| format!("cargo: {e}"))?;
+    if !built.success() {
+        return Err("the C library does not build".to_string());
+    }
+    let target =
+        std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root().join("target"), PathBuf::from);
+    let name = if cfg!(windows) {
+        "ricemath_units_glue_capi.dll"
+    } else if cfg!(target_os = "macos") {
+        "libricemath_units_glue_capi.dylib"
+    } else {
+        "libricemath_units_glue_capi.so"
+    };
+    Ok(target.join("release").join(name))
+}
+
+fn platform() -> &'static str {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("linux", "aarch64") => "linux-arm64",
+        ("macos", "aarch64") => "macos-arm64",
+        ("macos", _) => "macos-x86_64",
+        ("windows", _) => "windows-x86_64",
+        _ => "linux-x86_64",
+    }
+}
+
+fn scratch(name: &str) -> Result<PathBuf, String> {
+    let dir = std::env::temp_dir().join(format!("unitsglue-lo-{}-{name}", std::process::id()));
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+fn build(out: &Path, lib: &Path) -> Result<(), String> {
+    let arg = format!("{}={}", platform(), lib.display());
+    let out = out.to_string_lossy();
+    run_ok(&["tools/build_oxt.py", &out, "--lib", &arg]).map(|_| ())
+}
+
+#[test]
+fn generated_files_are_current() -> Result<(), String> {
+    run_ok(&["tools/gen_libreoffice.py", "--check"]).map(|_| ())
+}
+
+#[test]
+fn each_function_is_offered_or_listed_with_a_reason() -> Result<(), String> {
+    let text = run_ok(&["libreoffice/tests/files_check.py"])?;
+    assert!(text.contains(" 0 problems"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn fixtures_replay_through_the_bridge() -> Result<(), String> {
+    let lib = library()?;
+    let text = run_ok(&["libreoffice/tests/replay.py", &lib.to_string_lossy()])?;
+    assert!(text.contains(" 0 failed"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn two_builds_have_the_same_bytes() -> Result<(), String> {
+    let lib = library()?;
+    let dir = scratch("twice")?;
+    let (a, b) = (dir.join("a.oxt"), dir.join("b.oxt"));
+    build(&a, &lib)?;
+    build(&b, &lib)?;
+    let same =
+        fs::read(&a).map_err(|e| e.to_string())? == fs::read(&b).map_err(|e| e.to_string())?;
+    assert!(same, "the two .oxt files differ");
+    Ok(())
+}
+
+#[test]
+fn calc_cells_have_the_expected_values() -> Result<(), String> {
+    let lib = library()?;
+    let dir = scratch("calc")?;
+    let oxt = dir.join("unitsglue.oxt");
+    build(&oxt, &lib)?;
+    let text = run_ok(&[
+        "libreoffice/tests/soffice_test.py",
+        &oxt.to_string_lossy(),
+        &lib.to_string_lossy(),
+    ])?;
+    println!("{}", text.trim());
+    assert!(
+        text.contains("LibreOffice test ran:")
+            || text.contains("LibreOffice test not run: soffice is not installed"),
+        "{text}"
+    );
+    Ok(())
+}
