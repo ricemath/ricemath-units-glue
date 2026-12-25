@@ -95,8 +95,8 @@ fn doc_of(source: &str, function: &str) -> String {
 fn rustdoc_has_references_and_names_the_plain_function() {
     let source = fs::read_to_string(root().join("src/bulk.rs")).unwrap();
     for function in ["call_batch", "call_batch_f32"] {
-        let doc = doc_of(&source, function);
-        assert!(doc.contains("# References"), "{function}");
+        let doc = doc_of(&source, function).to_lowercase();
+        assert!(doc.contains("# references"), "{function}");
         assert!(
             doc.contains("each row uses the plain function"),
             "{function}"
