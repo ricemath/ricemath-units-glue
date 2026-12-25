@@ -79,7 +79,7 @@ private func baseText(
     var buffer = [UInt8](repeating: 0, count: max(capacity, 1))
     var count = 0
     try withUnsafePointer(to: tuple) { pd in
-        try buffer.withUnsafeMutableBufferPointer { b in try call { function(pd, b.baseAddress, b.count, &count, $0) } }
+        try buffer.withUnsafeMutableBufferPointer { b in try call { function(pd, b.baseAddress, capacity, &count, $0) } }
     }
     return String(decoding: buffer.prefix(count), as: UTF8.self)
 }
@@ -128,7 +128,7 @@ private func argumentRows<V: Native>(
     var count = 0
     try withTexts([krate, name, variant]) { t in
         try rows.withUnsafeMutableBufferPointer { b in
-            try call { function(t[0].0, t[0].1, t[1].0, t[1].1, t[2].0, t[2].1, b.baseAddress, b.count, &count, $0) }
+            try call { function(t[0].0, t[0].1, t[1].0, t[1].1, t[2].0, t[2].1, b.baseAddress, capacity, &count, $0) }
         }
     }
     return rows.prefix(count).map { V.argument($0) }
