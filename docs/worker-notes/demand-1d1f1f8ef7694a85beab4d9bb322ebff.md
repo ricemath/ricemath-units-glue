@@ -1,0 +1,2 @@
+- Plan: add notebooks/first_steps.md, tools/gen_notebook.py (stdlib, --check), notebooks/first_steps.ipynb, tools/check_notebook.py, README line, tests.
+- Why: notebook is a first-steps doc for the library; generator and checker keep it reproducible.
