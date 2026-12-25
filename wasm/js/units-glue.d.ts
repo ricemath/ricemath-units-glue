@@ -33,6 +33,11 @@ export class UnitsGlueError extends Error {
   readonly reason: string;
   constructor(status: number, code: string, input?: string, reason?: string);
 }
+/** A value with its standard deviation, in the unit of the value. */
+export interface Measured {
+  readonly value: number;
+  readonly stdDev: number;
+}
 export interface Functions {
   call(name: string, args: readonly number[]): readonly number[];
   product(a: Unit, b: Unit): Unit;
@@ -42,6 +47,7 @@ export interface Functions {
   factorValue(u: Unit): number;
   conversion(from: Unit, to: Unit): Conversion;
   convert(value: number, from: Unit, to: Unit): number;
+  convert(value: Measured, from: Unit, to: Unit): Measured;
   convertExact(value: Rational, from: Unit, to: Unit): Rational;
   formatBase(exponents: readonly number[], bufferSize: number): string;
   symbolOf(u: Unit): string;
@@ -49,6 +55,7 @@ export interface Functions {
   findPrefix(symbol: string): Prefix;
   parseUnit(text: string): Unit;
   convertText(value: number, from: string, to: string): number;
+  convertText(value: Measured, from: string, to: string): Measured;
   arguments(krate: string, functionName: string, variant: string): readonly Argument[];
   findArgument(krate: string, functionName: string, variant: string, name: string): Argument;
   checkArgument(argument: Argument, unit: Unit): Conversion;
