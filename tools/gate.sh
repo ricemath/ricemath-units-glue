@@ -308,7 +308,24 @@ if command -v gnatformat >/dev/null 2>&1; then
 else ada_skip gnatformat; fi
 step "Ada: gnatcheck"
 if command -v gnatcheck >/dev/null 2>&1; then
-  gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from=ada/gnatcheck.rules
+  # gnatcheck -q prints nothing on a failure; its findings are in gnatcheck.out in the object folder.
+  # Remove an old file first, so that an old run cannot print as a new finding.
+  gnatcheck_out="$ada_obj/gnatcheck.out"
+  gnatcheck_console="$(mktemp)"
+  rm -f "$gnatcheck_out"
+  if ! gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from=ada/gnatcheck.rules >"$gnatcheck_console" 2>&1; then
+    findings=$(grep -E '^[^[:space:]]+\.(ads|adb):[0-9]+:[0-9]+:' "$gnatcheck_out" 2>/dev/null || true)
+    if [ -n "$findings" ]; then
+      printf 'gnatcheck findings (file:line:column: rule), from %s:\n%s\n' "$gnatcheck_out" "$findings"
+    else
+      printf 'gnatcheck failed, and no finding line was found in %s\n' "$gnatcheck_out"
+      printf 'gnatcheck output:\n'
+      cat "$gnatcheck_console"
+    fi
+    rm -f "$gnatcheck_console"
+    fail "gnatcheck found rule violations (see the lines above)"
+  fi
+  rm -f "$gnatcheck_console"
 else ada_skip gnatcheck; fi
 step "Ada: gnatprove level 2 (silver) on the SPARK units"
 if command -v gnatprove >/dev/null 2>&1; then
