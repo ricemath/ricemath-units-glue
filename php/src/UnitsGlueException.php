@@ -9,7 +9,7 @@ final class UnitsGlueException extends \RuntimeException
 {
     /**
      * @param ErrorKind $kind the kind of the error
-     * @param int $code the encoded C code
+     * @param int $detailCode the encoded C code
      * @param int $set the bits of the number fields that are set: 1 expected, 2 found, 4 index, 8 expectedValue, 16 foundValue
      * @param int $expected the expected count (an unsigned 64-bit value stored in an int)
      * @param int $found the found count (an unsigned 64-bit value stored in an int)
@@ -19,7 +19,7 @@ final class UnitsGlueException extends \RuntimeException
      */
     public function __construct(
         public readonly ErrorKind $kind,
-        public readonly int $code = 0,
+        public readonly int $detailCode = 0,
         public readonly int $set = 0,
         public readonly int $expected = 0,
         public readonly int $found = 0,
@@ -29,13 +29,13 @@ final class UnitsGlueException extends \RuntimeException
         public readonly string $field = '',
         public readonly string $reason = '',
     ) {
-        $text = $kind->name . ' (code ' . $code . ')';
+        $text = $kind->name . ' (code ' . $detailCode . ')';
         if ($field !== '') {
             $text .= ', field ' . $field;
         }
         if ($reason !== '') {
             $text .= ': ' . $reason;
         }
-        parent::__construct($text, $code);
+        parent::__construct($text, $detailCode);
     }
 }
