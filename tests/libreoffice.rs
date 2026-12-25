@@ -2,9 +2,11 @@
 //! `bridge.py`, two builds and (when `soffice` and `unopkg` are installed) a headless Calc run are
 //! checked, then each function is offered or listed with a reason, the results agree with the
 //! fixtures, the two `.oxt` files have the same bytes and each generated cell has its value.
+mod tool_present;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use tool_present::tool_present;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -86,11 +88,17 @@ fn build(out: &Path, lib: &Path) -> Result<(), String> {
 
 #[test]
 fn generated_files_are_current() -> Result<(), String> {
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     run_ok(&["tools/gen_libreoffice.py", "--check"]).map(|_| ())
 }
 
 #[test]
 fn each_function_is_offered_or_listed_with_a_reason() -> Result<(), String> {
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     let text = run_ok(&["libreoffice/tests/files_check.py"])?;
     assert!(text.contains(" 0 problems"), "{text}");
     Ok(())
@@ -98,6 +106,9 @@ fn each_function_is_offered_or_listed_with_a_reason() -> Result<(), String> {
 
 #[test]
 fn fixtures_replay_through_the_bridge() -> Result<(), String> {
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     let lib = library()?;
     let text = run_ok(&["libreoffice/tests/replay.py", &lib.to_string_lossy()])?;
     assert!(text.contains(" 0 failed"), "{text}");
@@ -106,6 +117,9 @@ fn fixtures_replay_through_the_bridge() -> Result<(), String> {
 
 #[test]
 fn two_builds_have_the_same_bytes() -> Result<(), String> {
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     let lib = library()?;
     let dir = scratch("twice")?;
     let (a, b) = (dir.join("a.oxt"), dir.join("b.oxt"));
@@ -119,6 +133,9 @@ fn two_builds_have_the_same_bytes() -> Result<(), String> {
 
 #[test]
 fn calc_cells_have_the_expected_values() -> Result<(), String> {
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     let lib = library()?;
     let dir = scratch("calc")?;
     let oxt = dir.join("unitsglue.oxt");
