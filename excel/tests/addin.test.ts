@@ -24,7 +24,7 @@ function changed(file: string, before: string, after: string, command: string): 
     rmSync(cwd, { recursive: true, force: true });
   }
 }
-await test("Given JSDoc, when checked, then metadata has exactly 17 matching registrations", (): void => {
+await test("Given JSDoc, when checked, then metadata has exactly 18 matching registrations", (): void => {
   assert.equal(run("functions-json --check").status, 0);
   const metadata = JSON.parse(
     readFileSync(join(root, "excel/generated/functions.json"), "utf8"),
@@ -33,7 +33,7 @@ await test("Given JSDoc, when checked, then metadata has exactly 17 matching reg
   };
   const register = readFileSync(join(root, "excel/src/register.ts"), "utf8");
   const ids = [...register.matchAll(/^  ([A-Z_]+): functions\./gm)].map((m) => m[1]);
-  assert.equal(metadata.functions.length, 17);
+  assert.equal(metadata.functions.length, 18);
   assert.deepEqual(ids.sort(), metadata.functions.map((f) => f.id).sort());
   const matrix = metadata.functions.find((f) => f.id === "FORMAT_BASE")?.parameters[0];
   assert.equal(matrix?.type, "number");
