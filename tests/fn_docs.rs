@@ -1,5 +1,7 @@
 //! Regression tests for the public-function documentation gate.
+mod tool_present;
 use std::process::Command;
+use tool_present::tool_present;
 
 fn check(source: &str) -> std::process::Output {
     let script = "import pathlib, runpy, sys; m = runpy.run_path('tools/lint/check_fn_docs.py'); faults = m['check_source'](pathlib.Path('sample.rs'), sys.argv[1]); print('\\n'.join(faults)); sys.exit(bool(faults))";
@@ -12,11 +14,7 @@ fn check(source: &str) -> std::process::Output {
 
 /// True when `python3` cannot start: the test then prints a SKIP reason and returns.
 fn python3_missing() -> bool {
-    let missing = Command::new("python3").arg("--version").output().is_err();
-    if missing {
-        eprintln!("SKIP: python3 cannot start");
-    }
-    missing
+    !tool_present("python3", "--version")
 }
 
 #[test]

@@ -1,6 +1,8 @@
 //! Tests of the gate check `tools/check_python_version.py`: the version in
 //! python/pyproject.toml must equal the version in the root Cargo.toml.
 #![cfg(test)]
+mod tool_present;
+use tool_present::tool_present;
 
 use core::error::Error;
 use std::fs;
@@ -38,11 +40,7 @@ const CARGO: &str = "[package]\nname = \"ricemath-units-glue\"\nversion = \"0.1.
 
 /// True when `python3` cannot start: the test then prints a SKIP reason and returns.
 fn python3_missing() -> bool {
-    let missing = Command::new("python3").arg("--version").output().is_err();
-    if missing {
-        eprintln!("SKIP: python3 cannot start");
-    }
-    missing
+    !tool_present("python3", "--version")
 }
 
 #[test]
