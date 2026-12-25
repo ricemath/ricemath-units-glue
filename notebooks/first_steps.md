@@ -61,17 +61,17 @@ print(glue.convert_text(1.0, "delta_degC", "K"))
 
 ## Task 4: check the unit of a function argument
 
-The package knows the units of some functions of other ricemath libraries. The argument `t_dry_bulb` of `calc_from_rel_hum` in the SI variant takes degC.
+The package knows the units of some functions of other ricemath libraries. The argument `pressure` of `calc_from_rel_hum` in the SI variant takes pascals.
 
 ```python
-argument = glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "t_dry_bulb")
+argument = glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "si", "pressure")
 print(argument.stated)
 ```
 
-The check tells you that a caller with units of degC is correct, and it refuses a caller with metres.
+A caller with pascals passes the check. The function returns the conversion ratio.
 
 ```python
-print(glue.check_argument(argument, glue.find_unit("degC")).ratio)
+print(glue.check_argument(argument, glue.parse_unit("Pa")).ratio)
 ```
 
 ## One error and how to read it

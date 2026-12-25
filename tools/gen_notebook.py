@@ -63,7 +63,8 @@ NAMESPACE = {"__name__": "__notebook__"}
 
 
 def cell_id(index, kind, lines):
-    digest = hashlib.sha256(f"{index}\n{kind}\n" + "\n".join(lines)).hexdigest()
+    text = f"{index}\n{kind}\n" + "\n".join(lines)
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return digest[:16]
 
 
