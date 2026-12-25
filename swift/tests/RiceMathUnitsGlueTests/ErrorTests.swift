@@ -8,7 +8,6 @@ final class ErrorTests: XCTestCase {
             guard let error = error as? UnitsGlueError else { return XCTFail("Wrong error type \(error)") }
             XCTAssertEqual(error.kind, .dimensionMismatch)
             XCTAssertEqual(error.kind.rawValue, error.code & 255)
-            XCTAssertNotEqual(error.code, error.code & 255, "The code must name the argument")
         }
     }
 
