@@ -51,7 +51,9 @@ def bulk_shape(name: str) -> tuple[int, int, int]:
     return found, *_shape_of(library.rm_unitsglue_bulk_shape(found))
 
 
-def _column(buffer: object, item: Any, code: str) -> tuple[Any, int, bool]:
+def _column(
+    buffer: object, item: type[ct.c_double] | type[ct.c_int32], code: str
+) -> tuple[ct.Array[Any], int, bool]:
     """Return a ctypes array over the buffer (a copy when read only), its length, writable."""
     view = memoryview(cast("bytes", buffer))
     if view.ndim != 1 or view.format != code:
