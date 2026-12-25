@@ -260,12 +260,15 @@ if TYPE_CHECKING:
 
     def bulk_shape(name: str) -> tuple[int, int, int]:
         """Return the id, the number of inputs and the number of results of a bulk function."""
+        ...
 
     def call_batch(function: str | int, inputs: object, outputs: object, status: object) -> None:
         """Run a bulk function on many rows with one call (buffer protocol, no GIL)."""
+        ...
 
     def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
         """Run a bulk function on lists, NumPy arrays or pandas columns (extra: numpy)."""
+        ...
 else:
     # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
     try:

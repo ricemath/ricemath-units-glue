@@ -9,7 +9,7 @@ A bulk call has no formula of its own. Each row uses the plain function of the t
 
 import ctypes as ct
 import importlib
-from typing import cast
+from typing import Any, cast
 
 _CALL_ERRORS = {
     -1: "unknown bulk function",
@@ -51,16 +51,17 @@ def bulk_shape(name: str) -> tuple[int, int, int]:
     return found, *_shape_of(library.rm_unitsglue_bulk_shape(found))
 
 
-def _column(buffer: object, item: type, code: str) -> tuple[object, int, bool]:
+def _column(buffer: object, item: Any, code: str) -> tuple[Any, int, bool]:
     """Return a ctypes array over the buffer (a copy when read only), its length, writable."""
     view = memoryview(cast("bytes", buffer))
     if view.ndim != 1 or view.format != code:
         message = f"a column must be a one-dimensional buffer of format {code!r}"
         raise TypeError(message)
-    array_type = item * view.shape[0]
+    length = len(view)
+    array_type = item * length
     if view.readonly:
-        return array_type.from_buffer_copy(view), view.shape[0], False
-    return array_type.from_buffer(view), view.shape[0], True
+        return array_type.from_buffer_copy(view), length, False
+    return array_type.from_buffer(view), length, True
 
 
 def call_batch(function: str | int, inputs: object, outputs: object, status: object) -> None:
@@ -81,7 +82,7 @@ def call_batch(function: str | int, inputs: object, outputs: object, status: obj
     else:
         identifier = function
         n_in, n_out = _shape_of(library.rm_unitsglue_bulk_shape(function))
-    ins, outs = list(cast("list[object]", inputs)), list(cast("list[object]", outputs))
+    ins, outs = cast("list[object]", inputs).copy(), cast("list[object]", outputs).copy()
     if len(ins) != n_in or len(outs) != n_out:
         message = f"the function takes {n_in} inputs and {n_out} results"
         raise ValueError(message)
