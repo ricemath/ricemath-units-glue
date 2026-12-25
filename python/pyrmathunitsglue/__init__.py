@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dataclasses import dataclass as _dataclass
     from enum import IntEnum as _IntEnum
+    from typing import overload as _overload
 
     # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
     # which the wheel does not hold, so the run-time names come from the backend below.
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
         "ErrorKind",
         "InvalidInputError",
         "LibraryNotFoundError",
+        "Measured",
         "NoValueError",
         "NullPointerError",
         "PanicError",
@@ -168,7 +170,18 @@ if TYPE_CHECKING:
     def conversion_f32(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion_f32."""
 
-    def convert(value: float, from_: Unit, to: Unit) -> float:
+    @_dataclass(frozen=True)
+    class Measured:
+        """A value with its standard deviation, in the unit of the value."""
+
+        nominal: float
+        std_dev: float
+
+    @_overload
+    def convert(value: float, from_: Unit, to: Unit) -> float: ...
+    @_overload
+    def convert(value: Measured, from_: Unit, to: Unit) -> Measured: ...
+    def convert(value: float | Measured, from_: Unit, to: Unit) -> float | Measured:
         """Call the C function rm_unitsglue_convert."""
 
     def convert_f32(value: float, from_: Unit, to: Unit) -> float:
@@ -231,7 +244,11 @@ if TYPE_CHECKING:
     def parse_unit_f32(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit_f32."""
 
-    def convert_text(value: float, from_: str, to: str) -> float:
+    @_overload
+    def convert_text(value: float, from_: str, to: str) -> float: ...
+    @_overload
+    def convert_text(value: Measured, from_: str, to: str) -> Measured: ...
+    def convert_text(value: float | Measured, from_: str, to: str) -> float | Measured:
         """Call the C function rm_unitsglue_convert_text."""
 
     def convert_text_f32(value: float, from_: str, to: str) -> float:
