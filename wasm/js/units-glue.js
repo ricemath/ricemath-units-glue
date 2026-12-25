@@ -42,6 +42,13 @@ const MEMBERS = [
   ['findArgument', 'find_argument', 'krate function variant name', 'lllt', 'row'],
   ['checkArgument', 'check_argument', 'argument unit', 'au', 'conversion'],
 ];
+// Module calls that are not in the function list: the conversion of a value with its std_dev.
+/** @type {Readonly<Record<string, number>>} */
+const MEASURED = Object.freeze({convert_text_measured: 17, convert_measured: 18});
+/** @param {unknown} v @returns {v is {value: number, stdDev: number}} */
+function isMeasured(v) {
+  return typeof v === 'object' && v !== null && 'value' in v && 'stdDev' in v;
+}
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 /** @param {string} reason @returns {never} */
@@ -175,7 +182,7 @@ export async function load(source) {
   const functions = single => {
     /** @param {string} name @param {readonly number[]} args */
     const call = (name, args) => {
-      const number = functionNames.indexOf(name);
+      const number = MEASURED[name] ?? functionNames.indexOf(name);
       if (number < 0) bad(`unknown function: ${name}`);
       if (args.length > 16777216) bad('more than 16777216 values');
       const ptr = invoke('args', [args.length]);
@@ -195,6 +202,17 @@ export async function load(source) {
     for (const [member, name, , codecs, result] of MEMBERS) {
       /** @param {...unknown} args */
       members[member] = (...args) => new Reader(call(name, encode(codecs, args))).result(result);
+    }
+    // The plain call stays as it is; an object `{ value, stdDev }` takes the measured call.
+    for (const [member, name, codecs] of [['convert', 'convert_measured', 'nnuu'],
+      ['convertText', 'convert_text_measured', 'nnlt']]) {
+      const plain = /** @type {Function} */ (members[member]);
+      /** @param {unknown} value @param {...unknown} rest */
+      members[/** @type {string} */ (member)] = (value, ...rest) => {
+        if (!isMeasured(value)) return plain(value, ...rest);
+        const out = call(name, encode(codecs, [value.value, value.stdDev, ...rest]));
+        return Object.freeze({value: out[0], stdDev: out[1]});
+      };
     }
     return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
   };
