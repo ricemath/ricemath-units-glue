@@ -592,6 +592,9 @@ PY_POM
 step "PHP: required tool php 8.2 or later with ffi, declarations check, syntax, coverage, replay, errors, loader and page tests"
 bash tools/php_gate.sh
 
+step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
+bash tools/swift_gate.sh
+
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
