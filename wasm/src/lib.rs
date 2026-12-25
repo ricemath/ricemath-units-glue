@@ -380,9 +380,9 @@ fn exec_signature<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
 }
 
 /// Number of the call that converts a value with its standard deviation between two unit texts:
-/// value, std_dev, length-prefixed `from`, `to` to the end. The result is value, std_dev.
+/// value, `std_dev`, length-prefixed `from`, `to` to the end. The result is value, `std_dev`.
 pub const MEASURED_TEXT: u32 = 17;
-/// Number of the same call with two units: value, std_dev, `from`, `to`.
+/// Number of the same call with two units: value, `std_dev`, `from`, `to`.
 pub const MEASURED_UNITS: u32 = 18;
 
 fn exec_measured<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {

@@ -1,6 +1,6 @@
 //! Prints one `M` line for each conversion of a value with its standard deviation, computed by the
-//! Rust library: from, to, value bits, std_dev bits, status (`ok` or `err:<name>`), result value
-//! bits, result std_dev bits (16 hex digits of `to_bits`). The last line is `END <count>`. The
+//! Rust library: from, to, value bits, `std_dev` bits, status (`ok` or `err:<name>`), result value
+//! bits, result `std_dev` bits (16 hex digits of `to_bits`). The last line is `END <count>`. The
 //! replay of Python, R, JavaScript, Perl and MATLAB compares its own results with these lines.
 use ricemath_units_glue::uncertain::{Measured, convert_text_u};
 use ricemath_units_glue::{Error, UNITS};
