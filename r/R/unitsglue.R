@@ -7,7 +7,8 @@ check_result <- function(res, call = sys.call(-1)) {
   kind <- bitwAnd(res$code, 255L)
   name <- .Call(C_error_kind_name, kind)
   position <- if (res$index >= 0) res$index else NA_real_
-  text <- paste0(name, if (nzchar(res$reason)) paste0(": ", res$reason) else "")
+  text <- paste0(name, if (nzchar(res$field)) paste0(": ", res$field) else "",
+                 if (nzchar(res$reason)) paste0(": ", res$reason) else "")
   if (!is.na(position)) {
     text <- paste0(text, " (at byte ", position, ")")
   }

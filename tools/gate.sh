@@ -716,5 +716,6 @@ r_work=$(mktemp -d "${TMPDIR:-/tmp}/rpkg.XXXXXX")
 mkdir -p "$r_work/lib" "$r_work/src"
 cp -R r/. "$r_work/src/"
 RICEMATH_CAPI_INCLUDE="$PWD/capi/include" RICEMATH_CAPI_LIB="$PWD/target/release" R CMD INSTALL --no-docs -l "$r_work/lib" "$r_work/src" > "$r_work/install.log" 2>&1 || { cat "$r_work/install.log"; fail "R package build failed"; }
-(cd r/tests && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > "$r_work/measured_results.tsv"
+(cd r/tests && RICEMATH_MEASURED="$r_work/measured_results.tsv" RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
 printf '\nGATE GREEN\n'
