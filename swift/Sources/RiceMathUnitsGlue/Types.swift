@@ -44,6 +44,12 @@ public struct Conversion: Sendable, Equatable {
     public var ratio: Rational
     public var pi: Int32
     public var zero: Rational
+
+    public init(ratio: Rational, pi: Int32, zero: Rational) {
+        self.ratio = ratio
+        self.pi = pi
+        self.zero = zero
+    }
 }
 
 /// A prefix of the table.
@@ -51,6 +57,12 @@ public struct Prefix: Sendable, Equatable {
     public var symbol: String
     public var name: String
     public var exponent: Int32
+
+    public init(symbol: String, name: String, exponent: Int32) {
+        self.symbol = symbol
+        self.name = name
+        self.exponent = exponent
+    }
 }
 
 /// A unit with seven base exponents, a power of pi, an exact factor and offset, and a float value.
@@ -85,6 +97,20 @@ public struct ArgumentOf<Value: Sendable & Equatable>: Sendable, Equatable {
     public var expression: String
     public var role: Int32
     public var unit: UnitOf<Value>
+
+    public init(
+        krate: String, function: String, variant: String, name: String, stated: String, expression: String,
+        role: Int32, unit: UnitOf<Value>
+    ) {
+        self.krate = krate
+        self.function = function
+        self.variant = variant
+        self.name = name
+        self.stated = stated
+        self.expression = expression
+        self.role = role
+        self.unit = unit
+    }
 }
 
 /// An argument row with a `Double` unit.
