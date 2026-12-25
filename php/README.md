@@ -8,7 +8,7 @@ The package calls the C library through the PHP extension FFI. It needs no other
 
 ## Install
 
-Use PHP 8.2 or later with the extension `ffi` on a 64-bit system. The package is not in a package registry yet.
+Use PHP 8.2 or later with the extension `ffi` (Composer name `ext-ffi`) on a 64-bit system. The package is not in a package registry yet.
 Install it from a checkout of this repository ([PHP source folder](https://github.com/ricemath/ricemath-units-glue/tree/main/php)):
 
 1. Build the C library: `cargo build --release -p ricemath-units-glue-capi`.

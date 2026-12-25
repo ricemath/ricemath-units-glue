@@ -15,7 +15,7 @@ def declarations(text: str) -> str:
     lines = []
     for raw in body.split("\n"):
         line = raw.strip()
-        if not line or line.startswith("#") or line.startswith("extern") or line == "}":
+        if not line or line.startswith(("#", "extern")) or line == "}":
             continue
         lines.append(line)
     return "\n".join(lines) + "\n"
@@ -24,7 +24,8 @@ def declarations(text: str) -> str:
 def check_types(result: str) -> list[str]:
     """Return the faults: a type that is defined two times, or no function."""
     names = re.findall(r"^typedef struct \w+ \{.*\} (\w+);$", result, re.MULTILINE)
-    faults = [f"type {n} is defined more than one time" for n in sorted(set(names)) if names.count(n) > 1]
+    twice = sorted(n for n in set(names) if names.count(n) > 1)
+    faults = [f"type {n} is defined more than one time" for n in twice]
     if not re.search(r"\brm_unitsglue_\w+\(", result):
         faults.append("no function in the header")
     return faults

@@ -15,6 +15,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
 - Kotlin package `com.ricemath.unitsglue.kotlin` over the Java package, with a user page ([kotlin/README.md](kotlin/README.md)); build it from a checkout. It is not in a package registry.
+- PHP package `RiceMath\UnitsGlue` over the C library through `ext-ffi`, with a user page ([php/README.md](php/README.md)); build it from a checkout. It is not in a package registry.
 
 ## 0.1.2 (2026-12-14)
 
