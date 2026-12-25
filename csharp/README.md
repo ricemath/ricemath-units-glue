@@ -1,6 +1,6 @@
 # C# and .NET: RiceMath.UnitsGlue
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
 
 Convert engineering values between units. Read unit expressions such as `kg*m/s^2`.
 Check that a value has the units a function expects. A rejected call throws one exception class.
@@ -9,8 +9,20 @@ through source-generated P/Invoke. It has no third-party package.
 
 ## Install
 
-Use the .NET 10 SDK. Add the NuGet package. It has the C library for each platform and no
-package dependency, so you install no C library:
+Use the .NET 10 SDK.
+
+Until then, build it from the source. From a copy of this repository, run these steps:
+
+```sh
+cargo build --release -p ricemath-units-glue-capi
+dotnet build csharp/src/RiceMath.UnitsGlue.csproj
+dotnet add reference csharp/src/RiceMath.UnitsGlue.csproj
+```
+
+Run the `dotnet add reference` step in the folder of your own project. Set the environment variable
+`RICEMATH_UNITS_GLUE_LIB` to the full path of the C library that `cargo build` made in `target/release/`.
+
+When the package is on NuGet, this command installs it:
 
 ```sh
 dotnet add package RiceMath.UnitsGlue
@@ -19,13 +31,6 @@ dotnet add package RiceMath.UnitsGlue
 The package holds `runtimes/<rid>/native/` for `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`
 and `win-x64`. It has no library for `win-arm64`: the C release workflow does not build that platform.
 On `win-arm64` build the C library yourself and set `RICEMATH_UNITS_GLUE_LIB`.
-
-To work from the source, reference the project `csharp/src/RiceMath.UnitsGlue.csproj`, or build it:
-
-```sh
-cargo build --offline --locked -j 2 --release -p ricemath-units-glue-capi
-dotnet build csharp/src/RiceMath.UnitsGlue.csproj
-```
 
 The assembly loads the C library in this order: the file named by the environment variable
 `RICEMATH_UNITS_GLUE_LIB`; the file `runtimes/<platform>/native/<file>` next to your program

@@ -16,7 +16,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
         "Perl|docs/perl.md",
         "Java|java/README.md",
     ),
-    *("Ada (under construction)|#ada", "Kotlin (under construction)|#kotlin"),
+    *("Ada|docs/ada.md", "Kotlin (under construction)|#kotlin"),
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
     *("C# and .NET|csharp/README.md", "Excel|docs/excel.md"),
     *("PHP (under construction)|#php", "Swift (under construction)|#swift"),

@@ -1,6 +1,6 @@
 # Java: com.ricemath.unitsglue
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
 
 Convert engineering values between units. Read unit expressions such as `kg*m/s^2`.
 Check that a value has the units a function expects. Incompatible dimensions raise an exception.
@@ -8,8 +8,22 @@ The package uses the C library through Java's Foreign Function and Memory API. I
 
 ## Install
 
-Use a 64-bit JDK 22 or later. The jar from Maven Central holds the C library for each platform below,
-so there is no C library to install.
+Use a 64-bit JDK 22 or later.
+
+Until then, build it from the source. From a copy of this repository, run these steps:
+
+```sh
+cargo build --release -p ricemath-units-glue-capi
+mkdir -p target/java
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/unitsglue/*.java
+jar --create --file target/unitsglue.jar -C target/java com/ricemath/unitsglue
+```
+
+Put `target/unitsglue.jar` on the class path of your program. Set the system property
+`-Dricemath.units-glue.lib=` to the full path of the C library in `target/release/`.
+
+When the package is on Maven Central, this command installs it. The jar then holds the C library for
+each platform below, so there is no C library to install.
 
 Maven:
 
@@ -30,16 +44,6 @@ implementation 'com.ricemath:ricemath-units-glue:0.1.2'
 Platforms in the jar (`native/<os>-<arch>/<file>`): linux-x86_64, linux-aarch64, macos-x86_64,
 macos-aarch64 and windows-x86_64. On another platform the loader error names the platform and the
 property `ricemath.units-glue.lib`; set that property to the path of a C library that you built.
-
-To build the jar yourself, build from the [Java source](https://github.com/ricemath/ricemath-units-glue/tree/main/java)
-and the C library source in the same release:
-
-```sh
-cargo build --offline --locked -j 2 --release -p ricemath-units-glue-capi
-mkdir -p target/java
-javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/unitsglue/*.java
-jar --create --file target/unitsglue.jar -C target/java com/ricemath/unitsglue
-```
 
 The native file is `libricemath_units_glue_capi.so` on Linux,
 `libricemath_units_glue_capi.dylib` on macOS, or `ricemath_units_glue_capi.dll` on Windows.
