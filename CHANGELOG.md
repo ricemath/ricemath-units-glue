@@ -9,11 +9,20 @@ Changes after the last release. Use these from a checkout of the repository; the
 - C library with 37 exported functions, caller-owned error details and a checked [C99 example and guide](docs/c-api.md).
 - Go module, built from a checkout (see [docs/go.md](docs/go.md)). `go get` does not work yet.
 - Perl, MATLAB and Octave, and Excel add-ins; see [Perl](docs/perl.md), [MATLAB and Octave](docs/matlab.md) and [Excel](docs/excel.md).
-- Plain-language pages for each function: [docs/pages/functions.md](docs/pages/functions.md).
 - R package `ricemathunitsglue`: adds `convert_exact`, `arguments`, `find_argument` and `check_argument`, a user page ([r/README.md](r/README.md)), and the gate now runs its testthat tests.
 - C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 - Rust and C: convert a value together with its standard deviation (`Measured`, `convert_u`, `convert_text_u`, `Converter::apply_u`; C header `ricemath_unitsglue_uncertain.h`). A temperature offset is never added to the standard deviation.
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
+
+## 0.1.2 (2026-12-14)
+
+- Rust crate `ricemath-units-glue` 0.1.2 and Python package `pyrmathunitsglue` 0.1.2.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-17
+- Go 0.1.2: 2026-12-17
+- Perl (CPAN) 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example: [docs/pages/functions.md](docs/pages/functions.md).
+- No change to the functions or their results.
 
 ## 0.1.1 (2026-12-11)
 
