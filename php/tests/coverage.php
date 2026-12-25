@@ -52,10 +52,7 @@ check(near(UnitsGlue::convertTextF32(1000.0, 'm', 'km'), 1.0), 'convertTextF32')
 check(UnitsGlue::errorKind(6)->name === 'DIMENSION_MISMATCH', 'errorKind');
 check(UnitsGlue::errorKindName(6) === 'DIMENSION_MISMATCH', 'errorKindName');
 check(UnitsGlue::version() !== '', 'version');
-// The functions that need a function of another library: take the first one that the table lists.
-foreach (['arguments', 'findArgument', 'checkArgument', 'argumentsF32', 'findArgumentF32', 'checkArgumentF32'] as $unused) {
-    unset($unused);
-}
+// The functions that need a function of another library: take the first one that the replay data lists.
 [$krate, $function, $variant] = signature_row();
 $rows = UnitsGlue::arguments($krate, $function, $variant);
 check(count($rows) > 0, 'arguments');
