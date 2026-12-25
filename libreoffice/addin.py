@@ -9,7 +9,11 @@ import unohelper
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 bridge = importlib.import_module("bridge")
 unitsglue_table = importlib.import_module("unitsglue_table")
-XUnitsGlue = importlib.import_module("com.ricemath.unitsglue").XUnitsGlue
+uno = importlib.import_module("uno")
+try:
+    XUnitsGlue = uno.getClass("com.ricemath.unitsglue.XUnitsGlue")
+except Exception:  # the type is not yet registered while unopkg reads the component
+    XUnitsGlue = object
 
 
 def _tuples(value):
