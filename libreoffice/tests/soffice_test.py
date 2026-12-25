@@ -42,7 +42,6 @@ def cases():
     unit_cells = tuple(unit_row)
     arg_cells = tuple(arg[0])
     ref = {UNIT_ROW: (unit_cells,), ARG_ROW: (arg_cells,)}
-    d7 = '1;0;0;0;0;0;0'
     out = []
 
     def add(method, formulas, pyargs, row=0, col=0):
@@ -62,21 +61,20 @@ def cases():
     add("convert", ["2", '"km"', '"m"'], [2.0, "km", "m"])
     add("convertExact", ['"1/3"', '"km"', '"m"'], ["1/3", "km", "m"], 0, 0)
     add("convertExact", ['"1/3"', '"km"', '"m"'], ["1/3", "km", "m"], 0, 1)
-    add("formatBase", ["[.$C$3]", "20"], [((1.0, 0, 0, 0, 0, 0, 0),), 20.0])
+    add("formatBase", ["[.$C$3:.$I$3]", "20"], [((1.0, 0, 0, 0, 0, 0, 0),), 20.0])
     add("symbolOf", ['"km"'], ["km"])
     add("findUnit", ['"km"'], ["km"], 0, 8)
     add("findPrefix", ['"k"'], ["k"], 0, 1)
     add("findPrefix", ['"k"'], ["k"], 0, 2)
     add("convertText", ["1", '"psi"', '"Pa"'], [1.0, "psi", "Pa"])
     add("convertText", ["25", '"degC"', '"K"'], [25.0, "degC", "K"])
-    add("arguments", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"'], ["ricemath-psychro", "calc_from_rel_hum", "si"])
-    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 4)
-    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 19)
+    add("arguments", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"si"'], ["ricemath-psychro", "calc_from_rel_hum", "si"])
+    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"si"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 4)
+    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"si"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 19)
     add("checkArgument", [ARG_ROW, '"Pa"'], [ref[ARG_ROW], "Pa"], 0, 0)
     add("checkArgument", [ARG_ROW, '"Pa"'], [ref[ARG_ROW], "Pa"], 0, 1)
     add("convertText", ["1", '"psi"', '"m"'], [1.0, "psi", "m"])
     add("convertText", ["1", "[.$A$1000]", '"m"'], [1.0, None, "m"])
-    del d7
     return out, unit_cells, arg_cells
 
 
@@ -92,7 +90,7 @@ def fods(case_list, unit_cells, arg_cells):
     pad = '<table:table-cell/><table:table-cell/>'
     rows = ["<table:table-row>" + pad + "".join(cell(0, i, v) for i, v in enumerate(unit_cells)) + "</table:table-row>"]
     rows.append("<table:table-row>" + pad + "".join(cell(1, i, v) for i, v in enumerate(arg_cells)) + "</table:table-row>")
-    rows.append("<table:table-row>" + pad + cell(2, 0, 1.0) + "</table:table-row>")
+    rows.append("<table:table-row>" + pad + "".join(cell(2, i, v) for i, v in enumerate((1, 0, 0, 0, 0, 0, 0))) + "</table:table-row>")
     for method, formulas, _py, row, col in case_list:
         inner = PREFIX + method.upper() + "(" + ";".join(formulas) + ")"
         scalar = isinstance(bridge.call(method, *_py), (str, float))

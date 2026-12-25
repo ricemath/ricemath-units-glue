@@ -3,7 +3,6 @@
 import os
 import sys
 
-import uno
 import unohelper
 from com.ricemath.unitsglue import XUnitsGlue
 
@@ -24,28 +23,19 @@ class AddIn(unohelper.Base, XUnitsGlue):
         self.ctx = ctx
 
 
-def _method(name):
+def _method(name, matrix):
     def run(self, *args):
-      try:
-        if name == 'power': return ((1.0, 2.0),)
-        if name == 'root': return uno.Any("[][]any", ((1.0, 2.0),))
-        if name == 'quotient': return ((1.0, "a"),)
-        if name == 'product': return uno.Any("[][]double", ((1.0, 2.0),))
-        if name == 'conversion': return ((1.0,), (2.0,))
         result = _tuples(bridge.call(name, *args))
-        # pyuno would send a tuple of tuples as a sequence of any; Calc reads a sequence of sequences.
-        return uno.Any("[][]any", result) if isinstance(result, tuple) else result
-      except Exception:
-        import traceback
-        open('/tmp/lot/err.txt','a').write(traceback.format_exc())
-        raise
+        if matrix and not isinstance(result, tuple):
+            return ((result,),)  # an error text in the cell of a function that returns an array
+        return result
 
     run.__name__ = name
     return run
 
 
 for _f in unitsglue_table.FUNCTIONS:
-    setattr(AddIn, _f[1], _method(_f[1]))
+    setattr(AddIn, _f[1], _method(_f[1], _f[4] == "matrix"))
 
 g_ImplementationHelper = unohelper.ImplementationHelper()
 g_ImplementationHelper.addImplementation(AddIn, unitsglue_table.IMPLEMENTATION, ("com.sun.star.sheet.AddIn", unitsglue_table.IMPLEMENTATION))
