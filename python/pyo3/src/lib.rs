@@ -199,7 +199,10 @@ fn new_class<'py>(
 
 /// The module: `ErrorKind`, `UnitsGlueError`, one class per kind, `ERRORS` and `EXPORTS`.
 #[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
-#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     let builtins = py.import("builtins")?;
