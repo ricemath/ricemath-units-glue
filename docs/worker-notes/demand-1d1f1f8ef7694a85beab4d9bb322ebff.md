@@ -1,3 +1,5 @@
 - Plan: add notebooks/first_steps.md, tools/gen_notebook.py (stdlib, --check), notebooks/first_steps.ipynb, tools/check_notebook.py, README line, tests.
 - Why: notebook is a first-steps doc for the library; generator and checker keep it reproducible.
 - Wrote notebooks/first_steps.md. Note: python -I ignores PYTHONPATH, so scripts add ROOT/python to sys.path. Next: gen_notebook.py.
+- Built notebook, checker, README line, gate step, Rust test. Running cargo test now; then commit.
+- Last: gen --check, check_notebook, check_pages, cargo test notebook_first_steps all pass. Committing.
