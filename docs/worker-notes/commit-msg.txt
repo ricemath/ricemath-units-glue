@@ -1,0 +1,7 @@
+UNITSGLUE-CONVERT-A-MEASURED-VALUE-LANGUAGES-AND-GUIDE-2: measured conversion in Go, Ada, Java, C# and Fortran
+
+Go: Measured, NewMeasured, ConvertU, ConvertTextU. Ada: Measured with Convert and
+Convert_Text overloads. Java, C# and Fortran: an overload over rm_unitsglue_convert_text_u.
+Each language replays the Rust measured rows; tools/gate.sh makes the rows once and exports them.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

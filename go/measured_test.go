@@ -2,8 +2,10 @@ package unitsglue
 
 import (
 	"errors"
+	"io/fs"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -24,7 +26,7 @@ func TestMeasuredRowsReplay(t *testing.T) {
 		missing(t, "RICEMATH_UNITS_GLUE_MEASURED (measured_results.tsv)")
 		return
 	}
-	data, err := os.ReadFile(name) //nolint:gosec // the gate names the file of the Rust rows
+	data, err := fs.ReadFile(os.DirFS(filepath.Dir(name)), filepath.Base(name))
 	if err != nil {
 		t.Fatal(err)
 	}
