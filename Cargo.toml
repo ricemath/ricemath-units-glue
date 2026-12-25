@@ -20,6 +20,10 @@ include = [
 [lib]
 name = "ricemath_units_glue"
 
+[[bench]]
+name = "bulk"
+harness = false
+
 [features]
 default = ["std"]
 std = []
