@@ -12,6 +12,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - R package `ricemathunitsglue`: adds `convert_exact`, `arguments`, `find_argument` and `check_argument`, a user page ([r/README.md](r/README.md)), and the gate now runs its testthat tests.
 - C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
+- Kotlin package `com.ricemath.unitsglue.kotlin` over the Java package, with a user page ([kotlin/README.md](kotlin/README.md)); build it from a checkout. It is not in a package registry.
 
 ## 0.1.1 (2026-12-11)
 
