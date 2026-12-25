@@ -288,17 +288,31 @@ fn have_python() -> bool {
     ok
 }
 
-/// The C library next to this test (the cdylib built with the test).
+/// The C library, built by cargo now (the path comes from the build messages).
 fn c_library() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let profile = exe.parent()?.parent()?;
-    let lib = profile.join("libricemath_units_glue_capi.so");
-    if lib.is_file() {
-        Some(lib)
-    } else {
-        eprintln!("SKIP: no C library at {}", lib.display());
-        None
+    let built = Command::new("cargo")
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "--message-format=json",
+            "-p",
+            "ricemath-units-glue-capi",
+        ])
+        .current_dir(root())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&built.stdout).into_owned();
+    let found = text.lines().rev().find_map(|line| {
+        let end = line.find(".so\"")? + 3;
+        let start = line.get(..end)?.rfind('"')? + 1;
+        let path = PathBuf::from(line.get(start..end)?);
+        (path.file_name()? == "libricemath_units_glue_capi.so" && path.is_file()).then_some(path)
+    });
+    if found.is_none() {
+        eprintln!("SKIP: the C library did not build");
     }
+    found
 }
 
 /// The package directory of a form: the repository `python/` (ctypes) or a copy with the compiled
