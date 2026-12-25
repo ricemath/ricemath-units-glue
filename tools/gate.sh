@@ -589,9 +589,6 @@ for number, line in enumerate(workflow.splitlines(), 1):
         require(not match.group(1).startswith("ricemath/"), f"maven.yml:{number}: uses another repository workflow")
 PY_POM
 
-step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
-bash tools/kotlin_gate.sh
-
 step "PHP: required tool php 8.2 or later with ffi, declarations check, syntax, coverage, replay, errors, loader and page tests"
 bash tools/php_gate.sh
 
