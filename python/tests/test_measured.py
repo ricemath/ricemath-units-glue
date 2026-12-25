@@ -6,9 +6,8 @@ import os
 import struct
 from pathlib import Path
 
-import pytest
-
 import pyrmathunitsglue as glue
+import pytest
 
 VARIABLE = "RICEMATH_UNITS_GLUE_MEASURED"
 
