@@ -1,7 +1,7 @@
 //! Regression tests for lint standard v1 enforcement.
 mod tool_present;
-use tool_present::tool_present;
 use std::process::{Command, Output};
+use tool_present::tool_present;
 
 /// True when `python3` cannot start: the test then prints a SKIP reason and returns.
 fn python3_missing() -> bool {

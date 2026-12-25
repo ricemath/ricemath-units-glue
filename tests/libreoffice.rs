@@ -3,10 +3,10 @@
 //! checked, then each function is offered or listed with a reason, the results agree with the
 //! fixtures, the two `.oxt` files have the same bytes and each generated cell has its value.
 mod tool_present;
-use tool_present::tool_present;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use tool_present::tool_present;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

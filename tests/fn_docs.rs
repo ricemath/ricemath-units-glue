@@ -1,7 +1,7 @@
 //! Regression tests for the public-function documentation gate.
 mod tool_present;
-use tool_present::tool_present;
 use std::process::Command;
+use tool_present::tool_present;
 
 fn check(source: &str) -> std::process::Output {
     let script = "import pathlib, runpy, sys; m = runpy.run_path('tools/lint/check_fn_docs.py'); faults = m['check_source'](pathlib.Path('sample.rs'), sys.argv[1]); print('\\n'.join(faults)); sys.exit(bool(faults))";

@@ -1,7 +1,7 @@
 //! Regression tests for the generator's numeric route X expression evaluator.
 mod tool_present;
-use tool_present::tool_present;
 use std::process::Command;
+use tool_present::tool_present;
 
 const EXPRESSIONS: &str = r#"
 import ast
