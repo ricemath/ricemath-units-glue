@@ -1,0 +1,5 @@
+# Functions of the bulk table that have no citation in spec/bulk/bulk.yaml yet.
+# One name on a line. The gate (tools/check_bulk.py) fails for a bulk function that has no
+# citation and is not in this list. A gap stays here until a source is read; do not hide it.
+convert_u
+factor_value
