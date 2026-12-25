@@ -683,18 +683,18 @@ fn bulk_shape(name: &str) -> PyResult<(u32, usize, usize)> {
 fn call_batch(
     py: Python<'_>,
     function: &Bound<'_, PyAny>,
-    inputs: Vec<Bound<'_, PyAny>>,
-    outputs: Vec<Bound<'_, PyAny>>,
+    inputs: &Bound<'_, PyAny>,
+    outputs: &Bound<'_, PyAny>,
     status: &Bound<'_, PyAny>,
 ) -> PyResult<()> {
     let entry = bulk_entry(function)?;
     let columns = inputs
-        .iter()
-        .map(|c| PyBuffer::<f64>::get(c)?.to_vec(py))
+        .try_iter()?
+        .map(|c| PyBuffer::<f64>::get(&c?)?.to_vec(py))
         .collect::<PyResult<Vec<Vec<f64>>>>()?;
     let targets = outputs
-        .iter()
-        .map(|c| PyBuffer::<f64>::get(c))
+        .try_iter()?
+        .map(|c| PyBuffer::<f64>::get(&c?))
         .collect::<PyResult<Vec<_>>>()?;
     let status_buffer = PyBuffer::<i32>::get(status)?;
     let mut results = targets
