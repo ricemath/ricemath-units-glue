@@ -62,6 +62,8 @@ Results that contain several fields spill into adjacent cells:
 - An argument is 20 cells: role, 13 unit cells, then `krate`, `function`,
   `variant`, `name`, `stated`, `expression`. `ARGUMENTS` returns one row per
   argument; `FIND_ARGUMENT` returns one row. Role enum **0 = input, 1 = output**.
+- `CONVERT_TEXT_U` returns one row of two numbers: value and `std_dev`. A
+  `std_dev` that is negative, infinite or NaN gives `#NUM!`.
 - `FACTOR_VALUE`, `CONVERT` and `CONVERT_TEXT` return numbers. `FORMAT_BASE`
   and `SYMBOL_OF` return text. Integer arguments and dimension exponents must
   fit signed 32-bit integers; exact factors and offsets must fit signed 128-bit
@@ -164,7 +166,7 @@ The gate runs the harness from the repository root with an isolated prefix at
 ```sh
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
   wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll \
-  target/xll/fixture_results.tsv tests/fixtures
+  target/xll/fixture_results.tsv tests/fixtures target/measured/measured_results.tsv
 ```
 
 `excel-xll/tests/docs.c` calls the exported UDFs to print the example below.
