@@ -174,7 +174,11 @@ impl<T: Float> Converter<T> {
 ///
 /// # See also
 /// [`convert_text_u`].
-pub fn convert_u<T: Float>(value: Measured<T>, from: &Unit, to: &Unit) -> Result<Measured<T>, Error> {
+pub fn convert_u<T: Float>(
+    value: Measured<T>,
+    from: &Unit,
+    to: &Unit,
+) -> Result<Measured<T>, Error> {
     if !value.value.is_finite() {
         return Err(invalid("value", "must be finite"));
     }
@@ -198,7 +202,11 @@ pub fn convert_u<T: Float>(value: Measured<T>, from: &Unit, to: &Unit) -> Result
 ///
 /// # See also
 /// [`convert_u`].
-pub fn convert_text_u<T: Float>(value: Measured<T>, from: &str, to: &str) -> Result<Measured<T>, Error> {
+pub fn convert_text_u<T: Float>(
+    value: Measured<T>,
+    from: &str,
+    to: &str,
+) -> Result<Measured<T>, Error> {
     if !value.value.is_finite() {
         return Err(invalid("value", "must be finite"));
     }
