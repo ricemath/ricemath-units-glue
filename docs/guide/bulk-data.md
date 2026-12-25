@@ -17,7 +17,7 @@ function in [the function list](../pages/functions.md): see
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| UNITS.iter().position(|u| u.symbol == s).unwrap() as f64;
+let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
 let feet = [0.0, 1.0, 10.0];
 let mut metres = [0.0; 3];
 let mut status = [0_i32; 3];
@@ -38,7 +38,7 @@ correct.
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| UNITS.iter().position(|u| u.symbol == s).unwrap() as f64;
+let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
 let values = [1.0, f64::NAN, 2.0];
 let mut out = [0.0; 3];
 let mut status = [0_i32; 3];
@@ -53,7 +53,7 @@ Read the file in parts and call one time for each part. The results are the same
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| UNITS.iter().position(|u| u.symbol == s).unwrap() as f64;
+let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
 let all: Vec<f64> = (0..10).map(f64::from).collect();
 let mut out = vec![0.0; 10];
 let mut status = vec![0_i32; 10];
@@ -70,7 +70,7 @@ call. Each thread needs its own part of the output.
 
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
-let at = |s: &str| UNITS.iter().position(|u| u.symbol == s).unwrap() as f64;
+let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
 let all: Vec<f64> = (0..8).map(f64::from).collect();
 let mut out = vec![0.0; 8];
 let mut status = vec![0_i32; 8];
