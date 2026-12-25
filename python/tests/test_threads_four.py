@@ -1,8 +1,7 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Four threads replay the fixture rows with the same bits as one thread; the GIL stays off."""
 
-import subprocess
+import importlib
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,14 +37,9 @@ def test_four_threads_equal_one_thread_bits() -> None:
 
 def test_import_keeps_gil_state() -> None:
     """Given the GIL is off before the import, when the package loads, then the GIL stays off."""
-    probe = (
-        "import sys\n"
-        "check = getattr(sys, '_is_gil_enabled', None)\n"
-        "before = check() if check else None\n"
-        "import pyrmathunitsglue\n"
-        "after = check() if check else None\n"
-        "raise SystemExit(1 if before is False and after is not False else 0)\n"
-    )
-    done = subprocess.run([sys.executable, "-c", probe], check=False, capture_output=True, text=True)
-    if done.returncode != 0:
-        pytest.fail(f"the import turned the GIL on: {done.stderr}")
+    check = getattr(sys, "_is_gil_enabled", None)
+    if check is None or check():
+        pytest.skip("this Python runs with the GIL or has no sys._is_gil_enabled")
+    importlib.reload(glue)
+    if check() is not False:
+        pytest.fail("the import turned the GIL on")

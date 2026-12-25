@@ -25,7 +25,10 @@ def test_package_is_a_pinned_abi3_cdylib_with_the_root_lints() -> None:
     assert manifest["lib"]["crate-type"] == ["cdylib"]
     pyo3 = manifest["dependencies"]["pyo3"]
     assert pyo3["version"].startswith("=")
-    assert set(pyo3["features"]) == {"abi3-py311", "extension-module"}
+    assert set(pyo3["features"]) == {"extension-module"}
+    assert manifest["features"]["default"] == ["abi3"]
+    assert manifest["features"]["abi3"] == ["pyo3/abi3-py311"]
+    assert manifest["features"]["free-threaded"] == []
     assert manifest["dependencies"]["ricemath-units-glue"] == {"path": "../.."}
     assert manifest["lints"] == {"workspace": True}
     assert manifest["workspace"]["lints"] == root["workspace"]["lints"]
