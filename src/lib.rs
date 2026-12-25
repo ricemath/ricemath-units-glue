@@ -61,6 +61,7 @@ pub mod format;
 pub mod lookup;
 pub mod parse;
 pub mod signature;
+pub mod uncertain;
 
 pub use dimension::{BASE_COUNT, BASE_UNITS, Dimension};
 pub use error::Error;
@@ -77,6 +78,7 @@ pub use batch::{Converter, convert_slice, converter};
 pub use convert::{convert, convert_exact};
 pub use format::{format_base, symbol_of};
 pub use lookup::{find_prefix, find_unit};
+pub use uncertain::{Measured, convert_text_u, convert_u};
 pub use parse::{convert_text, parse_unit};
 pub use signature::{arguments, check_argument, find_argument};
 
