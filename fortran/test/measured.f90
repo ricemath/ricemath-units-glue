@@ -75,7 +75,8 @@ contains
     type(rm_detail) :: d
     integer(c_int32_t) :: st
     st = rm_convert_text(rm_measured(v, s), from, to, out, d)
-    names_std_dev = st /= 0 .and. trim(rm_error_kind_name(st)) == "InvalidInput" .and. field_of(d) == "std_dev"
+    ! Kind 1 is invalid input (the low byte of the status).
+    names_std_dev = iand(st, 255_c_int32_t) == 1_c_int32_t .and. field_of(d) == "std_dev"
   end function
 
   subroutine replay()
