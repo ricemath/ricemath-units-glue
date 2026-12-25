@@ -638,6 +638,83 @@ pair!(
     (argument, unit)
 );
 
+/// The function of the bulk table of a name (text) or an id (integer).
+fn bulk_entry(function: &Bound<'_, PyAny>) -> PyResult<&'static g::bulk::BulkFunction> {
+    let found = if let Ok(name) = function.extract::<String>() {
+        g::bulk::BULK_FUNCTIONS.iter().find(|f| f.name == name)
+    } else {
+        let id = function.extract::<u32>()?;
+        g::bulk::BULK_FUNCTIONS.iter().find(|f| f.id == id)
+    };
+    found.ok_or_else(|| PyValueError::new_err("unknown bulk function"))
+}
+
+/// The id, the number of inputs and the number of results of a bulk function, by name.
+///
+/// Raises `ValueError` when the name is not in the table of bulk functions.
+///
+/// # References
+///
+/// A bulk call has no formula of its own. Each row uses the plain function of the table
+/// (`convert`, `convert_u`, `factor_value`); the sources of each are in the `# References` of its
+/// Rust doc and in `spec/convert.yaml`, `spec/uncertain.yaml` and `spec/algebra.yaml`.
+#[pyfunction]
+fn bulk_shape(name: &str) -> PyResult<(u32, usize, usize)> {
+    let entry = g::bulk::BULK_FUNCTIONS
+        .iter()
+        .find(|f| f.name == name)
+        .ok_or_else(|| PyValueError::new_err(format!("unknown bulk function: {name}")))?;
+    Ok((entry.id, entry.inputs.len(), entry.outputs.len()))
+}
+
+/// Run a bulk function on many rows with one call; the interpreter lock is released during it.
+///
+/// `function` is a name or an id; `inputs` and `outputs` are sequences of objects with the buffer
+/// protocol (`float64` items); `status` is a buffer of `int32` items, one for each row. A bad row
+/// has NaN results and a status that is not 0. An input of length 1 is used for every row. An
+/// error in the call itself raises `ValueError` before a value is written.
+///
+/// # References
+///
+/// A bulk call has no formula of its own. Each row uses the plain function of the table
+/// (`convert`, `convert_u`, `factor_value`); the sources of each are in the `# References` of its
+/// Rust doc and in `spec/convert.yaml`, `spec/uncertain.yaml` and `spec/algebra.yaml`.
+#[pyfunction]
+fn call_batch(
+    py: Python<'_>,
+    function: &Bound<'_, PyAny>,
+    inputs: Vec<Bound<'_, PyAny>>,
+    outputs: Vec<Bound<'_, PyAny>>,
+    status: &Bound<'_, PyAny>,
+) -> PyResult<()> {
+    let entry = bulk_entry(function)?;
+    let columns = inputs
+        .iter()
+        .map(|c| PyBuffer::<f64>::get(c)?.to_vec(py))
+        .collect::<PyResult<Vec<Vec<f64>>>>()?;
+    let targets = outputs
+        .iter()
+        .map(|c| PyBuffer::<f64>::get(c))
+        .collect::<PyResult<Vec<_>>>()?;
+    let status_buffer = PyBuffer::<i32>::get(status)?;
+    let mut results = targets
+        .iter()
+        .map(|b| b.to_vec(py))
+        .collect::<PyResult<Vec<Vec<f64>>>>()?;
+    let mut codes = status_buffer.to_vec(py)?;
+    let id = entry.id;
+    let run = py.detach(|| {
+        let ins: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+        let mut outs: Vec<&mut [f64]> = results.iter_mut().map(Vec::as_mut_slice).collect();
+        g::bulk::call_batch(id, &ins, &mut outs, &mut codes)
+    });
+    run.map_err(|e| PyValueError::new_err(format!("bulk call: {e:?}")))?;
+    for (target, values) in targets.iter().zip(&results) {
+        target.copy_from_slice(py, values)?;
+    }
+    status_buffer.copy_from_slice(py, &codes)
+}
+
 /// Adds the record classes and every public function to the module.
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
@@ -679,5 +756,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     add!(parse_unit, parse_unit_f32, convert_text, convert_text_f32);
     add!(arguments, arguments_f32, find_argument, find_argument_f32);
     add!(check_argument, check_argument_f32);
+    add!(bulk_shape, call_batch);
     Ok(())
 }
