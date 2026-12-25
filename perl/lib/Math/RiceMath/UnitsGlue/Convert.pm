@@ -25,8 +25,33 @@ sub _round {
 
 sub _finite { my ($x) = @_; return $x == $x && abs($x) < $INF; }
 
+# A value with its standard deviation: { value => ..., std_dev => ... }.
+sub convert_measured {
+    my ( $measured, $from, $to, $type ) = @_;
+    $type //= 'f64';
+    my $dev = _round( $measured->{std_dev} // 0, $type );
+    if ( !_finite($dev) ) {
+        "${ERR}::InvalidInput"->new( name => 'std_dev', reason => 'must be finite' )->throw;
+    }
+    if ( $dev < 0 ) {
+        "${ERR}::InvalidInput"->new( name => 'std_dev', reason => 'must not be negative' )->throw;
+    }
+    my $y = convert( $measured->{value}, $from, $to, $type );
+    my $c = $ALG->can('conversion')->( $from, $to );
+    my $r = $UNIT->can('scaled_value')->( $c->ratio, $c->pi, $type );
+    my $s = _round( abs($dev) * abs($r), $type );
+    if ( !_finite($s) ) {
+        "${ERR}::InvalidInput"->new(
+            name   => 'std_dev',
+            reason => 'the converted value is too large'
+        )->throw;
+    }
+    return { value => $y, std_dev => $s };
+}
+
 sub convert {
     my ( $value, $from, $to, $type ) = @_;
+    return convert_measured( $value, $from, $to, $type ) if ref $value eq 'HASH';
     $type //= 'f64';
     $value = _round( $value, $type );
     if ( !_finite($value) ) {
@@ -68,6 +93,12 @@ type (C<f64>, the default, or C<f32>). It throws C<InvalidInput> (C<value>)
 for NaN or infinity, then C<DimensionMismatch> or C<NoValue>.
 C<convert_exact(value, from, to)> takes and returns a C<Rational> and throws
 C<NoValue> for a nonzero power of pi or an integer overflow.
+
+A hash reference C<{ value =E<gt> ..., std_dev =E<gt> ... }> in place of the
+value gives a hash reference of the same form (C<convert_measured>). The
+C<std_dev> is multiplied by the absolute value of the same ratio; the zero
+point is never added to it. A C<std_dev> that is negative, infinite or NaN
+throws C<InvalidInput> (C<std_dev>).
 
 =head1 AUTHOR
 

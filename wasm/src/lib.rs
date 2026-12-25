@@ -89,6 +89,10 @@ fn names(function: u32) -> &'static [&'static str] {
             "out",
         ],
         16 => &["argument", "unit", "out"],
+        17 => &[
+            "value", "std_dev", "from", "from_len", "to", "to_len", "out",
+        ],
+        18 => &["value", "std_dev", "from", "to", "out"],
         _ => &[],
     }
 }
@@ -375,6 +379,29 @@ fn exec_signature<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
     }
 }
 
+/// Number of the call that converts a value with its standard deviation between two unit texts:
+/// value, `std_dev`, length-prefixed `from`, `to` to the end. The result is value, `std_dev`.
+pub const MEASURED_TEXT: u32 = 17;
+/// Number of the same call with two units: value, `std_dev`, `from`, `to`.
+pub const MEASURED_UNITS: u32 = 18;
+
+fn exec_measured<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
+    let value = T::from_f64(r.one()?);
+    let std_dev = T::from_f64(r.one()?);
+    let m = g::uncertain::Measured::new(value, std_dev)?;
+    let m = if f == MEASURED_TEXT {
+        let from = r.text()?;
+        g::uncertain::convert_text_u(m, &from, &r.rest()?)?
+    } else {
+        let (from, to) = (r.unit("from")?, r.unit("to")?);
+        r.done()?;
+        g::uncertain::convert_u(m, &from, &to)?
+    };
+    o.push(m.value().to_f64());
+    o.push(m.std_dev().to_f64());
+    Ok(())
+}
+
 /// Calls function number `function` on the argument list and fills `out` (empty on a failure).
 ///
 /// # Errors
@@ -391,6 +418,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
             6..=9 => exec_convert::<T>(function, &mut r, out),
             10..=13 => exec_text::<T>(function, &mut r, out),
             14..=16 => exec_signature::<T>(function, &mut r, out),
+            MEASURED_TEXT | MEASURED_UNITS => exec_measured::<T>(function, &mut r, out),
             _ => Err(E::Bad("unknown function number")),
         }
     };
