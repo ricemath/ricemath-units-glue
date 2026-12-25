@@ -7,20 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pyrmathunitsglue as glue
 import pytest
-from test_replay import TABLE, bits, decode_arguments, read_lines
+from test_replay import read_lines
+from test_threads import _call
 
 WORKERS = 4
-
-
-def _call(row: list[str]) -> object:
-    number = int(row[2])
-    precision = "f32" if row[1] == "f32" else "f64"
-    name = TABLE[number][0] + ("_f32" if precision == "f32" else "")
-    args = decode_arguments(number, row[4])
-    try:
-        return "value", bits(getattr(glue, name)(*args), precision)
-    except glue.UnitsGlueError as error:
-        return "error", type(error), error.status, error.name
 
 
 def test_four_threads_equal_one_thread_bits() -> None:
