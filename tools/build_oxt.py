@@ -68,9 +68,8 @@ def build(out: Path, libs: dict[str, Path]) -> list[str]:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in sorted(entries(libs).items()):
             info = zipfile.ZipInfo(name, FIXED_TIME)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            info.create_system = 3
+            for key, value in (("compress_type", zipfile.ZIP_DEFLATED), ("external_attr", 0o644 << 16), ("create_system", 3)):
+                setattr(info, key, value)
             z.writestr(info, data)
     return [p for p in PLATFORMS if p not in libs]
 

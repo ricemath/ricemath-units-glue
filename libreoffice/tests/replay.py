@@ -59,15 +59,15 @@ def check(row):
         want = "#" + re.sub(r"(?<!^)(?=[A-Z])", "_", kind).upper()
         if isinstance(result, str) and result.startswith(want) and (not name or result.endswith(name)):
             return None
-        return "want %s, got %r" % (error, result)
+        return f"want {error}, got {result!r}"
     if isinstance(result, str):
-        return "got %s" % result
+        return f"got {result}"
     o, scale, k = float(row["o"]), float(row["scale"]), float(row["k"])
     bound = k * (EPS * scale + TINY)
     if abs(result - o) > bound:
         x = row["x"]
         if x == "-" or abs(result - float(x)) > bound + abs(float(x) - o):
-            return "got %r, want %r +- %r" % (result, o, bound)
+            return f"got {result!r}, want {o!r} +- {bound!r}"
     return None
 
 
@@ -85,7 +85,7 @@ def main(argv):
             bad += 1
             if bad <= 10:
                 print(row["function"], row["value"], row["units"], message)
-    print("replayed %d rows, %d failed" % (done, bad))
+    print(f"replayed {done} rows, {bad} failed")
     return 1 if bad or done < 500 else 0
 
 

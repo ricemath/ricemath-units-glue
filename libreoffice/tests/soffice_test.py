@@ -5,18 +5,20 @@ exits 0 when soffice or unopkg is not on PATH.
 """
 
 import csv
+import importlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "generated"))
-import bridge
-import unitsglue_table
+bridge = importlib.import_module("bridge")
+unitsglue_table = importlib.import_module("unitsglue_table")
 
 NS = (
     'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
@@ -27,11 +29,6 @@ NS = (
 PREFIX = "COM.RICEMATH.UNITSGLUE.ADDIN."
 UNIT_ROW = "[.$C$1:.$O$1]"
 ARG_ROW = "[.$C$2:.$V$2]"
-
-
-def literal(v):
-    """Return the formula text of a Python argument."""
-    return '"%s"' % v if isinstance(v, str) else repr(v)
 
 
 def cases():
@@ -81,8 +78,8 @@ def cases():
 def cell(row, col, value):
     """Return a data cell."""
     if isinstance(value, str):
-        return '<table:table-cell office:value-type="string"><text:p>%s</text:p></table:table-cell>' % value.replace("&", "&amp;")
-    return '<table:table-cell office:value-type="float" office:value="%r"/>' % float(value)
+        return f'<table:table-cell office:value-type="string"><text:p>{value.replace("&", "&amp;")}</text:p></table:table-cell>'
+    return f'<table:table-cell office:value-type="float" office:value="{float(value)!r}"/>'
 
 
 def fods(case_list, unit_cells, arg_cells):
@@ -94,8 +91,8 @@ def fods(case_list, unit_cells, arg_cells):
     for method, formulas, _py, row, col in case_list:
         inner = PREFIX + method.upper() + "(" + ";".join(formulas) + ")"
         scalar = isinstance(bridge.call(method, *_py), (str, float))
-        formula = "of:=" + inner if scalar else "of:=INDEX(%s;%d;%d)" % (inner, row + 1, col + 1)
-        rows.append("<table:table-row><table:table-cell table:formula=%s/></table:table-row>" % quoteattr(formula))
+        formula = "of:=" + inner if scalar else f"of:=INDEX({inner};{row + 1};{col + 1})"
+        rows.append(f"<table:table-row><table:table-cell table:formula={quoteattr(formula)}/></table:table-row>")
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n<office:document %s office:version="1.2" '
         'office:mimetype="application/vnd.oasis.opendocument.spreadsheet"><office:body><office:spreadsheet>'
@@ -142,7 +139,7 @@ def main(argv):
             f.write(fods(case_list, unit_cells, arg_cells))
         run = subprocess.run([soffice, "--headless", "--norestore", profile, "--convert-to", "csv", "--outdir", tmp, path], capture_output=True, text=True, timeout=300, check=False)
         out = os.path.join(tmp, "cells.csv")
-        if run.returncode != 0 or not os.path.exists(out):
+        if run.returncode != 0 or not Path(out).exists():
             print("soffice failed:", run.stdout, run.stderr)
             return 1
         with open(out, encoding="utf-8", newline="") as f:
@@ -156,12 +153,12 @@ def main(argv):
         want = expected(method, pyargs, row, col)
         if not same(actual, want):
             bad += 1
-            print("cell %d %s: got %r, want %r" % (offset + i + 1, method, actual, want))
+            print(f"cell {offset + i + 1} {method}: got {actual!r}, want {want!r}")
     missing = [f[1] for f in unitsglue_table.FUNCTIONS if f[1] not in covered]
     if missing:
         print("functions with no cell:", missing)
         return 1
-    print("LibreOffice test ran: %d cells, %d wrong" % (len(case_list), bad))
+    print(f"LibreOffice test ran: {len(case_list)} cells, {bad} wrong")
     return 1 if bad else 0
 
 

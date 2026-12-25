@@ -52,8 +52,7 @@ def idl(fns: list[dict[str, Any]]) -> str:
         args = ", ".join(f"[in] any {p['idl']}" for p in f["parameters"])
         kind = "sequence< sequence< any > >" if f["result"]["dimensionality"] == "matrix" else "any"
         lines.append(f"    {kind} {f['method']}( {args} );")
-    lines.append("};")
-    lines.append("}; }; };")
+    lines.extend(("};", "}; }; };"))
     return "\n".join(lines) + "\n"
 
 
@@ -86,18 +85,15 @@ def xcu(fns: list[dict[str, Any]]) -> str:
     for f in fns:
         display = "UNITSGLUE_" + str(f["name"])
         o.append(f'    <node oor:name={quoteattr(str(f["method"]))} oor:op="replace">')
-        o.append(prop(5, "DisplayName", display))
-        o.append(prop(5, "Description", str(f["description"])))
+        o.extend((prop(5, "DisplayName", display), prop(5, "Description", str(f["description"]))))
         o.append('     <prop oor:name="Category" oor:type="xs:string"><value>Add-In</value></prop>')
         o.append(prop(5, "CompatibilityName", display))
         o.append('     <node oor:name="Parameters">')
         for p in f["parameters"]:
             o.append(f'      <node oor:name={quoteattr(p["idl"])} oor:op="replace">')
-            o.append(prop(7, "DisplayName", p["name"]))
-            o.append(prop(7, "Description", p["description"]))
+            o.extend((prop(7, "DisplayName", p["name"]), prop(7, "Description", p["description"])))
             o.append("      </node>")
-        o.append("     </node>")
-        o.append("    </node>")
+        o.extend(("     </node>", "    </node>"))
     o += ["   </node>", "  </node>", " </node>", "</oor:component-data>"]
     return "\n".join(o) + "\n"
 

@@ -1,14 +1,15 @@
 """The LibreOffice Calc add-in component: each method calls bridge.call with its method name."""
 
+import importlib
 import os
 import sys
 
 import unohelper
-from com.ricemath.unitsglue import XUnitsGlue
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bridge
-import unitsglue_table
+bridge = importlib.import_module("bridge")
+unitsglue_table = importlib.import_module("unitsglue_table")
+XUnitsGlue = importlib.import_module("com.ricemath.unitsglue").XUnitsGlue
 
 
 def _tuples(value):
