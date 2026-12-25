@@ -23,11 +23,11 @@ REL = 1e-12
 NUMBER = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
 
 # (call, exact value): the exact values come from the definitions (1 ft = 0.3048 m, 1 mi = 1609.344 m,
-# 1 yd = 0.9144 m, the zero points of degF and degC, and 1 delta-degC = 1 K), not from a numeric run.
+# 5 ft = 1.524 m, the zero points of degF and degC, and 1 delta-degC = 1 K), not from a numeric run.
 REFERENCES = [
     ("convert_text(1.0, 'ft', 'm')", Fraction(3048, 10000)),
     ("convert_text(2.0, 'mi', 'km')", Fraction(3218688, 1000000)),
-    ("convert_text(3.0, 'yd', 'm')", Fraction(27432, 10000)),
+    ("convert_text(5.0, 'ft', 'm')", Fraction(1524, 1000)),
     ("convert_text(32.0, 'degF', 'degC')", Fraction(0)),
     ("convert_text(100.0, 'degC', 'degF')", Fraction(212)),
     ("convert_text(1.0, 'delta_degC', 'K')", Fraction(1)),

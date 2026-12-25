@@ -98,13 +98,13 @@ for miles in [1.0, 5.0, 10.0]:
 
 ## Exercise
 
-Convert 3 yd to m. One yard is 0.9144 metres exactly. The answer is in the next cell.
+Convert 5 ft to m. The answer is in the next cell.
 
 ```python
-print(glue.convert_text(3.0, "yd", "m"))
+print(glue.convert_text(5.0, "ft", "m"))
 ```
 
-Answer: the result is 2.7432 metres. Do the same with `glue.convert` and two units from `find_unit`, and compare the two results.
+Answer: the result is 1.524 metres, because one foot is 0.3048 metres. Do the same with `glue.convert` and two units from `find_unit`, and compare the two results.
 
 ## Read more
 

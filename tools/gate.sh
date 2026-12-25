@@ -553,6 +553,9 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "notebook: generator is reproducible and the stored outputs agree with the package"
+PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -I tools/gen_notebook.py --check
+PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -I tools/check_notebook.py
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
 root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
