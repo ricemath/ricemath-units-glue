@@ -29,11 +29,12 @@
        01 FROM-LEN       USAGE BINARY-DOUBLE UNSIGNED.
        01 TO-LEN         USAGE BINARY-DOUBLE UNSIGNED.
        01 IN-VALUE       USAGE COMP-2.
-       01 IN-DEV         USAGE COMP-2.
        01 IN-VALUE-BITS  REDEFINES IN-VALUE USAGE BINARY-DOUBLE UNSIGNED.
+       01 IN-DEV         USAGE COMP-2.
        01 IN-DEV-BITS    REDEFINES IN-DEV USAGE BINARY-DOUBLE UNSIGNED.
        01 PLAIN-RESULT   USAGE COMP-2.
        01 PLAIN-BITS     REDEFINES PLAIN-RESULT USAGE BINARY-DOUBLE UNSIGNED.
+       01 LIMIT-VALUE    USAGE COMP-2 VALUE 1.0E-12.
        01 HEX-TEXT       PIC X(16).
        01 HEX-BITS       USAGE BINARY-DOUBLE UNSIGNED.
        01 HEX-I          PIC 99.
@@ -73,7 +74,7 @@
            END-IF
            STOP RUN.
        ONE-ROW.
-           IF ROW-LINE(1:2) = "M" & TAB-CHAR
+           IF ROW-LINE(1:1) = "M"
                PERFORM RUN-ROW
            END-IF.
        RUN-ROW.
@@ -181,7 +182,6 @@
                      BY REFERENCE DETAIL-AREA
                RETURNING KIND-CODE
            END-CALL
-           MOVE MEAS-VALUE TO DIFF
            IF STATUS-CODE = RM-OK AND MEAS-STD-DEV = 0
               AND MEAS-VALUE = PLAIN-RESULT
                DISPLAY "edge ok: std_dev 0 is exact"
@@ -194,7 +194,7 @@
            MOVE 1.8 TO IN-DEV
            PERFORM CALL-U
            COMPUTE DIFF = FUNCTION ABS(MEAS-STD-DEV - 1)
-           IF STATUS-CODE = RM-OK AND DIFF < 1E-12
+           IF STATUS-CODE = RM-OK AND DIFF < LIMIT-VALUE
                DISPLAY "edge ok: temperature std_dev has no offset"
            ELSE
                DISPLAY "edge wrong: temperature std_dev " MEAS-STD-DEV
@@ -202,8 +202,6 @@
            END-IF
            MOVE "m" TO UNIT-FROM
            MOVE "km" TO UNIT-TO
-           MOVE SPACES TO UNIT-FROM(2:)
-           MOVE SPACES TO UNIT-TO(3:)
            MOVE 1 TO IN-VALUE
            MOVE -1 TO IN-DEV
            PERFORM EDGE-BAD-DEV
