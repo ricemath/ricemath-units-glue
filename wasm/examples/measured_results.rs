@@ -11,7 +11,11 @@ const DEVIATIONS: [f64; 3] = [0.0, 0.25, 1.5];
 const BAD: [f64; 3] = [-1.0, f64::INFINITY, f64::NAN];
 
 fn line(from: &str, to: &str, v: f64, s: f64) -> Option<String> {
-    let head = format!("M\t{from}\t{to}\t{:016x}\t{:016x}", v.to_bits(), s.to_bits());
+    let head = format!(
+        "M\t{from}\t{to}\t{:016x}\t{:016x}",
+        v.to_bits(),
+        s.to_bits()
+    );
     let status = Measured::new(v, s).and_then(|m| convert_text_u(m, from, to));
     match status {
         Ok(r) => Some(format!(

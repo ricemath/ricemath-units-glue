@@ -89,7 +89,9 @@ fn names(function: u32) -> &'static [&'static str] {
             "out",
         ],
         16 => &["argument", "unit", "out"],
-        17 => &["value", "std_dev", "from", "from_len", "to", "to_len", "out"],
+        17 => &[
+            "value", "std_dev", "from", "from_len", "to", "to_len", "out",
+        ],
         18 => &["value", "std_dev", "from", "to", "out"],
         _ => &[],
     }
