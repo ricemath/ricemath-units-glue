@@ -38,7 +38,7 @@ def cases():
     """Return (method, formula arguments, python arguments, row, column): one case or more for each function."""
     unit_text = "m/s"
     unit_row = bridge.call("parseUnit", unit_text)[0]
-    arg = bridge.call("findArgument", "ricemath-psychro", "calc_from_rel_hum", "ip", "p_atm")
+    arg = bridge.call("findArgument", "ricemath-psychro", "calc_from_rel_hum", "si", "pressure")
     unit_cells = tuple(unit_row)
     arg_cells = tuple(arg[0])
     ref = {UNIT_ROW: (unit_cells,), ARG_ROW: (arg_cells,)}
@@ -69,9 +69,9 @@ def cases():
     add("findPrefix", ['"k"'], ["k"], 0, 2)
     add("convertText", ["1", '"psi"', '"Pa"'], [1.0, "psi", "Pa"])
     add("convertText", ["25", '"degC"', '"K"'], [25.0, "degC", "K"])
-    add("arguments", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"'], ["ricemath-psychro", "calc_from_rel_hum", "ip"])
-    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"p_atm"'], ["ricemath-psychro", "calc_from_rel_hum", "ip", "p_atm"], 0, 4)
-    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"p_atm"'], ["ricemath-psychro", "calc_from_rel_hum", "ip", "p_atm"], 0, 19)
+    add("arguments", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"'], ["ricemath-psychro", "calc_from_rel_hum", "si"])
+    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 4)
+    add("findArgument", ['"ricemath-psychro"', '"calc_from_rel_hum"', '"ip"', '"pressure"'], ["ricemath-psychro", "calc_from_rel_hum", "si", "pressure"], 0, 19)
     add("checkArgument", [ARG_ROW, '"Pa"'], [ref[ARG_ROW], "Pa"], 0, 0)
     add("checkArgument", [ARG_ROW, '"Pa"'], [ref[ARG_ROW], "Pa"], 0, 1)
     add("convertText", ["1", '"psi"', '"m"'], [1.0, "psi", "m"])
