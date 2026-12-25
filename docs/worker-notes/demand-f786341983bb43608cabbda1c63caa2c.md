@@ -1,0 +1,2 @@
+- Plan: make cargo test pass with Rust only. Add tests/tool_present/mod.rs helper, gate skip-or-fail per program, cfg(unix) for shell/cc tests, keep RICEMATH_REPO_TESTS in gate.sh.
+- Fix gate failure: clippy print-stderr in eprintln! (use allow-free approach, e.g. no eprintln).
