@@ -489,7 +489,7 @@ assert "<dependency " not in spec, "package has a dependency"
 assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
 assert "README.md" in names and any(n.endswith("RiceMath.UnitsGlue.xml") for n in names), names
 PY
-dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/target/csharp-pkg" -p:ReplayPackageVersion="$CS_VERSION"
+dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --packages target/csharp-pkg-test/packages --source "$PWD/target/csharp-pkg" -p:ReplayPackageVersion="$CS_VERSION"
 dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -warnaserror -p:ReplayPackageVersion="$CS_VERSION"
 env -u RICEMATH_UNITS_GLUE_LIB dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
 test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
