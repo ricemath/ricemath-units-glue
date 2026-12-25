@@ -44,6 +44,8 @@ Run("coverage: each header function has a method or a named reason", () =>
 });
 
 Run("replay of the repository fixtures", () => Replay.Run(args[0]));
+Run("replay of the measured rows", MeasuredReplay.Run);
+Run("measured edge cases", MeasuredReplay.Edges);
 
 Run("rejected input throws a C# exception, the process goes on", () =>
 {
