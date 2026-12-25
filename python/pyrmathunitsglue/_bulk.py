@@ -9,6 +9,7 @@ A bulk call has no formula of its own. Each row uses the plain function of the t
 
 import ctypes as ct
 import importlib
+import inspect
 from typing import Any, cast
 
 _CALL_ERRORS = {
@@ -141,3 +142,13 @@ def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
     status = numpy.zeros(rows, dtype=numpy.int32)
     package.call_batch(identifier, columns, results, status)
     return results, status
+
+
+def _plain_signature(function: object, *names: str) -> None:
+    """Show the signature of the compiled module (names only), so both forms agree."""
+    parameters = [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD) for n in names]
+    vars(function)["__signature__"] = inspect.Signature(parameters)
+
+
+_plain_signature(bulk_shape, "name")
+_plain_signature(call_batch, "function", "inputs", "outputs", "status")
