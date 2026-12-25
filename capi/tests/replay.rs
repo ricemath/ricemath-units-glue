@@ -1,7 +1,7 @@
 //! Replays the fixture rows of the exported C functions through the C library and the Rust core.
+#![cfg(test)]
 mod tool_present;
 use tool_present::tool_present;
-#![cfg(test)]
 
 use core::ffi::c_char;
 use core::fmt::Debug;
