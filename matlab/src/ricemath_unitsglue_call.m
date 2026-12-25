@@ -1,7 +1,15 @@
 function [result, err] = ricemath_unitsglue_call(name, varargin)
     % Call the gateway, format core errors, and assemble broadcast results.
     % Copyright (c) 2026 Kevin J. Rice
-    [result, err] = ricemath_unitsglue_mex(name, varargin{:});
+    if strcmp(name, 'convert_text') && isstruct(varargin{1}) && ...
+            isfield(varargin{1}, 'std_dev')
+        % A struct with the fields value and std_dev takes the measured conversion.
+        measured = varargin{1};
+        [result, err] = ricemath_unitsglue_mex('convert_text_u', measured.value, ...
+                                               measured.std_dev, varargin{2:end});
+    else
+        [result, err] = ricemath_unitsglue_mex(name, varargin{:});
+    end
     if ~isempty(err)
         err.message = error_message(err, name, varargin);
         if nargout < 2

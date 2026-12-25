@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ricemath_unitsglue.h"
+#include "ricemath_unitsglue_uncertain.h"
 typedef struct { char *texts[32]; size_t count; mxArray **error; } Context;
 typedef mxArray *(*Caller)(Context *, const mxArray **, const mwIndex *);
 typedef struct { const char *name; int nargs; int whole; Caller wide; Caller narrow; } Entry;
@@ -119,11 +120,40 @@ static mxArray *batch(const Entry *entry, const mxArray **a, mxArray **error) {
         return (narrow(a[0]) ? entry->narrow : entry->wide)(&ctx, a, ix);
     }
     return broadcast(entry, a, error); }
+static mxArray *convert_text_u(Context *ctx, const mxArray **a, int count) { require(count == 4, "Wrong argument count");
+    require(mxIsDouble(a[0]) && mxIsDouble(a[1]) && !mxIsComplex(a[0]) && !mxIsComplex(a[1]) &&
+            !mxIsSparse(a[0]) && !mxIsSparse(a[1]) &&
+            mxGetNumberOfElements(a[0]) == mxGetNumberOfElements(a[1]), "Expected real double arrays of one size");
+    const char *from = read_text(ctx, a[2]);
+    const char *to = read_text(ctx, a[3]);
+    mwSize n = mxGetNumberOfElements(a[0]);
+    mxArray *value = mxCreateNumericArray(mxGetNumberOfDimensions(a[0]), mxGetDimensions(a[0]), mxDOUBLE_CLASS, mxREAL);
+    mxArray *spread = mxCreateNumericArray(mxGetNumberOfDimensions(a[0]), mxGetDimensions(a[0]), mxDOUBLE_CLASS, mxREAL);
+    for (mwIndex i = 0; i < n; ++i) {
+        rm_measured m = {0.0, 0.0};
+        RmUnitsglueErrorDetail detail;
+        memset(&detail, 0, sizeof(detail));
+        int32_t code = rm_unitsglue_convert_text_u(mxGetPr(a[0])[i], mxGetPr(a[1])[i], (const uint8_t *)from, strlen(from),
+                                                   (const uint8_t *)to, strlen(to), &m, &detail);
+        if (code != 0) {
+            mxDestroyArray(value); mxDestroyArray(spread);
+            finish(ctx, code, &detail);
+            return mxCreateDoubleMatrix(0, 0, mxREAL); }
+        mxGetPr(value)[i] = m.value;
+        mxGetPr(spread)[i] = m.std_dev; }
+    (void)finish(ctx, 0, NULL);
+    const char *names[] = {"value", "std_dev"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 2, names);
+    mxSetField(result, 0, "value", value);
+    mxSetField(result, 0, "std_dev", spread);
+    return result; }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 2 && nrhs >= 1, "Expected a command and at most two outputs");
     mxArray *err = NULL; mxArray **error = &err;
     Context ctx = {{NULL}, 0, error}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
-        require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "functions") == 0) {
+        require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "convert_text_u") == 0) {
+        Context inner = {{NULL}, 0, error};
+        out = convert_text_u(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "functions") == 0) {
         require(nrhs == 1, "functions takes no inputs");
         out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
         for (mwIndex j = 0; j < (mwIndex)(sizeof(entries) / sizeof(entries[0])); ++j) {
