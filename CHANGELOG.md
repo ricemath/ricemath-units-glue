@@ -4,6 +4,7 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
+- Swift 6 package over the C library, with XCTest tests in the gate and a user page: see [swift/README.md](swift/README.md).
 - C release archives for Windows on ARM64 and for the processor levels x86-64-v3 and x86-64-v4 (see [the C guide](docs/c-api.md)).
 - LibreOffice Calc extension (`.oxt`) over the C library: see [libreoffice/README.md](libreoffice/README.md); built by `tools/build_oxt.py`.
 - C library with 37 exported functions, caller-owned error details and a checked [C99 example and guide](docs/c-api.md).

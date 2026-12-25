@@ -48,7 +48,9 @@ fn swift_folder_has_no_skip_and_no_unsafe_flags() {
     let skip = ["XCT", "Skip"].concat();
     let flags = ["unsafe", "Flags"].concat();
     for file in files {
-        let Ok(text) = fs::read_to_string(&file) else { continue };
+        let Ok(text) = fs::read_to_string(&file) else {
+            continue;
+        };
         assert!(!text.contains(&skip), "{} has a skip", file.display());
         assert!(!text.contains(&flags), "{} has {flags}", file.display());
     }
