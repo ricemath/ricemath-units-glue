@@ -618,6 +618,15 @@ pressure Pa 0
 
 - **Method:** It calls `conversion` from your unit to the unit of the argument.
 
+## Values with a standard deviation
+
+The header `ricemath_unitsglue_uncertain.h` adds four calls. The plain header does not change. The header declares the types `rm_measured` and `rm_measured_out` (guarded by `RM_MEASURED_DEFINED`) and the `float` types `rm_measured_f32` and `rm_measured_f32_out`.
+
+- **Calls:** `int32_t rm_unitsglue_convert_u(double value, double std_dev, const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, rm_measured_out *out, RmUnitsglueErrorDetail *detail);` and `int32_t rm_unitsglue_convert_text_u(double value, double std_dev, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, rm_measured_out *out, RmUnitsglueErrorDetail *detail);`. The twins `rm_unitsglue_convert_u_f32` and `rm_unitsglue_convert_text_u_f32` use `float`.
+- **Result:** `out->value` has the same bits as the plain call. `out->std_dev` is `std_dev` times the size of the factor. The offset of a temperature unit is never added, because a standard deviation is a difference. A `std_dev` of 0 means an exact value.
+- **Errors:** A `std_dev` that is negative, infinite or NaN returns the kind `INVALID_INPUT` at the parameter `std_dev`, and the detail field is `std_dev`. A converted `std_dev` that is too large to hold gives the same error, not infinity. `out` is not changed on an error.
+- **Example:** 68 degF with `std_dev` 1.8 converted to degC gives `value` 20 and `std_dev` 1.
+
 ## Errors
 
 Every operation returns an `int32_t` status. Success is code 0. A failure is either the kind alone or `kind + 256 * (position + 1)`. Use `rm_unitsglue_error_kind(code)` (equal to `code & 255`) to read the kind. Use `rm_unitsglue_error_kind_name(code)` to read a static name with a trailing zero. For a nonzero code, `code / 256 - 1` is the zero-based position of the C argument, or -1 when no argument matched. It is not a byte offset in the text.

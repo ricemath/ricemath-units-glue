@@ -357,7 +357,7 @@ cargo build --offline --locked $J --release -p ricemath-units-glue-capi
 mkdir -p target/capi
 
 step "C library: header names equal the exported symbols"
-grep -v '^/\*' capi/include/ricemath_unitsglue.h | grep -oE 'rm_unitsglue_[a-z0-9_]+\(' | tr -d '(' | sort > target/capi/declared.txt
+grep -hv '^/\*' capi/include/ricemath_unitsglue.h capi/include/ricemath_unitsglue_uncertain.h | grep -oE 'rm_unitsglue_[a-z0-9_]+\(' | tr -d '(' | sort > target/capi/declared.txt
 nm -D --defined-only target/release/libricemath_units_glue_capi.so | awk '$3 ~ /^rm_unitsglue_/ { print $3 }' | sort > target/capi/exported.txt
 diff -u target/capi/declared.txt target/capi/exported.txt
 

@@ -448,6 +448,7 @@ macro_rules! abi {
     ($v:ty; arg_out) => { *mut RmUnitsglueArgumentOf<$v> };
     ($v:ty; val) => { $v };
     ($v:ty; val_out) => { *mut $v };
+    ($v:ty; meas_out) => { *mut crate::uncertain::RmMeasuredOf<$v> };
     ($v:ty; $($t:tt)*) => { $($t)* };
 }
 macro_rules! export {
@@ -561,6 +562,8 @@ pub extern "C" fn rm_unitsglue_error_kind_name(code: i32) -> *const c_char {
     let i = usize::try_from(code & 255).unwrap_or(usize::MAX);
     NAMES.get(i).copied().unwrap_or(c"unknown").as_ptr()
 }
+
+pub mod uncertain;
 
 static VERSION_C: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 

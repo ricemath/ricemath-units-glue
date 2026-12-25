@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: uncertain
+module: uncertain
+status: implemented
+row: UNITSGLUE-CONVERT-A-MEASURED-VALUE-RUST-AND-C
+functions: [convert_u, convert_text_u]
+signatures: |
+  pub fn convert_u<T: Float>(value: Measured<T>, from: &Unit, to: &Unit) -> Result<Measured<T>, Error>
+  pub fn convert_text_u<T: Float>(value: Measured<T>, from: &str, to: &str) -> Result<Measured<T>, Error>
+summary: "a value with its standard deviation in another unit of the same dimension; the value has the bits of the plain call; the standard deviation is multiplied by the absolute value of the rounded ratio and never gets the offset"
+fixture: none (the tests compare with exact fractions written in the test file)
+formula: "value: as convert; std_dev: std_dev * |ratio|, ratio rounded once to T (times the rounded power of pi when needed); std_dev 0 stays 0"
+range_note: "std_dev negative, infinite or NaN: InvalidInput std_dev; a converted std_dev that is not finite: InvalidInput std_dev; other errors as convert"
+citations:
+  - source: "Propagation of uncertainty for a linear map y = a x + b: sd(y) = |a| sd(x); as commonly known; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact fractions: degF to degC, degC to K, km/h to m/s, a unit with pi; the float result within 1 ulp of the rounded exact fraction"
+    test: tests/uncertain.rs
+  - route: X
+    what: "the value equals the plain call bit for bit"
+    test: tests/uncertain.rs
+  - route: P
+    what: "round trip within 4 eps; std_dev 0 stays 0; errors for dimensions and overflow of std_dev"
+    test: tests/uncertain.rs
+types: [f32, f64]
