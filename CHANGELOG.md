@@ -10,6 +10,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - Go module, built from a checkout (see [docs/go.md](docs/go.md)). `go get` does not work yet.
 - Perl, MATLAB and Octave, and Excel add-ins; see [Perl](docs/perl.md), [MATLAB and Octave](docs/matlab.md) and [Excel](docs/excel.md).
 - R package `ricemathunitsglue`: adds `convert_exact`, `arguments`, `find_argument` and `check_argument`, a user page ([r/README.md](r/README.md)), and the gate now runs its testthat tests.
+- The gate's Ada gnatcheck step now prints each finding (file, line, column and rule) from `gnatcheck.out` when it fails, and deletes an old `gnatcheck.out` before it runs.
 - C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 - Rust and C: convert a value together with its standard deviation (`Measured`, `convert_u`, `convert_text_u`, `Converter::apply_u`; C header `ricemath_unitsglue_uncertain.h`). A temperature offset is never added to the standard deviation.
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
