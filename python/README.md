@@ -715,6 +715,14 @@ The [validation report](https://github.com/ricemath/ricemath-units-glue/blob/mai
 
 The largest difference in the report is 1.299, in units of `eps * scale + tiny`. `eps` is the size of one rounding step of the number type. It is not a relative error.
 
+## Platforms and packages
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with CPython 3.11 or later | abi3 wheel | On PyPI |
+| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
+| Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
+
 ## Release notes
 
 Newest first. Read the [full list of changes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).

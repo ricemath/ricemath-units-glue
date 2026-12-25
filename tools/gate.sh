@@ -591,8 +591,36 @@ mkdir -p target/wheel-run
   PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_WHEEL="$wheel_file" \
     RICEMATH_UNITS_GLUE_RESULTS="$gate_root/target/python/fixture_results.tsv" \
     "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
-    "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py"
+    "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py" "$gate_root/python/tests/test_threads_four.py"
 )
+
+step "Python: keep.rs matches the C header, free-threaded check, source package"
+python3 -I tools/gen_keep.py --check
+cargo check --offline --locked $J "${pyo3_cargo[@]}" --no-default-features --features free-threaded
+rm -rf target/sdist-out
+(cd python && maturin sdist --out "$gate_root/target/sdist-out")
+python3 -I - target/sdist-out <<'PY_SDIST'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("*.tar.gz"))
+if len(archives) != 1:
+    raise SystemExit(f"expected one source package, found {len(archives)}")
+with tarfile.open(archives[0]) as tar:
+    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+for banned in (".so", ".dylib", ".dll", ".a", ".lib", ".pyd"):
+    hits = [n for n in names if n.endswith(banned)]
+    if hits:
+        raise SystemExit(f"source package holds a built file: {hits}")
+for needed in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/src/lib.rs",
+               "capi/Cargo.toml", "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
+               "python/pyo3/src/keep.rs"):
+    if needed not in names:
+        raise SystemExit(f"source package lacks {needed}")
+print(f"source package: {len(names)} files, no built library")
+PY_SDIST
+bash tools/python/sdist_install_check.sh target/sdist-out "$gate_root/target/python/fixture_results.tsv"
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
