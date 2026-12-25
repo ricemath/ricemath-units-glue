@@ -14,7 +14,7 @@ include = [
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml", "/tools/lint/baseline.txt",
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/gen_fixtures.rs",
-    "!/tests/lint_standard.rs", "!/tests/sverif.rs", "!/examples/validation_report.rs",
+    "!/tests/libreoffice.rs", "!/tests/lint_standard.rs", "!/tests/sverif.rs", "!/examples/validation_report.rs",
 ]
 
 [lib]
