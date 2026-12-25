@@ -142,7 +142,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-# Paths outside src/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
+# Paths outside src/, benches/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
 EXTRA = ("tools/lint/baseline.txt",)
 ALLOWED = {
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
@@ -163,7 +163,7 @@ if run.returncode != 0:
     fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip())
 listed = [line for line in run.stdout.splitlines() if line]
 for path in listed:
-    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+    if path not in ALLOWED and not path.startswith(("src/", "benches/", "tests/", "examples/")):
         fail("path not allowed in the package: " + path)
 for path in REQUIRED:
     if path not in listed:
