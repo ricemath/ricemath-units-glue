@@ -216,6 +216,15 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **More detail:** The function works in three passes. First it checks that every input is finite. Then it builds the converter and checks every result, without a write. Only then does it write the new values. This is why a list never ends half converted. An empty list still checks that the two units match. The function allocates no memory.
 - **How it fits:** It uses [converter](#converter) inside. For one value, use [convert](#convert). The list type is a mutable slice of `f32` or `f64`.
 
+## Values with a standard deviation
+
+**In plain words:** `convert_u` and `convert_text_u` change a value together with its standard deviation (the usual size of its error) to another unit. The plain `convert` does not change. The value is the same number as the plain call gives. The standard deviation has the unit of its number. It is multiplied by the size of the factor. The offset of a temperature unit is never added to it, because a standard deviation is a difference: 68 degF with 1.8 gives 20 degC with 1. A standard deviation of 0 means an exact value.
+
+- **Inputs:** a `Measured` value made with `Measured::new(value, std_dev)` or `Measured::exact(value)`, and two units or two unit texts.
+- **Result:** a `Measured` value in the unit `to`. Read it with `value()` and `std_dev()`. `Converter::apply_u` does the same for a prepared converter.
+- **It fails when:** `std_dev` is negative, infinite or NaN, the new `std_dev` is too large to hold, or the conversion fails as for `convert`. The error names `std_dev`.
+- **How it fits:** Use it where you hold a value with an error. Use [convert](#convert) for a plain number.
+
 ## Inspect units
 
 ### `factor_value`

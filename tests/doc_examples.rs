@@ -27,6 +27,17 @@ fn readme_quick_start_block_1() -> Result<(), ricemath_units_glue::Error> {
 }
 
 #[test]
+fn readme_uncertain_block() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::Error;
+    use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+    let m = Measured::new(68.0_f64, 1.8)?;
+    let r = convert_text_u(m, "degF", "degC")?;
+    assert!((r.value() - 20.0).abs() < 1e-12);
+    assert!((r.std_dev() - 1.0).abs() < 1e-12);
+    Ok::<(), Error>(())
+}
+
+#[test]
 fn readme_indexes_every_root_function() {
     // Given root re-exports, when reading the README, then every function has an index row.
     let root = include_str!("../src/lib.rs");

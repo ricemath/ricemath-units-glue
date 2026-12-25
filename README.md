@@ -90,6 +90,22 @@ These guides show more tasks:
 
 The [guide index](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/index.md) connects each question to a function.
 
+## Values with a standard deviation
+
+The plain calls above do not change. To convert a value together with its standard deviation, use `uncertain::Measured`, `uncertain::convert_u`, `uncertain::convert_text_u` and `Converter::apply_u`. The standard deviation has the unit of its number. For a temperature unit it is a difference, so it is multiplied by the size of the factor and the offset is never added.
+
+```rust
+use ricemath_units_glue::Error;
+use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+let m = Measured::new(68.0_f64, 1.8)?;
+let r = convert_text_u(m, "degF", "degC")?;
+assert!((r.value() - 20.0).abs() < 1e-12);
+assert!((r.std_dev() - 1.0).abs() < 1e-12);
+Ok::<(), Error>(())
+```
+
+A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. The C header is `capi/include/ricemath_unitsglue_uncertain.h`; see the [C guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md).
+
 ## Functions
 
 Values are plain numbers. You give the units at run time.
