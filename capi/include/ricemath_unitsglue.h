@@ -135,6 +135,8 @@ const char * rm_unitsglue_error_kind_name(int32_t code);
 int32_t rm_unitsglue_call_batch(uint32_t function, size_t rows, const double * *inputs, const size_t *input_lens, double * *outputs, int32_t *row_status);
 /* Finds the id of a bulk function from its name (UTF-8 bytes and a length). Returns the id, or -1 when the name is not in the table or the text is null or not UTF-8. The ids are the ones that `rm_unitsglue_call_batch` takes. A bulk call has no formula of its own; the sources of each plain function are listed in the `# References` of its Rust doc. # Safety `name` is null or valid for `len` bytes. */
 int32_t rm_unitsglue_bulk_find(const uint8_t *name, size_t len);
+/* Gives the shape of a bulk function: the number of inputs plus 256 times the number of results, or -1 when the id is not in the table. The ids are the ones that `rm_unitsglue_call_batch` takes. A bulk call has no formula of its own; the sources of each plain function are listed in the `# References` of its Rust doc. */
+int32_t rm_unitsglue_bulk_shape(uint32_t function);
 /* The library version as a static C text. */
 const char * rm_unitsglue_version(void);
 

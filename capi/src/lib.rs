@@ -647,6 +647,16 @@ pub unsafe extern "C" fn rm_unitsglue_bulk_find(name: *const u8, len: usize) -> 
         .unwrap_or(-1)
 }
 
+/// Gives the shape of a bulk function: the number of inputs plus 256 times the number of results, or -1 when the id is not in the table. The ids are the ones that `rm_unitsglue_call_batch` takes. A bulk call has no formula of its own; the sources of each plain function are listed in the `# References` of its Rust doc.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_bulk_shape(function: u32) -> i32 {
+    g::bulk::BULK_FUNCTIONS
+        .iter()
+        .find(|f| f.id == function)
+        .and_then(|f| i32::try_from(f.inputs.len() + 256 * f.outputs.len()).ok())
+        .unwrap_or(-1)
+}
+
 pub mod uncertain;
 
 static VERSION_C: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");

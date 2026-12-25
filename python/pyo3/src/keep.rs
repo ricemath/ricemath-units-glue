@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer to each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 39] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 40] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_quotient as *mut ()),
@@ -45,5 +45,6 @@ pub(crate) static KEEP: [AtomicPtr<()>; 39] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_error_kind_name as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_call_batch as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_bulk_find as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_bulk_shape as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_version as *mut ()),
 ];
