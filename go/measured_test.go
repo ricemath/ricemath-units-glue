@@ -24,7 +24,7 @@ func TestMeasuredRowsReplay(t *testing.T) {
 		missing(t, "RICEMATH_UNITS_GLUE_MEASURED (measured_results.tsv)")
 		return
 	}
-	data, err := os.ReadFile(name)
+	data, err := os.ReadFile(name) //nolint:gosec // the gate names the file of the Rust rows
 	if err != nil {
 		t.Fatal(err)
 	}
