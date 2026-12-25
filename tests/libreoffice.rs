@@ -123,7 +123,11 @@ fn calc_cells_have_the_expected_values() -> Result<(), String> {
     let dir = scratch("calc")?;
     let oxt = dir.join("unitsglue.oxt");
     build(&oxt, &lib)?;
-    let text = run_ok(&["libreoffice/tests/soffice_test.py", &oxt.to_string_lossy()])?;
+    let text = run_ok(&[
+        "libreoffice/tests/soffice_test.py",
+        &oxt.to_string_lossy(),
+        &lib.to_string_lossy(),
+    ])?;
     println!("{}", text.trim());
     assert!(
         text.contains("LibreOffice test ran:")

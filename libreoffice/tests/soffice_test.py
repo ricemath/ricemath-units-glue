@@ -128,6 +128,8 @@ def main(argv):
         print("LibreOffice test not run: soffice is not installed")
         return 0
     oxt = os.path.abspath(argv[0])
+    if len(argv) > 1:
+        bridge.load(argv[1])
     with tempfile.TemporaryDirectory() as tmp:
         profile = "-env:UserInstallation=file://" + os.path.join(tmp, "profile")
         run = subprocess.run([unopkg, "add", "-f", "-s", profile, oxt], capture_output=True, text=True, timeout=300, check=False)
