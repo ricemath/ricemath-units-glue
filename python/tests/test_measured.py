@@ -13,17 +13,17 @@ VARIABLE = "RICEMATH_UNITS_GLUE_MEASURED"
 
 
 def number(bits: str) -> float:
-    """The float of 16 hex digits."""
+    """Return the float of 16 hex digits."""
     return struct.unpack(">d", bytes.fromhex(bits))[0]
 
 
 def bits(value: float) -> str:
-    """The 16 hex digits of a float."""
+    """Return the 16 hex digits of a float."""
     return struct.pack(">d", value).hex()
 
 
 def rows() -> list[list[str]]:
-    """The rows of the Rust file, checked against its END line."""
+    """Return the rows of the Rust file, checked against its END line."""
     name = os.environ.get(VARIABLE)
     if not name:
         pytest.fail(f"{VARIABLE} is not set: it names the file measured_results.tsv")
