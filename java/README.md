@@ -8,9 +8,10 @@ The package uses the C library through Java's Foreign Function and Memory API. I
 
 ## Install
 
-Use a 64-bit JDK 22 or later.
+Use a 64-bit JDK 22 or later. The package is not on Maven Central yet.
 
-Until then, build it from the source. From a copy of this repository, run these steps:
+Until then, build it from the source. From a copy of this repository (the
+[Java source](https://github.com/ricemath/ricemath-units-glue/tree/main/java) is in `java/`), run these steps:
 
 ```sh
 cargo build --release -p ricemath-units-glue-capi
@@ -22,8 +23,8 @@ jar --create --file target/unitsglue.jar -C target/java com/ricemath/unitsglue
 Put `target/unitsglue.jar` on the class path of your program. Set the system property
 `-Dricemath.units-glue.lib=` to the full path of the C library in `target/release/`.
 
-When the package is on Maven Central, this command installs it. The jar then holds the C library for
-each platform below, so there is no C library to install.
+The jar from Maven Central will hold the C library for each platform below, so there will be no C library to install.
+When the package is on Maven Central, this command installs it:
 
 Maven:
 

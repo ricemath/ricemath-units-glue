@@ -9,7 +9,7 @@ through source-generated P/Invoke. It has no third-party package.
 
 ## Install
 
-Use the .NET 10 SDK.
+Use the .NET 10 SDK. The package is not on NuGet yet.
 
 Until then, build it from the source. From a copy of this repository, run these steps:
 
