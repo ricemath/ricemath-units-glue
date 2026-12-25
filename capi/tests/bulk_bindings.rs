@@ -1,8 +1,9 @@
 //! The bulk call in C, the ctypes form and the compiled form: bits equal the core, a bad row,
-//! unknown name, input kinds, no NumPy, and the interpreter lock.
+//! unknown name, input kinds, no `NumPy`, and the interpreter lock.
 //!
 //! Each Python check runs a driver with `python3 -I`. A test prints SKIP and returns when
 //! `python3` or the library it needs is missing.
+#![cfg(test)]
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -61,10 +62,10 @@ fn core_result(function: usize) -> (Vec<Vec<f64>>, Vec<i32>) {
 /// The C call on the same columns.
 fn c_result(function: usize) -> (Vec<Vec<f64>>, Vec<i32>, i32) {
     let cols = columns(function);
-    let mut ptrs: Vec<*const f64> = cols.iter().map(|c| c.as_ptr()).collect();
+    let mut ptrs: Vec<*const f64> = cols.iter().map(Vec::as_ptr).collect();
     let lens: Vec<usize> = cols.iter().map(Vec::len).collect();
     let mut outs = vec![vec![0.0; ROWS]; BULK_FUNCTIONS[function].outputs.len()];
-    let mut out_ptrs: Vec<*mut f64> = outs.iter_mut().map(|c| c.as_mut_ptr()).collect();
+    let mut out_ptrs: Vec<*mut f64> = outs.iter_mut().map(Vec::as_mut_ptr).collect();
     let mut status = vec![-1; ROWS];
     // SAFETY: every pointer is valid for the length given; `outputs` and `status` are writable.
     let code = unsafe {
@@ -91,11 +92,11 @@ fn bits(columns: &[Vec<f64>]) -> Vec<Vec<u64>> {
 fn c_bits_equal_core_for_every_function() {
     // Given every function of the table, when it runs through the C call, then the bits equal the core.
     for function in 0..BULK_FUNCTIONS.len() {
-        let (core, core_status) = core_result(function);
-        let (c, c_status, code) = c_result(function);
+        let (want, want_status) = core_result(function);
+        let (got, got_status, code) = c_result(function);
         assert_eq!(code, 0);
-        assert_eq!(bits(&core), bits(&c), "function {function}");
-        assert_eq!(core_status, c_status);
+        assert_eq!(bits(&want), bits(&got), "function {function}");
+        assert_eq!(want_status, got_status);
     }
 }
 
@@ -107,31 +108,33 @@ fn c_bad_row_has_nan_and_a_status() {
     assert_eq!(code, 0);
     assert!(c[0][7].is_nan());
     assert_ne!(status[7], 0);
-    let (core, core_status) = core_result(0);
-    for row in (0..ROWS).filter(|r| *r != 7 && core_status[*r] == 0) {
-        assert_eq!(c[0][row].to_bits(), core[0][row].to_bits());
+    let (want, want_status) = core_result(0);
+    for row in (0..ROWS).filter(|r| *r != 7 && want_status[*r] == 0) {
+        assert_eq!(c[0][row].to_bits(), want[0][row].to_bits());
         assert_eq!(status[row], 0);
     }
+}
+
+/// The C lookup of a name.
+fn find(name: &[u8]) -> i32 {
+    // SAFETY: the pointer is valid for its length.
+    unsafe { rm_unitsglue_bulk_find(name.as_ptr(), name.len()) }
+}
+
+/// Print a SKIP reason (the test then returns).
+fn skip(reason: &str) {
+    let _ = writeln!(std::io::stderr(), "SKIP: {reason}");
 }
 
 #[test]
 fn c_unknown_name_is_not_found_and_nothing_is_written() {
     // Given a name that is not in the table, when the C lookup runs, then it reports not found;
     // an unknown id, a wrong count and a wrong length are call errors that write nothing.
-    let name = b"no_such_function";
-    // SAFETY: the pointer is valid for its length.
-    assert_eq!(
-        unsafe { rm_unitsglue_bulk_find(name.as_ptr(), name.len()) },
-        -1
-    );
+    assert_eq!(find(b"no_such_function"), -1);
     // SAFETY: a null name is allowed and gives -1.
-    assert_eq!(unsafe { rm_unitsglue_bulk_find(std::ptr::null(), 0) }, -1);
-    let convert = b"convert";
-    // SAFETY: the pointer is valid for its length.
-    assert_eq!(
-        unsafe { rm_unitsglue_bulk_find(convert.as_ptr(), convert.len()) },
-        0
-    );
+    let null_name = unsafe { rm_unitsglue_bulk_find(core::ptr::null(), 0) };
+    assert_eq!(null_name, -1);
+    assert_eq!(find(b"convert"), 0);
     assert_eq!(rm_unitsglue_bulk_shape(0), 3 + 256);
     assert_eq!(rm_unitsglue_bulk_shape(99), -1);
     let (v, one) = ([1.0, 2.0, 3.0], [0.0]);
@@ -172,7 +175,7 @@ fn c_empty_column_and_length_one_input() {
     let one = [0.0_f64];
     let mut ptrs = [one.as_ptr(), one.as_ptr(), one.as_ptr()];
     let lens = [0_usize, 1, 1];
-    let mut outs = [std::ptr::null_mut::<f64>()];
+    let mut outs = [core::ptr::null_mut::<f64>()];
     // SAFETY: zero rows: no column is read or written.
     let code = unsafe {
         rm_unitsglue_call_batch(
@@ -181,7 +184,7 @@ fn c_empty_column_and_length_one_input() {
             ptrs.as_mut_ptr(),
             lens.as_ptr(),
             outs.as_mut_ptr(),
-            std::ptr::null_mut(),
+            core::ptr::null_mut(),
         )
     };
     assert_eq!(code, 0);
@@ -283,7 +286,7 @@ fn root() -> PathBuf {
 fn have_python() -> bool {
     let ok = Command::new("python3").arg("--version").output().is_ok();
     if !ok {
-        eprintln!("SKIP: python3 cannot start");
+        skip("python3 cannot start");
     }
     ok
 }
@@ -310,7 +313,7 @@ fn c_library() -> Option<PathBuf> {
         (path.file_name()? == "libricemath_units_glue_capi.so" && path.is_file()).then_some(path)
     });
     if found.is_none() {
-        eprintln!("SKIP: the C library did not build");
+        skip("the C library did not build");
     }
     found
 }
@@ -328,7 +331,7 @@ fn package_dir(compiled: bool, tag: &str) -> Option<PathBuf> {
         .output()
         .ok()?;
     if !built.status.success() {
-        eprintln!("SKIP: the compiled module did not build");
+        skip("the compiled module did not build");
         return None;
     }
     let module = root().join("python/pyo3/target/debug/lib_native_pyo3.so");
