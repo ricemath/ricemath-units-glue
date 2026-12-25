@@ -104,7 +104,7 @@ assert!((r.std_dev() - 1.0).abs() < 1e-12);
 Ok::<(), Error>(())
 ```
 
-A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. The C header is `capi/include/ricemath_unitsglue_uncertain.h`; see the [C guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md).
+A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. See the guide [Convert numbers with an uncertainty](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/numbers-with-an-uncertainty.md). The C header is `capi/include/ricemath_unitsglue_uncertain.h`; see the [C guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md).
 
 ## Functions
 
