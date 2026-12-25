@@ -511,6 +511,9 @@ dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifac
 env -u RICEMATH_UNITS_GLUE_LIB dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
 test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
 
+step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
+bash tools/vb_gate.sh
+
 step "Java: required JDK tools, release 22 compilation, native replay and warning-free documentation"
 require_tool javac
 require_tool java
