@@ -133,7 +133,8 @@ sub convert_text {
     my ( $value, $from, $to, $type ) = @_;
     if ( ref $value eq 'HASH' ) {
         my $a = parse_unit($from);
-        return Math::RiceMath::UnitsGlue::Convert::convert_measured( $value, $a, parse_unit($to), $type );
+        return Math::RiceMath::UnitsGlue::Convert::convert_measured( $value, $a, parse_unit($to),
+            $type );
     }
     $value = unpack( 'f', pack( 'f', $value ) ) if defined $type && $type eq 'f32';
     if ( $value != $value || abs($value) == $INF ) {
