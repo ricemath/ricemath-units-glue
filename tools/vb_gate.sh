@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gate step "Visual Basic": check the tool, build with an empty package source, run the tests and the
-# example, compare the page. Run from the repository root, after the C# steps and the Java replay file.
+# example, compare the page. Run from the repository root, after the C# steps; needs the Java replay file.
 set -euo pipefail
 
 command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
