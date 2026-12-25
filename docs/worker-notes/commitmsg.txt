@@ -1,6 +1,0 @@
-sverif: map the three new C bulk functions in the C item map
-
-Add call_batch, bulk_find and bulk_shape rows to docs/sverif/report.md and
-raise the header name count in r3_3_c_and_go_items_map_to_example_or_gap to 40.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
