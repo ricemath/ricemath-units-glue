@@ -1,6 +1,6 @@
 """Build the LibreOffice extension (.oxt) with fixed times, so two builds are equal.
 
-Usage: build_oxt.py OUT.oxt [--lib PLATFORM=FILE ...]. A platform with no library file is named on stderr.
+Usage: build_oxt.py OUT.oxt [--lib PLATFORM=FILE ...]. A platform with no library is named.
 """
 
 import re
@@ -20,9 +20,12 @@ FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 IDENTIFIER = "com.ricemath.unitsglue"
 MANIFEST = """<?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="http://openoffice.org/2001/manifest">
- <manifest:file-entry manifest:full-path="XAddIn.idl" manifest:media-type="application/vnd.sun.star.uno-typelibrary;type=RDB"/>
- <manifest:file-entry manifest:full-path="addin.py" manifest:media-type="application/vnd.sun.star.uno-component;type=Python"/>
- <manifest:file-entry manifest:full-path="addin.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>
+ <manifest:file-entry manifest:full-path="XAddIn.idl"
+   manifest:media-type="application/vnd.sun.star.uno-typelibrary;type=RDB"/>
+ <manifest:file-entry manifest:full-path="addin.py"
+   manifest:media-type="application/vnd.sun.star.uno-component;type=Python"/>
+ <manifest:file-entry manifest:full-path="addin.xcu"
+   manifest:media-type="application/vnd.sun.star.configuration-data"/>
 </manifest:manifest>
 """
 DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
@@ -39,7 +42,8 @@ def version() -> str:
     text = (ROOT / "Cargo.toml").read_text("utf-8")
     found = re.search(r'^version = "([^"]+)"', text, re.MULTILINE)
     if found is None:
-        raise SystemExit("Cargo.toml has no version")
+        message = "Cargo.toml has no version"
+        raise SystemExit(message)
     return found.group(1)
 
 

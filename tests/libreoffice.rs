@@ -1,4 +1,4 @@
-//! Given the LibreOffice extension in `libreoffice/`, when its files, the fixture replay through
+//! Given the `LibreOffice` extension in `libreoffice/`, when its files, the fixture replay through
 //! `bridge.py`, two builds and (when `soffice` and `unopkg` are installed) a headless Calc run are
 //! checked, then each function is offered or listed with a reason, the results agree with the
 //! fixtures, the two `.oxt` files have the same bytes and each generated cell has its value.
