@@ -36,6 +36,9 @@ if TYPE_CHECKING:
         "UnknownUnitError",
         "arguments",
         "arguments_f32",
+        "bulk_shape",
+        "call_array",
+        "call_batch",
         "check_argument",
         "check_argument_f32",
         "conversion",
@@ -254,19 +257,27 @@ if TYPE_CHECKING:
 
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
+    def bulk_shape(name: str) -> tuple[int, int, int]:
+        """Return the id, the number of inputs and the number of results of a bulk function."""
+
+    def call_batch(function: str | int, inputs: object, outputs: object, status: object) -> None:
+        """Run a bulk function on many rows with one call (buffer protocol, no GIL)."""
+
+    def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
+        """Run a bulk function on lists, NumPy arrays or pandas columns (extra: numpy)."""
 else:
     # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
     try:
         from . import _native_pyo3 as _backend
     except ImportError:
-        from . import _errors, _functions
+        from . import _bulk, _errors, _functions
         from . import _native as _backend
         from ._native import LIB, LibraryNotFoundError
 
         __version__ = LIB.rm_unitsglue_version().decode()
         _exports = (
             {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
-        )
+        ) | {"bulk_shape": _bulk.bulk_shape, "call_batch": _bulk.call_batch}
     else:
         from importlib import metadata as _metadata
 
@@ -280,4 +291,7 @@ else:
             __version__ = _metadata.version("pyrmathunitsglue")
         except _metadata.PackageNotFoundError:
             __version__ = "0.1.2"
+    from ._bulk import call_array
+
+    _exports["call_array"] = call_array
     globals().update(_exports, __all__=sorted(_exports))
