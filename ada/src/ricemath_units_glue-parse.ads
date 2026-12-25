@@ -15,4 +15,11 @@ package Ricemath_Units_Glue.Parse with SPARK_Mode => Off is
       From, To : String;
       Result   : out A.Real;
       Status   : out Error);
+   --  The same with a standard deviation (see Convert in Ricemath_Units_Glue.Convert).
+   --  Invalid_Input std_dev is checked first, then value, from and to.
+   procedure Convert_Text
+     (Value    : A.Measured;
+      From, To : String;
+      Result   : out A.Measured;
+      Status   : out Error);
 end Ricemath_Units_Glue.Parse;

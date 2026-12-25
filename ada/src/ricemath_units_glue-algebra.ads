@@ -16,6 +16,11 @@ is
       Pi     : Integer := 0;
       Offset : Rational := (0, 1);
    end record;
+   --  A value with its standard deviation, in the unit of the value; 0 means exact.
+   type Measured is record
+      Value   : Real := 0.0;
+      Std_Dev : Real := 0.0;
+   end record;
    One : constant Unit := (Dimensionless, (1, 1), 0, (0, 1));
    type Conversion_Map is record
       Ratio : Rational := (1, 1);
