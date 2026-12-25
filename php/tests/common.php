@@ -232,7 +232,7 @@ function replay_rows(): array
 function signature_row(): array
 {
     foreach (replay_rows()['rows'] as $c) {
-        if ($c[1] === 'f64' && $c[2] === '14' && $c[6] === '0') {
+        if ($c[2] === '14' && $c[6] === '0') {
             $d = new Decoder($c[4]);
             return [$d->text(true), $d->text(true), $d->text(false)];
         }
