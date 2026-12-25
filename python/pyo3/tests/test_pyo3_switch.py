@@ -39,7 +39,7 @@ def fallback() -> tuple[str, dict[str, object]]:
 def test_package_uses_pyo3_when_present() -> None:
     """Given the pyo3 module, when the package is imported, then its names come from pyo3."""
     assert vars(glue)["_backend"] is native
-    assert getattr(glue.convert, "__wrapped__") is native.convert
+    assert vars(glue.convert)["__wrapped__"] is native.convert
     assert glue.Unit is native.Unit
 
 
