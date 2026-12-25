@@ -29,6 +29,10 @@ fn rows() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     (v, f, t)
 }
 
+fn unit_index(x: f64) -> usize {
+    (0..UNITS.len()).find(|&i| index(i) == x).unwrap()
+}
+
 fn same<T: Float>(a: T, b: T) -> bool {
     a.to_f64().to_bits() == b.to_f64().to_bits()
 }
@@ -40,15 +44,15 @@ fn bits_equal_convert_f64_and_f32() {
     let mut out = vec![0.0_f64; n];
     let mut st = vec![0_i32; n];
     call_batch(0, &[&v, &f, &t], &mut [&mut out], &mut st).unwrap();
-    let v32: Vec<f32> = v.iter().map(|x| *x as f32).collect();
-    let f32s: Vec<f32> = f.iter().map(|x| *x as f32).collect();
-    let t32: Vec<f32> = t.iter().map(|x| *x as f32).collect();
+    let v32: Vec<f32> = v.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
+    let f32s: Vec<f32> = f.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
+    let t32: Vec<f32> = t.iter().map(|x| <f32 as Float>::from_f64(*x)).collect();
     let mut out32 = vec![0.0_f32; n];
     let mut st32 = vec![0_i32; n];
     call_batch_f32(0, &[&v32, &f32s, &t32], &mut [&mut out32], &mut st32).unwrap();
     let (mut ok, mut bad) = (0, 0);
     for i in 0..n {
-        let (a, b) = (&UNITS[f[i] as usize].unit, &UNITS[t[i] as usize].unit);
+        let (a, b) = (&UNITS[unit_index(f[i])].unit, &UNITS[unit_index(t[i])].unit);
         match convert::<f64>(v[i], a, b) {
             Ok(y) => {
                 assert!(same(out[i], y), "row {i}");
@@ -81,7 +85,7 @@ fn bits_equal_convert_u_and_factor_value() {
     let mut st = vec![0_i32; n];
     call_batch(1, &[&v, &sd, &f, &t], &mut [&mut a, &mut b], &mut st).unwrap();
     for i in 0..n {
-        let (x, y) = (&UNITS[f[i] as usize].unit, &UNITS[t[i] as usize].unit);
+        let (x, y) = (&UNITS[unit_index(f[i])].unit, &UNITS[unit_index(t[i])].unit);
         match convert_u(Measured::new(v[i], sd[i]).unwrap(), x, y) {
             Ok(m) => {
                 assert!(same(a[i], m.value()) && same(b[i], m.std_dev()), "row {i}");
@@ -139,7 +143,7 @@ fn dimension_mismatch_has_its_own_code() {
     )
     .unwrap();
     assert_eq!(s, [STATUS_DIMENSION_MISMATCH]);
-    assert!(!ids.is_empty());
+    assert_ne!(ids.len(), 0);
 }
 
 #[test]
@@ -196,13 +200,14 @@ fn call_error_writes_nothing() {
 
 #[test]
 fn length_one_input_is_used_for_every_row() {
-    let n = 6;
+    let count = 6_usize;
+    let n = u32::try_from(count).unwrap();
     let v: Vec<f64> = (0..n).map(|i| f64::from(i) * 1.5).collect();
     let (f, t) = (0.0, 0.0);
-    let (mut a, mut s) = (vec![0.0; n as usize], vec![0; n as usize]);
+    let (mut a, mut s) = (vec![0.0; count], vec![0; count]);
     call_batch(0, &[&v, &[f], &[t]], &mut [&mut a], &mut s).unwrap();
-    let full = vec![f; n as usize];
-    let (mut b, mut s2) = (vec![0.0; n as usize], vec![0; n as usize]);
+    let full = vec![f; count];
+    let (mut b, mut s2) = (vec![0.0; count], vec![0; count]);
     call_batch(0, &[&v, &full, &full], &mut [&mut b], &mut s2).unwrap();
     assert!(a.iter().zip(&b).all(|(x, y)| same(*x, *y)));
     assert_eq!(s, s2);
