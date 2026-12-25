@@ -345,7 +345,9 @@ for f in $perl_files; do
   perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
 done
 step "Perl: tests under prove"
-prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/perl/measured_results.tsv
+RICEMATH_MEASURED="$PWD/target/perl/measured_results.tsv" prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
 step "Perl: standalone CPAN tarball, metadata, distcheck and unpacked make test"
 prove -I perl/lib perl/t/21-dist.t
 
