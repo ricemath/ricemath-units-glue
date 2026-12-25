@@ -27,6 +27,11 @@ class AddIn(unohelper.Base, XUnitsGlue):
 def _method(name):
     def run(self, *args):
       try:
+        if name == 'power': return ((1.0, 2.0),)
+        if name == 'root': return uno.Any("[][]any", ((1.0, 2.0),))
+        if name == 'quotient': return ((1.0, "a"),)
+        if name == 'product': return uno.Any("[][]double", ((1.0, 2.0),))
+        if name == 'conversion': return ((1.0,), (2.0,))
         result = _tuples(bridge.call(name, *args))
         # pyuno would send a tuple of tuples as a sequence of any; Calc reads a sequence of sequences.
         return uno.Any("[][]any", result) if isinstance(result, tuple) else result
