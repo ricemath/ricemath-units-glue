@@ -2,6 +2,7 @@
 """Mirror the C ABI and load the caller-selected shared library."""
 
 import ctypes as ct
+import importlib.util
 import os
 import sys
 from itertools import chain
@@ -66,7 +67,8 @@ def load() -> ct.CDLL:
 
     An explicit `RICEMATH_UNITS_GLUE_LIB` takes precedence and is not replaced by a fallback.
     Without it, the library in `_lib/` next to this module (installed wheel) is used when it
-    exists, else the repository `target/release/` library.
+    exists, else the repository `target/release/` library when it exists, else the file of the
+    compiled module `_native_pyo3` (source package install), found without an import.
     """
     extension = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
     filename = ("" if sys.platform == "win32" else "lib") + "ricemath_units_glue_capi" + extension
@@ -74,14 +76,16 @@ def load() -> ct.CDLL:
     bundled = here / "_lib" / filename
     default = here.parents[1] / "target" / "release" / filename
     selected = os.environ.get("RICEMATH_UNITS_GLUE_LIB")
-    fallback = bundled if bundled.is_file() else default
+    spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    module_file = Path(spec.origin) if spec is not None and spec.origin else None
+    fallback = next((p for p in (bundled, default) if p.is_file()), module_file or default)
     path = Path(selected).resolve() if selected else fallback
     try:
         library = ct.CDLL(str(path))
     except OSError as error:
         message = (
             f"RICEMATH_UNITS_GLUE_LIB={selected!r}; wheel library={bundled}; "
-            f"repository library={default}: {error}"
+            f"repository library={default}; module file={module_file}: {error}"
         )
         raise LibraryNotFoundError(message) from error
     for name, args, result in PROTOTYPES:
