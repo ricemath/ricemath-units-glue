@@ -257,6 +257,7 @@ if TYPE_CHECKING:
 
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
+
     def bulk_shape(name: str) -> tuple[int, int, int]:
         """Return the id, the number of inputs and the number of results of a bulk function."""
 
