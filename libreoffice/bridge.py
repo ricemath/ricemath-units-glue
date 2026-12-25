@@ -6,7 +6,9 @@ library is a text that starts with "#", gives the error kind and names the argum
 """
 
 import ctypes
+import importlib
 import json
+import math
 import os
 import platform
 import sys
@@ -79,17 +81,17 @@ class Failure(Exception):
 
     def text(self):
         """Return the cell text."""
-        return "#%s: %s" % (self.kind, self.argument) if self.argument else "#" + self.kind
+        return f"#{self.kind}: {self.argument}" if self.argument else "#" + self.kind
 
 
-_state = {"lib": None}
+_state: dict = {"lib": None}
 
 
 def platform_key():
     """Return the folder name under lib/ for this machine."""
     system = _SYSTEMS.get(platform.system().lower(), platform.system().lower())
     machine = _MACHINES.get(platform.machine().lower(), platform.machine().lower())
-    return "%s-%s" % (system, machine)
+    return f"{system}-{machine}"
 
 
 def library_path():
@@ -136,7 +138,7 @@ def _number(value, name):
 
 def _integer(value, name, low=_I32_MIN, high=_I32_MAX):
     n = _number(value, name)
-    if n != n or n != int(n) or not low <= n <= high:
+    if math.isnan(n) or n != int(n) or not low <= n <= high:
         raise Failure("INVALID_INPUT", name)
     return int(n)
 
@@ -200,8 +202,7 @@ def _exact(cell, name):
 
 def _unit_row(u):
     cells = [float(e) for e in u.exponents] + [float(u.pi)]
-    cells += [str(_int(x)) for x in (u.factor_num, u.factor_den, u.offset_num, u.offset_den)]
-    return cells + [u.value]
+    return cells + [str(_int(x)) for x in (u.factor_num, u.factor_den, u.offset_num, u.offset_den)] + [u.value]
 
 
 def _rational_row(r):
@@ -387,9 +388,7 @@ def _table():
     generated = os.path.join(_HERE, "generated")
     if os.path.isdir(generated) and generated not in sys.path:
         sys.path.append(generated)
-    import unitsglue_table
-
-    return unitsglue_table
+    return importlib.import_module("unitsglue_table")
 
 
 def call(method, *args):
@@ -398,7 +397,7 @@ def call(method, *args):
     Return the value, or the "#..." text of a failure.
     """
     try:
-        fn = globals().get(_SNAKE.get(method, method))
+        fn = _DISPATCH.get(method or "")
         if fn is None:
             raise Failure("UNKNOWN_FUNCTION", method)
         if any(a is None for a in args):
@@ -409,7 +408,7 @@ def call(method, *args):
         return e.text()
 
 
-_SNAKE = {"factorValue": "factor_value", "convertExact": "convert_exact", "formatBase": "format_base", "symbolOf": "symbol_of", "findUnit": "find_unit", "findPrefix": "find_prefix", "parseUnit": "parse_unit", "convertText": "convert_text", "findArgument": "find_argument", "checkArgument": "check_argument"}
+_DISPATCH = {"product": product, "quotient": quotient, "power": power, "root": root, "factorValue": factor_value, "conversion": conversion, "convert": convert, "convertExact": convert_exact, "formatBase": format_base, "symbolOf": symbol_of, "findUnit": find_unit, "findPrefix": find_prefix, "parseUnit": parse_unit, "convertText": convert_text, "arguments": arguments, "findArgument": find_argument, "checkArgument": check_argument}
 
 if __name__ == "__main__":
     sys.stdout.write(load().rm_unitsglue_version().decode() + "\n")
