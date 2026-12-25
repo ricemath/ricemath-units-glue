@@ -8,6 +8,10 @@ These languages have no package yet. Each section tells you what to use now.
 ## Kotlin
 Under construction. The package for Kotlin will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) page.
 
+<a id="php"></a>
+## PHP
+Under construction. The package for PHP will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) page.
+
 <a id="vb"></a>
 ## Visual Basic
 Under construction. The package for Visual Basic will convert values between units and check the units of arguments, as the other language pages do. Until then, use the [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) page.
