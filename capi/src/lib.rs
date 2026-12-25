@@ -563,15 +563,28 @@ pub extern "C" fn rm_unitsglue_error_kind_name(code: i32) -> *const c_char {
     NAMES.get(i).copied().unwrap_or(c"unknown").as_ptr()
 }
 
-/// Runs a function of the bulk table on many rows. Returns 0 when the call ran (a bad row has NaN results and a status that is not 0 in `row_status`), -1 for an unknown function id, -2 for a wrong number of input columns, -3 for a wrong number of output columns, -4 for a column of a wrong length, -5 for a null pointer; after a negative return nothing is written. `inputs` holds one pointer for each input of the function, `input_lens` the length of each (the number of rows, or 1 to use the one value for every row); `outputs` holds one pointer for each result, each valid for `rows` values; `row_status` is valid for `rows` values. A bulk call has no formula of its own; each row uses the plain function of the table, and the sources of that function are listed in the `# References` of its Rust doc: convert (spec/convert.yaml), convert_u (spec/uncertain.yaml), factor_value (spec/algebra.yaml).
+/// Runs a function of the bulk table on many rows. Returns 0 when the call ran (a bad row has NaN results and a status that is not 0 in `row_status`), -1 for an unknown function id, -2 for a wrong number of input columns, -3 for a wrong number of output columns, -4 for a column of a wrong length, -5 for a null pointer; after a negative return nothing is written. `inputs` holds one pointer for each input of the function, `input_lens` the length of each (the number of rows, or 1 to use the one value for every row); `outputs` holds one pointer for each result, each valid for `rows` values; `row_status` is valid for `rows` values. A bulk call has no formula of its own; each row uses the plain function of the table, and the sources of that function are listed in the `# References` of its Rust doc: `convert` (spec/convert.yaml), `convert_u` (spec/uncertain.yaml), `factor_value` (spec/algebra.yaml).
 /// # Safety
 /// Each pointer is null or valid as stated above.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_unitsglue_call_batch(function: u32, rows: usize, inputs: *mut *const f64, input_lens: *const usize, outputs: *mut *mut f64, row_status: *mut i32) -> i32 {
+pub unsafe extern "C" fn rm_unitsglue_call_batch(
+    function: u32,
+    rows: usize,
+    inputs: *mut *const f64,
+    input_lens: *const usize,
+    outputs: *mut *mut f64,
+    row_status: *mut i32,
+) -> i32 {
     const NULL: i32 = -5;
-    let Some(entry) = g::bulk::BULK_FUNCTIONS.iter().find(|f| f.id == function) else { return -1 };
+    let Some(entry) = g::bulk::BULK_FUNCTIONS.iter().find(|f| f.id == function) else {
+        return -1;
+    };
     let (n_in, n_out) = (entry.inputs.len(), entry.outputs.len());
-    if inputs.is_null() || input_lens.is_null() || outputs.is_null() || (rows > 0 && row_status.is_null()) {
+    if inputs.is_null()
+        || input_lens.is_null()
+        || outputs.is_null()
+        || (rows > 0 && row_status.is_null())
+    {
         return NULL;
     }
     let mut ins: [&[f64]; g::bulk::MAX_INPUTS] = [&[]; g::bulk::MAX_INPUTS];
@@ -606,7 +619,9 @@ pub unsafe extern "C" fn rm_unitsglue_call_batch(function: u32, rows: usize, inp
     } else {
         &mut []
     };
-    let (Some(ins), Some(outs)) = (ins.get(..n_in), outs.get_mut(..n_out)) else { return -2 };
+    let (Some(ins), Some(outs)) = (ins.get(..n_in), outs.get_mut(..n_out)) else {
+        return -2;
+    };
     match g::bulk::call_batch(function, ins, outs, status) {
         Ok(()) => 0,
         Err(g::bulk::CallError::UnknownFunction) => -1,
