@@ -183,6 +183,7 @@ if TYPE_CHECKING:
     def convert(value: Measured, from_: Unit, to: Unit) -> Measured: ...
     def convert(value: float | Measured, from_: Unit, to: Unit) -> float | Measured:
         """Call the C function rm_unitsglue_convert."""
+        raise NotImplementedError
 
     def convert_f32(value: float, from_: Unit, to: Unit) -> float:
         """Call the C function rm_unitsglue_convert_f32."""
@@ -250,6 +251,7 @@ if TYPE_CHECKING:
     def convert_text(value: Measured, from_: str, to: str) -> Measured: ...
     def convert_text(value: float | Measured, from_: str, to: str) -> float | Measured:
         """Call the C function rm_unitsglue_convert_text."""
+        raise NotImplementedError
 
     def convert_text_f32(value: float, from_: str, to: str) -> float:
         """Call the C function rm_unitsglue_convert_text_f32."""
