@@ -5,26 +5,32 @@ package unitsglue
 // before DimensionMismatchError; NoValueError rejects an overflowing exact map,
 // a nonnormal ratio or zero (except zero), or a nonfinite result. Subnormal results are valid.
 func Convert[T Float](value T, from, to *Unit) (T, error) {
+	y, _, err := convertParts(value, from, to)
+	return y, err
+}
+
+// convertParts returns the converted value and the rounded ratio (with the power of pi).
+func convertParts[T Float](value T, from, to *Unit) (y, r T, err error) {
 	if !isFinite(value) {
-		return 0, &InvalidInputError{Name: "value", Reason: "must be finite"}
+		return 0, 0, &InvalidInputError{Name: "value", Reason: "must be finite"}
 	}
 	c, err := NewConversion(from, to)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	r, err := scaledValue[T](c.Ratio(), c.Pi())
+	r, err = scaledValue[T](c.Ratio(), c.Pi())
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	z, ok := RationalToFloat[T](c.Zero())
 	if !ok {
-		return 0, unitNotFinite()
+		return 0, 0, unitNotFinite()
 	}
-	y := T(value-z) * r
+	y = T(value-z) * r
 	if !isFinite(y) {
-		return 0, unitNotFinite()
+		return 0, 0, unitNotFinite()
 	}
-	return y, nil
+	return y, r, nil
 }
 
 // ConvertExact maps a rational value from source to target units as (value-zero)*ratio.
