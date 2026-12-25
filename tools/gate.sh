@@ -251,6 +251,12 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
+step "Measured rows: the Rust results that Go, Ada, Fortran, C# and Java replay"
+mkdir -p target/measured
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/measured/measured_results.tsv
+RICEMATH_UNITS_GLUE_MEASURED="$PWD/target/measured/measured_results.tsv"
+export RICEMATH_UNITS_GLUE_MEASURED
+
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
@@ -495,6 +501,7 @@ cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fi
 JAVA_NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.BindingTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.ReplayTest target/java/fixture_results.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.MeasuredTest "$RICEMATH_UNITS_GLUE_MEASURED"
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.LoaderTest
 javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/unitsglue/*.java
 
