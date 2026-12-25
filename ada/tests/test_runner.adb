@@ -7,6 +7,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Test_Fixture_Reader;
 with Test_Algebra;
+with Test_Measured;
 with Test_Documentation;
 with Ricemath_Units_Glue; use Ricemath_Units_Glue;
 procedure Test_Runner is
@@ -89,6 +90,8 @@ procedure Test_Runner is
       Result.Add_Test (Caller.Create ("Float helpers", Test_Fixture_Reader.Test_Float_Ops'Access));
       Result.Add_Test (Caller.Create ("Algebra, conversion, format, lookup fixtures", Test_Algebra.Test_Replay'Access));
       Result.Add_Test (Caller.Create ("Algebra, conversion, format, lookup properties", Test_Algebra.Test_Properties'Access));
+      Result.Add_Test (Caller.Create ("Measured rows replay", Test_Measured.Test_Replay'Access));
+      Result.Add_Test (Caller.Create ("Measured edge cases", Test_Measured.Test_Edges'Access));
       Result.Add_Test (Caller.Create ("Ada documentation", Test_Documentation.Check'Access));
       return Result;
    end Suite;

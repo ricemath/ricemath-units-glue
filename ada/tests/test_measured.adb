@@ -70,8 +70,7 @@ package body Test_Measured is
       Plain      : Long_Float;
       E          : Error;
       Bad        : constant array (1 .. 3) of Long_Float :=
-        [-1.0, Long_Float'Last * 2.0, 0.0];
-      Zero       : Long_Float := 0.0;
+        [-1.0, Number ("7FF0000000000000"), Number ("7FF8000000000000")];
    begin
       P.Convert_Text (2.5, "km", "m", Plain, E);
       Assert (E.Kind = Ok, "plain call");
@@ -81,10 +80,8 @@ package body Test_Measured is
       P.Convert_Text ((Value => 32.0, Std_Dev => 1.8), "degF", "degC", Got, E);
       Assert (E.Kind = Ok and then Got.Value = 0.0 and then abs (Got.Std_Dev - 1.0) < 1.0e-12,
               "temperature difference has no offset");
-      Zero := Zero * 0.0;
       for I in Bad'Range loop
-         P.Convert_Text
-           ((Value => 1.0, Std_Dev => (if I = 3 then Zero / Zero else Bad (I))), "m", "km", Got, E);
+         P.Convert_Text ((Value => 1.0, Std_Dev => Bad (I)), "m", "km", Got, E);
          Assert (Names_Std_Dev (E), "bad std_dev " & I'Image);
       end loop;
    end Test_Edges;
