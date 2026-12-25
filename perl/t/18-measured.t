@@ -60,3 +60,4 @@ for my $dev ( -1, $inf, -$inf, $inf - $inf ) {
 }
 
 done_testing;
+1;
