@@ -253,7 +253,8 @@ static int measured_row(MeasuredFn fn, char *line) {
 }
 static int measured_replay(HMODULE dll, const char *path) {
     union { FARPROC address; MeasuredFn call; } fn = {GetProcAddress(dll, "xll_convert_text_u")};
-    FILE *file = fopen(path, "r"); if (file == NULL || fn.address == NULL) { (void)puts("FAIL: missing measured results or function"); return 1; }
+    if (fn.address == NULL) { (void)puts("FAIL: missing measured function"); return 1; }
+    FILE *file = fopen(path, "r"); if (file == NULL) { (void)puts("FAIL: missing measured results"); return 1; }
     static char line[1024]; size_t rows = 0; size_t end_count = SIZE_MAX; int failed = 0;
     while (fgets(line, (int)sizeof(line), file) != NULL && strncmp(line, "END ", 4) != 0) { ++rows; failed += measured_row(fn.call, line); }
     if (strncmp(line, "END ", 4) == 0) { end_count = (size_t)strtoull(line + 4, NULL, 10); }
