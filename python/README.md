@@ -34,6 +34,14 @@ import pyrmathunitsglue as glue
 
 To build from source, read the [Python guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md#install). That guide also holds the technical details. Read also the [install guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-notes.md).
 
+### Platforms and packages
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with CPython 3.11 or later | abi3 wheel | On PyPI |
+| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
+| Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
+
 ## Quick start
 
 The first program converts a length and a temperature:
@@ -714,14 +722,6 @@ InvalidInputError invalid_input value must be finite 0
 The [validation report](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/validation-report.json) records 3,662 checks. Each check compares a result of the Rust core with a value that was computed in a separate way. The checks are 708 exact results, 1,478 `float` results and 1,476 `_f32` results. The Python package gives the same bits as the core.
 
 The largest difference in the report is 1.299, in units of `eps * scale + tiny`. `eps` is the size of one rounding step of the number type. It is not a relative error.
-
-## Platforms and packages
-
-| Platform | Package | State |
-| --- | --- | --- |
-| Linux, macOS and Windows with CPython 3.11 or later | abi3 wheel | On PyPI |
-| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
-| Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
 
 ## Release notes
 
