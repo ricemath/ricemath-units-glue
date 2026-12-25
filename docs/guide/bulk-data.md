@@ -54,9 +54,9 @@ Read the file in parts and call one time for each part. The results are the same
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
 let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
-let all: Vec<f64> = (0..10).map(f64::from).collect();
-let mut out = vec![0.0; 10];
-let mut status = vec![0_i32; 10];
+let all: [f64; 10] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+let mut out = [0.0; 10];
+let mut status = [0_i32; 10];
 for (v, (o, s)) in all.chunks(4).zip(out.chunks_mut(4).zip(status.chunks_mut(4))) {
     call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
 }
@@ -71,9 +71,9 @@ call. Each thread needs its own part of the output.
 ```rust
 use ricemath_units_glue::{UNITS, bulk::call_batch};
 let at = |s: &str| f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap());
-let all: Vec<f64> = (0..8).map(f64::from).collect();
-let mut out = vec![0.0; 8];
-let mut status = vec![0_i32; 8];
+let all: [f64; 8] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+let mut out = [0.0; 8];
+let mut status = [0_i32; 8];
 std::thread::scope(|scope| {
     for (v, (o, s)) in all.chunks(2).zip(out.chunks_mut(2).zip(status.chunks_mut(2))) {
         scope.spawn(move || {
