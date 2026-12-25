@@ -3,6 +3,7 @@
 import importlib
 import os
 import sys
+from typing import Any
 
 import unohelper
 
@@ -10,9 +11,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 bridge = importlib.import_module("bridge")
 unitsglue_table = importlib.import_module("unitsglue_table")
 uno = importlib.import_module("uno")
+XUnitsGlue: Any
 try:
     XUnitsGlue = uno.getClass("com.ricemath.unitsglue.XUnitsGlue")
-except Exception:  # the type is not yet registered while unopkg reads the component
+except uno.getClass("com.sun.star.uno.RuntimeException"):  # the type is not yet registered while unopkg reads the component
     XUnitsGlue = object
 
 
