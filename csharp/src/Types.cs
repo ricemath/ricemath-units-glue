@@ -14,6 +14,9 @@ public readonly record struct Unit(Dimension Dimension, int Pi, Rational Factor,
 /// <summary>A unit with single precision value.</summary>
 public readonly record struct UnitF32(Dimension Dimension, int Pi, Rational Factor, Rational Offset, float Value);
 
+/// <summary>A value with its standard deviation, in the unit of the value. A standard deviation of 0 means an exact value.</summary>
+public readonly record struct Measured(double Value, double StdDev);
+
 /// <summary>A conversion map (v - Zero) * Ratio * pi^Pi.</summary>
 public readonly record struct Conversion(Rational Ratio, int Pi, Rational Zero);
 
