@@ -11,6 +11,7 @@ with Ricemath_Units_Glue.Parse;
 
 package body Test_Measured is
    use AUnit.Assertions;
+   use type Interfaces.Unsigned_64;
 
    package A is new Ricemath_Units_Glue.Algebra (Long_Float);
    package P is new Ricemath_Units_Glue.Parse (A);
