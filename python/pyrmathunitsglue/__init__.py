@@ -259,7 +259,7 @@ else:
     try:
         from . import _native_pyo3 as _backend
     except ImportError:
-        from . import _errors, _functions
+        from . import _errors, _functions, _measured
         from . import _native as _backend
         from ._native import LIB, LibraryNotFoundError
 
@@ -267,6 +267,12 @@ else:
         _exports = (
             {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
         )
+        _exports |= {"Measured": _measured.Measured}
+        for _name, _measure in (
+            ("convert", _measured.convert_measured),
+            ("convert_text", _measured.convert_text_measured),
+        ):
+            _exports[_name] = _measured.accept_measured(_exports[_name], _measure)
     else:
         from importlib import metadata as _metadata
 
