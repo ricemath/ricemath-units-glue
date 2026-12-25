@@ -13,4 +13,3 @@ __pycache__/
 /wasm/js/LICENSE-MIT
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
-swift/.build/

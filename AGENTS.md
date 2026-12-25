@@ -107,8 +107,6 @@ layout, rows).
 12. Java rows edit `java/`, `tools/gate.sh`, this file-set rule and the user pages and page checker. Java uses the final Java 22 FFM API with no third-party dependency. Tests are plain Java main programs, with strict javac and javadoc checks in the gate.
 13. C# rows edit `csharp/`, `tools/gate.sh`, this file-set rule and the user pages and page checker. C# targets net10.0 with source-generated P/Invoke and no third-party package. Tests are a console program with a non-zero exit code on failure; the gate restores with no package source.
 
-15. Swift rows edit `swift/`, `tools/swift_gate.sh`, `tools/check_swift_page.py`, `tools/gate.sh`, `docs/language-coverage.md` and the user pages. `swift/` is a Swift 6 package (tools version 6.0, no dependency, no `unsafeFlags`) over the C library through the system library target `CRiceMathUnitsGlue`; its XCTest tests are in `swift/tests/RiceMathUnitsGlueTests/` (coverage, replay, errors, threads), run in the gate step "Swift" with a skipped test or zero executed tests as a failure; `swift/Sources/RiceMathUnitsGlueExample/` holds the example that `swift/README.md` shows. The build folder `swift/.build/` is never committed (build output goes to `target/swift`).
-
 16. Visual Basic rows edit `vb/` (`vb/example/`, `vb/tests/`, `vb/Directory.Build.props`, `vb/README.md`), `tools/vb_gate.sh`, `tools/gate.sh` and the user pages. Visual Basic has no wrapper of its own: it references `csharp/src/RiceMath.UnitsGlue.csproj`. The tests are a plain program (no test package); build output stays in `target/vb/`.
 
 ## 7. Where things are

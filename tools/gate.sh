@@ -593,9 +593,6 @@ for number, line in enumerate(workflow.splitlines(), 1):
 PY_POM
 
 
-step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
-bash tools/swift_gate.sh
-
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
