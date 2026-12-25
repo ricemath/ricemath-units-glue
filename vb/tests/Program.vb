@@ -203,7 +203,7 @@ Module Program
             seen = True
             Require(problem.Kind = ErrorKind.DimensionMismatch, "Kind is " & problem.Kind.ToString())
             Require(Not problem.Detail Is Nothing, "No detail")
-            Console.WriteLine("     fields: set=" & problem.Detail.Set.ToString() & " field=" & problem.Detail.Field & " reason=" & problem.Detail.Reason)
+            Require(Not problem.Detail.Field Is Nothing AndAlso Not problem.Detail.Reason Is Nothing, "The fields are missing")
             Require(problem.Message.Contains("DimensionMismatch"), "Message has no kind")
         End Try
         Require(seen, "The call did not fail")
