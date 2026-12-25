@@ -9,6 +9,7 @@ table. (c) The rustdoc of call_batch has a References part.
 """
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -50,6 +51,68 @@ def fits(params: str, result: str | None) -> bool:
     return bool(kinds) and all(k in FIT_PARAMS for k in kinds) and (result or "") in FIT_RESULTS
 
 
+LANGUAGE_MARKS = (
+    ("Rust", "src/bulk.rs", "pub fn call_batch("),
+    ("C", "capi/src/lib.rs", "rm_unitsglue_call_batch"),
+    ("Python", "python/pyrmathunitsglue/_bulk.py", "def call_batch("),
+)
+TIMING_KEYS = {"function", "rows", "loop_ns_per_row", "bulk_ns_per_row"}
+PAGES_WITH_BULK = ("README.md", "CHANGELOG.md", "python/README.md", "docs/c-api.md")
+
+
+def read(root: pathlib.Path, rel: str) -> str:
+    """Return the text of a file of the tree, or an empty text when it is missing."""
+    path = root / rel
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def check_facts(root: pathlib.Path, names: list[str]) -> list[str]:
+    """Compare docs/bulk-facts.json with the code and check the shape of its timings."""
+    text = read(root, "docs/bulk-facts.json")
+    if not text:
+        return ["docs/bulk-facts.json is missing"]
+    facts = json.loads(text)
+    errors = []
+    if facts.get("bulk_functions") != len(names):
+        errors.append(
+            f"docs/bulk-facts.json: bulk_functions is {facts.get('bulk_functions')},"
+            f" the table has {len(names)}"
+        )
+    have = sorted(lang for lang, rel, mark in LANGUAGE_MARKS if mark in read(root, rel))
+    if sorted(facts.get("languages", [])) != have:
+        errors.append(
+            f"docs/bulk-facts.json: languages are {facts.get('languages')}, the code has {have}"
+        )
+    for row in facts.get("timings", []):
+        if set(row) != TIMING_KEYS:
+            errors.append(f"docs/bulk-facts.json: a timing has the keys {sorted(row)}")
+        elif row["function"] not in names:
+            errors.append(f"docs/bulk-facts.json: timing of {row['function']} is not in the table")
+    if not facts.get("timings"):
+        errors.append("docs/bulk-facts.json: no timings")
+    return errors
+
+
+def check_docs(root: pathlib.Path, names: list[str]) -> list[str]:
+    """Check the benchmark table, the Sources lines and the pages that tell of the bulk call."""
+    errors = check_facts(root, names)
+    bench = read(root, "docs/benchmarks.md")
+    for row in ("Python loop", "Bulk call", "Rust loop", "| 1000 |", "| 100000 |", "cargo bench"):
+        if row not in bench:
+            errors.append(f"docs/benchmarks.md: no '{row}'")
+    functions = read(root, "docs/pages/functions.md")
+    for name in names:
+        section = functions.partition(f"\n### `{name}`\n")[2].split("\n#", 1)[0]
+        if "\n- **Sources:**" not in "\n" + section:
+            errors.append(f"docs/pages/functions.md: no Sources line for {name}")
+    errors += [
+        f"{rel}: does not tell of the bulk call"
+        for rel in PAGES_WITH_BULK
+        if "bulk" not in read(root, rel).lower()
+    ]
+    return errors
+
+
 def check(root: pathlib.Path) -> list[str]:
     """Return the faults of the tree at root."""
     errors = []
@@ -73,7 +136,7 @@ def check(root: pathlib.Path) -> list[str]:
     docs = (root / "src" / "bulk.rs").read_text(encoding="utf-8")
     if "/// # References" not in docs:
         errors.append("src/bulk.rs: the rustdoc has no '# References' part")
-    return errors
+    return errors + check_docs(root, names)
 
 
 def main() -> int:
