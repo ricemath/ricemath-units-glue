@@ -12,8 +12,6 @@ license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
 dependencies = []
 
-[project.optional-dependencies]
-numpy = ["numpy>=1.26"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -32,6 +30,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
     "Typing :: Typed",
 ]
+
+[project.optional-dependencies]
+numpy = ["numpy>=1.26"]
 
 [project.urls]
 Homepage = "https://github.com/ricemath/ricemath-units-glue"
