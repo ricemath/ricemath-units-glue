@@ -86,7 +86,9 @@ def xcu(fns: list[dict[str, Any]]) -> str:
         display = "UNITSGLUE_" + str(f["name"])
         o.append(f'    <node oor:name={quoteattr(str(f["method"]))} oor:op="replace">')
         o.extend((prop(5, "DisplayName", display), prop(5, "Description", str(f["description"]))))
-        o.extend(('     <prop oor:name="Category" oor:type="xs:string"><value>Add-In</value></prop>', prop(5, "CompatibilityName", display)))
+        category = '     <prop oor:name="Category" oor:type="xs:string">'
+        category += "<value>Add-In</value></prop>"
+        o.extend((category, prop(5, "CompatibilityName", display)))
         o.append('     <node oor:name="Parameters">')
         for p in f["parameters"]:
             o.append(f'      <node oor:name={quoteattr(p["idl"])} oor:op="replace">')
