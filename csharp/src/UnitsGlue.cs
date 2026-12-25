@@ -112,6 +112,9 @@ public static unsafe class UnitsGlue
     /// <summary>Converts a value between two unit expressions.</summary>
     public static float ConvertText(float value, string from, string to)
     { Check(Native.ConvertText(value, Bytes(from), Len(from), Bytes(to), Len(to), out float o, out var d), d); return o; }
+    /// <summary>Converts a value with its standard deviation between two unit expressions. The value has the bits of the plain call; the standard deviation is multiplied by the absolute value of the ratio and no offset is added. A bad standard deviation throws an error that names std_dev.</summary>
+    public static Measured ConvertText(Measured value, string from, string to)
+    { Check(Native.ConvertTextU(value.Value, value.StdDev, Bytes(from), Len(from), Bytes(to), Len(to), out Measured o, out var d), d); return o; }
 
     /// <summary>Converts each value of a slice. If one conversion fails, the destination is not changed.</summary>
     public static void ConvertSlice(ReadOnlySpan<double> values, Unit from, Unit to, Span<double> destination)

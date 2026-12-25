@@ -125,6 +125,8 @@ layout, rows).
 | `spec/` | One spec per module |
 | `docs/` | Generated reports (made by rows) |
 
+14. The LibreOffice extension `libreoffice/` (Python over ctypes, no dependency) is made by `tools/gen_libreoffice.py` (never edit `libreoffice/generated/` by hand) and `tools/build_oxt.py`; its rows edit `libreoffice/`, those two tools, `tests/libreoffice.rs` and the LibreOffice steps of `tools/gate.sh`. The Calc test runs only when `soffice` and `unopkg` are installed; the gate then prints `LibreOffice test not run: soffice is not installed`.
+
 ## C library error details
 
 The last argument of a C function is `detail` (`rm_unitsglue_error_detail *`); it may be null.

@@ -196,6 +196,9 @@ step "user pages: functions.md and every page with the user-page line (standard-
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "bulk table: citations and coverage (standard-library check)"
+python3 -I tools/check_bulk.py
+
 step "public function rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -250,6 +253,12 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
+
+step "Measured rows: the Rust results that Go, Ada, Fortran, C# and Java replay"
+mkdir -p target/measured
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/measured/measured_results.tsv
+RICEMATH_UNITS_GLUE_MEASURED="$PWD/target/measured/measured_results.tsv"
+export RICEMATH_UNITS_GLUE_MEASURED
 
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
@@ -345,7 +354,9 @@ for f in $perl_files; do
   perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
 done
 step "Perl: tests under prove"
-prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/perl/measured_results.tsv
+RICEMATH_MEASURED="$PWD/target/perl/measured_results.tsv" prove -I perl/lib perl/t/[01]*.t perl/t/20-docs.t
 step "Perl: standalone CPAN tarball, metadata, distcheck and unpacked make test"
 prove -I perl/lib perl/t/21-dist.t
 
@@ -357,9 +368,21 @@ cargo build --offline --locked $J --release -p ricemath-units-glue-capi
 mkdir -p target/capi
 
 step "C library: header names equal the exported symbols"
-grep -v '^/\*' capi/include/ricemath_unitsglue.h | grep -oE 'rm_unitsglue_[a-z0-9_]+\(' | tr -d '(' | sort > target/capi/declared.txt
+grep -hv '^/\*' capi/include/ricemath_unitsglue.h capi/include/ricemath_unitsglue_uncertain.h | grep -oE 'rm_unitsglue_[a-z0-9_]+\(' | tr -d '(' | sort > target/capi/declared.txt
 nm -D --defined-only target/release/libricemath_units_glue_capi.so | awk '$3 ~ /^rm_unitsglue_/ { print $3 }' | sort > target/capi/exported.txt
 diff -u target/capi/declared.txt target/capi/exported.txt
+
+step "LibreOffice: generated files are current"
+python3 -I tools/gen_libreoffice.py --check
+
+step "LibreOffice: files, fixture replay, two equal builds, Calc test (skipped when soffice is missing)"
+python3 -I libreoffice/tests/files_check.py
+python3 -I libreoffice/tests/replay.py target/release/libricemath_units_glue_capi.so
+mkdir -p target/lo
+python3 -I tools/build_oxt.py target/lo/a.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
+python3 -I tools/build_oxt.py target/lo/b.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
+cmp target/lo/a.oxt target/lo/b.oxt
+python3 -I libreoffice/tests/soffice_test.py target/lo/a.oxt target/release/libricemath_units_glue_capi.so
 
 step "C library: header is valid C99 and C++11"
 echo '#include "capi/include/ricemath_unitsglue.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c -
@@ -412,6 +435,8 @@ cp target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm target/wa
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/wasm/measured_results.tsv
+node wasm/tests/measured.mjs target/wasm/units-glue.wasm target/wasm/measured_results.tsv
 node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
@@ -464,7 +489,7 @@ assert "<dependency " not in spec, "package has a dependency"
 assert any(n.startswith(f"runtimes/{rid}/native/") for n in names), names
 assert "README.md" in names and any(n.endswith("RiceMath.UnitsGlue.xml") for n in names), names
 PY
-dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --source "$PWD/target/csharp-pkg" -p:ReplayPackageVersion="$CS_VERSION"
+dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --packages target/csharp-pkg-test/packages --source "$PWD/target/csharp-pkg" -p:ReplayPackageVersion="$CS_VERSION"
 dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -warnaserror -p:ReplayPackageVersion="$CS_VERSION"
 env -u RICEMATH_UNITS_GLUE_LIB dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
 test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
@@ -479,6 +504,7 @@ cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fi
 JAVA_NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.BindingTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.ReplayTest target/java/fixture_results.tsv
+java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.MeasuredTest "$RICEMATH_UNITS_GLUE_MEASURED"
 java --enable-native-access=ALL-UNNAMED -Dricemath.units-glue.lib="$JAVA_NATIVE" -cp target/java com.ricemath.unitsglue.LoaderTest
 javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/unitsglue/*.java
 
@@ -554,7 +580,8 @@ ruff check --config tools/lint/ruff.toml python && ruff format --config tools/li
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/python/measured_results.tsv
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_UNITS_GLUE_MEASURED="$PWD/target/python/measured_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
@@ -645,7 +672,8 @@ cargo build --offline --locked $J --release -p ricemath-units-glue-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_units_glue_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_unitsglue_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath(fullfile(pwd, 'matlab', 'src'), fullfile(pwd, 'matlab', 'generated'), fullfile(pwd, 'target', 'matlab'), fullfile(pwd, 'matlab', 'tests')); exit(run_tests())"
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/matlab/measured_results.tsv
+RICEMATH_UNITS_GLUE_MEASURED="$PWD/target/matlab/measured_results.tsv" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath(fullfile(pwd, 'matlab', 'src'), fullfile(pwd, 'matlab', 'generated'), fullfile(pwd, 'target', 'matlab'), fullfile(pwd, 'matlab', 'tests')); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
@@ -718,5 +746,6 @@ r_work=$(mktemp -d "${TMPDIR:-/tmp}/rpkg.XXXXXX")
 mkdir -p "$r_work/lib" "$r_work/src"
 cp -R r/. "$r_work/src/"
 RICEMATH_CAPI_INCLUDE="$PWD/capi/include" RICEMATH_CAPI_LIB="$PWD/target/release" R CMD INSTALL --no-docs -l "$r_work/lib" "$r_work/src" > "$r_work/install.log" 2>&1 || { cat "$r_work/install.log"; fail "R package build failed"; }
-(cd r/tests && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
+cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > "$r_work/measured_results.tsv"
+(cd r/tests && RICEMATH_MEASURED="$r_work/measured_results.tsv" RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
 printf '\nGATE GREEN\n'

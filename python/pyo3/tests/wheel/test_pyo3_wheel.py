@@ -34,7 +34,7 @@ def test_installed_wheel_uses_pyo3() -> None:
     assert vars(glue)["_backend"] is backend
     assert Path(backend.__file__).resolve().parent == location.parent
     assert glue.Unit is backend.Unit
-    assert glue.convert is backend.convert
+    assert vars(glue.convert)["__wrapped__"] is backend.convert
     assert glue.UnitsGlueError is backend.UnitsGlueError
 
 

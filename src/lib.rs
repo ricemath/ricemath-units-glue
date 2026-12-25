@@ -56,11 +56,13 @@ pub mod unit;
 
 pub mod algebra;
 pub mod batch;
+pub mod bulk;
 pub mod convert;
 pub mod format;
 pub mod lookup;
 pub mod parse;
 pub mod signature;
+pub mod uncertain;
 
 pub use dimension::{BASE_COUNT, BASE_UNITS, Dimension};
 pub use error::Error;

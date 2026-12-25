@@ -21,6 +21,7 @@ MODULES = [
     "batch",
     "format",
     "signature",
+    "uncertain",
 ]
 FIXTURE_FILES = ["values.tsv", "values_f32.tsv", "exact.tsv"]
 KEYS = [
@@ -148,7 +149,8 @@ class Specs:
             self.owner[f] = where
             if f"pub fn {f}<" not in text and f"pub fn {f}(" not in text:
                 self.errors.append(f"{where}: signatures do not name pub fn {f}")
-        self.fixture(where, top["fixture"], listed)
+        if not top["fixture"].startswith("none"):
+            self.fixture(where, top["fixture"], listed)
         tests = self.citations_and_routes(where, text)
         self.status(where, top, listed, tests)
 

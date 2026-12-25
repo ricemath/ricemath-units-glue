@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from dataclasses import dataclass as _dataclass
     from enum import IntEnum as _IntEnum
+    from typing import overload as _overload
 
     # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
     # which the wheel does not hold, so the run-time names come from the backend below.
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
         "ErrorKind",
         "InvalidInputError",
         "LibraryNotFoundError",
+        "Measured",
         "NoValueError",
         "NullPointerError",
         "PanicError",
@@ -168,8 +170,20 @@ if TYPE_CHECKING:
     def conversion_f32(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion_f32."""
 
-    def convert(value: float, from_: Unit, to: Unit) -> float:
+    @_dataclass(frozen=True)
+    class Measured:
+        """A value with its standard deviation, in the unit of the value."""
+
+        nominal: float
+        std_dev: float
+
+    @_overload
+    def convert(value: float, from_: Unit, to: Unit) -> float: ...
+    @_overload
+    def convert(value: Measured, from_: Unit, to: Unit) -> Measured: ...
+    def convert(value: float | Measured, from_: Unit, to: Unit) -> float | Measured:
         """Call the C function rm_unitsglue_convert."""
+        raise NotImplementedError
 
     def convert_f32(value: float, from_: Unit, to: Unit) -> float:
         """Call the C function rm_unitsglue_convert_f32."""
@@ -231,8 +245,13 @@ if TYPE_CHECKING:
     def parse_unit_f32(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit_f32."""
 
-    def convert_text(value: float, from_: str, to: str) -> float:
+    @_overload
+    def convert_text(value: float, from_: str, to: str) -> float: ...
+    @_overload
+    def convert_text(value: Measured, from_: str, to: str) -> Measured: ...
+    def convert_text(value: float | Measured, from_: str, to: str) -> float | Measured:
         """Call the C function rm_unitsglue_convert_text."""
+        raise NotImplementedError
 
     def convert_text_f32(value: float, from_: str, to: str) -> float:
         """Call the C function rm_unitsglue_convert_text_f32."""
@@ -255,11 +274,13 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 else:
+    from functools import wraps
+
     # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
     try:
         from . import _native_pyo3 as _backend
     except ImportError:
-        from . import _errors, _functions
+        from . import _errors, _functions, _measured
         from . import _native as _backend
         from ._native import LIB, LibraryNotFoundError
 
@@ -267,6 +288,12 @@ else:
         _exports = (
             {"LibraryNotFoundError": LibraryNotFoundError} | _errors.EXPORTS | _functions.EXPORTS
         )
+        _exports |= {"Measured": _measured.Measured}
+        for _name, _measure in (
+            ("convert", _measured.convert_measured),
+            ("convert_text", _measured.convert_text_measured),
+        ):
+            _exports[_name] = _measured.accept_measured(_exports[_name], _measure)
     else:
         from importlib import metadata as _metadata
 
@@ -280,4 +307,22 @@ else:
             __version__ = _metadata.version("pyrmathunitsglue")
         except _metadata.PackageNotFoundError:
             __version__ = "0.1.2"
+        from . import _measured_type
+
+        def _lazy(plain: object, name: str) -> object:
+            """Take a measured value too; the ctypes layer loads only on that call."""
+
+            @wraps(plain)  # type: ignore[arg-type]
+            def call(value: object, from_: object, to: object) -> object:
+                if hasattr(value, "nominal") and hasattr(value, "std_dev"):
+                    from . import _measured
+
+                    return getattr(_measured, name)(value, from_, to)
+                return plain(value, from_, to)  # type: ignore[operator]
+
+            return call
+
+        _exports["Measured"] = _measured_type.Measured
+        _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
+        _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
     globals().update(_exports, __all__=sorted(_exports))

@@ -197,4 +197,33 @@ package body Ricemath_Units_Glue.Parse is
       end if;
       C.Convert (Value, U, V, Result, Status);
    end Convert_Text;
+   procedure Convert_Text
+     (Value    : Measured;
+      From, To : String;
+      Result   : out Measured;
+      Status   : out Error)
+   is
+      U, V : Unit;
+   begin
+      Result := (Value => 0.0, Std_Dev => 0.0);
+      if not F.Is_Finite (Value.Std_Dev) then
+         Status := Invalid ("std_dev", "must be finite");
+         return;
+      elsif Value.Std_Dev < 0.0 then
+         Status := Invalid ("std_dev", "must not be negative");
+         return;
+      elsif not F.Is_Finite (Value.Value) then
+         Status := Invalid ("value", "must be finite");
+         return;
+      end if;
+      Parse_Unit (From, U, Status);
+      if Status.Kind /= Ok then
+         return;
+      end if;
+      Parse_Unit (To, V, Status);
+      if Status.Kind /= Ok then
+         return;
+      end if;
+      C.Convert (Value, U, V, Result, Status);
+   end Convert_Text;
 end Ricemath_Units_Glue.Parse;

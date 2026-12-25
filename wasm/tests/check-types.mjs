@@ -14,7 +14,7 @@ assert.deepEqual(values, names(declarations,
 const m = await wrapper.load(readFileSync(process.argv[2] ?? 'target/wasm/units-glue.wasm'));
 const body = declarations.match(/export interface Functions\s*\{([^}]+)\}/)?.[1];
 assert.ok(body, 'Functions declaration is missing');
-const members = names(body, /^\s+(\w+)\(/gm);
+const members = names(body, /^\s+(\w+)[(<]/gm);
 for (const precision of [m.f64, m.f32]) assert.deepEqual(members, Object.keys(precision).sort());
 assert.equal(Object.hasOwn(pkg, 'private'), false, 'the npm package is public');
 for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {

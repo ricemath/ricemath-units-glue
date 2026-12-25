@@ -46,6 +46,9 @@ def _encode(value: object, kind: type) -> object:
     return kind(*cast("tuple[int, ...]", value)) if issubclass(kind, ct.Array) else value
 
 
+encode = _encode
+
+
 def _decode(value: object) -> object:
     if isinstance(value, native.I128):
         return sum(getattr(value, n) << shift for n, shift in (("hi", 64), ("lo", 0)))

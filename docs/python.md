@@ -118,6 +118,7 @@ at the C boundary. `from_` is the Python spelling of the C parameter `from`.
 | `parse_unit`, `parse_unit_f32` | `rm_unitsglue_parse_unit`, `rm_unitsglue_parse_unit_f32` | `Unit` |
 | `convert_text`, `convert_text_f32` | `rm_unitsglue_convert_text`, `rm_unitsglue_convert_text_f32` | `float` |
 | `arguments`, `arguments_f32` | `rm_unitsglue_arguments`, `rm_unitsglue_arguments_f32` | tuple of `Argument` |
+| `Measured` | `rm_measured` | Record with `nominal` and `std_dev`; pass it to `convert` or `convert_text` to get a `Measured` result |
 | `find_argument`, `find_argument_f32` | `rm_unitsglue_find_argument`, `rm_unitsglue_find_argument_f32` | `Argument` |
 | `check_argument`, `check_argument_f32` | `rm_unitsglue_check_argument`, `rm_unitsglue_check_argument_f32` | `Conversion` |
 

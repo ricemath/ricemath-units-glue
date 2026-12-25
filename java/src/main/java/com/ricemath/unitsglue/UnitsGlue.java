@@ -313,6 +313,25 @@ public final class UnitsGlue {
         }
     }
 
+    /** Convert a value with its standard deviation between two unit expressions.
+     * The value has the bits of the plain call. The standard deviation is multiplied by the absolute
+     * value of the ratio; an offset is never added to it.
+     * @param value value and standard deviation
+     * @param from from input
+     * @param to to input
+     * @return the converted value and standard deviation
+     * @throws UnitsGlueException when the C library rejects the input; a bad standard deviation names std_dev
+     */
+    public static Measured convertText(Measured value, String from, String to) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(16, 8);
+            MemorySegment fromText = arena.allocateFrom(from);
+            MemorySegment toText = arena.allocateFrom(to);
+            Native.call(arena, "convert_text_u", out, value.value(), value.stdDev(), fromText, fromText.byteSize() - 1, toText, toText.byteSize() - 1);
+            return new Measured(out.get(ValueLayout.JAVA_DOUBLE, 0), out.get(ValueLayout.JAVA_DOUBLE, 8));
+        }
+    }
+
     /** Call the C find_argument operation with double precision.
      * @param krate krate input
      * @param function function input
