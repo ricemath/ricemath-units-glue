@@ -200,3 +200,10 @@ It prints `pyrmathunitsglue._errors` for the ctypes layer.
   Each `Argument` holds a `Unit` in the field `unit`.
 - The `value` field of a `Unit` is a `float`.
   It is the float form of the factor, in f64 or in f32.
+
+<!-- build-notes -->
+## How the source package and free-threaded wheels are built
+
+The workflow `wheels.yml` builds the source package with `maturin sdist`, and it holds only Rust and Python sources.
+The module file keeps the C functions, so the ctypes layer loads them from that file when no C library is installed.
+The free-threaded wheel uses the feature `free-threaded` without `abi3` and marks the module as safe to run without the GIL; the artifacts have names that start with `extra-`.

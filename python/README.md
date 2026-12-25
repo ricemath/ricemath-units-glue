@@ -34,6 +34,14 @@ import pyrmathunitsglue as glue
 
 To build from source, read the [Python guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python.md#install). That guide also holds the technical details. Read also the [install guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/python-notes.md).
 
+### Platforms and packages
+
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with CPython 3.11 or later | abi3 wheel | On PyPI |
+| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
+| Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
+
 ## Quick start
 
 The first program converts a length and a temperature:
