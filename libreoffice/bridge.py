@@ -1,0 +1,413 @@
+"""Calls of the C library of capi/ for the LibreOffice Calc functions (ctypes, standard library only).
+
+A Calc add-in cannot raise a readable error: an exception shows only a number code. So a failure of the
+library is a text that starts with "#", gives the error kind and names the argument, for example
+"#INVALID_INPUT: value". The library is loaded once.
+"""
+
+import ctypes
+import importlib
+import json
+import math
+import os
+import platform
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SYSTEMS = {"linux": "linux", "windows": "windows", "darwin": "macos"}
+_MACHINES = {"x86_64": "x86_64", "amd64": "x86_64", "arm64": "arm64", "aarch64": "arm64"}
+_FILES = {"linux": "libricemath_units_glue_capi.so", "windows": "ricemath_units_glue_capi.dll", "macos": "libricemath_units_glue_capi.dylib"}
+_I32_MIN = -(2**31)
+_I32_MAX = 2**31 - 1
+_I128_MIN = -(2**127)
+_I128_MAX = 2**127 - 1
+
+
+class I128(ctypes.Structure):
+    """An i128 in two words."""
+
+    _fields_ = [("lo", ctypes.c_uint64), ("hi", ctypes.c_int64)]
+
+
+class Unit(ctypes.Structure):
+    """RmUnitsglueUnit."""
+
+    _fields_ = [("exponents", ctypes.c_int32 * 7), ("pi", ctypes.c_int32), ("factor_num", I128), ("factor_den", I128), ("offset_num", I128), ("offset_den", I128), ("value", ctypes.c_double)]
+
+
+class Text(ctypes.Structure):
+    """RmUnitsglueText."""
+
+    _fields_ = [("ptr", ctypes.c_void_p), ("len", ctypes.c_size_t)]
+
+
+class Rational(ctypes.Structure):
+    """RmUnitsglueRational."""
+
+    _fields_ = [("num", I128), ("den", I128)]
+
+
+class Conversion(ctypes.Structure):
+    """RmUnitsglueConversion."""
+
+    _fields_ = [("ratio", Rational), ("pi", ctypes.c_int32), ("zero", Rational)]
+
+
+class Prefix(ctypes.Structure):
+    """RmUnitsgluePrefix."""
+
+    _fields_ = [("symbol", Text), ("name", Text), ("exponent", ctypes.c_int32)]
+
+
+class Argument(ctypes.Structure):
+    """RmUnitsglueArgument."""
+
+    _fields_ = [("krate", Text), ("function", Text), ("variant", Text), ("name", Text), ("stated", Text), ("expression", Text), ("role", ctypes.c_int32), ("unit", Unit)]
+
+
+class Detail(ctypes.Structure):
+    """RmUnitsglueErrorDetail."""
+
+    _fields_ = [("code", ctypes.c_int32), ("set", ctypes.c_uint32), ("expected", ctypes.c_uint64), ("found", ctypes.c_uint64), ("index", ctypes.c_uint64), ("expected_value", ctypes.c_double), ("found_value", ctypes.c_double), ("field", ctypes.c_char * 32), ("reason", ctypes.c_char * 128)]
+
+
+class Failure(Exception):
+    """A failure with the kind name and the argument name."""
+
+    def __init__(self, kind, argument):
+        super().__init__(kind, argument)
+        self.kind = kind
+        self.argument = argument
+
+    def text(self):
+        """Return the cell text."""
+        return f"#{self.kind}: {self.argument}" if self.argument else "#" + self.kind
+
+
+_state: dict = {"lib": None}
+
+
+def platform_key():
+    """Return the folder name under lib/ for this machine."""
+    system = _SYSTEMS.get(platform.system().lower(), platform.system().lower())
+    machine = _MACHINES.get(platform.machine().lower(), platform.machine().lower())
+    return f"{system}-{machine}"
+
+
+def library_path():
+    """Return the path of the library file for this platform, inside the extension folder."""
+    key = platform_key()
+    return os.path.join(_HERE, "lib", key, _FILES.get(key.split("-")[0], "libricemath_units_glue_capi.so"))
+
+
+def load(path=None):
+    """Load the library once and return it."""
+    if _state["lib"] is None:
+        lib = ctypes.CDLL(path or library_path())
+        lib.rm_unitsglue_error_kind_name.restype = ctypes.c_char_p
+        lib.rm_unitsglue_version.restype = ctypes.c_char_p
+        _state["lib"] = lib
+    return _state["lib"]
+
+
+def _i128(n, name):
+    if isinstance(n, bool) or not isinstance(n, int) or not _I128_MIN <= n <= _I128_MAX:
+        raise Failure("INVALID_INPUT", name)
+    return I128(n & (2**64 - 1), n >> 64)
+
+
+def _int(v):
+    return (v.hi << 64) | v.lo
+
+
+def _text_of(t):
+    return ctypes.string_at(t.ptr, t.len).decode("utf-8") if t.len else ""
+
+
+def _bytes(value, name):
+    if not isinstance(value, str):
+        raise Failure("INVALID_INPUT", name)
+    return value.encode("utf-8")
+
+
+def _number(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise Failure("INVALID_INPUT", name)
+    return float(value)
+
+
+def _integer(value, name, low=_I32_MIN, high=_I32_MAX):
+    n = _number(value, name)
+    if math.isnan(n) or n != int(n) or not low <= n <= high:
+        raise Failure("INVALID_INPUT", name)
+    return int(n)
+
+
+def _cells(value, name):
+    if isinstance(value, (tuple, list)):
+        out = []
+        for item in value:
+            out.extend(item if isinstance(item, (tuple, list)) else [item])
+        return out
+    raise Failure("INVALID_INPUT", name)
+
+
+def _status(code, names):
+    """Raise Failure for a non-zero code; names are the argument names by position."""
+    if code == 0:
+        return
+    kind = load().rm_unitsglue_error_kind_name(code).decode("ascii").upper()
+    position = code >> 8
+    argument = names[position - 1] if 0 < position <= len(names) else ""
+    raise Failure(kind, argument)
+
+
+def _run(name, names, *args):
+    """Call a C function whose last argument is the detail; return the code through _status."""
+    detail = Detail()
+    code = getattr(load(), "rm_unitsglue_" + name)(*args, ctypes.byref(detail))
+    if code != 0 and detail.field and not (code >> 8):
+        raise Failure(load().rm_unitsglue_error_kind_name(code).decode("ascii").upper(), detail.field.decode("ascii"))
+    _status(code, names)
+
+
+def _unit_in(value, name):
+    """A unit from unit text or from a row of 13 cells."""
+    if isinstance(value, str):
+        return parse_unit_raw(value, name)
+    cells = _cells(value, name)
+    if len(cells) != 13:
+        raise Failure("INVALID_INPUT", name)
+    u = Unit()
+    for i in range(7):
+        u.exponents[i] = _integer(cells[i], name)
+    u.pi = _integer(cells[7], name, -4, 4)
+    u.factor_num, u.factor_den, u.offset_num, u.offset_den = (_i128(_exact(cells[i], name), name) for i in range(8, 12))
+    u.value = _number(cells[12], name)
+    return u
+
+
+def _exact(cell, name):
+    if isinstance(cell, str):
+        text = cell.strip()
+        if text.lstrip("-").isdigit():
+            return int(text)
+        raise Failure("INVALID_INPUT", name)
+    n = _number(cell, name)
+    if n != int(n):
+        raise Failure("INVALID_INPUT", name)
+    return int(n)
+
+
+def _unit_row(u):
+    cells = [float(e) for e in u.exponents] + [float(u.pi)]
+    return cells + [str(_int(x)) for x in (u.factor_num, u.factor_den, u.offset_num, u.offset_den)] + [u.value]
+
+
+def _rational_row(r):
+    return [str(_int(r.num)), str(_int(r.den))]
+
+
+def _conversion_row(c):
+    return _rational_row(c.ratio) + [float(c.pi)] + _rational_row(c.zero)
+
+
+def _argument_row(a):
+    head = [_text_of(getattr(a, f)) for f in ("krate", "function", "variant", "name", "stated", "expression")]
+    return head + [float(a.role)] + _unit_row(a.unit)
+
+
+def parse_unit_raw(text, name="text"):
+    """Parse a unit expression into a Unit struct."""
+    raw = _bytes(text, name)
+    u = Unit()
+    _run("parse_unit", [name], ctypes.c_char_p(raw), ctypes.c_size_t(len(raw)), ctypes.byref(u))
+    return u
+
+
+def _two(fn, a, b, names):
+    out = Unit()
+    _run(fn, names, ctypes.byref(_unit_in(a, names[0])), ctypes.byref(_unit_in(b, names[1])), ctypes.byref(out))
+    return (_unit_row(out),)
+
+
+def product(a, b):
+    """Multiply two units."""
+    return _two("product", a, b, ["a", "b"])
+
+
+def quotient(a, b):
+    """Divide two units."""
+    return _two("quotient", a, b, ["a", "b"])
+
+
+def power(u, k):
+    """Raise a unit to an integer power."""
+    out = Unit()
+    _run("power", ["u", "k"], ctypes.byref(_unit_in(u, "u")), ctypes.c_int32(_integer(k, "k")), ctypes.byref(out))
+    return (_unit_row(out),)
+
+
+def root(u, n):
+    """Take an exact root of a unit."""
+    out = Unit()
+    _run("root", ["u", "n"], ctypes.byref(_unit_in(u, "u")), ctypes.c_int32(_integer(n, "n", 1)), ctypes.byref(out))
+    return (_unit_row(out),)
+
+
+def factor_value(u):
+    """Return the SI factor."""
+    out = ctypes.c_double()
+    _run("factor_value", ["u"], ctypes.byref(_unit_in(u, "u")), ctypes.byref(out))
+    return out.value
+
+
+def conversion(from_unit, to_unit):
+    """Return the exact conversion map."""
+    out = Conversion()
+    n = ["from", "to"]
+    _run("conversion", n, ctypes.byref(_unit_in(from_unit, n[0])), ctypes.byref(_unit_in(to_unit, n[1])), ctypes.byref(out))
+    return (_conversion_row(out),)
+
+
+def convert(value, from_unit, to_unit):
+    """Convert a value between units."""
+    out = ctypes.c_double()
+    n = ["value", "from", "to"]
+    v = _number(value, n[0])
+    _run("convert", n, ctypes.c_double(v), ctypes.byref(_unit_in(from_unit, n[1])), ctypes.byref(_unit_in(to_unit, n[2])), ctypes.byref(out))
+    return out.value
+
+
+def convert_exact(value, from_unit, to_unit):
+    """Convert an exact rational given as "num/den"."""
+    n = ["value", "from", "to"]
+    parts = value.split("/") if isinstance(value, str) else []
+    if len(parts) != 2:
+        raise Failure("INVALID_INPUT", n[0])
+    r = Rational(_i128(_exact(parts[0], n[0]), n[0]), _i128(_exact(parts[1], n[0]), n[0]))
+    out = Rational()
+    _run("convert_exact", n, ctypes.byref(r), ctypes.byref(_unit_in(from_unit, n[1])), ctypes.byref(_unit_in(to_unit, n[2])), ctypes.byref(out))
+    return (_rational_row(out),)
+
+
+def format_base(d, buf):
+    """Format 7 dimension exponents as SI base units."""
+    cells = _cells(d, "d")
+    if len(cells) != 7:
+        raise Failure("INVALID_INPUT", "d")
+    arr = (ctypes.c_int32 * 7)(*[_integer(c, "d") for c in cells])
+    size = _integer(buf, "buf", 0, 1 << 20)
+    memory = ctypes.create_string_buffer(max(size, 1))
+    out = ctypes.c_size_t()
+    _run("format_base", ["d", "buf"], ctypes.byref(arr), memory, ctypes.c_size_t(size), ctypes.byref(out))
+    return memory.raw[: out.value].decode("utf-8")
+
+
+def symbol_of(u):
+    """Return the table symbol of a unit."""
+    out = Text()
+    _run("symbol_of", ["u"], ctypes.byref(_unit_in(u, "u")), ctypes.byref(out))
+    return _text_of(out)
+
+
+def find_unit(symbol):
+    """Look up a unit symbol."""
+    raw = _bytes(symbol, "symbol")
+    out = Unit()
+    _run("find_unit", ["symbol"], ctypes.c_char_p(raw), ctypes.c_size_t(len(raw)), ctypes.byref(out))
+    return (_unit_row(out),)
+
+
+def find_prefix(symbol):
+    """Look up a prefix symbol."""
+    raw = _bytes(symbol, "symbol")
+    out = Prefix()
+    _run("find_prefix", ["symbol"], ctypes.c_char_p(raw), ctypes.c_size_t(len(raw)), ctypes.byref(out))
+    return ([_text_of(out.symbol), _text_of(out.name), float(out.exponent)],)
+
+
+def parse_unit(text):
+    """Parse a unit expression."""
+    return (_unit_row(parse_unit_raw(text)),)
+
+
+def convert_text(value, from_text, to_text):
+    """Convert a value between unit expressions."""
+    n = ["value", "from", "to"]
+    a, b = _bytes(from_text, n[1]), _bytes(to_text, n[2])
+    out = ctypes.c_double()
+    _run("convert_text", n, ctypes.c_double(_number(value, n[0])), ctypes.c_char_p(a), ctypes.c_size_t(len(a)), ctypes.c_char_p(b), ctypes.c_size_t(len(b)), ctypes.byref(out))
+    return out.value
+
+
+def _three(krate, function, variant):
+    n = ["krate", "fn", "variant"]
+    return [_bytes(krate, n[0]), _bytes(function, n[1]), _bytes(variant, n[2])]
+
+
+def arguments(krate, function, variant):
+    """Return the argument rows as a column of JSON texts."""
+    k, f, v = _three(krate, function, variant)
+    cap = 512
+    buf = (Argument * cap)()
+    count = ctypes.c_size_t()
+    _run("arguments", ["krate", "fn", "variant"], ctypes.c_char_p(k), ctypes.c_size_t(len(k)), ctypes.c_char_p(f), ctypes.c_size_t(len(f)), ctypes.c_char_p(v), ctypes.c_size_t(len(v)), buf, ctypes.c_size_t(cap), ctypes.byref(count))
+    return tuple((json.dumps(_argument_row(buf[i])),) for i in range(count.value))
+
+
+def find_argument(krate, function, variant, name):
+    """Return one argument row."""
+    k, f, v = _three(krate, function, variant)
+    nm = _bytes(name, "name")
+    out = Argument()
+    _run("find_argument", ["krate", "fn", "variant", "name"], ctypes.c_char_p(k), ctypes.c_size_t(len(k)), ctypes.c_char_p(f), ctypes.c_size_t(len(f)), ctypes.c_char_p(v), ctypes.c_size_t(len(v)), ctypes.c_char_p(nm), ctypes.c_size_t(len(nm)), ctypes.byref(out))
+    return (_argument_row(out),)
+
+
+def check_argument(argument, unit):
+    """Check a unit against a stated argument."""
+    cells = _cells(argument, "argument")
+    if len(cells) != 20:
+        raise Failure("INVALID_INPUT", "argument")
+    keep = [_bytes(str(c), "argument") for c in cells[:6]]
+    arg = Argument()
+    for field, raw in zip(("krate", "function", "variant", "name", "stated", "expression"), keep):
+        setattr(arg, field, Text(ctypes.cast(ctypes.c_char_p(raw), ctypes.c_void_p).value, len(raw)))
+    arg.role = _integer(cells[6], "argument", 0, 1)
+    arg.unit = _unit_in(tuple(cells[7:]), "argument")
+    out = Conversion()
+    _run("check_argument", ["argument", "unit"], ctypes.byref(arg), ctypes.byref(_unit_in(unit, "unit")), ctypes.byref(out))
+    del keep
+    return (_conversion_row(out),)
+
+
+def _table():
+    """Return the generated function table (next to this file in the extension, else in generated/)."""
+    generated = os.path.join(_HERE, "generated")
+    if os.path.isdir(generated) and generated not in sys.path:
+        sys.path.append(generated)
+    return importlib.import_module("unitsglue_table")
+
+
+def call(method, *args):
+    """Call a function by its method name; Calc gives None for a left out argument.
+
+    Return the value, or the "#..." text of a failure.
+    """
+    try:
+        fn = _DISPATCH.get(method or "")
+        if fn is None:
+            raise Failure("UNKNOWN_FUNCTION", method)
+        if any(a is None for a in args):
+            names = [p[1] for f in _table().FUNCTIONS if f[1] == method for p in f[3]]
+            raise Failure("INVALID_INPUT", names[[a is None for a in args].index(True)])
+        return fn(*args)
+    except Failure as e:
+        return e.text()
+
+
+_DISPATCH = {"product": product, "quotient": quotient, "power": power, "root": root, "factorValue": factor_value, "conversion": conversion, "convert": convert, "convertExact": convert_exact, "formatBase": format_base, "symbolOf": symbol_of, "findUnit": find_unit, "findPrefix": find_prefix, "parseUnit": parse_unit, "convertText": convert_text, "arguments": arguments, "findArgument": find_argument, "checkArgument": check_argument}
+
+if __name__ == "__main__":
+    sys.stdout.write(load().rm_unitsglue_version().decode() + "\n")
