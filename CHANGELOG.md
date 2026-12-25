@@ -16,7 +16,6 @@ Changes after the last release. Use these from a checkout of the repository; the
 - Rust and C: convert a value together with its standard deviation (`Measured`, `convert_u`, `convert_text_u`, `Converter::apply_u`; C header `ricemath_unitsglue_uncertain.h`). A temperature offset is never added to the standard deviation.
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
-- PHP package `RiceMath\UnitsGlue` over the C library through `ext-ffi`, with a user page ([php/README.md](php/README.md)); build it from a checkout. It is not in a package registry.
 
 ## 0.1.2 (2026-12-14)
 
