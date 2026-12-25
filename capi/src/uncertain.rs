@@ -18,7 +18,7 @@ pub type RmMeasuredF32 = RmMeasuredOf<f32>;
 
 export!("Converts `value` with its standard deviation from one unit to another.", rm_unitsglue_convert_u, rm_unitsglue_convert_u_f32,
     (value: [val], std_dev: [val], from: [unit], to: [unit], out: [meas_out]),
-    { let m = g::convert_u(g::Measured::new(value, std_dev)?, &from, &to)?; put(out, RmMeasuredOf { value: m.value(), std_dev: m.std_dev() }) });
+    { let m = g::uncertain::convert_u(g::uncertain::Measured::new(value, std_dev)?, &from, &to)?; put(out, RmMeasuredOf { value: m.value(), std_dev: m.std_dev() }) });
 export!("Converts `value` with its standard deviation between two unit expressions.", rm_unitsglue_convert_text_u, rm_unitsglue_convert_text_u_f32,
     (value: [val], std_dev: [val], from: [*const u8], from_len: [usize], to: [*const u8], to_len: [usize], out: [meas_out]),
-    { let m = g::convert_text_u(g::Measured::new(value, std_dev)?, txt(from, from_len)?, txt(to, to_len)?)?; put(out, RmMeasuredOf { value: m.value(), std_dev: m.std_dev() }) });
+    { let m = g::uncertain::convert_text_u(g::uncertain::Measured::new(value, std_dev)?, txt(from, from_len)?, txt(to, to_len)?)?; put(out, RmMeasuredOf { value: m.value(), std_dev: m.std_dev() }) });
