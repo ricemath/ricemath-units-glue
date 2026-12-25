@@ -95,7 +95,8 @@ def fods(case_list, unit_cells, arg_cells):
     rows.append("<table:table-row>" + pad + cell(2, 0, 1.0) + "</table:table-row>")
     for method, formulas, _py, row, col in case_list:
         inner = PREFIX + method.upper() + "(" + ";".join(formulas) + ")"
-        formula = "of:=INDEX(%s;%d;%d)" % (inner, row + 1, col + 1)
+        scalar = isinstance(bridge.call(method, *_py), (str, float))
+        formula = "of:=" + inner if scalar else "of:=INDEX(%s;%d;%d)" % (inner, row + 1, col + 1)
         rows.append("<table:table-row><table:table-cell table:formula=%s/></table:table-row>" % quoteattr(formula))
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n<office:document %s office:version="1.2" '

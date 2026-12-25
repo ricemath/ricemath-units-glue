@@ -3,6 +3,7 @@
 import os
 import sys
 
+import uno
 import unohelper
 from com.ricemath.unitsglue import XUnitsGlue
 
@@ -25,7 +26,14 @@ class AddIn(unohelper.Base, XUnitsGlue):
 
 def _method(name):
     def run(self, *args):
-        return _tuples(bridge.call(name, *args))
+      try:
+        result = _tuples(bridge.call(name, *args))
+        # pyuno would send a tuple of tuples as a sequence of any; Calc reads a sequence of sequences.
+        return uno.Any("[][]any", result) if isinstance(result, tuple) else result
+      except Exception:
+        import traceback
+        open('/tmp/lot/err.txt','a').write(traceback.format_exc())
+        raise
 
     run.__name__ = name
     return run
