@@ -17,8 +17,8 @@ my $end = pop @lines;
 is( $end, 'END ' . scalar @lines, 'the row count agrees with the END line' );
 ok( @lines > 1000, 'there are many rows' );
 
-sub from_hex { my ($hex) = @_; return unpack 'd>', pack 'H16', $hex; }
-sub bits   { my ($x)   = @_; return unpack 'H16', pack 'd>', $x; }
+sub from_hex { my ($hex) = @_; return unpack 'd>',  pack 'H16', $hex; }
+sub bits     { my ($x)   = @_; return unpack 'H16', pack 'd>',  $x; }
 
 # The Perl port parses every unit text again, so a replay of every fifth row keeps the run short.
 my ( $good, $bad, $seen ) = ( 0, 0, 0 );
@@ -28,7 +28,7 @@ for my $line (@lines) {
     my ( undef, $from, $to, $value, $dev, $status, $want_value, $want_dev ) = split /\t/xms, $line;
     my $in = { value => from_hex($value), std_dev => from_hex($dev) };
     if ( $status eq 'ok' ) {
-        my $got = convert_text( $in, $from, $to );
+        my $got  = convert_text( $in, $from, $to );
         my $same = bits( $got->{value} ) eq $want_value && bits( $got->{std_dev} ) eq $want_dev;
         $same ? $good++ : fail("row differs: $line");
     }
@@ -43,10 +43,14 @@ is( convert_text( 2.5, 'km', 'm' ), 2500, 'the plain call is unchanged' );
 
 my $exact = convert_text( { value => 68, std_dev => 0 }, 'degF', 'degC' );
 is( $exact->{std_dev}, 0, 'std_dev 0 is exact' );
-is( bits( $exact->{value} ), bits( convert_text( 68, 'degF', 'degC' ) ), 'the value has the plain bits' );
+is( bits( $exact->{value} ),
+    bits( convert_text( 68, 'degF', 'degC' ) ),
+    'the value has the plain bits'
+);
 
 my $diff = convert_text( { value => 68, std_dev => 1.8 }, 'degF', 'degC' );
-ok( abs( $diff->{std_dev} - 1 ) < 1e-12 && abs( $diff->{value} - 20 ) < 1e-12, 'temperature difference' );
+ok( abs( $diff->{std_dev} - 1 ) < 1e-12 && abs( $diff->{value} - 20 ) < 1e-12,
+    'temperature difference' );
 my $kelvin = convert_text( { value => 25, std_dev => 0.3 }, 'degC', 'K' );
 ok( abs( $kelvin->{std_dev} - 0.3 ) < 1e-12, 'no offset is added to std_dev' );
 

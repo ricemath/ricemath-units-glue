@@ -41,7 +41,10 @@ sub convert_measured {
     my $r = $UNIT->can('scaled_value')->( $c->ratio, $c->pi, $type );
     my $s = _round( abs($dev) * abs($r), $type );
     if ( !_finite($s) ) {
-        "${ERR}::InvalidInput"->new( name => 'std_dev', reason => 'the converted value is too large' )->throw;
+        "${ERR}::InvalidInput"->new(
+            name   => 'std_dev',
+            reason => 'the converted value is too large'
+        )->throw;
     }
     return { value => $y, std_dev => $s };
 }
