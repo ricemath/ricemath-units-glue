@@ -126,10 +126,10 @@ static mxArray *convert_text_u(Context *ctx, const mxArray **a, int count) { req
             mxGetNumberOfElements(a[0]) == mxGetNumberOfElements(a[1]), "Expected real double arrays of one size");
     const char *from = read_text(ctx, a[2]);
     const char *to = read_text(ctx, a[3]);
-    mwSize n = mxGetNumberOfElements(a[0]);
+    size_t n = mxGetNumberOfElements(a[0]);
     mxArray *value = mxCreateNumericArray(mxGetNumberOfDimensions(a[0]), mxGetDimensions(a[0]), mxDOUBLE_CLASS, mxREAL);
     mxArray *spread = mxCreateNumericArray(mxGetNumberOfDimensions(a[0]), mxGetDimensions(a[0]), mxDOUBLE_CLASS, mxREAL);
-    for (mwIndex i = 0; i < n; ++i) {
+    for (size_t i = 0; i < n; ++i) {
         rm_measured m = {0.0, 0.0};
         RmUnitsglueErrorDetail detail;
         memset(&detail, 0, sizeof(detail));
