@@ -155,7 +155,7 @@ def _status(code, names):
     if code == 0:
         return
     lib = load()
-    kind = lib.rm_unitsglue_error_kind_name(code).decode("ascii")
+    kind = lib.rm_unitsglue_error_kind_name(code).decode("ascii").upper()
     position = code >> 8
     argument = names[position - 1] if 0 < position <= len(names) else ""
     raise Failure(kind, argument)
@@ -166,7 +166,7 @@ def _run(name, names, *args):
     detail = Detail()
     code = getattr(load(), "rm_unitsglue_" + name)(*args, ctypes.byref(detail))
     if code != 0 and detail.field and not (code >> 8):
-        raise Failure(load().rm_unitsglue_error_kind_name(code).decode("ascii"), detail.field.decode("ascii"))
+        raise Failure(load().rm_unitsglue_error_kind_name(code).decode("ascii").upper(), detail.field.decode("ascii"))
     _status(code, names)
 
 
@@ -382,6 +382,16 @@ def check_argument(argument, unit):
     return (_conversion_row(out),)
 
 
+def _table():
+    """Return the generated function table (next to this file in the extension, else in generated/)."""
+    generated = os.path.join(_HERE, "generated")
+    if os.path.isdir(generated) and generated not in sys.path:
+        sys.path.append(generated)
+    import unitsglue_table
+
+    return unitsglue_table
+
+
 def call(method, *args):
     """Call a function by its method name; Calc gives None for a left out argument.
 
@@ -392,7 +402,7 @@ def call(method, *args):
         if fn is None:
             raise Failure("UNKNOWN_FUNCTION", method)
         if any(a is None for a in args):
-            names = fn.__code__.co_varnames[: fn.__code__.co_argcount]
+            names = [p[1] for f in _table().FUNCTIONS if f[1] == method for p in f[3]]
             raise Failure("INVALID_INPUT", names[[a is None for a in args].index(True)])
         return fn(*args)
     except Failure as e:
