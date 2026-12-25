@@ -371,7 +371,7 @@ mkdir -p target/lo
 python3 -I tools/build_oxt.py target/lo/a.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
 python3 -I tools/build_oxt.py target/lo/b.oxt --lib linux-x86_64=target/release/libricemath_units_glue_capi.so
 cmp target/lo/a.oxt target/lo/b.oxt
-python3 -I libreoffice/tests/soffice_test.py target/lo/a.oxt
+python3 -I libreoffice/tests/soffice_test.py target/lo/a.oxt target/release/libricemath_units_glue_capi.so
 
 step "C library: header is valid C99 and C++11"
 echo '#include "capi/include/ricemath_unitsglue.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I . -x c -
