@@ -156,8 +156,7 @@ def _status(code, names):
     """Raise Failure for a non-zero code; names are the argument names by position."""
     if code == 0:
         return
-    lib = load()
-    kind = lib.rm_unitsglue_error_kind_name(code).decode("ascii").upper()
+    kind = load().rm_unitsglue_error_kind_name(code).decode("ascii").upper()
     position = code >> 8
     argument = names[position - 1] if 0 < position <= len(names) else ""
     raise Failure(kind, argument)

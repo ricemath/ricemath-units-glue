@@ -93,11 +93,12 @@ def fods(case_list, unit_cells, arg_cells):
         scalar = isinstance(bridge.call(method, *_py), (str, float))
         formula = "of:=" + inner if scalar else f"of:=INDEX({inner};{row + 1};{col + 1})"
         rows.append(f"<table:table-row><table:table-cell table:formula={quoteattr(formula)}/></table:table-row>")
+    body = "".join(rows)
     return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n<office:document %s office:version="1.2" '
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<office:document {NS} office:version="1.2" '
         'office:mimetype="application/vnd.oasis.opendocument.spreadsheet"><office:body><office:spreadsheet>'
-        '<table:table table:name="Sheet1">%s</table:table></office:spreadsheet></office:body></office:document>\n'
-    ) % (NS, "".join(rows))
+        f'<table:table table:name="Sheet1">{body}</table:table></office:spreadsheet></office:body></office:document>\n'
+    )
 
 
 def expected(method, pyargs, row, col):
