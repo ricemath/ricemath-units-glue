@@ -11,7 +11,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "libreoffice"
 PLATFORMS = ("linux-x86_64", "linux-arm64", "macos-x86_64", "macos-arm64", "windows-x86_64")
-NAMES = {"linux": "libricemath_units_glue_capi.so", "macos": "libricemath_units_glue_capi.dylib", "windows": "ricemath_units_glue_capi.dll"}
+NAMES = {
+    "linux": "libricemath_units_glue_capi.so",
+    "macos": "libricemath_units_glue_capi.dylib",
+    "windows": "ricemath_units_glue_capi.dll",
+}
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 IDENTIFIER = "com.ricemath.unitsglue"
 MANIFEST = """<?xml version="1.0" encoding="UTF-8"?>
