@@ -223,12 +223,13 @@ typedef XLOPER12 *(WINAPI *MeasuredFn)(double, double, XLOPER12 *, XLOPER12 *);
 static const XLOPER12 *measured_call(MeasuredFn fn, double value, double deviation, const char *from, const char *to) {
     static XCHAR from_buffer[256]; static XCHAR to_buffer[256];
     if (strlen(from) > 255 || strlen(to) > 255) { return NULL; }
-    XLOPER12 a = text(from_buffer, from); XLOPER12 b = text(to_buffer, to); return fn(value, deviation, &a, &b);
+    static XLOPER12 a; static XLOPER12 b; a = text(from_buffer, from); b = text(to_buffer, to); return fn(value, deviation, &a, &b);
 }
 static int measured_is_error(const XLOPER12 *actual) { return actual != NULL && actual->xltype == xltypeErr && actual->val.err == xlerrNum; }
 static int measured_matches(const XLOPER12 *actual, double value, double deviation) {
     if (actual == NULL || actual->xltype != xltypeMulti || actual->val.array.rows != 1 || actual->val.array.columns != 2 || actual->val.array.lparray == NULL) { return 0; }
-    const XLOPER12 expected[2] = {number(value), number(deviation)}; return equal(actual, &(XLOPER12){.xltype = xltypeMulti, .val.array = {(XLOPER12 *)(uintptr_t)expected, 1, 2}});
+    const XLOPER12 first = number(value); const XLOPER12 second = number(deviation);
+    return scalar_equal(actual->val.array.lparray, &first) && scalar_equal(actual->val.array.lparray + 1, &second);
 }
 static int measured_edges(MeasuredFn fn) {
     int failed = 0; double plain = 0;
@@ -241,21 +242,21 @@ static int measured_edges(MeasuredFn fn) {
     for (size_t i = 0; i < 4; ++i) { double bad; (void)memcpy(&bad, &bad_bits[i], sizeof(bad)); if (!measured_is_error(measured_call(fn, 1, bad, "m", "km"))) { (void)puts("FAIL: bad std_dev gives no number error"); ++failed; } }
     return failed;
 }
+static int measured_row(MeasuredFn fn, char *line) {
+    char *fields[8]; char *context = NULL; size_t columns = 0; double value; double deviation; double out_value = 0; double out_deviation = 0;
+    for (char *p = strtok_s(line, "\t\r\n", &context); p != NULL && columns < 8; p = strtok_s(NULL, "\t\r\n", &context)) { fields[columns++] = p; }
+    if ((columns != 8 && columns != 6) || measured_number(fields[3], &value) != 0 || measured_number(fields[4], &deviation) != 0) { return 1; }
+    const XLOPER12 *actual = measured_call(fn, value, deviation, fields[1], fields[2]);
+    if (strcmp(fields[5], "ok") != 0) { return measured_is_error(actual) ? 0 : 1; }
+    const int parsed = columns == 8 && measured_number(fields[6], &out_value) == 0 && measured_number(fields[7], &out_deviation) == 0;
+    return parsed && measured_matches(actual, out_value, out_deviation) ? 0 : 1;
+}
 static int measured_replay(HMODULE dll, const char *path) {
     union { FARPROC address; MeasuredFn call; } fn = {GetProcAddress(dll, "xll_convert_text_u")};
     FILE *file = fopen(path, "r"); if (file == NULL || fn.address == NULL) { (void)puts("FAIL: missing measured results or function"); return 1; }
     static char line[1024]; size_t rows = 0; size_t end_count = SIZE_MAX; int failed = 0;
-    while (fgets(line, (int)sizeof(line), file) != NULL) {
-        if (strncmp(line, "END ", 4) == 0) { end_count = (size_t)strtoull(line + 4, NULL, 10); break; }
-        char *fields[8]; char *context = NULL; size_t columns = 0;
-        for (char *p = strtok_s(line, "\t\r\n", &context); p != NULL && columns < 8; p = strtok_s(NULL, "\t\r\n", &context)) { fields[columns++] = p; }
-        if (columns != 8 && columns != 6) { ++failed; continue; } ++rows;
-        double value; double deviation; double out_value = 0; double out_deviation = 0;
-        if (measured_number(fields[3], &value) != 0 || measured_number(fields[4], &deviation) != 0) { ++failed; continue; }
-        const XLOPER12 *actual = measured_call(fn.call, value, deviation, fields[1], fields[2]);
-        if (strcmp(fields[5], "ok") != 0) { if (!measured_is_error(actual)) { ++failed; } continue; }
-        if (columns != 8 || measured_number(fields[6], &out_value) != 0 || measured_number(fields[7], &out_deviation) != 0 || !measured_matches(actual, out_value, out_deviation)) { ++failed; }
-    }
+    while (fgets(line, (int)sizeof(line), file) != NULL && strncmp(line, "END ", 4) != 0) { ++rows; failed += measured_row(fn.call, line); }
+    if (strncmp(line, "END ", 4) == 0) { end_count = (size_t)strtoull(line + 4, NULL, 10); }
     (void)fclose(file); failed += measured_edges(fn.call);
     if (rows != end_count || rows < 1000) { ++failed; }
     (void)printf("XLL measured replay: %llu rows, %d differences\n", (unsigned long long)rows, failed); return failed;
