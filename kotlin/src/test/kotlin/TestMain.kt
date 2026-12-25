@@ -189,4 +189,69 @@ private fun coverage() {
     for (name in names) {
         val kotlinName = camel(name)
         // The pattern is built from the name so that this line is not a call of its own.
-        val called = Regex("""(?<![A-Za-z0-9_.])""" + kotlinName + """\(""").containsMatchIn(source.substringAfter("
+        val called = Regex("""(?<![A-Za-z0-9_.])""" + kotlinName + """\(""").containsMatchIn(source)
+        val reason = table.any {
+            val cells = it.split("|").map { cell -> cell.trim().trim('`') }
+            cells.size >= 4 && cells[1] == "Kotlin" && cells[2] == "rm_unitsglue_$name" && cells[3].isNotEmpty()
+        }
+        check(called || reason, "No Kotlin call and no reason for rm_unitsglue_$name")
+        if (called) calls++
+    }
+    println("Kotlin coverage: ${names.size} functions, $calls with a Kotlin call")
+}
+
+/** A rejected input gives a Kotlin error with kind and fields, and the process goes on. */
+private fun errors() {
+    try {
+        convertText(1.0, "m", "kg")
+        throw AssertionError("No error for m to kg")
+    } catch (error: GlueException) {
+        check(error.kind() == ErrorKind.DIMENSION_MISMATCH, "kind ${error.kind()}")
+        check(error.detail().code() != 0, "code")
+        check(error.message?.contains("DIMENSION_MISMATCH") == true, "message ${error.message}")
+    }
+    try {
+        parseUnit("no_such_unit_zz")
+        throw AssertionError("No error for an unknown unit")
+    } catch (error: GlueException) {
+        check(error.kind() == ErrorKind.UNKNOWN_UNIT || error.kind() == ErrorKind.SYNTAX, "kind ${error.kind()}")
+        check(errorKind(error.detail().code()) == error.kind(), "errorKind")
+        check(errorKindName(error.detail().code()).isNotEmpty(), "errorKindName")
+    }
+    check(convertText(value = 3.0, from = "ft", to = "m") > 0.9143, "call after an error")
+    check(version().isNotEmpty(), "version")
+}
+
+/** The example program and its output equal the code blocks of kotlin/README.md. */
+private fun page(example: String, output: String) {
+    val page = File("kotlin/README.md").readText()
+    fun block(language: String, after: String): String {
+        val start = page.indexOf(after)
+        check(start >= 0, "Page has no $after")
+        val open = page.indexOf("```$language\n", start)
+        check(open >= 0, "Page has no $language block after $after")
+        val body = open + language.length + 4
+        return page.substring(body, page.indexOf("\n```", body) + 1)
+    }
+    check(block("kotlin", "## Example") == File(example).readText(), "Page program differs from $example")
+    check(block("text", "## Example") == File(output).readText(), "Page output differs from the program output")
+    for (word in listOf("Java 22", "Android", "## Release notes", "javac", "kotlinc")) check(word in page, "Page lacks $word")
+    for (word in listOf("Kotlin (under construction)", "Maven Central", "Packagist", "NuGet")) check(word !in page, "Page says $word")
+    val rows = Regex("""(?m)^\| `(\w+)` \|""").findAll(page).map { it.groupValues[1] }.toSet()
+    for (name in headerFunctions().filter { !it.endsWith("_f32") }) {
+        if (name == "error_kind" || name == "error_kind_name" || name == "version") continue
+        check(rows.contains(camel(name)), "Page table has no line for ${camel(name)}")
+    }
+    println("Kotlin page: program and output equal the page; ${rows.size} table lines")
+}
+
+/** Run one test: coverage, replay, errors or page. */
+fun main(args: Array<String>) {
+    when (args.firstOrNull()) {
+        "coverage" -> coverage()
+        "replay" -> replay(args[1])
+        "errors" -> errors()
+        "page" -> page(args[1], args[2])
+        else -> throw IllegalArgumentException("Unknown test: ${args.firstOrNull()}")
+    }
+}
