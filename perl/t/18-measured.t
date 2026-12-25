@@ -8,7 +8,7 @@ use Math::RiceMath::UnitsGlue qw(convert_text convert find_unit);
 # Replay of the measured rows that the Rust library computed: the file is named by
 # RICEMATH_MEASURED (the gate writes it with the measured_results example).
 my $path = $ENV{RICEMATH_MEASURED} // q{};
-if ( $path eq q{} ) { die "RICEMATH_MEASURED names the file measured_results.tsv\n"; }
+skip_all('RICEMATH_MEASURED names no file (the gate sets it)') if $path eq q{};
 open my $fh, '<', $path or die "measured rows $path: $!\n";
 my @lines = <$fh>;
 close $fh or die "measured rows close: $!\n";
