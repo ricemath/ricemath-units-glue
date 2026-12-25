@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "ricemath_unitsglue.h"
+#include "ricemath_unitsglue_uncertain.h"
 
 #define UNIT_SIZE sizeof(RmUnitsglueUnit)
 
@@ -198,6 +199,44 @@ SEXP C_convert_text(SEXP value, SEXP from, SEXP to) {
   SEXP res = make_result(c, &d, c == 0 ? out : R_NilValue);
   UNPROTECT(1);
   return res;
+}
+
+/* The result of a measured conversion is one vector: n values, then n standard deviations. */
+static SEXP measured_loop(SEXP value, SEXP dev, const RmUnitsglueUnit *a, const RmUnitsglueUnit *b,
+                          const uint8_t *f, size_t fn, const uint8_t *t, size_t tn) {
+  if (TYPEOF(value) != REALSXP || TYPEOF(dev) != REALSXP || XLENGTH(dev) != XLENGTH(value))
+    return bad_argument();
+  R_xlen_t n = XLENGTH(value);
+  SEXP out = PROTECT(allocVector(REALSXP, 2 * n));
+  RmUnitsglueErrorDetail d;
+  memset(&d, 0, sizeof d);
+  int32_t c = 0;
+  for (R_xlen_t i = 0; i < n && c == 0; i++) {
+    rm_measured m;
+    memset(&d, 0, sizeof d);
+    if (a != NULL)
+      c = rm_unitsglue_convert_u(REAL(value)[i], REAL(dev)[i], a, b, &m, &d);
+    else
+      c = rm_unitsglue_convert_text_u(REAL(value)[i], REAL(dev)[i], f, fn, t, tn, &m, &d);
+    REAL(out)[i] = m.value;
+    REAL(out)[n + i] = m.std_dev;
+  }
+  SEXP res = make_result(c, &d, c == 0 ? out : R_NilValue);
+  UNPROTECT(1);
+  return res;
+}
+
+SEXP C_convert_u(SEXP value, SEXP dev, SEXP from, SEXP to) {
+  RmUnitsglueUnit a, b;
+  if (!get_unit(from, &a) || !get_unit(to, &b)) return bad_argument();
+  return measured_loop(value, dev, &a, &b, NULL, 0, NULL, 0);
+}
+
+SEXP C_convert_text_u(SEXP value, SEXP dev, SEXP from, SEXP to) {
+  const uint8_t *f, *t;
+  size_t fn, tn;
+  if (!get_text(from, &f, &fn) || !get_text(to, &t, &tn)) return bad_argument();
+  return measured_loop(value, dev, NULL, NULL, f, fn, t, tn);
 }
 
 /* Exact fractions cross as the text "num/den" (a 128-bit integer has no R type). */
@@ -393,6 +432,8 @@ static const R_CallMethodDef calls[] = {
     {"C_conversion", (DL_FUNC)&C_conversion, 2},
     {"C_convert", (DL_FUNC)&C_convert, 3},
     {"C_convert_text", (DL_FUNC)&C_convert_text, 3},
+    {"C_convert_u", (DL_FUNC)&C_convert_u, 4},
+    {"C_convert_text_u", (DL_FUNC)&C_convert_text_u, 4},
     {"C_convert_exact", (DL_FUNC)&C_convert_exact, 3},
     {"C_arguments", (DL_FUNC)&C_arguments, 3},
     {"C_find_argument", (DL_FUNC)&C_find_argument, 4},
