@@ -1,0 +1,15 @@
+# The gap names at the start of the register. It only gets shorter.
+conversion
+convert
+convert_exact
+converter
+convert_slice
+convert_text
+convert_u
+convert_text_u
+Converter::apply_u
+factor_value
+symbol_of
+find_unit
+find_prefix
+check_argument
