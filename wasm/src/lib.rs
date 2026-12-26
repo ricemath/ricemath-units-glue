@@ -891,7 +891,7 @@ mod tests {
         // Given an empty column, then 0 rows; given columns of different length, then an error.
         let mut out = Vec::new();
         assert!(call_batch(0, &batch_args([&[], &[], &[]]), &mut out).is_ok());
-        assert!(out.is_empty());
+        assert_eq!(out.len(), 0);
         let wrong = batch_args([&[1.0, 2.0, 3.0], &[1.0, 1.0], &[1.0]]);
         assert!(matches!(
             call_batch(0, &wrong, &mut out),
