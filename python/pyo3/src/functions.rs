@@ -12,7 +12,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyTuple;
 use ricemath_units_glue as g;
 use ricemath_units_glue::{
-    Argument, Conversion, Dimension, Error, Prefix, Rational, Role, Unit, algebra,
+    Argument, Conversion, Dimension, Error, Fraction, Prefix, Role, Unit, algebra, rational,
 };
 
 /// The reason of the C layer for an affine unit as input.
@@ -206,7 +206,7 @@ impl RawUnit {
                 reason: AFFINE,
             });
         }
-        let factor = Rational::new(self.factor_num, self.factor_den)?;
+        let factor = rational::new(self.factor_num, self.factor_den)?;
         let [e0, e1, e2, e3, e4, e5, e6] = self.exponents;
         Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, self.pi)
     }
@@ -237,7 +237,7 @@ fn unit_out<'py, V: Val>(py: Python<'py>, u: &Unit) -> Out<Bound<'py, PyAny>> {
 }
 
 /// The `Rational` record of a core fraction.
-fn rational_out(py: Python<'_>, r: Rational) -> PyResult<Bound<'_, PyAny>> {
+fn rational_out(py: Python<'_>, r: Fraction) -> PyResult<Bound<'_, PyAny>> {
     record(py, "Rational", (r.numer(), r.denom()))
 }
 
@@ -400,7 +400,7 @@ fn convert_exact_of<V: Val>(
     let (num, den) = rational_in(value)?;
     let (from, to) = (RawUnit::read(from_)?, RawUnit::read(to)?);
     let (from, to) = (from.get("from")?, to.get("to")?);
-    let value = Rational::new(num, den)?;
+    let value = rational::new(num, den)?;
     let r = py.detach(|| g::convert_exact(value, &from, &to))?;
     Ok(rational_out(py, r)?.unbind())
 }
