@@ -316,6 +316,37 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **How it fits:** Get the argument from [find_argument](#find_argument) or [arguments](#arguments). Then convert your value with [convert](#convert).
 - **Sources:** same method as `conversion`; listed as a gap.
 
+## Statistics of a bulk call
+
+These Rust functions run a bulk call and give statistics of the results in the same pass. The statistics describe the results of the formula, not the uncertainty of the inputs. A failed row is counted and left out of the mean, the limits and the histogram. A percentile from a histogram is a range between two bin edges, not one number.
+
+### `call_batch_stats`
+**In plain words:** Converts a whole column and gives a summary of the results, for example the mean, the smallest and the largest value with their rows, the rows below and above limits, a histogram and a summary for each group. The result column need not be stored.
+- **Inputs:** the same as `call_batch`, and `rows`, `first_row` (the number of the first row of this call in the whole file), optional `outputs` and `row_status`, and one optional `BulkStatistics` for each result column.
+- **Result:** nothing, or a `StatsCallError`. The statistics are filled.
+- **It fails when:** the call is wrong (as `call_batch`), a group number is too large, or the list of group numbers is too short. Nothing is written then.
+- **Method:** each row is calculated as in `call_batch`; each good result is added to the statistics by the update of Welford; a failed row is only counted.
+- **More detail:** call it for each chunk of a large file with the right `first_row`, and the same statistics objects continue over the chunks. It does not allocate; an absent result column is not stored.
+- **How it fits:** `call_batch_stats_f32` is the `f32` form. `merge_statistics` joins the statistics of separate threads.
+
+### `call_batch_stats_f32`
+**In plain words:** The same as `call_batch_stats` for `f32` columns.
+- **Inputs:** the same as `call_batch_stats`, with `f32` columns.
+- **Result:** nothing, or a `StatsCallError`.
+- **It fails when:** the same as `call_batch_stats`.
+- **Method:** each result is widened to `f64` (exact) and then recorded.
+- **More detail:** the statistics describe the results, not the uncertainty of the inputs.
+- **How it fits:** see [call_batch_stats](#call_batch_stats).
+
+### `merge_statistics`
+**In plain words:** Joins the statistics of two parts, for example of two threads.
+- **Inputs:** `into` and `other`: statistics with the same parts (limits, histogram edges, number of groups).
+- **Result:** nothing, or a `BulkError`.
+- **It fails when:** the parts do not fit. Some parts may be merged already then.
+- **Method:** the pairwise merge of two means and sums of squares; the other parts add their counts.
+- **More detail:** after a merge the last bits of the mean and the variance can differ from one pass in order; the counts and the extreme rows stay equal.
+- **How it fits:** use it after `call_batch_stats` on each thread.
+
 ## Release notes
 
 See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md) for what is new in each release.
