@@ -135,6 +135,14 @@ class Reader {
   }
 }
 
+// The bulk table: member, function name, id, result names. The ids are those of the C bulk table.
+/** @type {ReadonlyArray<readonly [string, string, number, readonly string[]]>} */
+const BULK = [
+  ['convert', 'convert', 0, ['result']],
+  ['convertU', 'convert_u', 1, ['value', 'stdDev']],
+  ['factorValue', 'factor_value', 2, ['value']],
+];
+
 /** File name of the module packaged next to this file (written by wasm/build-npm.sh). */
 const PACKAGED = 'units-glue.wasm';
 
@@ -216,6 +224,44 @@ export async function load(source) {
     }
     return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
   };
+  /**
+   * One call of the module for a whole column. A column is a Float64Array (or a number: one value
+   * for each row); the rows are the longest column; a unit is its index in the unit table.
+   * @param {number} id @param {readonly string[]} names @param {ReadonlyArray<Float64Array | number>} columns
+   */
+  const bulkCall = (id, names, columns) => {
+    const cols = columns.map(c => typeof c === 'number' ? Float64Array.of(c) : c);
+    if (!cols.every(c => c instanceof Float64Array)) bad('expected Float64Array columns');
+    const total = cols.reduce((n, c) => n + c.length, cols.length);
+    if (total > 16777216) bad('more than 16777216 values');
+    const ptr = invoke('args', [total]);
+    const view = new Float64Array(memory.buffer, ptr, total);
+    view.set(cols.map(c => c.length));
+    let at = cols.length;
+    for (const c of cols) { view.set(c, at); at += c.length; }
+    const status = invoke('call_batch', [id]);
+    if (status !== STATUS.OK) {
+      const detail = invoke('error_ptr');
+      throw new UnitsGlueError(status, text(invoke('status_name', [status])), '', text(detail + 80, 128));
+    }
+    const rows = Math.max(0, ...cols.map(c => c.length));
+    const out = new Float64Array(memory.buffer, invoke('result_ptr'), invoke('result_len'));
+    /** @type {Record<string, Float64Array | Int32Array>} */
+    const result = {};
+    names.forEach((name, i) => { result[name] = out.slice(i * rows, (i + 1) * rows); });
+    result.status = Int32Array.from(out.subarray(names.length * rows, (names.length + 1) * rows));
+    return Object.freeze(result);
+  };
+  /** @type {Record<string, Function>} */
+  const bulk = {call: (/** @type {string} */ name, /** @type {Array<Float64Array | number>} */ ...columns) => {
+    const entry = BULK.find(b => b[0] === name || b[1] === name);
+    if (!entry) bad(`unknown bulk function: ${name}`);
+    const [, , id, names] = /** @type {NonNullable<typeof entry>} */ (entry);
+    return bulkCall(id, names, columns);
+  }};
+  for (const [member, , id, names] of BULK) {
+    bulk[member] = (/** @type {Array<Float64Array | number>} */ ...columns) => bulkCall(id, names, columns);
+  }
   return Object.freeze({version: text(invoke('version')), exports, functionNames,
-    f64: functions(false), f32: functions(true)});
+    f64: functions(false), f32: functions(true), bulk: Object.freeze(bulk)});
 }
