@@ -110,10 +110,42 @@ std::thread::scope(|scope| {
 assert!(status.iter().all(|s| *s == 0));
 ```
 
+## R
+
+`call_batch(name, inputs)` makes one call of the C library for a whole vector or data frame column.
+It returns `results` (a list of vectors) and `status` (integer codes). A failed row is `NA` in each
+result and its code is in `status`; a column of length 1 is used for every row.
+
+```r
+r <- call_batch("convert", list(c(1, 2, NaN), 1, 2))
+r$status   # 0 0 1
+r$results[[1]]
+```
+
+## MATLAB
+
+`ricemath_unitsglue_call_batch(name, in1, in2, ...)` takes arrays and makes one call of the C
+library. It returns a cell array of result arrays and an `int32` status array. A bad row is NaN
+with its code in the status.
+
+```matlab
+[r, status] = ricemath_unitsglue_call_batch('convert', [1 2 NaN], 1, 2);
+```
+
+## Fortran
+
+`rm_bulk_convert`, `rm_bulk_convert_u` and `rm_bulk_factor_value` take `real(c_double)` arrays and
+make one call of the C library. They return 0, or a negative code of the C call (for example -4,
+a column of a wrong length). A bad row is NaN with its code in the `status` array.
+
+```fortran
+c = rm_bulk_convert(value, [1.0_c_double], [2.0_c_double], result, status)
+```
+
 ## C and Python
 
 In C, call `rm_unitsglue_call_batch` with the function id, the number of rows, arrays of input
 and output pointers and the status array; see [the C guide](../c-api.md). In Python, use
 `call_batch` for the buffer protocol (for example `array.array`) and `call_array(name, inputs)`
 for lists and NumPy arrays; `call_array` needs the `numpy` extra. See
-[the Python page](../../python/README.md).
+[the Python page](../../python/README.md). Go, Java, C# and JavaScript have no bulk call yet.

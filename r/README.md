@@ -38,6 +38,10 @@ It prints:
 [1] 0.0000 0.3048 0.9144
 ```
 
+## Bulk call
+
+`call_batch(name, inputs)` runs `convert`, `convert_u` or `factor_value` on a whole column with one call of the C library. A failed row is `NA` and its code is in `status`.
+
 ## Errors
 
 A function that fails stops with an R error. Catch it with `tryCatch`. The error has the classes `unitsglue_<kind>` and `unitsglue_error`, and the fields `kind`, `position` (the byte of a text fault, or `NA`) and `field` (the name of the bad input).

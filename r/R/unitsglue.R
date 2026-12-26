@@ -286,3 +286,46 @@ print.unitsglue_unit <- function(x, ...) {
       "factor", format(factor_value(x), digits = 15), "\n")
   invisible(x)
 }
+
+#' The id and the shape of a bulk function.
+#' @param name One text: `convert`, `convert_u` or `factor_value`.
+#' @return A list with `id`, `inputs` and `results` (the numbers of columns).
+#' @export
+bulk_shape <- function(name) {
+  v <- check_result(.Call(C_bulk_find, text_arg(name)))
+  if (v[1L] < 0L) {
+    stop(paste0("unknown bulk function: ", name), call. = FALSE)
+  }
+  list(id = v[1L], inputs = bitwAnd(v[2L], 255L), results = bitwShiftR(v[2L], 8L))
+}
+
+#' Run a bulk function on a whole column with one call of the C library.
+#'
+#' A bulk call has no formula of its own: each row uses the plain function (`convert`,
+#' `convert_u`, `factor_value`; the sources are in the function list). A unit is its index in the
+#' unit table, written as a real number. A column of length 1 is used for every row.
+#' @param name The name of a bulk function.
+#' @param inputs A list of numeric vectors (or data frame columns), one for each input.
+#' @return A list with `results` (a list of numeric vectors) and `status` (integer codes).
+#'   A failed row is NA in each result and its code is in `status`.
+#' @export
+call_batch <- function(name, inputs) {
+  shape <- bulk_shape(name)
+  inputs <- lapply(unname(as.list(inputs)), number_arg)
+  if (length(inputs) != shape$inputs) {
+    stop(paste0(name, " takes ", shape$inputs, " inputs"), call. = FALSE)
+  }
+  lens <- vapply(inputs, length, 0L)
+  long <- lens[lens != 1L]
+  rows <- if (length(long)) long[1L] else 1L
+  if (any(long != rows)) {
+    stop("a column has a wrong length", call. = FALSE)
+  }
+  res <- check_result(.Call(C_call_batch, shape$id, inputs, as.double(rows)))
+  status <- res[[2L]]
+  results <- lapply(res[[1L]], function(x) {
+    x[status != 0L] <- NA_real_
+    x
+  })
+  list(results = results, status = status)
+}

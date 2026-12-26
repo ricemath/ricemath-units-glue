@@ -187,6 +187,21 @@ module ricemath_units_glue
       integer(c_int32_t), value :: code
       type(c_ptr) :: c_error_kind_name
     end function
+    integer(c_int32_t) function c_call_batch(fn, rows, inputs, lens, outputs, status) &
+        bind(c, name="rm_unitsglue_call_batch")
+      import
+      integer(c_int32_t), value :: fn
+      integer(c_size_t), value :: rows
+      type(c_ptr), intent(in) :: inputs(*)
+      integer(c_size_t), intent(in) :: lens(*)
+      type(c_ptr), intent(in) :: outputs(*)
+      integer(c_int32_t), intent(out) :: status(*)
+    end function
+    integer(c_int32_t) function c_bulk_find(name, n) bind(c, name="rm_unitsglue_bulk_find")
+      import
+      character(kind=c_char), intent(in) :: name(*)
+      integer(c_size_t), value :: n
+    end function
     function c_version() bind(c, name="rm_unitsglue_version")
       import
       type(c_ptr) :: c_version
@@ -197,7 +212,7 @@ module ricemath_units_glue
   public :: rm_convert, rm_convert_exact, rm_format_base, rm_symbol_of, rm_find_unit
   public :: rm_find_prefix, rm_parse_unit, rm_convert_text, rm_arguments, rm_find_argument
   public :: rm_check_argument, rm_error_kind, rm_error_kind_name, rm_version, rm_detail_reason
-  public :: rm_text_of
+  public :: rm_text_of, rm_bulk_find, rm_bulk_convert, rm_bulk_convert_u, rm_bulk_factor_value
 
   !> rm_convert_text converts a plain value, or a rm_measured with its standard deviation.
   interface rm_convert_text
@@ -486,6 +501,55 @@ contains
     type(rm_detail) :: d
     rm_check_argument = c_check_argument(argument, unit, out, d)
     call set_detail(detail, d)
+  end function
+
+  !> The id of a bulk function from its name, or -1 (one call of the C library).
+  integer(c_int32_t) function rm_bulk_find(name)
+    character(len=*), intent(in) :: name
+    rm_bulk_find = c_bulk_find(name, len(name, c_size_t))
+  end function
+
+  !> Bulk convert: one call of the C library for a whole column. A unit is its index in the unit
+  !> table, as a real number; from and to have one value or one value for each row. A bad row is
+  !> NaN in result and its code is in status. Returns 0, or a negative code of the C call
+  !> (-4: a column has a wrong length); after a negative code nothing is written.
+  integer(c_int32_t) function rm_bulk_convert(value, from, to, result, status)
+    real(c_double), intent(in), target :: value(:), from(:), to(:)
+    real(c_double), intent(out), target :: result(:)
+    integer(c_int32_t), intent(out) :: status(:)
+    type(c_ptr) :: ins(3), outs(1)
+    integer(c_size_t) :: lens(3)
+    ins = [c_loc(value), c_loc(from), c_loc(to)]
+    lens = [size(value, kind=c_size_t), size(from, kind=c_size_t), size(to, kind=c_size_t)]
+    outs(1) = c_loc(result)
+    rm_bulk_convert = c_call_batch(rm_bulk_find("convert"), size(status, kind=c_size_t), ins, lens, outs, status)
+  end function
+
+  !> Bulk convert with a standard deviation (convert_u): two results.
+  integer(c_int32_t) function rm_bulk_convert_u(value, std_dev, from, to, result, result_std, status)
+    real(c_double), intent(in), target :: value(:), std_dev(:), from(:), to(:)
+    real(c_double), intent(out), target :: result(:), result_std(:)
+    integer(c_int32_t), intent(out) :: status(:)
+    type(c_ptr) :: ins(4), outs(2)
+    integer(c_size_t) :: lens(4)
+    ins = [c_loc(value), c_loc(std_dev), c_loc(from), c_loc(to)]
+    lens = [size(value, kind=c_size_t), size(std_dev, kind=c_size_t), size(from, kind=c_size_t), &
+            size(to, kind=c_size_t)]
+    outs = [c_loc(result), c_loc(result_std)]
+    rm_bulk_convert_u = c_call_batch(rm_bulk_find("convert_u"), size(status, kind=c_size_t), ins, lens, outs, status)
+  end function
+
+  !> Bulk factor_value of units given by index.
+  integer(c_int32_t) function rm_bulk_factor_value(unit, result, status)
+    real(c_double), intent(in), target :: unit(:)
+    real(c_double), intent(out), target :: result(:)
+    integer(c_int32_t), intent(out) :: status(:)
+    type(c_ptr) :: ins(1), outs(1)
+    integer(c_size_t) :: lens(1)
+    ins(1) = c_loc(unit)
+    lens(1) = size(unit, kind=c_size_t)
+    outs(1) = c_loc(result)
+    rm_bulk_factor_value = c_call_batch(rm_bulk_find("factor_value"), size(status, kind=c_size_t), ins, lens, outs, status)
   end function
 
 end module ricemath_units_glue
