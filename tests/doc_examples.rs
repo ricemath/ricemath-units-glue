@@ -975,3 +975,24 @@ fn numbers_with_an_uncertainty_page_order_and_index_link() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     assert!(index.contains("](numbers-with-an-uncertainty.md)"));
 }
+
+#[test]
+fn bulk_guide_statistics() {
+    use ricemath_units_glue::bulk::{BulkStatistics, RunningSummary, call_batch_stats};
+    let mut sum = RunningSummary::new();
+    let mut stats = [Some(BulkStatistics {
+        summary: Some(&mut sum),
+        ..Default::default()
+    })];
+    call_batch_stats(
+        0,
+        &[&[1.0, f64::NAN, 3.0], &[0.0], &[0.0]],
+        None,
+        None,
+        3,
+        0,
+        &mut stats,
+    )
+    .unwrap();
+    assert_eq!((sum.count(), sum.failed()), (2, 1));
+}
