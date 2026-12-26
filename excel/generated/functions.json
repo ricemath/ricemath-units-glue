@@ -311,6 +311,41 @@
       }
     },
     {
+      "id": "CONVERT_TEXT_U",
+      "name": "CONVERT_TEXT_U",
+      "description": "Convert a value with its standard deviation between unit expressions.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Finite value in from units; result must be finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Standard deviation in from units; zero means exact; negative, infinite or NaN is an error that names std_dev. A temperature std_dev is a difference: only the factor applies.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "from",
+          "description": "Source unit text; exponents -99..99, eight open parentheses maximum.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "to",
+          "description": "Target unit text of the same dimension; absolute temperatures allowed.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "ARGUMENTS",
       "name": "ARGUMENTS",
       "description": "List the stated arguments in table order.",

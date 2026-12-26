@@ -1,6 +1,6 @@
 # unitsglue, for COBOL
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift](https://github.com/ricemath/ricemath-units-glue/blob/main/swift/README.md) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-units-glue/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-units-glue/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-units-glue/blob/main/swift/README.md) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
 
 Numbers in engineering have units: metres, feet, pounds, pascals, degrees. A mistake with a unit can ruin a result. This library helps you to avoid that mistake.
 It knows many units and how they relate to each other. You give it a number and two units, and it gives you the number in the second unit.
@@ -84,6 +84,31 @@ A function returns `RM-OK` (0) when it works. Any other number is an error, and 
 | 10 | `RM-UNKNOWN-ERROR` | A kind that this version does not know. |
 
 The group `DETAIL-AREA` gets the field name in `DETAIL-FIELD` and the reason in `DETAIL-REASON` (text, filled with spaces). The bits of `DETAIL-SET` (`RM-DETAIL-EXPECTED`, `RM-DETAIL-FOUND`, `RM-DETAIL-INDEX`, `RM-DETAIL-EXPECTED-VALUE`, `RM-DETAIL-FOUND-VALUE`) tell which number fields hold a value.
+
+## Numbers with an uncertainty
+
+The call `rm_unitsglue_convert_text_u` converts a value together with its standard deviation. The plain `rm_unitsglue_convert_text` does not change. See [the guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
+- `std_dev` is a `USAGE COMP-2` that goes `BY VALUE`, after the value. It has the unit of the value. 0 means exact.
+- The result is the group `MEASURED-OUT` of `RMGLUE.cpy` (16 bytes): `MEAS-VALUE` and `MEAS-STD-DEV`, both `COMP-2`. The value has the bits of the plain call.
+- A temperature `std_dev` is a difference: it is multiplied by the absolute value of the factor, and the offset is never added.
+- A `std_dev` that is negative, infinite or NaN gives `RM-INVALID-INPUT`, and `DETAIL-FIELD` is `std_dev`.
+
+```cobol
+           CALL STATIC "rm_unitsglue_convert_text_u"
+               USING BY VALUE AMOUNT
+                     BY VALUE STD-DEV
+                     BY REFERENCE FROM-TEXT
+                     BY VALUE FROM-LEN
+                     BY REFERENCE TO-TEXT
+                     BY VALUE TO-LEN
+                     BY REFERENCE MEASURED-OUT
+                     BY REFERENCE DETAIL-AREA
+               RETURNING STATUS-CODE
+           END-CALL
+```
+
+The test `cobol/tests/replay_measured.cob` replays the rows that the Rust library computes, and the edge cases.
 
 ## Functions
 
