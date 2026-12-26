@@ -18,8 +18,8 @@ function test_bulk_statistics()
     [plain, pst, none] = ricemath_unitsglue_call_batch('convert', v, 0, 0);
     assert(isempty(none) && isequaln(plain{1}, r{1}) && isequal(pst, st));
     % Given two parts, when merged, then the result equals the statistics of the joined input.
-    [~, ~, a] = ricemath_unitsglue_call_batch('convert', v(1:4), 0, 0, ...
-        'Summary', true, 'Limits', 3);
+    opt = {'Summary', true, 'Limits', 3};
+    [~, ~, a] = ricemath_unitsglue_call_batch('convert', v(1:4), 0, 0, opt{:});
     [~, ~, b] = ricemath_unitsglue_call_batch('convert', v(5:10), 0, 0, 'Summary', true, ...
                                               'Limits', 3, 'FirstRow', 4);
     [~, ~, w] = ricemath_unitsglue_call_batch('convert', v, 0, 0, 'Summary', true, 'Limits', 3);
@@ -28,6 +28,10 @@ function test_bulk_statistics()
         assert(isequal(m.(f{1}), w{1}.(f{1})));
     end
     assert(abs(m.mean - w{1}.mean) < 1e-12 && abs(m.std_dev - w{1}.std_dev) < 1e-12);
+    test_edge_cases();
+end
+
+function test_edge_cases()
     % Given an empty input or one element, then the result agrees with the Rust edge cases.
     [~, ~, e] = ricemath_unitsglue_call_batch('convert', zeros(1, 0), 0, 0, 'Summary', true);
     assert(e{1}.count == 0 && e{1}.failed == 0);

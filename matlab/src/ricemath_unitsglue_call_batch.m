@@ -20,10 +20,8 @@ function [results, status, statistics] = ricemath_unitsglue_call_batch(name, var
     count = numel(varargin);
     n_in = count;
     options = {'Summary', 'Limits', 'Histogram', 'FirstRow'};
-    while n_in >= 2 && ischar(varargin{n_in - 1})
-        if ~any(strcmpi(varargin{n_in - 1}, options))
-            break;
-        end
+    while n_in >= 2 && ischar(varargin{n_in - 1}) && ...
+            any(strcmpi(varargin{n_in - 1}, options))
         n_in = n_in - 2;
     end
     request = struct('summary', false, 'limits', [], 'histogram', []);
