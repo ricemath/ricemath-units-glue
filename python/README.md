@@ -42,6 +42,8 @@ To build from source, read the [Python guide](https://github.com/ricemath/ricema
 | Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
 | Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
 
+Try it in a notebook: https://colab.research.google.com/github/ricemath/ricemath-units-glue/blob/main/notebooks/first_steps.ipynb
+
 ## Quick start
 
 The first program converts a length and a temperature:
@@ -663,6 +665,10 @@ Conversion(ratio=Rational(num=8896443230521, den=1290320000), pi=0, zero=Rationa
 ```
 
 - **Method:** It calls `conversion` from your unit to the unit of the argument.
+
+## Bulk calls
+
+`call_batch(function, inputs, outputs, status)` converts a whole column with one call. It takes buffers such as `array.array` and works without NumPy. `call_array(name, inputs)` takes lists, NumPy arrays or pandas columns; it needs the extra `pip install 'pyrmathunitsglue[numpy]'` and raises an `ImportError` that names the extra when NumPy is missing. A bad row has NaN and a status that is not 0. An input of length 1 is used for every row. A bulk call has no formula of its own: each row uses the plain function, and its sources are in [the function list](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/functions.md). See [the bulk guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/bulk-data.md).
 
 ## Errors
 

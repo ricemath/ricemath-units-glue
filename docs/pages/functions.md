@@ -152,6 +152,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the conversion factor, which the library first computes exactly.
 - **More detail:** The result is the value in the new unit. The formula is `(value - zero) * ratio`. The zero point is 0 for units like feet and metres, and 32 for `degF` to `degC`. The library finds the exact ratio and zero point as fractions with [conversion](#conversion), rounds each one time to `f32` or `f64`, and then does two [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) steps. This form gives exactly 0 at the zero point: 32 `degF` is 0 `degC`. A result that is not finite is an error. The name of the rule is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
 - **How it fits:** Get `from` and `to` with [find_unit](#find_unit) or [parse_unit](#parse_unit). For many values with the same two units, use [converter](#converter) or [convert_slice](#convert_slice). For unit text, call [convert_text](#convert_text). For an exact fraction, call [convert_exact](#convert_exact).
+- **Sources:** NIST Special Publication 811 (the temperature scales and the conversion factors), as commonly known; no source text was read, so no page or table is given. The form `(value - zero) * ratio` is derived in this repository. A bulk call of this function has no formula of its own: each row uses this function.
 
 ### `convert_exact`
 **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
@@ -218,12 +219,14 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 
 ## Values with a standard deviation
 
+### `convert_u`
 **In plain words:** `convert_u` and `convert_text_u` change a value together with its standard deviation (the usual size of its error) to another unit. The plain `convert` does not change. The value is the same number as the plain call gives. The standard deviation has the unit of its number. It is multiplied by the size of the factor. The offset of a temperature unit is never added to it, because a standard deviation is a difference: 68 degF with 1.8 gives 20 degC with 1. A standard deviation of 0 means an exact value.
 
 - **Inputs:** a `Measured` value made with `Measured::new(value, std_dev)` or `Measured::exact(value)`, and two units or two unit texts.
 - **Result:** a `Measured` value in the unit `to`. Read it with `value()` and `std_dev()`. `Converter::apply_u` does the same for a prepared converter.
 - **It fails when:** `std_dev` is negative, infinite or NaN, the new `std_dev` is too large to hold, or the conversion fails as for `convert`. The error names `std_dev`.
 - **How it fits:** Use it where you hold a value with an error. Use [convert](#convert) for a plain number.
+- **Sources:** the rule for a linear map, `sd(y) = |a| sd(x)`, as commonly known; no source text was read, so no page or equation is given. A bulk call of this function has no formula of its own: each row uses this function.
 
 ## Inspect units
 
@@ -235,6 +238,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It rounds the exact fraction once to the number type.
 - **More detail:** The factor is the number of coherent SI units in one of this unit. The inch has the factor 0.0254 (the doc test checks it). The function rounds the exact fraction one time to `f32` or `f64`. A unit with a power of pi, such as `deg`, also gets its pi value, rounded. The function does not apply a zero point, so it is not a way to convert a temperature.
 - **How it fits:** Use [convert](#convert) to change a measured value. Use [conversion](#conversion) for the exact rule between two units. [find_unit](#find_unit) gives the unit to pass here.
+- **Sources:** the SI Brochure (BIPM) and NIST Special Publication 811 (the exact factors of the non-SI units), as commonly known; no source text was read, so no page or table is given. A bulk call of this function has no formula of its own: each row uses this function.
 
 ### `conversion`
 **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.

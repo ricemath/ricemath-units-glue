@@ -10,7 +10,7 @@ keywords = ["units", "unit-conversion", "dimensions", "parser", "no-std"]
 categories = ["science", "parser-implementations", "no-std"]
 repository = "https://github.com/ricemath/ricemath-units-glue"
 include = [
-    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/src/**", "/benches/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml", "/tools/lint/baseline.txt",
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/gen_fixtures.rs",
@@ -19,6 +19,10 @@ include = [
 
 [lib]
 name = "ricemath_units_glue"
+
+[[bench]]
+name = "bulk"
+harness = false
 
 [features]
 default = ["std"]
