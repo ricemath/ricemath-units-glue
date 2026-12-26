@@ -128,6 +128,28 @@ mxSetField(a, 0, "symbol", w_RmUnitsglueText(v.symbol));
 mxSetField(a, 0, "name", w_RmUnitsglueText(v.name));
 mxSetField(a, 0, "exponent", w_int32_t(v.exponent));
 return a; }
+static inline RmUnitsglueTableSummary r_RmUnitsglueTableSummary(Context *ctx, const mxArray *a, mwIndex i) {
+RmUnitsglueTableSummary v;
+v.converted = r_size_t(ctx, field(a, i, "converted"), 0);
+v.failed = r_size_t(ctx, field(a, i, "failed"), 0);
+v.first_failed = r_size_t(ctx, field(a, i, "first_failed"), 0);
+v.has_first_failed = r_int32_t(ctx, field(a, i, "has_first_failed"), 0);
+const mxArray *d = field(a, i, "dimension");
+require(mxGetNumberOfElements(d) == 7, "Expected seven exponents");
+for (mwIndex j = 0; j < 7; ++j) {
+ v.dimension[j] = r_int32_t(ctx, d, j); }
+return v; }
+static inline mxArray *w_RmUnitsglueTableSummary(RmUnitsglueTableSummary v) {
+const char *names[] = {"converted", "failed", "first_failed", "has_first_failed", "dimension"};
+mxArray *a = mxCreateStructMatrix(1, 1, 5, names);
+mxSetField(a, 0, "converted", w_size_t(v.converted));
+mxSetField(a, 0, "failed", w_size_t(v.failed));
+mxSetField(a, 0, "first_failed", w_size_t(v.first_failed));
+mxSetField(a, 0, "has_first_failed", w_int32_t(v.has_first_failed));
+mxArray *d = mxCreateNumericMatrix(1, 7, mxINT32_CLASS, mxREAL);
+memcpy(mxGetData(d), v.dimension, sizeof(v.dimension));
+mxSetField(a, 0, "dimension", d);
+return a; }
 static inline RmUnitsglueArgument r_RmUnitsglueArgument(Context *ctx, const mxArray *a, mwIndex i) {
 RmUnitsglueArgument v;
 v.krate = r_RmUnitsglueText(ctx, field(a, i, "krate"), 0);
