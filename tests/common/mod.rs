@@ -204,12 +204,28 @@ pub(crate) fn unit_text(u: &Unit) -> String {
         .iter()
         .map(ToString::to_string)
         .collect();
-    format!("{};{};{};{}", d.join(","), u.factor(), u.pi(), u.offset())
+    format!(
+        "{};{};{};{}",
+        d.join(","),
+        fraction_text(u.factor()),
+        u.pi(),
+        fraction_text(u.offset())
+    )
 }
 
 /// The text of a conversion: `num/den;pi;znum/zden`.
 pub(crate) fn conversion_text(c: &Conversion) -> String {
-    format!("{};{};{}", c.ratio(), c.pi(), c.zero())
+    format!(
+        "{};{};{}",
+        fraction_text(c.ratio()),
+        c.pi(),
+        fraction_text(c.zero())
+    )
+}
+
+/// The fraction as `p/q`, also for an integer: the form of the fixtures.
+pub(crate) fn fraction_text(f: Fraction) -> String {
+    format!("{}/{}", f.numer(), f.denom())
 }
 
 /// The result of a function under test.
