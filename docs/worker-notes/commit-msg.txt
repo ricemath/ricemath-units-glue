@@ -1,0 +1,11 @@
+UNITSGLUE-VISUAL-BASIC-1-EXAMPLES-TESTS-AND-PAGE: keep the Swift package from dev-001 next to the Visual Basic work
+
+The branch had deleted the Swift package and put back the pre-Swift text in the
+shared files. Restore swift/, tests/swift_package.rs, tools/swift_gate.sh,
+.gitignore and docs/language-coverage.md from dev-001, and make the shared
+files hold both: Swift links to swift/README.md, Visual Basic links to
+vb/README.md, check_pages.py lists both pages, gate.sh runs the Swift and the
+Visual Basic steps, AGENTS.md rules 16 (Swift) and 17 (Visual Basic), and the
+CHANGELOG has both lines. The under-construction page no longer lists a language.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
