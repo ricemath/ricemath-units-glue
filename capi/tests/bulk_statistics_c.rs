@@ -5,7 +5,7 @@
 
 use core::ptr::{from_mut, from_ref, null_mut};
 use ricemath_units_glue::UNITS;
-use ricemath_units_glue::bulk::{BULK_FUNCTIONS, LimitCount, RunningSummary, call_batch};
+use ricemath_units_glue::bulk::{LimitCount, RunningSummary, call_batch};
 use ricemath_units_glue_capi::{
     RmUnitsglueLimit, RmUnitsglueStats, RmUnitsglueSummary, rm_unitsglue_call_batch,
     rm_unitsglue_call_batch_stats, rm_unitsglue_stats_merge, rm_unitsglue_summary_count,
@@ -116,21 +116,36 @@ fn run(
     first: usize,
     stats: Option<&mut RmUnitsglueStats>,
     out: Option<&mut [f64]>,
-    status: &mut [i32],
+    codes: &mut [i32],
 ) -> i32 {
     let rows = values.len();
     let (f, t) = ([unit("ft")], [unit("m")]);
     let mut ins = [values.as_ptr(), f.as_ptr(), t.as_ptr()];
     let lens = [rows, 1, 1];
     let mut cols = [out.map_or(null_mut(), <[f64]>::as_mut_ptr)];
-    let outputs = if cols[0].is_null() { null_mut() } else { cols.as_mut_ptr() };
+    let outputs = if cols[0].is_null() {
+        null_mut()
+    } else {
+        cols.as_mut_ptr()
+    };
     let mut list = [stats.map_or(null_mut(), from_mut)];
     let first = u64::try_from(first).unwrap();
-    let list_ptr = if list[0].is_null() { null_mut() } else { list.as_mut_ptr() };
+    let list_ptr = if list[0].is_null() {
+        null_mut()
+    } else {
+        list.as_mut_ptr()
+    };
     // SAFETY: every pointer is valid for the counts that the call states.
     unsafe {
         rm_unitsglue_call_batch_stats(
-            0, rows, first, ins.as_mut_ptr(), lens.as_ptr(), outputs, status.as_mut_ptr(), list_ptr,
+            0,
+            rows,
+            first,
+            ins.as_mut_ptr(),
+            lens.as_ptr(),
+            outputs,
+            codes.as_mut_ptr(),
+            list_ptr,
         )
     }
 }
@@ -152,7 +167,10 @@ fn second_pass(results: &[f64], first: u64) -> RunningSummary {
 fn mean(s: &RmUnitsglueSummary) -> f64 {
     let mut x = 0.0;
     // SAFETY: valid summary and writable output.
-    assert_eq!(unsafe { rm_unitsglue_summary_mean(from_ref(s), &raw mut x) }, 0);
+    assert_eq!(
+        unsafe { rm_unitsglue_summary_mean(from_ref(s), &raw mut x) },
+        0
+    );
     x
 }
 
@@ -176,7 +194,10 @@ fn same(c: &RmUnitsglueSummary, rust: &RunningSummary) {
     assert_eq!(mean(c).to_bits(), rust.mean().unwrap().to_bits());
     let mut sd = 0.0;
     // SAFETY: valid summary and writable output.
-    assert_eq!(unsafe { rm_unitsglue_summary_std_dev(from_ref(c), &raw mut sd) }, 0);
+    assert_eq!(
+        unsafe { rm_unitsglue_summary_std_dev(from_ref(c), &raw mut sd) },
+        0
+    );
     assert_eq!(sd.to_bits(), rust.std_dev().unwrap().to_bits());
 }
 
@@ -242,39 +263,35 @@ fn c_limits_histogram_and_groups() {
     }
 }
 
+/// The present function `rm_unitsglue_call_batch`.
+fn present(values: &[f64], out: &mut [f64], status: &mut [i32]) -> i32 {
+    let rows = values.len();
+    let (f, t) = ([unit("ft")], [unit("m")]);
+    let mut ins = [values.as_ptr(), f.as_ptr(), t.as_ptr()];
+    let lens = [rows, 1, 1];
+    let mut cols = [out.as_mut_ptr()];
+    // SAFETY: every pointer is valid for the counts that the call states.
+    unsafe {
+        rm_unitsglue_call_batch(
+            0,
+            rows,
+            ins.as_mut_ptr(),
+            lens.as_ptr(),
+            cols.as_mut_ptr(),
+            status.as_mut_ptr(),
+        )
+    }
+}
+
 #[test]
 fn c_null_means_none() {
     // Given a NULL statistics pointer, when the second function runs, then status and result bits
     // equal those of the present function.
-    let (v, f, t) = (values(ROWS, 0), [unit("ft")], [unit("m")]);
-    let mut ins = [v.as_ptr(), f.as_ptr(), t.as_ptr()];
-    let lens = [ROWS, 1, 1];
+    let v = values(ROWS, 0);
     let (mut a, mut b) = (vec![0.0; ROWS], vec![1.0; ROWS]);
     let (mut sa, mut sb) = (vec![0_i32; ROWS], vec![9_i32; ROWS]);
-    let (mut pa, mut pb) = ([a.as_mut_ptr()], [b.as_mut_ptr()]);
-    // SAFETY: every pointer is valid for the counts that the calls state.
-    let (ra, rb) = unsafe {
-        (
-            rm_unitsglue_call_batch(
-                0,
-                ROWS,
-                ins.as_mut_ptr(),
-                lens.as_ptr(),
-                pa.as_mut_ptr(),
-                sa.as_mut_ptr(),
-            ),
-            rm_unitsglue_call_batch_stats(
-                0,
-                ROWS,
-                0,
-                ins.as_mut_ptr(),
-                lens.as_ptr(),
-                pb.as_mut_ptr(),
-                sb.as_mut_ptr(),
-                null_mut(),
-            ),
-        )
-    };
+    let ra = present(&v, &mut a, &mut sa);
+    let rb = run(&v, 0, None, Some(&mut b), &mut sb);
     assert_eq!((ra, rb, &sa), (0, 0, &sb));
     let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
     assert_eq!(bits(&a), bits(&b));
@@ -307,10 +324,7 @@ fn c_size_field_is_checked() {
         let mut out = vec![7.0; ROWS];
         assert_eq!(call(0, ROWS, &mut stats, Some(&mut out)), -6, "size {bad}");
         assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
-        assert_eq!(
-            count(&raw const p.summary),
-            0
-        );
+        assert_eq!(count(&p.summary), 0);
         assert_eq!(p.counts, [0; BINS]);
         assert_eq!((stats.hist_below, stats.hist_above), (0, 0));
         assert!(p.limits.iter().all(|l| l.below == 0 && l.at_or_above == 0));
@@ -399,29 +413,9 @@ fn c_empty_results_and_absent_column() {
         unsafe { rm_unitsglue_summary_min(&p.summary, &raw mut r, &raw mut x) },
         -7
     );
-    // Only failed rows: a NaN value column.
-    let (v, f, t) = ([f64::NAN; 5], [unit("ft")], [unit("m")]);
-    let mut ins = [v.as_ptr(), f.as_ptr(), t.as_ptr()];
-    let lens = [5_usize, 1, 1];
-    let mut list = [&raw mut st];
-    // SAFETY: every pointer is valid for the counts that the call states.
-    let code = unsafe {
-        rm_unitsglue_call_batch_stats(
-            0,
-            5,
-            0,
-            ins.as_mut_ptr(),
-            lens.as_ptr(),
-            null_mut(),
-            null_mut(),
-            list.as_mut_ptr(),
-        )
-    };
-    assert_eq!(code, 0);
-    assert_eq!(
-        (count(&p.summary), failed(&p.summary)),
-        (0, 5)
-    );
+    // Only failed rows: a NaN value column, no result column, no status.
+    assert_eq!(run(&[f64::NAN; 5], 0, Some(&mut st), None, &mut [0; 5]), 0);
+    assert_eq!((count(&p.summary), failed(&p.summary)), (0, 5));
     // An absent column with real rows: the count is right and no output is needed.
     let mut q = Parts::new(ids());
     let mut qs = q.stats();
@@ -435,9 +429,11 @@ fn c_empty_results_and_absent_column() {
     assert_eq!(call(0, ROWS, &mut gs, None), -7);
     assert_eq!(count(&g.summary), 0);
     assert_eq!(g.counts, [0; BINS]);
-    let _ = (null::<u8>(), BULK_FUNCTIONS.len());
 }
 
 fn bin_of(offset: f64, width: f64) -> usize {
-    (0..BINS).rev().find(|k| offset >= f64::from(u32::try_from(*k).unwrap()) * width).unwrap_or(0)
+    (0..BINS)
+        .rev()
+        .find(|k| offset >= f64::from(u32::try_from(*k).unwrap()) * width)
+        .unwrap_or(0)
 }
