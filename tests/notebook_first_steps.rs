@@ -31,7 +31,10 @@ fn notebook_stores_no_picture() {
 #[test]
 fn changed_stored_number_fails_and_names_the_cell() {
     let lib = root().join("target/release/libricemath_units_glue_capi.so");
-    assert!(lib.exists(), "build the C library first: cargo build --release -p ricemath-units-glue-capi");
+    assert!(
+        lib.exists(),
+        "build the C library first: cargo build --release -p ricemath-units-glue-capi"
+    );
     let text = notebook_text();
     // Change the stored 0.3048 of the first conversion print to 0.3049.
     let changed = text.replacen("\"0.3048\\n\"", "\"0.3049\\n\"", 1);
@@ -49,7 +52,13 @@ fn changed_stored_number_fails_and_names_the_cell() {
         .output()
         .expect("run checker");
     let _ = fs::remove_dir_all(&dir);
-    assert!(!out.status.success(), "checker must fail on a changed number");
+    assert!(
+        !out.status.success(),
+        "checker must fail on a changed number"
+    );
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("cell "), "message must name the cell: {stdout}");
+    assert!(
+        stdout.contains("cell "),
+        "message must name the cell: {stdout}"
+    );
 }
