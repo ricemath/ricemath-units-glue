@@ -174,6 +174,68 @@ mxSetField(a, 0, "expression", w_RmUnitsglueText(v.expression));
 mxSetField(a, 0, "role", w_int32_t(v.role));
 mxSetField(a, 0, "unit", w_RmUnitsglueUnit_f32(v.unit));
 return a; }
+static inline RmUnitsglueSummary r_RmUnitsglueSummary(Context *ctx, const mxArray *a, mwIndex i) {
+RmUnitsglueSummary v;
+const mxArray *d = field(a, i, "state");
+require(mxGetNumberOfElements(d) == 7, "Expected seven exponents");
+for (mwIndex j = 0; j < 7; ++j) {
+ v.state[j] = r_uint64_t(ctx, d, j); }
+return v; }
+static inline mxArray *w_RmUnitsglueSummary(RmUnitsglueSummary v) {
+const char *names[] = {"state"};
+mxArray *a = mxCreateStructMatrix(1, 1, 1, names);
+mxArray *d = mxCreateNumericMatrix(1, 7, mxINT32_CLASS, mxREAL);
+memcpy(mxGetData(d), v.state, sizeof(v.state));
+mxSetField(a, 0, "state", d);
+return a; }
+static inline RmUnitsglueLimit r_RmUnitsglueLimit(Context *ctx, const mxArray *a, mwIndex i) {
+RmUnitsglueLimit v;
+v.limit = r_double(ctx, field(a, i, "limit"), 0);
+v.below = r_uint64_t(ctx, field(a, i, "below"), 0);
+v.at_or_above = r_uint64_t(ctx, field(a, i, "at_or_above"), 0);
+return v; }
+static inline mxArray *w_RmUnitsglueLimit(RmUnitsglueLimit v) {
+const char *names[] = {"limit", "below", "at_or_above"};
+mxArray *a = mxCreateStructMatrix(1, 1, 3, names);
+mxSetField(a, 0, "limit", w_double(v.limit));
+mxSetField(a, 0, "below", w_uint64_t(v.below));
+mxSetField(a, 0, "at_or_above", w_uint64_t(v.at_or_above));
+return a; }
+static inline RmUnitsglueStats r_RmUnitsglueStats(Context *ctx, const mxArray *a, mwIndex i) {
+RmUnitsglueStats v;
+v.size = r_size_t(ctx, field(a, i, "size"), 0);
+v.summary = r_RmUnitsglueSummary *(ctx, field(a, i, "summary"), 0);
+v.limits = r_RmUnitsglueLimit *(ctx, field(a, i, "limits"), 0);
+v.limit_count = r_size_t(ctx, field(a, i, "limit_count"), 0);
+v.hist_counts = r_uint64_t *(ctx, field(a, i, "hist_counts"), 0);
+v.hist_bins = r_size_t(ctx, field(a, i, "hist_bins"), 0);
+v.hist_low = r_double(ctx, field(a, i, "hist_low"), 0);
+v.hist_high = r_double(ctx, field(a, i, "hist_high"), 0);
+v.hist_below = r_uint64_t(ctx, field(a, i, "hist_below"), 0);
+v.hist_above = r_uint64_t(ctx, field(a, i, "hist_above"), 0);
+v.group_ids = r_const uint32_t *(ctx, field(a, i, "group_ids"), 0);
+v.group_id_count = r_size_t(ctx, field(a, i, "group_id_count"), 0);
+v.groups = r_RmUnitsglueSummary *(ctx, field(a, i, "groups"), 0);
+v.group_count = r_size_t(ctx, field(a, i, "group_count"), 0);
+return v; }
+static inline mxArray *w_RmUnitsglueStats(RmUnitsglueStats v) {
+const char *names[] = {"size", "summary", "limits", "limit_count", "hist_counts", "hist_bins", "hist_low", "hist_high", "hist_below", "hist_above", "group_ids", "group_id_count", "groups", "group_count"};
+mxArray *a = mxCreateStructMatrix(1, 1, 14, names);
+mxSetField(a, 0, "size", w_size_t(v.size));
+mxSetField(a, 0, "summary", w_RmUnitsglueSummary *(v.summary));
+mxSetField(a, 0, "limits", w_RmUnitsglueLimit *(v.limits));
+mxSetField(a, 0, "limit_count", w_size_t(v.limit_count));
+mxSetField(a, 0, "hist_counts", w_uint64_t *(v.hist_counts));
+mxSetField(a, 0, "hist_bins", w_size_t(v.hist_bins));
+mxSetField(a, 0, "hist_low", w_double(v.hist_low));
+mxSetField(a, 0, "hist_high", w_double(v.hist_high));
+mxSetField(a, 0, "hist_below", w_uint64_t(v.hist_below));
+mxSetField(a, 0, "hist_above", w_uint64_t(v.hist_above));
+mxSetField(a, 0, "group_ids", w_const uint32_t *(v.group_ids));
+mxSetField(a, 0, "group_id_count", w_size_t(v.group_id_count));
+mxSetField(a, 0, "groups", w_RmUnitsglueSummary *(v.groups));
+mxSetField(a, 0, "group_count", w_size_t(v.group_count));
+return a; }
 static mxArray *call_product
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
 RmUnitsglueUnit a = r_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
