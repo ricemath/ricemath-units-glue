@@ -278,5 +278,5 @@ def with_statistics(plain: Any) -> Any:
         return plain(function, inputs, outputs, status)
 
     call.__doc__ = call_batch.__doc__
-    call.__wrapped__ = call_batch  # type: ignore[attr-defined]  # signature shown to inspect
+    vars(call)["__wrapped__"] = call_batch  # signature shown to inspect
     return call
