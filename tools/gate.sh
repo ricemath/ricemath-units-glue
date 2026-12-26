@@ -472,6 +472,11 @@ awk '
 test -s target/wasm/example-expected.txt
 diff -u target/wasm/example-expected.txt target/wasm/example-actual.txt
 
+step "Google Sheets: one script file from the WebAssembly module, built twice and tested in a bare context"
+mkdir -p target/sheets
+node sheets/build.mjs target/wasm/units-glue.wasm target/sheets/units-glue-sheets.js
+node --test sheets/tests/sheets.mjs
+
 step "C#: required dotnet tool, offline restore, warning-free build, format check, replay and thread tests"
 require_tool dotnet
 cargo build --offline --locked $J --release -p ricemath-units-glue-capi
