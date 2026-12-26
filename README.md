@@ -92,7 +92,7 @@ The [guide index](https://github.com/ricemath/ricemath-units-glue/blob/main/docs
 
 ## Values with a standard deviation
 
-The plain calls above do not change. To convert a value together with its standard deviation, use `uncertain::Measured`, `uncertain::convert_u`, `uncertain::convert_text_u` and `Converter::apply_u`. The standard deviation has the unit of its number. For a temperature unit it is a difference, so it is multiplied by the size of the factor and the offset is never added.
+The plain calls above do not change. To convert a value together with its standard deviation, use `uncertain::Measured`, `uncertain::convert_u`, `uncertain::convert_text_u` and `Converter::apply_u`. `Measured` is the shared type of `ricemath_core::measured`, so the ricemath libraries use one type. The standard deviation has the unit of its number. For a temperature unit it is a difference, so it is multiplied by the size of the factor and the offset is never added.
 
 ```rust
 use ricemath_units_glue::Error;

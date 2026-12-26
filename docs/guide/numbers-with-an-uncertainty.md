@@ -61,6 +61,8 @@ If the library added the offset, 1.8 degF would become a std_dev of -16.8 degC, 
 
 A `std_dev` that is negative, infinite or NaN is an error. The error names `std_dev`.
 
+`Measured` is the type of `ricemath_core::measured`, shared by the ricemath libraries.
+
 ## Related
 
 [Convert Celsius, Fahrenheit and temperature differences](convert-temperature-scales-and-differences.md) · [Convert values between SI and US customary units](convert-si-and-us-customary-units.md)
