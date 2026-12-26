@@ -101,6 +101,26 @@ The C header has no prepared-converter function and no function for a list of va
 | `BulkFind` | `name`: text | the function id, or -1 | Finds the id of a bulk function from its name. Use it to get the id that `CallBatch` needs. |
 | `BulkShape` | `func`: the id of a bulk function | the number of inputs plus 256 times the number of results, or -1 | Tells you how many inputs and results a bulk function has. Use it to size the arrays for `CallBatch`. |
 
+Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_init` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_count` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_failed` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_mean` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_std_dev` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_min` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_max` — bulk statistics are offered in Rust and C only.
+
 ## Release notes
 
 Version 0.1.2 adds the Visual Basic examples, tests and this page over the C# assembly. Use it from a checkout of the repository.
