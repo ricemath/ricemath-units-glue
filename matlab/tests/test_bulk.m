@@ -27,4 +27,5 @@ function test_bulk()
     [~, bad] = ricemath_unitsglue_call_batch('convert', 1, 1e9, 2);
     assert(bad == 4);
 end
+
 %!test test_bulk()
