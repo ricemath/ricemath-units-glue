@@ -215,6 +215,8 @@ with tarfile.open(crates[0]) as tar:
     tar.extractall(Path(sys.argv[1]) / "unpacked", filter="data")
 PY_UNPACK
 repo_root="$PWD"
+# Tests bake in CARGO_MANIFEST_DIR; a build kept from an earlier unpack folder would read a deleted path.
+python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], True)' "$repo_root/target/package-test"
 pkg_status=0
 (
     cd "$pkg_tmp"/unpacked/ricemath-units-glue-*
