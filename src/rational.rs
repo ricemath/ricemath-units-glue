@@ -15,11 +15,14 @@ pub use num_core::Fraction;
 ///
 /// The Rust API changed in release 0.2.0: the constructors and the checked operations of the shared
 /// type give `Option` and not `Result`, and `Display` writes `p` for an integer.
-#[deprecated(since = "0.2.0", note = "use `Fraction`, the shared type of ricemath-core")]
+#[deprecated(
+    since = "0.2.0",
+    note = "use `Fraction`, the shared type of ricemath-core"
+)]
 pub type Rational = Fraction;
 
 /// The numerator `i128::MIN` is not used by this library.
-fn refuse_min(f: Fraction) -> Result<Fraction, Error> {
+pub(crate) fn refuse_min(f: Fraction) -> Result<Fraction, Error> {
     if f.numer() == i128::MIN {
         Err(too_large())
     } else {
@@ -37,11 +40,6 @@ pub(crate) fn new(num: i128, den: i128) -> Result<Fraction, Error> {
         return Err(invalid("den", "must not be 0"));
     }
     lift(Fraction::new(num, den))
-}
-
-/// The integer `n`; `i128::MIN` is `NoValue`.
-pub(crate) fn from_int(n: i128) -> Result<Fraction, Error> {
-    new(n, 1)
 }
 
 /// `a * b`; `NoValue` when the reduced result does not fit.
@@ -94,7 +92,11 @@ pub(crate) fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Fraction, div, from_int, mul, new, powi, recip, sub};
+    fn from_int(n: i128) -> Result<Fraction, Error> {
+        new(n, 1)
+    }
+
+    use super::{Fraction, div, mul, new, powi, recip, sub};
     use crate::Error;
 
     fn r(n: i128, d: i128) -> Fraction {
@@ -108,7 +110,10 @@ mod tests {
         assert!(Fraction::ZERO.is_zero() && !Fraction::ONE.is_zero());
         assert!(r(1, 3).is_positive() && !r(-1, 3).is_positive());
         assert_eq!(from_int(-7), Ok(r(-14, 2)));
-        assert!(matches!(new(1, 0), Err(Error::InvalidInput { name: "den", .. })));
+        assert!(matches!(
+            new(1, 0),
+            Err(Error::InvalidInput { name: "den", .. })
+        ));
         assert!(matches!(new(i128::MIN, 1), Err(Error::NoValue { .. })));
         assert_eq!(r(i128::MIN, i128::MIN), Fraction::ONE);
         assert_eq!(r(i128::MAX, -i128::MAX), r(-1, 1));
@@ -153,7 +158,10 @@ mod tests {
         assert_eq!(t, Some(9_007_199_254_740_992.0));
         let t = r((1 << 53) + 3, 1).to_float::<f64>();
         assert_eq!(t, Some(9_007_199_254_740_996.0));
-        assert_eq!(r(i128::MAX, 1).to_float::<f64>(), Some(1.701_411_834_604_692_3e38));
+        assert_eq!(
+            r(i128::MAX, 1).to_float::<f64>(),
+            Some(1.701_411_834_604_692_3e38)
+        );
         assert_eq!(r(i128::MAX, 1).to_float::<f32>(), Some(1.701_411_8e38));
         assert!(r(1, i128::MAX).to_float::<f64>().is_some());
         assert!(r(1, i128::MAX).to_float::<f32>().is_none());

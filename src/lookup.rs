@@ -39,7 +39,7 @@
 //! `find_prefix`: the row of `crate::PREFIXES` with exactly this symbol; else
 //! `Error::UnknownUnit { position: 0 }`.
 
-use crate::{Error, PREFIXES, Prefix, Fraction, UNITS, Unit};
+use crate::{Error, PREFIXES, Prefix, UNITS, Unit, rational};
 
 /// Finds one case-sensitive unit symbol, matching the unit table before any prefix.
 /// # Usage
@@ -87,8 +87,8 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
         if !row.prefixable {
             return Err(Error::PrefixNotAllowed { position: 0 });
         }
-        let scale = Fraction::new(10, 1)?.checked_powi(prefix.exponent)?;
-        let factor = row.unit.factor().checked_mul(scale)?;
+        let scale = rational::powi(rational::new(10, 1)?, prefix.exponent)?;
+        let factor = rational::mul(row.unit.factor(), scale)?;
         return Unit::new(row.unit.dimension(), factor, row.unit.pi());
     }
     Err(Error::UnknownUnit { position: 0 })

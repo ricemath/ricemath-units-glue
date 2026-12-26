@@ -38,7 +38,7 @@
 
 use crate::algebra::conversion;
 use crate::error::{invalid, not_finite};
-use crate::{Error, Float, Fraction, Unit};
+use crate::{Error, Float, Fraction, Unit, rational};
 
 /// Convert a finite value between units of the same dimension.
 /// # Usage
@@ -115,5 +115,6 @@ pub fn convert_exact(value: Fraction, from: &Unit, to: &Unit) -> Result<Fraction
             reason: "the conversion contains a nonzero power of pi",
         });
     }
-    value.checked_sub(c.zero())?.checked_mul(c.ratio())
+    let value = rational::refuse_min(value)?;
+    rational::mul(rational::sub(value, c.zero())?, c.ratio())
 }

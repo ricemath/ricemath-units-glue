@@ -14,7 +14,7 @@
 use crate::dimension::Dimension;
 use crate::error::{Error, invalid, too_large};
 use crate::float::Float;
-use crate::rational::Fraction;
+use crate::rational::{self, Fraction};
 use crate::unit::{self, Conversion, Unit};
 
 /// Refuses an affine operand with the name `name`.
@@ -68,7 +68,7 @@ pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
     let d = a.dimension().mul(b.dimension())?;
-    let f = a.factor().checked_mul(b.factor())?;
+    let f = rational::mul(a.factor(), b.factor())?;
     let pi = a.pi().checked_add(b.pi()).ok_or_else(too_large)?;
     make(d, f, pi)
 }
@@ -105,7 +105,7 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
     let d = a.dimension().div(b.dimension())?;
-    let f = a.factor().checked_div(b.factor())?;
+    let f = rational::div(a.factor(), b.factor())?;
     let pi = a.pi().checked_sub(b.pi()).ok_or_else(too_large)?;
     make(d, f, pi)
 }
@@ -144,7 +144,7 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 pub fn power(u: &Unit, k: i32) -> Result<Unit, Error> {
     linear(u, "u")?;
     let d = u.dimension().powi(k)?;
-    let f = u.factor().checked_powi(k)?;
+    let f = rational::powi(u.factor(), k)?;
     let pi = u.pi().checked_mul(k).ok_or_else(too_large)?;
     make(d, f, pi)
 }
@@ -215,7 +215,7 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
     let den = exact_root(f.denom().unsigned_abs(), k).ok_or_else(not_exact)?;
     let num = i128::try_from(num).map_err(|_| too_large())?;
     let den = i128::try_from(den).map_err(|_| too_large())?;
-    make(d, Fraction::new(num, den)?, u.pi() / n)
+    make(d, rational::new(num, den)?, u.pi() / n)
 }
 
 /// Gives the number that changes a unit to its SI unit, for example 0.0254 for the inch. Use it to show the scale of a unit.
@@ -299,18 +299,16 @@ pub fn conversion(from: &Unit, to: &Unit) -> Result<Conversion, Error> {
             to: to.dimension(),
         });
     }
-    let ratio = from.factor().checked_div(to.factor())?;
+    let ratio = rational::div(from.factor(), to.factor())?;
     let pi = from.pi().checked_sub(to.pi()).ok_or_else(too_large)?;
     if pi != 0 && (from.is_affine() || to.is_affine()) {
         return Err(Error::NoValue {
             reason: "the zero point of the conversion is not rational",
         });
     }
-    let zero = to
-        .offset()
-        .checked_mul(to.factor())?
-        .checked_div(from.factor())?
-        .checked_sub(from.offset())?;
+    let zero = rational::mul(to.offset(), to.factor())?;
+    let zero = rational::div(zero, from.factor())?;
+    let zero = rational::sub(zero, from.offset())?;
     Ok(Conversion::new(ratio, pi, zero))
 }
 
