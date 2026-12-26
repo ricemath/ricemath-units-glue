@@ -91,6 +91,26 @@ Unavailable: `rm_unitsglue_bulk_find` — bulk calls are offered in Rust, C and 
 
 Unavailable: `rm_unitsglue_bulk_shape` — bulk calls are offered in Rust, C and Python only.
 
+Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_init` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_count` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_failed` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_mean` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_std_dev` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_min` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_max` — bulk statistics are offered in Rust and C only.
+
 | Function | Inputs, with units | Result, with unit | What it does |
 |---|---|---|---|
 | `product` | `a`, `b`: two units | a unit | Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy. |

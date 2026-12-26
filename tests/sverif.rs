@@ -2462,7 +2462,11 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
         .collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 40, "17 pairs and six helpers");
+    assert_eq!(
+        names.len(),
+        50,
+        "17 pairs, six helpers and ten statistics functions"
+    );
     for name in names {
         let row = r3_3_row(report, "### C public-item example map", name);
         let stem = name

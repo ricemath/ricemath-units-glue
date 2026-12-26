@@ -380,6 +380,15 @@ def sources_line(entry: dict, *, gap: bool) -> str:
     return f"- **Sources:** {text}" + ("; listed as a gap" if gap else "") + "."
 
 
+def c_sources(root: pathlib.Path) -> dict[str, str]:
+    """Return {C function name: Sources text} from docs/bibliography/c-functions.toml."""
+    path = root / "docs" / "bibliography" / "c-functions.toml"
+    if not path.is_file():
+        return {}
+    table = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {k: str(v.get("sources", "")) for k, v in table.items()}
+
+
 def rewrite_page(text: str, reg: Register) -> str:
     """Put one Sources line into each function section of functions.md."""
     lines = [x for x in text.split("\n") if not x.startswith("- **Sources:**")]
@@ -395,7 +404,13 @@ def rewrite_page(text: str, reg: Register) -> str:
         options = [n for n in reg.found if n == name or n.endswith("::" + name)]
         label = name if name in reg.found else (options[0] if len(options) == 1 else "")
         hit = reg.entry_for(label) if label else None
-        if hit:
+        c_text = c_sources(reg.root).get(name)
+        if c_text and not hit:
+            while i < len(lines) and not lines[i].startswith("#") and lines[i].strip():
+                result.append(lines[i])
+                i += 1
+            result.append(f"- **Sources:** {c_text}")
+        elif hit:
             while i < len(lines) and not lines[i].startswith("#") and lines[i].strip():
                 result.append(lines[i])
                 i += 1
