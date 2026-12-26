@@ -6,13 +6,14 @@
 //! read first (as the ctypes layer encodes all arguments before the call); the pure math runs with
 //! the GIL released.
 
+use num_core::Fraction;
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::{PyIndexError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
 use ricemath_units_glue as g;
 use ricemath_units_glue::{
-    Argument, Conversion, Dimension, Error, Fraction, Prefix, Role, Unit, algebra, rational,
+    Argument, Conversion, Dimension, Error, Prefix, Role, Unit, algebra, rational,
 };
 
 /// The reason of the C layer for an affine unit as input.
