@@ -62,6 +62,7 @@ def test_readme_sections_and_links() -> None:
         "## Install",
         "## Quick start",
         "## Functions",
+        "## Bulk calls",
         "## Errors",
         "## Number types",
         "## Accuracy",

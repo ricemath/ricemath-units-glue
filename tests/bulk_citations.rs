@@ -32,6 +32,21 @@ fn tree(name: &str) -> PathBuf {
         dir.join("docs/missing-citations.txt"),
     )
     .unwrap();
+    for rel in [
+        "docs/bulk-facts.json",
+        "docs/benchmarks.md",
+        "docs/pages/functions.md",
+        "README.md",
+        "CHANGELOG.md",
+        "python/README.md",
+        "docs/c-api.md",
+        "capi/src/lib.rs",
+        "python/pyrmathunitsglue/_bulk.py",
+    ] {
+        let to = dir.join(rel);
+        fs::create_dir_all(to.parent().unwrap()).unwrap();
+        fs::copy(root().join(rel), to).unwrap();
+    }
     dir
 }
 

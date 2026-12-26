@@ -147,13 +147,45 @@ static mxArray *convert_text_u(Context *ctx, const mxArray **a, int count) { req
     mxSetField(result, 0, "value", value);
     mxSetField(result, 0, "std_dev", spread);
     return result; }
+static mxArray *call_batch_command(Context *ctx, const mxArray **a, int count) { require(count >= 1, "Expected a function name");
+    const char *name = read_text(ctx, a[0]);
+    int32_t id = rm_unitsglue_bulk_find((const uint8_t *)name, strlen(name));
+    require(id >= 0, "Unknown bulk function");
+    int32_t shape = rm_unitsglue_bulk_shape((uint32_t)id);
+    size_t n_in = (size_t)(shape & 255);
+    size_t n_out = (size_t)(shape >> 8);
+    require(n_in <= 8 && n_out <= 8 && (size_t)(count - 1) == n_in, "Wrong number of bulk inputs");
+    const double *ins[8] = {NULL};
+    size_t lens[8] = {0};
+    double *outs[8] = {NULL};
+    const mxArray *shaped = NULL; size_t rows = 1;
+    for (size_t j = 0; j < n_in; ++j) { const mxArray *c = a[j + 1];
+        require(mxIsDouble(c) && !mxIsComplex(c) && !mxIsSparse(c), "Expected full real double arrays");
+        ins[j] = mxGetPr(c); lens[j] = mxGetNumberOfElements(c);
+        if (lens[j] != 1 && shaped == NULL) { shaped = c; rows = lens[j]; } }
+    mwSize nd = shaped != NULL ? mxGetNumberOfDimensions(shaped) : 2;
+    mwSize dims[2] = {1, 1};
+    const mwSize *shape_dims = shaped != NULL ? mxGetDimensions(shaped) : dims;
+    mxArray *result = mxCreateCellMatrix(1, (mwSize)(n_out + 1));
+    for (size_t j = 0; j < n_out; ++j) {
+        mxArray *column = mxCreateNumericArray(nd, shape_dims, mxDOUBLE_CLASS, mxREAL);
+        mxSetCell(result, (mwIndex)j, column); outs[j] = mxGetPr(column); }
+    mxArray *status = mxCreateNumericArray(nd, shape_dims, mxINT32_CLASS, mxREAL);
+    mxSetCell(result, (mwIndex)n_out, status);
+    int32_t code = rm_unitsglue_call_batch((uint32_t)id, rows, ins, lens, outs, (int32_t *)mxGetData(status));
+    if (code != 0) { mxDestroyArray(result); finish(ctx, 1, &(RmUnitsglueErrorDetail){0});
+        return mxCreateDoubleMatrix(0, 0, mxREAL); }
+    finish(ctx, 0, NULL);
+    return result; }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 2 && nrhs >= 1, "Expected a command and at most two outputs");
     mxArray *err = NULL; mxArray **error = &err;
     Context ctx = {{NULL}, 0, error}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
     if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "convert_text_u") == 0) {
         Context inner = {{NULL}, 0, error};
-        out = convert_text_u(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "functions") == 0) {
+        out = convert_text_u(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "call_batch") == 0) {
+        Context inner = {{NULL}, 0, error};
+        out = call_batch_command(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "functions") == 0) {
         require(nrhs == 1, "functions takes no inputs");
         out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
         for (mwIndex j = 0; j < (mwIndex)(sizeof(entries) / sizeof(entries[0])); ++j) {

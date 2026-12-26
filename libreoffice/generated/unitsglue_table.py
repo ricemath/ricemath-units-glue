@@ -24,4 +24,4 @@ FUNCTIONS = (
 )
 
 # (id, reason): functions that cannot be offered
-SKIPPED = ()
+SKIPPED = (('CONVERT_TEXT_U', 'the C header has no function rm_unitsglue_convert_text_u'),)

@@ -22,6 +22,7 @@ export const registrations = {
   FIND_PREFIX: functions.find_prefix,
   PARSE_UNIT: functions.parse_unit,
   CONVERT_TEXT: functions.convert_text,
+  CONVERT_TEXT_U: functions.convert_text_u,
   ARGUMENTS: functions.arguments,
   FIND_ARGUMENT: functions.find_argument,
   CHECK_ARGUMENT: functions.check_argument,

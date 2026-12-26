@@ -2,6 +2,6 @@ useDynLib(ricemathunitsglue, .registration = TRUE)
 export(find_unit, parse_unit, find_prefix, convert, convert_text, product,
        quotient, power, root, factor_value, conversion, format_base,
        symbol_of, unitsglue_version, exponents, unit_fields,
-       convert_exact, arguments, find_argument, check_argument)
+       convert_exact, arguments, find_argument, check_argument, call_batch, bulk_shape)
 S3method(print, unitsglue_unit)
 S3method(print, unitsglue_argument)

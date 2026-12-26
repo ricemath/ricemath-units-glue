@@ -58,7 +58,25 @@ export interface Functions {
   findArgument(krate: string, functionName: string, variant: string, name: string): Argument;
   checkArgument(argument: Argument, unit: Unit): Conversion;
 }
+/** A column: a Float64Array, or a number for one value used for each row. */
+export type Column = Float64Array | number;
+/** The results of a bulk call: a column for each result, and a status code for each row. */
+export interface BulkResult {
+  readonly status: Int32Array;
+  readonly [name: string]: Float64Array | Int32Array;
+}
+/** One module call for a whole column; a bad row has NaN results and a status that is not 0. */
+export interface Bulk {
+  call(name: string, ...columns: Column[]): BulkResult;
+  /** The index of a unit symbol in the unit table, as a bulk call takes a unit. */
+  unitIndex(symbol: string): number;
+  /** Columns: value, from, to (a unit is its index in the unit table). */
+  convert(value: Column, from: Column, to: Column): BulkResult;
+  convertU(value: Column, stdDev: Column, from: Column, to: Column): BulkResult;
+  factorValue(unit: Column): BulkResult;
+}
 export interface Loaded {
+  readonly bulk: Bulk;
   readonly version: string;
   readonly exports: WebAssembly.Exports;
   readonly functionNames: readonly string[];

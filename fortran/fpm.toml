@@ -24,6 +24,11 @@ name = "measured"
 source-dir = "test"
 main = "measured.f90"
 
+[[test]]
+name = "bulk"
+source-dir = "test"
+main = "bulk.f90"
+
 [[example]]
 name = "example"
 source-dir = "example"

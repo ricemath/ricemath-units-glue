@@ -839,3 +839,139 @@ fn readme_quick_start_error_block() {
     };
     outcome.unwrap();
 }
+
+#[test]
+fn bulk_guide_one_column() {
+    // Given the guide example 'one_column', when it runs, then every assert holds.
+    use ricemath_units_glue::{UNITS, bulk::call_batch};
+    let at = |s: &str| {
+        f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+    };
+    let feet = [0.0, 1.0, 10.0];
+    let mut metres = [0.0; 3];
+    let mut status = [0_i32; 3];
+    // Function 0 is convert: inputs value, from, to.
+    call_batch(
+        0,
+        &[&feet, &[at("ft")], &[at("m")]],
+        &mut [&mut metres],
+        &mut status,
+    )
+    .unwrap();
+    assert_eq!(status, [0, 0, 0]);
+    assert_eq!(metres[2], 3.048);
+}
+
+#[test]
+fn bulk_guide_failed_rows() {
+    // Given the guide example 'failed_rows', when it runs, then every assert holds.
+    use ricemath_units_glue::{UNITS, bulk::call_batch};
+    let at = |s: &str| {
+        f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+    };
+    let values = [1.0, f64::NAN, 2.0];
+    let mut out = [0.0; 3];
+    let mut status = [0_i32; 3];
+    call_batch(
+        0,
+        &[&values, &[at("ft")], &[at("m")]],
+        &mut [&mut out],
+        &mut status,
+    )
+    .unwrap();
+    assert!(out[1].is_nan() && status[1] != 0);
+    assert_eq!(status[0], 0);
+}
+
+#[test]
+fn bulk_guide_chunks() {
+    // Given the guide example 'chunks', when it runs, then every assert holds.
+    use ricemath_units_glue::{UNITS, bulk::call_batch};
+    let at = |s: &str| {
+        f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+    };
+    let all: [f64; 10] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+    let mut out = [0.0; 10];
+    let mut status = [0_i32; 10];
+    for (v, (o, s)) in all
+        .chunks(4)
+        .zip(out.chunks_mut(4).zip(status.chunks_mut(4)))
+    {
+        call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
+    }
+    assert!(status.iter().all(|s| *s == 0));
+}
+
+#[test]
+fn bulk_guide_threads() {
+    // Given the guide example 'threads', when it runs, then every assert holds.
+    use ricemath_units_glue::{UNITS, bulk::call_batch};
+    let at = |s: &str| {
+        f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+    };
+    let all: [f64; 8] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+    let mut out = [0.0; 8];
+    let mut status = [0_i32; 8];
+    std::thread::scope(|scope| {
+        for (v, (o, s)) in all
+            .chunks(2)
+            .zip(out.chunks_mut(2).zip(status.chunks_mut(2)))
+        {
+            scope.spawn(move || {
+                call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
+            });
+        }
+    });
+    assert!(status.iter().all(|s| *s == 0));
+}
+
+#[test]
+fn numbers_with_an_uncertainty_block_1() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    let metres = convert_text(2.5_f64, "km", "m")?;
+    assert_eq!(metres.to_bits(), 2500.0_f64.to_bits());
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_block_2() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+    let plain = convert_text(68.0_f64, "degF", "degC")?;
+    let exact = convert_text_u(Measured::exact(68.0_f64), "degF", "degC")?;
+    assert_eq!(exact.value().to_bits(), plain.to_bits());
+    assert_eq!(exact.std_dev().to_bits(), 0.0_f64.to_bits());
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_block_3() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+    let plain = convert_text(68.0_f64, "degF", "degC")?;
+    let measured = convert_text_u(Measured::new(68.0_f64, 1.8)?, "degF", "degC")?;
+    assert!((plain - 20.0).abs() < 1e-12);
+    assert!((measured.value() - 20.0).abs() < 1e-12);
+    assert!((measured.std_dev() - 1.0).abs() < 1e-12);
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_page_order_and_index_link() {
+    // Given the guide page, when read, then its parts come in the stated order and the index links it.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page =
+        std::fs::read_to_string(root.join("docs/guide/numbers-with-an-uncertainty.md")).unwrap();
+    let at = |text: &str| page.find(text).unwrap();
+    assert!(at("## The plain call") < at("## Without uncertainty nothing changes"));
+    assert!(
+        at("## Without uncertainty nothing changes")
+            < at("## The plain and the measured call side by side")
+    );
+    assert!(
+        at("## The plain and the measured call side by side")
+            < at("## Why the offset does not change std_dev")
+    );
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("](numbers-with-an-uncertainty.md)"));
+}

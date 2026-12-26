@@ -220,6 +220,69 @@ public final class UnitsGlue {
         }
     }
 
+    /** Run a bulk function on many rows with one call of the C library.
+     * The number of rows is {@code status.length}. An input of length 1 is used for every row.
+     * A bad row has NaN in each result and its code in {@code status}.
+     * @param function the id of the function (see {@link #bulkFind})
+     * @param inputs one array for each input of the function
+     * @param outputs one array of {@code status.length} values for each result
+     * @param status receives the status code of each row
+     * @return 0, or a negative code of the C call (-1 unknown function, -2 input count,
+     *         -3 output count, -4 a column of a wrong length)
+     */
+    @NativeExport("rm_unitsglue_call_batch")
+    public static int callBatch(int function, double[][] inputs, double[][] outputs, int[] status) {
+        try (Arena arena = Arena.ofConfined()) {
+            long rows = status.length;
+            MemorySegment in = arena.allocate(8L * Math.max(1, inputs.length), 8);
+            MemorySegment lens = arena.allocate(8L * Math.max(1, inputs.length), 8);
+            for (int i = 0; i < inputs.length; i++) {
+                MemorySegment column = arena.allocate(8L * Math.max(1, inputs[i].length), 8);
+                MemorySegment.copy(inputs[i], 0, column, ValueLayout.JAVA_DOUBLE, 0, inputs[i].length);
+                in.setAtIndex(ValueLayout.ADDRESS, i, column);
+                lens.setAtIndex(ValueLayout.JAVA_LONG, i, inputs[i].length);
+            }
+            MemorySegment out = arena.allocate(8L * Math.max(1, outputs.length), 8);
+            MemorySegment[] results = new MemorySegment[outputs.length];
+            for (int i = 0; i < outputs.length; i++) {
+                results[i] = arena.allocate(8L * Math.max(1, rows), 8);
+                out.setAtIndex(ValueLayout.ADDRESS, i, results[i]);
+            }
+            MemorySegment codes = arena.allocate(4L * Math.max(1, rows), 4);
+            int code = (int) Native.invoke("call_batch", ValueLayout.JAVA_INT, function, rows, in, lens, out, codes);
+            if (code == 0) {
+                for (int i = 0; i < outputs.length; i++) {
+                    MemorySegment.copy(results[i], ValueLayout.JAVA_DOUBLE, 0, outputs[i], 0, (int) rows);
+                }
+                MemorySegment.copy(codes, ValueLayout.JAVA_INT, 0, status, 0, (int) rows);
+            }
+            return code;
+        }
+    }
+
+    /** Find the id of a bulk function from its name.
+     * @param name the name of the plain function
+     * @return the id, or -1 when the name is not in the table
+     */
+    @NativeExport("rm_unitsglue_bulk_find")
+    public static int bulkFind(String name) {
+        try (Arena arena = Arena.ofConfined()) {
+            byte[] bytes = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            MemorySegment text = arena.allocate(Math.max(1, bytes.length), 1);
+            MemorySegment.copy(bytes, 0, text, ValueLayout.JAVA_BYTE, 0, bytes.length);
+            return (int) Native.invoke("bulk_find", ValueLayout.JAVA_INT, text, (long) bytes.length);
+        }
+    }
+
+    /** Give the shape of a bulk function.
+     * @param function the id of the function
+     * @return the number of inputs plus 256 times the number of results, or -1 for an unknown id
+     */
+    @NativeExport("rm_unitsglue_bulk_shape")
+    public static int bulkShape(int function) {
+        return (int) Native.invoke("bulk_shape", ValueLayout.JAVA_INT, function);
+    }
+
     /** Call the C convert_exact operation with double precision.
      * @param value value input
      * @param from from input
