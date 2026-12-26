@@ -26,6 +26,8 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | Kotlin | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
 | Kotlin | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
 | Kotlin | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_convert_table | It gives a record of several results; the single functions that it joins are in this language. |
+| Kotlin | rm_unitsglue_convert_table_f32 | It gives a record of several results; the single functions that it joins are in this language. |
 | PHP | rm_unitsglue_summary_init | bulk statistics are offered in Rust and C only |
 | PHP | rm_unitsglue_summary_merge | bulk statistics are offered in Rust and C only |
 | PHP | rm_unitsglue_summary_count | bulk statistics are offered in Rust and C only |
@@ -36,6 +38,8 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | PHP | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
 | PHP | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
 | PHP | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_convert_table | It gives a record of several results; the single functions that it joins are in this language. |
+| PHP | rm_unitsglue_convert_table_f32 | It gives a record of several results; the single functions that it joins are in this language. |
 | Swift | rm_unitsglue_summary_init | bulk statistics are offered in Rust and C only |
 | Swift | rm_unitsglue_summary_merge | bulk statistics are offered in Rust and C only |
 | Swift | rm_unitsglue_summary_count | bulk statistics are offered in Rust and C only |
@@ -46,6 +50,8 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | Swift | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
 | Swift | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
 | Swift | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_convert_table | It gives a record of several results; the single functions that it joins are in this language. |
+| Swift | rm_unitsglue_convert_table_f32 | It gives a record of several results; the single functions that it joins are in this language. |
 
 ## Bulk functions that are missing
 

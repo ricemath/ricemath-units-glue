@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer to each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 50] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 52] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_quotient as *mut ()),
@@ -35,6 +35,8 @@ pub(crate) static KEEP: [AtomicPtr<()>; 50] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_parse_unit_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_convert_text as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_convert_text_f32 as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_convert_table as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_convert_table_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_arguments as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_arguments_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_find_argument as *mut ()),

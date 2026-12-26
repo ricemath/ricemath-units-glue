@@ -112,6 +112,10 @@ Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in 
 
 Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
 
+Unavailable: `rm_unitsglue_convert_table` — It gives a record of several results; the single functions that it joins are in this language.
+
+Unavailable: `rm_unitsglue_convert_table_f32` — It gives a record of several results; the single functions that it joins are in this language.
+
 Unavailable: `rm_unitsglue_summary_init` — bulk statistics are offered in Rust and C only.
 
 Unavailable: `rm_unitsglue_summary_merge` — bulk statistics are offered in Rust and C only.

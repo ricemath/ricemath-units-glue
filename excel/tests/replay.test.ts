@@ -12,8 +12,15 @@ const loaded = await load(readFileSync(path));
 setEngine(loaded);
 const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
 const exports: Record<string, unknown> = functions;
+// A member that gives a record of several results has no cell function; the single functions that it joins are here.
+const unavailable: Record<string, string> = {
+  convertTable:
+    "It gives a record of several results; the single functions that it joins are in this language.",
+};
 await test("Given f64 members, when binding coverage is checked, then every member has one custom function", (): void => {
-  for (const member of Object.keys(loaded.f64).filter((name): boolean => name !== "call")) {
+  for (const member of Object.keys(loaded.f64).filter(
+    (name): boolean => name !== "call" && !(name in unavailable),
+  )) {
     const name = member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`);
     assert.equal(typeof exports[name], "function", `missing custom function for ${member}`);
     assert.equal(source.split(`@customfunction ${name.toUpperCase()}\n`).length, 2, member);

@@ -15,7 +15,7 @@ const MAX_VALUES: usize = 16_777_216;
 const AFFINE: &str = "an affine unit (degC, degF) cannot enter a product, quotient, power or root";
 
 /// The function names; the index is the function number (the order of the C export lines).
-pub const FUNCTION_NAMES: [&CStr; 17] = [
+pub const FUNCTION_NAMES: [&CStr; 18] = [
     c"product",
     c"quotient",
     c"power",
@@ -33,6 +33,7 @@ pub const FUNCTION_NAMES: [&CStr; 17] = [
     c"arguments",
     c"find_argument",
     c"check_argument",
+    c"convert_table",
 ];
 
 /// A failed call.
@@ -92,9 +93,18 @@ fn names(function: u32) -> &'static [&'static str] {
         ],
         16 => &["argument", "unit", "out"],
         17 => &[
+            "values",
+            "rows",
+            "from_units",
+            "from_lens",
+            "to",
+            "to_len",
+            "out",
+        ],
+        18 => &[
             "value", "std_dev", "from", "from_len", "to", "to_len", "out",
         ],
-        18 => &["value", "std_dev", "from", "to", "out"],
+        19 => &["value", "std_dev", "from", "to", "out"],
         _ => &[],
     }
 }
@@ -381,11 +391,41 @@ fn exec_signature<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
     }
 }
 
+/// Number of the call that converts a table: `rows`, the values, the length-prefixed `to`, then
+/// one length-prefixed text for each row. The result is converted, failed, 1 or 0 for a first
+/// failed row, its index, the 7 exponents of `to`, the values and the status codes of the rows.
+fn exec_table<T: Float>(r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
+    let rows = r.len()?;
+    let values: Vec<T> = r.take(rows)?.iter().map(|x| T::from_f64(*x)).collect();
+    let to = r.text()?;
+    let mut texts = Vec::new();
+    for _ in 0..rows {
+        texts.push(r.text()?);
+    }
+    r.done()?;
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let mut out = vec![T::from_f64(f64::NAN); rows];
+    let mut errors = vec![None; rows];
+    let s = g::whole_task::convert_table(&values, &refs, &to, &mut out, &mut errors)?;
+    put_n(o, s.converted);
+    put_n(o, s.failed);
+    o.push(f64::from(s.first_failed.is_some()));
+    put_n(o, s.first_failed.unwrap_or(0));
+    o.extend(s.dimension.exponents.iter().map(|e| f64::from(*e)));
+    o.extend(out.iter().map(|x| x.to_f64()));
+    o.extend(
+        errors
+            .iter()
+            .map(|e| e.as_ref().map_or(0.0, |e| f64::from(c::error_code(e, &[])))),
+    );
+    Ok(())
+}
+
 /// Number of the call that converts a value with its standard deviation between two unit texts:
 /// value, `std_dev`, length-prefixed `from`, `to` to the end. The result is value, `std_dev`.
-pub const MEASURED_TEXT: u32 = 17;
+pub const MEASURED_TEXT: u32 = 18;
 /// Number of the same call with two units: value, `std_dev`, `from`, `to`.
-pub const MEASURED_UNITS: u32 = 18;
+pub const MEASURED_UNITS: u32 = 19;
 
 fn exec_measured<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
     let value = T::from_f64(r.one()?);
@@ -420,6 +460,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
             6..=9 => exec_convert::<T>(function, &mut r, out),
             10..=13 => exec_text::<T>(function, &mut r, out),
             14..=16 => exec_signature::<T>(function, &mut r, out),
+            17 => exec_table::<T>(&mut r, out),
             MEASURED_TEXT | MEASURED_UNITS => exec_measured::<T>(function, &mut r, out),
             _ => Err(E::Bad("unknown function number")),
         }
@@ -839,7 +880,7 @@ mod tests {
         assert_eq!(rm_unitsglue_wasm_call(0), RM_UNITSGLUE_WASM_BAD_CALL);
         assert_eq!(rm_unitsglue_wasm_call_f32(99), 100);
         assert_eq!(rm_unitsglue_wasm_result_len(), 0);
-        assert_eq!(rm_unitsglue_wasm_function_count(), 17);
+        assert_eq!(rm_unitsglue_wasm_function_count(), 18);
     }
 
     #[test]

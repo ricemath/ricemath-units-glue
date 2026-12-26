@@ -199,6 +199,7 @@ def test_every_function_covered() -> None:
     # The package exports f64 and f32 forms of each table function (pyo3 module or ctypes layer).
     exported = {n for n in glue.__all__ if callable(getattr(glue, n)) and n[0].islower()}
     exported -= {"bulk_shape", "call_array", "call_batch"}  # bulk calls, not table functions
+    exported -= {"convert_table"}  # whole-task call: tests/test_table.py replays it
     names = {entry[0] for entry in TABLE.values()}
     if exported != names | {n + "_f32" for n in names}:
         pytest.fail(f"the table names differ from the package functions: {sorted(exported)}")
