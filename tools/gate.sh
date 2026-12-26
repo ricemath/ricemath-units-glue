@@ -589,6 +589,9 @@ for number, line in enumerate(workflow.splitlines(), 1):
         require(not match.group(1).startswith("ricemath/"), f"maven.yml:{number}: uses another repository workflow")
 PY_POM
 
+step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
+bash tools/kotlin_gate.sh
+
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"

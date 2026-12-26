@@ -17,6 +17,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
 - COBOL (`rm_unitsglue_convert_text_u`, `MEASURED-OUT`), Excel (`UNITSGLUE.CONVERT_TEXT_U`) and the Excel XLL (`UNITSGLUE.CONVERT_TEXT_U`): convert a value together with its standard deviation. Each replays the Rust rows in the gate. New guide page: [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md).
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
+- Kotlin package `com.ricemath.unitsglue.kotlin` over the Java package, with a user page ([kotlin/README.md](kotlin/README.md)); build it from a checkout. It is not in a package registry.
 
 ## 0.1.2 (2026-12-14)
 
