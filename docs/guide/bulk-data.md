@@ -84,6 +84,22 @@ for (v, (o, s)) in all
 assert!(status.iter().all(|s| *s == 0));
 ```
 
+## Statistics in the same call (Rust)
+
+When you want only an answer about the results, `call_batch_stats` gives it in the same pass, and the
+result column need not be stored. The statistics describe the results of the formula, not the
+uncertainty of the inputs. A failed row is counted and left out. A percentile from a histogram is a
+range between two bin edges. Give `first_row` for each chunk of a file, so that the rows are the rows of
+the whole file; use `merge_statistics` to join the parts of separate threads.
+
+```rust
+use ricemath_units_glue::bulk::{call_batch_stats, BulkStatistics, RunningSummary};
+let mut sum = RunningSummary::new();
+let mut stats = [Some(BulkStatistics { summary: Some(&mut sum), ..Default::default() })];
+call_batch_stats(0, &[&[1.0, f64::NAN, 3.0], &[0.0], &[0.0]], None, None, 3, 0, &mut stats).unwrap();
+assert_eq!((sum.count(), sum.failed()), (2, 1));
+```
+
 ## Threads
 
 Cut the rows into parts and run each part on its own thread. Join the results: they equal one

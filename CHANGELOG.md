@@ -6,6 +6,8 @@ Changes after the last release. Use these from a checkout of the repository; the
 
 - `uncertain::Measured` is now the type `ricemath_core::measured::Measured`, shared by the ricemath libraries (Rust API change, for release 0.2.0). `Measured::new` gives `ricemath_core::measured::UncertainError`; `Error` has `From<UncertainError>` with the same text as before for a bad standard deviation. `uncertain::Fraction` is exported for `Measured::from_fraction`.
 
+- Rust: `bulk::call_batch_stats`, `call_batch_stats_f32` and `merge_statistics` give statistics (summary, limits, histogram, groups) of the results of a bulk call in the same pass, with an optional result column and a first row number for chunks. The statistics describe the results, not the uncertainty of the inputs; a failed row is counted and left out. Calls with no statistics are unchanged.
+
 - Swift 6 package over the C library, with XCTest tests in the gate and a user page: see [swift/README.md](swift/README.md).
 - Visual Basic examples, tests in the gate and a user page over the C# assembly: see [vb/README.md](vb/README.md).
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated locally before merge.
