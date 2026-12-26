@@ -72,7 +72,6 @@ public static unsafe class UnitsGlue
     public static string KindName(ErrorKind kind) => CString(Native.ErrorKindName((int)kind));
 
     // ---- algebra -------------------------------------------------------------
-    /// <summary>The product a * b of two linear units.</summary>
     /// <summary>Run a bulk function on many rows with one call of the C library.
     /// The number of rows is <c>status.Length</c>. An input of length 1 is used for every row.
     /// A bad row is NaN in each result with its code in <c>status</c>.</summary>
@@ -115,6 +114,7 @@ public static unsafe class UnitsGlue
     /// <summary>The number of inputs plus 256 times the number of results of a bulk function, or -1.</summary>
     public static int BulkShape(uint function) => Native.BulkShape(function);
 
+    /// <summary>The product a * b of two linear units.</summary>
     public static Unit Product(Unit a, Unit b) { Check(Native.Product(N(a), N(b), out var o, out var d), d); return U(o); }
     /// <summary>The product a * b of two linear units.</summary>
     public static UnitF32 Product(UnitF32 a, UnitF32 b) { Check(Native.Product(N(a), N(b), out var o, out var d), d); return U(o); }
