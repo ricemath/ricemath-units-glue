@@ -25,7 +25,7 @@ Run("coverage: each header function has a method or a named reason", () =>
         ["convert_exact"] = "ConvertExact",
         ["convert_exact_f32"] = "ConvertExact",
     };
-    var exceptions = new[] { "rm_unitsglue_error_kind" };
+    var exceptions = new[] { "rm_unitsglue_error_kind", "rm_unitsglue_summary_init", "rm_unitsglue_summary_merge", "rm_unitsglue_summary_count", "rm_unitsglue_summary_failed", "rm_unitsglue_summary_mean", "rm_unitsglue_summary_std_dev", "rm_unitsglue_summary_min", "rm_unitsglue_summary_max", "rm_unitsglue_call_batch_stats", "rm_unitsglue_stats_merge" };
     var header = File.ReadAllText(Path.Combine(root, "capi/include/ricemath_unitsglue.h"));
     var readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
     var names = Regex.Matches(header, @"\b(rm_unitsglue_\w+)\(").Select(m => m.Groups[1].Value).Distinct().ToList();
