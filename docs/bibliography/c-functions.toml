@@ -1,0 +1,33 @@
+# Sources of the C functions that call the Rust library. Read by tools/bibliography.py --write.
+# Welford (1962) and Chan, Golub and LeVeque (1983) were not read for this register; the DOIs are
+# in the Rust docs of `call_batch_stats` (src/bulk.rs).
+
+["rm_unitsglue_call_batch_stats"]
+sources = "same method as `call_batch_stats` of the Rust library (src/bulk.rs); the running mean and variance follow Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and the merge follows Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_stats_merge"]
+sources = "same method as `merge_statistics` of the Rust library (src/bulk.rs); Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_init"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_merge"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_count"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_failed"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_mean"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_std_dev"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_min"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"
+
+["rm_unitsglue_summary_max"]
+sources = "reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing"

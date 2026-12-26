@@ -359,6 +359,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **Method:** the call runs `call_batch_stats` of the Rust library; the histogram bin counts, the limit counts and the summaries continue over chunks.
 - **More detail:** with `stats` NULL the status and the result bits are those of `rm_unitsglue_call_batch`, which is unchanged. Make each summary with `rm_unitsglue_summary_init`.
 - **How it fits:** read a summary with `rm_unitsglue_summary_count`, `rm_unitsglue_summary_failed`, `rm_unitsglue_summary_mean`, `rm_unitsglue_summary_std_dev`, `rm_unitsglue_summary_min` and `rm_unitsglue_summary_max`; join threads with `rm_unitsglue_stats_merge`.
+- **Sources:** same method as `call_batch_stats` of the Rust library (src/bulk.rs); the running mean and variance follow Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and the merge follows Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_stats_merge`
 **In plain words:** Joins the statistics of two parts in C, for example of four threads that each had its own first row.
@@ -368,6 +369,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **Method:** the summaries and the limits are merged by `merge_statistics` of the Rust library; the histogram counts add.
 - **More detail:** the counts and the smallest and largest value with their rows agree with one call; the last bits of the mean and the standard deviation can differ.
 - **How it fits:** use it after `rm_unitsglue_call_batch_stats` on each thread.
+- **Sources:** same method as `merge_statistics` of the Rust library (src/bulk.rs); Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_init`
 **In plain words:** Makes an empty summary in a block that the caller owns.
@@ -376,6 +378,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_merge`
 **In plain words:** Joins one summary into another.
@@ -384,6 +387,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_count`
 **In plain words:** Gives the number of good rows of a summary.
@@ -392,6 +396,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_failed`
 **In plain words:** Gives the number of failed rows of a summary. A failed row is counted and left out.
@@ -400,6 +405,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_mean`
 **In plain words:** Gives the mean of the good rows.
@@ -408,6 +414,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_std_dev`
 **In plain words:** Gives the sample standard deviation of the good rows.
@@ -416,6 +423,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_min`
 **In plain words:** Gives the smallest result and its row in the whole file.
@@ -424,6 +432,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 ### `rm_unitsglue_summary_max`
 **In plain words:** Gives the largest result and its row in the whole file.
@@ -432,6 +441,7 @@ These C functions give the statistics of the Rust `call_batch_stats` to a C user
 - **It fails when:** a pointer is null, or there is no value to give.
 - **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
 - **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** reads or joins the summary that `call_batch_stats` of the Rust library fills (src/bulk.rs); Welford 1962 (doi:10.1080/00401706.1962.10490022, not read) and Chan, Golub and LeVeque 1983 (doi:10.1080/00031305.1983.10483115, not read); locator missing
 
 
 ## Release notes
