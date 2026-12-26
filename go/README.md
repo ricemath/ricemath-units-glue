@@ -750,6 +750,13 @@ Newest first. These are the changes that a Go user can see. See the full [CHANGE
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-units-glue/issues).
 
+## Bulk call
+
+`CallBatch(function uint32, inputs, outputs [][]float64, status []int32) error` runs `convert`, `convert_u` or
+`factor_value` on a whole column with one call; the loop is inside the library. `BulkFind(name)` gives the function id.
+A column of length 1 is used for every row. A bad row is NaN with its status code (`StatusInvalidInput` and the
+other `Status` constants); a call of a wrong shape returns a `*BulkError`. See `docs/guide/bulk-data.md`.
+
 ## Technical notes
 
 - The module path is `ricemath.com/units-glue` and the package name is `unitsglue`. Each release is a git tag of the form `go/vX.Y.Z`. The version is the version of the Rust crate. Version 0 makes no stability promise. See [go/CHANGELOG.md](https://github.com/ricemath/ricemath-units-glue/blob/main/go/CHANGELOG.md).

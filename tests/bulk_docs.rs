@@ -62,7 +62,9 @@ fn facts_match_the_code() {
     let facts = text("docs/bulk-facts.json");
     let count = BULK_FUNCTIONS.len();
     assert!(facts.contains(&format!("\"bulk_functions\": {count},")));
-    for language in ["Rust", "C", "Python", "R", "MATLAB", "Fortran"] {
+    for language in [
+        "Rust", "C", "Python", "R", "MATLAB", "Fortran", "Go", "Java", "C#",
+    ] {
         assert!(facts.contains(&format!("\"{language}\"")), "{language}");
     }
     assert!(check(&root()).0);
@@ -182,5 +184,21 @@ fn a_bad_row_has_nan_and_a_status_and_the_others_are_plain() {
             out[i].to_bits(),
             convert(values[i], &from, &to).unwrap().to_bits()
         );
+    }
+}
+
+#[test]
+fn the_documents_show_go_java_and_csharp() {
+    // Given the changed documents, when the test runs, then the guide has a section for Go, Java
+    // and C#, and the facts and the function page show their bulk functions.
+    let guide = text("docs/guide/bulk-data.md");
+    for heading in ["## Go", "## Java", "## C#"] {
+        assert!(guide.contains(heading), "{heading}");
+    }
+    let facts = text("docs/bulk-facts.json");
+    let pages = text("docs/pages/functions.md");
+    for language in ["Go", "Java", "C#"] {
+        assert!(facts.contains(&format!("\"{language}\"")), "{language}");
+        assert!(pages.contains(&format!("{language} (`")), "{language}");
     }
 }

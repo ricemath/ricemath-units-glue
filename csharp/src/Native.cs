@@ -116,6 +116,9 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_find_argument_f32")] internal static partial int FindArgument(byte[] k, nuint kn, byte[] f, nuint fn, byte[] v, nuint vn, byte[] n, nuint nn, out NArgumentF32 o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_check_argument")] internal static partial int CheckArgument(in NArgument a, in NUnit u, out NConversion o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_check_argument_f32")] internal static partial int CheckArgument(in NArgumentF32 a, in NUnitF32 u, out NConversion o, out NDetail d);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_call_batch")] internal static partial int CallBatch(uint function, nuint rows, double** inputs, nuint* lens, double** outputs, int* status);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_bulk_find")] internal static partial int BulkFind(byte[] name, nuint n);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_bulk_shape")] internal static partial int BulkShape(uint function);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_error_kind")] internal static partial int ErrorKind(int code);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_error_kind_name")] internal static partial IntPtr ErrorKindName(int code);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_version")] internal static partial IntPtr Version();

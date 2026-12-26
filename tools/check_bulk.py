@@ -51,6 +51,7 @@ def fits(params: str, result: str | None) -> bool:
     return bool(kinds) and all(k in FIT_PARAMS for k in kinds) and (result or "") in FIT_RESULTS
 
 
+JAVA_FILE = "java/src/main/java/com/ricemath/unitsglue/UnitsGlue.java"
 LANGUAGE_MARKS = (
     ("Rust", "src/bulk.rs", "pub fn call_batch("),
     ("C", "capi/src/lib.rs", "rm_unitsglue_call_batch"),
@@ -58,6 +59,9 @@ LANGUAGE_MARKS = (
     ("R", "r/R/unitsglue.R", "call_batch <- function("),
     ("MATLAB", "matlab/src/ricemath_unitsglue_call_batch.m", "function [results, status]"),
     ("Fortran", "fortran/src/ricemath_units_glue.f90", "function rm_bulk_convert("),
+    ("Go", "go/bulk.go", "func CallBatch("),
+    ("Java", JAVA_FILE, "public static int callBatch("),
+    ("C#", "csharp/src/UnitsGlue.cs", "public static int CallBatch("),
 )
 TIMING_KEYS = {"function", "rows", "loop_ns_per_row", "bulk_ns_per_row"}
 PAGES_WITH_BULK = ("README.md", "CHANGELOG.md", "python/README.md", "docs/c-api.md")
