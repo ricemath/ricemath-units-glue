@@ -1,0 +1,7 @@
+UNITSGLUE-VISUAL-BASIC-1-EXAMPLES-TESTS-AND-PAGE: list the bulk functions on the Visual Basic page
+
+The C header of dev-001 has call_batch, bulk_find and bulk_shape. The page vb/README.md did not list
+CallBatch, BulkFind and BulkShape, so the page check of the Visual Basic test program failed.
+Add the three rows and a Visual Basic test of the bulk column call.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
