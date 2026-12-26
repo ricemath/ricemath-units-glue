@@ -311,6 +311,10 @@ rm -rf "$alone"
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing. Build files go to target/ada.
 ada_obj="$PWD/target/ada"
 ada_skip() { printf 'SKIPPED: %s\n' "$1"; }
+# gnatcheck is installed in a folder that is not on the default PATH; put it first when it exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+fi
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
@@ -326,7 +330,7 @@ if command -v gnatcheck >/dev/null 2>&1; then
   gnatcheck_out="$ada_obj/gnatcheck.out"
   gnatcheck_console="$(mktemp)"
   rm -f "$gnatcheck_out"
-  if ! gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from=ada/gnatcheck.rules >"$gnatcheck_console" 2>&1; then
+  if ! gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from="$PWD/ada/gnatcheck.rules" >"$gnatcheck_console" 2>&1; then
     findings=$(grep -E '^[^[:space:]]+\.(ads|adb):[0-9]+:[0-9]+:' "$gnatcheck_out" 2>/dev/null || true)
     if [ -n "$findings" ]; then
       printf 'gnatcheck findings (file:line:column: rule), from %s:\n%s\n' "$gnatcheck_out" "$findings"
