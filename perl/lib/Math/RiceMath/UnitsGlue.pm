@@ -180,6 +180,9 @@ C<PrefixNotAllowed>, C<AffineInCompound> or C<NoValue>. Example: C<parse_unit('k
 C<convert_text($value, $from_text, $to_text, $type)> parses expressions and returns a converted number. Inputs follow
 C<parse_unit> and C<convert> rules. It can throw all their errors, including C<InvalidInput> for nonfinite values.
 Example: C<convert_text(32, 'degF', 'degC', 'f32');>.
+A hash reference C<{ value =E<gt> 68, std_dev =E<gt> 1.8 }> in place of C<$value> gives a hash reference of the
+same form; C<std_dev> is scaled by the absolute value of the ratio and no offset is added to it.
+A C<std_dev> that is negative, infinite or NaN throws C<InvalidInput> (C<std_dev>). C<convert> takes the same form.
 
 =head2 arguments
 

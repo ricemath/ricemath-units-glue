@@ -10,6 +10,14 @@ package Ricemath_Units_Glue.Convert with SPARK_Mode => Off is
    --  nonnormal map. Nonfinite results fail; subnormal results are accepted.
    procedure Convert
      (Value : Real; From, To : Unit; Result : out Real; Status : out Error);
+   --  Same value as Convert (the same bits); Std_Dev is multiplied by the absolute
+   --  value of the rounded ratio, and the offset is never added. Invalid_Input
+   --  names std_dev if it is negative, infinite or NaN (checked first).
+   procedure Convert
+     (Value    : Measured;
+      From, To : Unit;
+      Result   : out Measured;
+      Status   : out Error);
    --  Exact (value-zero)*ratio in target units. Dimension_Mismatch first;
    --  No_Value: map overflow, nonzero pi, or rational arithmetic overflow.
    procedure Convert_Exact

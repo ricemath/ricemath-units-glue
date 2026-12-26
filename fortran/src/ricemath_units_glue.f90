@@ -23,6 +23,11 @@ module ricemath_units_glue
     character(kind=c_char) :: field(32) = c_null_char
     character(kind=c_char) :: reason(128) = c_null_char
   end type
+  !> A value with its standard deviation, in the unit of the value (0 means exact).
+  type, bind(c), public :: rm_measured
+    real(c_double) :: value = 0
+    real(c_double) :: std_dev = 0
+  end type
   type, bind(c), public :: rm_text
     type(c_ptr) :: ptr = c_null_ptr
     integer(c_size_t) :: len = 0
@@ -141,6 +146,14 @@ module ricemath_units_glue
       real(c_double), intent(out) :: out
       type(rm_detail), intent(out) :: d
     end function
+    integer(c_int32_t) function c_convert_text_u(v, s, a, na, b, nb, out, d) bind(c, name="rm_unitsglue_convert_text_u")
+      import
+      real(c_double), value :: v, s
+      character(kind=c_char), intent(in) :: a(*), b(*)
+      integer(c_size_t), value :: na, nb
+      type(rm_measured), intent(out) :: out
+      type(rm_detail), intent(out) :: d
+    end function
     integer(c_int32_t) function c_arguments(k, nk, f, nf, v, nv, buf, cap, count, d) &
         bind(c, name="rm_unitsglue_arguments")
       import
@@ -185,6 +198,11 @@ module ricemath_units_glue
   public :: rm_find_prefix, rm_parse_unit, rm_convert_text, rm_arguments, rm_find_argument
   public :: rm_check_argument, rm_error_kind, rm_error_kind_name, rm_version, rm_detail_reason
   public :: rm_text_of
+
+  !> rm_convert_text converts a plain value, or a rm_measured with its standard deviation.
+  interface rm_convert_text
+    module procedure rm_convert_text, rm_convert_text_measured
+  end interface
 
 contains
 
@@ -413,6 +431,20 @@ contains
     type(rm_detail), intent(out), optional :: detail
     type(rm_detail) :: d
     rm_convert_text = c_convert_text(value, from, len(from, c_size_t), to, len(to, c_size_t), out, d)
+    call set_detail(detail, d)
+  end function
+
+  !> Convert a value with its standard deviation. The value has the bits of the plain call; the
+  !> standard deviation is multiplied by the absolute value of the ratio and no offset is added.
+  !> A bad standard deviation gives an invalid-input status with the field std_dev.
+  integer(c_int32_t) function rm_convert_text_measured(value, from, to, out, detail)
+    type(rm_measured), intent(in) :: value
+    character(len=*), intent(in) :: from, to
+    type(rm_measured), intent(out) :: out
+    type(rm_detail), intent(out), optional :: detail
+    type(rm_detail) :: d
+    rm_convert_text_measured = c_convert_text_u(value%value, value%std_dev, from, len(from, c_size_t), &
+                                                to, len(to, c_size_t), out, d)
     call set_detail(detail, d)
   end function
 

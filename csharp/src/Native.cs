@@ -109,6 +109,7 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_parse_unit_f32")] internal static partial int ParseUnit(byte[] s, nuint n, out NUnitF32 o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_convert_text")] internal static partial int ConvertText(double v, byte[] a, nuint an, byte[] b, nuint bn, out double o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_convert_text_f32")] internal static partial int ConvertText(float v, byte[] a, nuint an, byte[] b, nuint bn, out float o, out NDetail d);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_convert_text_u")] internal static partial int ConvertTextU(double v, double s, byte[] a, nuint an, byte[] b, nuint bn, out Measured o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_arguments")] internal static partial int Arguments(byte[] k, nuint kn, byte[] f, nuint fn, byte[] v, nuint vn, NArgument[] buf, nuint cap, out nuint count, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_arguments_f32")] internal static partial int Arguments(byte[] k, nuint kn, byte[] f, nuint fn, byte[] v, nuint vn, NArgumentF32[] buf, nuint cap, out nuint count, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_find_argument")] internal static partial int FindArgument(byte[] k, nuint kn, byte[] f, nuint fn, byte[] v, nuint vn, byte[] n, nuint nn, out NArgument o, out NDetail d);

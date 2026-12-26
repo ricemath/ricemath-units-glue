@@ -1,5 +1,7 @@
 //! Given the C page docs/c-api.md, when each C example block that has a text block after it is
 //! built and run, then its output equals the text block.
+mod tool_present;
+use tool_present::tool_present;
 
 use core::error::Error;
 use std::fs;
@@ -54,7 +56,11 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn every_c_example_prints_the_text_after_it() -> TestResult {
+    if !tool_present("cc", "--version") {
+        return Ok(());
+    }
     let page = fs::read_to_string(root().join("docs/c-api.md"))?;
     let found = pairs(&page);
     assert!(found.len() >= 19, "found {} examples", found.len());

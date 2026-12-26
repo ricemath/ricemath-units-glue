@@ -7,7 +7,8 @@ check_result <- function(res, call = sys.call(-1)) {
   kind <- bitwAnd(res$code, 255L)
   name <- .Call(C_error_kind_name, kind)
   position <- if (res$index >= 0) res$index else NA_real_
-  text <- paste0(name, if (nzchar(res$reason)) paste0(": ", res$reason) else "")
+  text <- paste0(name, if (nzchar(res$field)) paste0(": ", res$field) else "",
+                 if (nzchar(res$reason)) paste0(": ", res$reason) else "")
   if (!is.na(position)) {
     text <- paste0(text, " (at byte ", position, ")")
   }
@@ -77,12 +78,29 @@ find_prefix <- function(symbol) {
   check_result(.Call(C_find_prefix, text_arg(symbol)))
 }
 
+#' A list with `nominal` and `std_dev` is a value with its standard deviation.
+#' @noRd
+is_measured <- function(x) {
+  is.list(x) && !is.null(x$nominal) && !is.null(x$std_dev)
+}
+
+#' @noRd
+measured_call <- function(symbol, value, from, to) {
+  n <- length(value$nominal)
+  res <- check_result(.Call(symbol, number_arg(value$nominal), number_arg(value$std_dev), from, to))
+  list(nominal = res[seq_len(n)], std_dev = res[n + seq_len(n)])
+}
+
 #' Convert values from one unit to another.
-#' @param value A numeric vector.
+#' @param value A numeric vector, or a list with `nominal` and `std_dev`, which gives
+#'   a list with the same two names.
 #' @param from,to Units.
 #' @return A numeric vector.
 #' @export
 convert <- function(value, from, to) {
+  if (is_measured(value)) {
+    return(measured_call(C_convert_u, value, as_unit(from), as_unit(to)))
+  }
   check_result(.Call(C_convert, number_arg(value), as_unit(from), as_unit(to)))
 }
 
@@ -92,6 +110,9 @@ convert <- function(value, from, to) {
 #' @return A numeric vector.
 #' @export
 convert_text <- function(value, from, to) {
+  if (is_measured(value)) {
+    return(measured_call(C_convert_text_u, value, text_arg(from), text_arg(to)))
+  }
   check_result(.Call(C_convert_text, number_arg(value), text_arg(from), text_arg(to)))
 }
 
