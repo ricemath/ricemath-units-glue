@@ -316,8 +316,16 @@ mod fixtures {
             float_entry::<f32>("factor_value")?,
             replay_exact("conversion", |s| {
                 let [a, b] = split_n(s, ',')?;
-                Ok(conversion(&unit_of(a)?, &unit_of(b)?)
-                    .map(|c| format!("{};{};{}", c.ratio(), c.pi(), c.zero())))
+                Ok(conversion(&unit_of(a)?, &unit_of(b)?).map(|c| {
+                    format!(
+                        "{}/{};{};{}/{}",
+                        c.ratio().numer(),
+                        c.ratio().denom(),
+                        c.pi(),
+                        c.zero().numer(),
+                        c.zero().denom()
+                    )
+                }))
             })?,
             float_entry::<f64>("converter")?,
             float_entry::<f32>("converter")?,
@@ -363,8 +371,16 @@ mod fixtures {
             replay_exact("check_argument", |s| {
                 let [a0, a1, a2, a3, a4] = split_n(s, ',')?;
                 let arg = find_argument(a0, a1, a2, a3).map_err(|e| format!("{s:?}: {e:?}"))?;
-                Ok(check_argument(arg, &unit_of(a4)?)
-                    .map(|c| format!("{};{};{}", c.ratio(), c.pi(), c.zero())))
+                Ok(check_argument(arg, &unit_of(a4)?).map(|c| {
+                    format!(
+                        "{}/{};{};{}/{}",
+                        c.ratio().numer(),
+                        c.ratio().denom(),
+                        c.pi(),
+                        c.zero().numer(),
+                        c.zero().denom()
+                    )
+                }))
             })?,
         ];
         Ok(format!("[\n{}\n]\n", entries.join(",\n")))
