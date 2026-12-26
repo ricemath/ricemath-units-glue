@@ -44,7 +44,7 @@ const MEMBERS = [
 ];
 // Module calls that are not in the function list: the conversion of a value with its std_dev.
 /** @type {Readonly<Record<string, number>>} */
-const MEASURED = Object.freeze({convert_text_measured: 17, convert_measured: 18});
+const MEASURED = Object.freeze({convert_text_measured: 18, convert_measured: 19});
 /** @param {unknown} v @returns {v is {value: number, stdDev: number}} */
 function isMeasured(v) {
   return typeof v === 'object' && v !== null && 'value' in v && 'stdDev' in v;
@@ -222,6 +222,32 @@ export async function load(source) {
         return Object.freeze({value: out[0], stdDev: out[1]});
       };
     }
+    // One call for a whole table: `{values, fromUnits, toUnit}`; the rows have their own errors.
+    /** @param {{values: ArrayLike<number>, fromUnits: readonly string[], toUnit: string}} input */
+    members.convertTable = input => {
+      const fail = (/** @type {string} */ name, /** @type {string} */ reason) => {
+        throw new UnitsGlueError(STATUS.BAD_CALL, 'bad_call', name, reason);
+      };
+      if (typeof input !== 'object' || input === null) return fail('input', 'expected an object');
+      const {values, fromUnits, toUnit} = input;
+      if (!values || typeof values.length !== 'number') return fail('values', 'expected a list of numbers');
+      if (!Array.isArray(fromUnits) || fromUnits.length !== values.length) {
+        return fail('fromUnits', 'must have the length of values');
+      }
+      if (typeof toUnit !== 'string') return fail('toUnit', 'expected text');
+      const rows = values.length;
+      const lp = (/** @type {string} */ t) => encode('l', [t]);
+      for (const t of fromUnits) if (typeof t !== 'string') return fail('fromUnits', 'expected text');
+      const out = call('convert_table', [rows, ...Array.from(values), ...lp(toUnit), ...fromUnits.flatMap(lp)]);
+      const converted = out[0] ?? 0, failed = out[1] ?? 0;
+      const first = out[2] === 1 ? out[3] ?? 0 : null;
+      return Object.freeze({
+        values: Object.freeze(out.slice(11, 11 + rows)),
+        errors: Object.freeze(out.slice(11 + rows, 11 + 2 * rows).map(c => (c === 0 ? null : c))),
+        converted, failed, firstFailed: first,
+        dimension: Object.freeze(out.slice(4, 11)),
+      });
+    };
     return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
   };
   /**

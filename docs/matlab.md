@@ -596,14 +596,6 @@ Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ri
 ## Help
 
 Ask questions and report problems on the [issues page](https://github.com/ricemath/ricemath-units-glue/issues).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 These notes are for people who work on the binding.
@@ -702,3 +694,10 @@ foot base: m
 32 degF in degC (single): 0
 root error: status=513 kind_name=invalid_input position=1 field=n reason=must be 1 or greater
 ```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

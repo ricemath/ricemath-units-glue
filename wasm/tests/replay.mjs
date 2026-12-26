@@ -50,7 +50,12 @@ for (const line of lines) {
       `field ${detail}/${field}, bits ${result}/${expected}`);
   }
 }
-for (let f = 0; f < m.functionNames.length; f++) assert.ok(functions.has(f), `no line for function ${f}`);
+// The whole-task call has no fixture row (the fixtures are generated); wasm/tests/table.mjs and the
+// named adapter below prove it. Every other function needs a fixture line.
+const wholeTask = new Set(['convert_table']);
+for (let f = 0; f < m.functionNames.length; f++) {
+  assert.ok(functions.has(f) || wholeTask.has(m.functionNames[f]), `no line for function ${f}`);
+}
 for (const count of Object.values(counts)) assert.ok(count > 0, 'missing fixture type');
 if (differences) throw new Error(`${differences} fixture differences (at most 20 printed)`);
 // Independent ABI encoders: keep this separate from the wrapper's private codecs.
@@ -67,6 +72,8 @@ const row = value => [value.role, ...unit(value.unit), ...lp(value.krate), ...lp
 const scalar = value => [value];
 const prefix = value => [value.exponent, ...lp(value.symbol), ...text(value.name)];
 const rows = values => [values.length, ...values.flatMap(row)];
+const table = v => [v.converted, v.failed, v.firstFailed === null ? 0 : 1, v.firstFailed ?? 0,
+  ...v.dimension, ...v.values, ...v.errors.map(c => c ?? 0)];
 
 // Given either precision, every named adapter agrees bit for bit with raw dispatch.
 function namedAdapters(f) {
@@ -96,6 +103,8 @@ function namedAdapters(f) {
       [...lp(argument.krate), ...lp(argument.function), ...lp(argument.variant), ...text(argument.name)], row],
     ['checkArgument', 'check_argument', [argument, argument.unit],
       [...unit(argument.unit), ...unit(argument.unit)], conversion],
+    ['convertTable', 'convert_table', [{values: [68, 1, 2, 300], fromUnits: ['degF', 'kg', 'xyz', 'K'], toUnit: 'K'}],
+      [4, 68, 1, 2, 300, ...lp('K'), ...lp('degF'), ...lp('kg'), ...lp('xyz'), ...lp('K')], table],
   ];
   assert.deepEqual(cases.map(c => c[0]).sort(), Object.keys(f).filter(k => k !== 'call').sort());
   assert.deepEqual(cases.map(c => c[1]).sort(), [...m.functionNames].sort());
@@ -338,5 +347,5 @@ try {
 } finally {
   WebAssembly.instantiate = instantiate;
 }
-console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 17 named adapters, both precisions`);
+console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 18 named adapters, both precisions`);
 console.log('wasm fresh O/X, status/error retention and signed record boundaries: both precisions passed');

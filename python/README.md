@@ -91,7 +91,7 @@ Index:
 
 - Combine units: [`product`](#product), [`quotient`](#quotient), [`power`](#power), [`root`](#root)
 - Find and read units: [`find_unit`](#find_unit), [`find_prefix`](#find_prefix), [`parse_unit`](#parse_unit)
-- Convert values: [`convert`](#convert), [`convert_exact`](#convert_exact), [`convert_text`](#convert_text)
+- Convert values: [`convert`](#convert), [`convert_exact`](#convert_exact), [`convert_text`](#convert_text), [`convert_table`](#convert_table)
 - Inspect units: [`factor_value`](#factor_value), [`conversion`](#conversion), [`format_base`](#format_base), [`symbol_of`](#symbol_of)
 - Check units of other ricemath libraries: [`arguments`](#arguments), [`find_argument`](#find_argument), [`check_argument`](#check_argument)
 
@@ -403,6 +403,39 @@ Rational(num=1143, den=1250)
 ```
 
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
+
+### `convert_table`
+
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. A bad row does not stop the table. It takes plain numbers; a caller with measured inputs uses `convert_text` with a `Measured`, one call for each value.
+- **Call:** `glue.convert_table(*, values: Sequence[float], from_units: Sequence[str], to_unit: str) -> TableResult`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `Sequence[float]` | the unit of its row text | The values. | Each finite, or its row fails. |
+| `from_units` | `Sequence[str]` | none | One unit text for each value. | Same length as `values`. |
+| `to_unit` | `str` | none | Unit text of the results. | As for `parse_unit`. |
+
+- **Result:** A frozen `TableResult`: `values` (a tuple of `float`; a bad row has `nan`), `errors` (a tuple: `None`, or the exception object of the row, not raised), `converted`, `failed` and `first_failed` (`None` when no row failed).
+- **Errors:**
+  - `InvalidInputError` (also a `ValueError`): `from_units` has another length than `values`; the error names `from_units`.
+  - `UnitSyntaxError`, `UnknownUnitError`, `PrefixNotAllowedError` or `AffineInCompoundError`: `to_unit` is not a valid unit.
+- **Example:**
+
+```python
+import pyrmathunitsglue as glue
+
+result = glue.convert_table(values=[12.0, 3.0, 250.0], from_units=["in", "ft", "cm"], to_unit="m")
+print(result.values)
+print(result.converted, result.failed, result.first_failed)
+```
+
+The example prints this output:
+
+```text
+(0.30479999999999996, 0.9144000000000001, 2.5)
+3 0 None
+```
 
 ### `convert_text`
 

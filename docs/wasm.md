@@ -135,6 +135,7 @@ Records:
 | 14 | `arguments` | krate (byte count and bytes), function (byte count and bytes), variant | row count, rows |
 | 15 | `find_argument` | krate, function, variant (each with byte count), name | argument row |
 | 16 | `check_argument` | unit of the argument, unit | conversion |
+| 17 | `convert_table` | row count, the values, text to (byte count and bytes), then one text for each row (byte count and bytes) | converted, failed, 1 or 0, first failed row, 7 exponents, the values, the status codes |
 
 The function numbers follow the export lines of `capi/src/lib.rs`. A core function without a C
 export line has a later number and is called on the Rust core directly; none exists in part 1.
@@ -182,6 +183,7 @@ these members; arguments are positional:
 | `arguments` | `arguments` | krate, function, variant |
 | `findArgument` | `find_argument` | krate, function, variant, name |
 | `checkArgument` | `check_argument` | argument row, unit |
+| `convertTable` | `convert_table` | one object: `values`, `fromUnits`, `toUnit` |
 
 `call` takes and returns the numeric lists described in the ABI above. Named members encode their
 inputs and decode their results. Records keep the Rust C struct field names: units have

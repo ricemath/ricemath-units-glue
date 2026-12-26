@@ -6,6 +6,7 @@ typedef struct RmUnitsglueText { const uint8_t *ptr; size_t len; } RmUnitsglueTe
 typedef struct RmUnitsglueRational { RmUnitsglueI128 num; RmUnitsglueI128 den; } RmUnitsglueRational;
 typedef struct RmUnitsglueConversion { RmUnitsglueRational ratio; int32_t pi; RmUnitsglueRational zero; } RmUnitsglueConversion;
 typedef struct RmUnitsgluePrefix { RmUnitsglueText symbol; RmUnitsglueText name; int32_t exponent; } RmUnitsgluePrefix;
+typedef struct RmUnitsglueTableSummary { size_t converted; size_t failed; size_t first_failed; int32_t has_first_failed; int32_t dimension[7]; } RmUnitsglueTableSummary;
 typedef struct RmUnitsglueArgument { RmUnitsglueText krate; RmUnitsglueText function; RmUnitsglueText variant; RmUnitsglueText name; RmUnitsglueText stated; RmUnitsglueText expression; int32_t role; RmUnitsglueUnit unit; } RmUnitsglueArgument;
 typedef struct RmUnitsglueArgument_f32 { RmUnitsglueText krate; RmUnitsglueText function; RmUnitsglueText variant; RmUnitsglueText name; RmUnitsglueText stated; RmUnitsglueText expression; int32_t role; RmUnitsglueUnit_f32 unit; } RmUnitsglueArgument_f32;
 typedef struct RmUnitsglueSummary { uint64_t state[10]; } RmUnitsglueSummary;
@@ -39,6 +40,8 @@ int32_t rm_unitsglue_parse_unit(const uint8_t *text, size_t text_len, RmUnitsglu
 int32_t rm_unitsglue_parse_unit_f32(const uint8_t *text, size_t text_len, RmUnitsglueUnit_f32 *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_convert_text(double value, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, double *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_convert_text_f32(float value, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, float *out, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_convert_table(const double *values, size_t rows, const uint8_t *const *from_units, const size_t *from_lens, const uint8_t *to, size_t to_len, double *out, int32_t *row_status, RmUnitsglueTableSummary *summary, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_convert_table_f32(const float *values, size_t rows, const uint8_t *const *from_units, const size_t *from_lens, const uint8_t *to, size_t to_len, float *out, int32_t *row_status, RmUnitsglueTableSummary *summary, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_arguments(const uint8_t *krate, size_t krate_len, const uint8_t *function, size_t function_len, const uint8_t *variant, size_t variant_len, RmUnitsglueArgument *buf, size_t buf_cap, size_t *count, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_arguments_f32(const uint8_t *krate, size_t krate_len, const uint8_t *function, size_t function_len, const uint8_t *variant, size_t variant_len, RmUnitsglueArgument_f32 *buf, size_t buf_cap, size_t *count, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_find_argument(const uint8_t *krate, size_t krate_len, const uint8_t *function, size_t function_len, const uint8_t *variant, size_t variant_len, const uint8_t *name, size_t name_len, RmUnitsglueArgument *out, RmUnitsglueErrorDetail *detail);
@@ -47,7 +50,7 @@ int32_t rm_unitsglue_check_argument(const RmUnitsglueArgument *argument, const R
 int32_t rm_unitsglue_check_argument_f32(const RmUnitsglueArgument_f32 *argument, const RmUnitsglueUnit_f32 *unit, RmUnitsglueConversion *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_error_kind(int32_t code);
 const char * rm_unitsglue_error_kind_name(int32_t code);
-int32_t rm_unitsglue_call_batch(uint32_t function, size_t rows, const double * *inputs, const size_t *input_lens, double * *outputs, int32_t *row_status);
+int32_t rm_unitsglue_call_batch(uint32_t function, size_t rows, const double **inputs, const size_t *input_lens, double **outputs, int32_t *row_status);
 int32_t rm_unitsglue_bulk_find(const uint8_t *name, size_t len);
 int32_t rm_unitsglue_bulk_shape(uint32_t function);
 int32_t rm_unitsglue_summary_init(RmUnitsglueSummary *summary);
@@ -58,6 +61,6 @@ int32_t rm_unitsglue_summary_mean(const RmUnitsglueSummary *summary, double *out
 int32_t rm_unitsglue_summary_std_dev(const RmUnitsglueSummary *summary, double *out);
 int32_t rm_unitsglue_summary_min(const RmUnitsglueSummary *summary, uint64_t *row, double *value);
 int32_t rm_unitsglue_summary_max(const RmUnitsglueSummary *summary, uint64_t *row, double *value);
-int32_t rm_unitsglue_call_batch_stats(uint32_t function, size_t rows, uint64_t first_row, const double * *inputs, const size_t *input_lens, double * *outputs, int32_t *row_status, RmUnitsglueStats * *stats);
+int32_t rm_unitsglue_call_batch_stats(uint32_t function, size_t rows, uint64_t first_row, const double **inputs, const size_t *input_lens, double **outputs, int32_t *row_status, RmUnitsglueStats **stats);
 int32_t rm_unitsglue_stats_merge(RmUnitsglueStats *into, const RmUnitsglueStats *other);
 const char * rm_unitsglue_version(void);

@@ -365,6 +365,8 @@ rm -rf "$alone"
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing. Build files go to target/ada.
 ada_obj="$PWD/target/ada"
 ada_skip() { printf 'SKIPPED: %s\n' "$1"; }
+# AUnit is found through the GNAT project path; the system folder holds its project file.
+export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
 # gnatcheck is installed in a folder that is not on the default PATH; put it first when it exists.
 if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
   export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
@@ -403,7 +405,9 @@ if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -s -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" >/dev/null 2>&1; then
+# Only the tool check may skip. A broken test project or source must fail here, with the compiler message.
+if command -v gprbuild >/dev/null 2>&1; then
+  gprls -P aunit >/dev/null 2>&1 || fail "AUnit is not installed or not on GPR_PROJECT_PATH (gprls -P aunit failed); the Ada tests cannot run"
   gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
   "$ada_obj/tests/test_runner"
 else ada_skip "gprbuild with AUnit"; fi
@@ -518,6 +522,7 @@ node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
 node wasm/tests/bulk.mjs target/wasm/units-glue.wasm
+node wasm/tests/table.mjs target/wasm/units-glue.wasm
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/wasm/measured_results.tsv
 node wasm/tests/measured.mjs target/wasm/units-glue.wasm target/wasm/measured_results.tsv
 node --test wasm/tests/readme.mjs

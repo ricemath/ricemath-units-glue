@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Gate: a fault in the Ada test project or sources now fails the gate with the compiler message instead of printing SKIPPED; only a missing gprbuild skips, and a missing AUnit exits 1.
+- `convert_table` in C (`rm_unitsglue_convert_table`), WebAssembly (`convertTable`, call number 17; the measured calls are now numbers 18 and 19) and Python (`convert_table`).
+
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
 - Rust: `whole_task::convert_table` and `whole_task::convert_table_u` convert a table of values, each with its own unit text, to one target unit in one call. A bad row gets NaN and its error, and is counted in the `TableSummary`; the other rows have their results. Not at the crate root; the other languages do not have it yet.
