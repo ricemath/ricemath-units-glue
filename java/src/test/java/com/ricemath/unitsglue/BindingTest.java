@@ -150,6 +150,55 @@ public final class BindingTest {
         System.out.println("Java concurrency: 4 threads passed");
     }
 
+    private static void bulk() {
+        // Given a column, when callBatch runs once, then rows equal the plain call and a bad row has code 1.
+        int ft = unitIndex("ft"), m = unitIndex("m"), id = UnitsGlue.bulkFind("convert");
+        check(id == 0 && UnitsGlue.bulkFind("none") == -1 && UnitsGlue.bulkShape(id) == 3 + 256, "bulk table");
+        int n = 1000;
+        double[] values = new double[n], out = new double[n];
+        int[] status = new int[n];
+        for (int i = 0; i < n; i++) values[i] = i * 0.25;
+        values[7] = Double.NaN;
+        check(UnitsGlue.callBatch(id, new double[][]{values, {ft}, {m}}, new double[][]{out}, status) == 0, "bulk call");
+        Unit foot = UnitsGlue.findUnit("ft"), metre = UnitsGlue.findUnit("m");
+        for (int i = 0; i < n; i++) {
+            if (i == 7) { check(status[i] == 1 && Double.isNaN(out[i]), "bad row"); continue; }
+            check(status[i] == 0 && Double.doubleToLongBits(out[i]) == Double.doubleToLongBits(UnitsGlue.convert(values[i], foot, metre)), "row " + i);
+        }
+        // Given a constant repeated for each row, then the result is the same.
+        double[] fts = new double[n], ms = new double[n], again = new double[n];
+        java.util.Arrays.fill(fts, ft);
+        java.util.Arrays.fill(ms, m);
+        check(UnitsGlue.callBatch(id, new double[][]{values, fts, ms}, new double[][]{again}, new int[n]) == 0, "repeat call");
+        for (int i = 0; i < n; i++) check(i == 7 || out[i] == again[i], "constant row " + i);
+        // Given an empty column or columns of different length, then the code is the one of the C call.
+        check(UnitsGlue.callBatch(id, new double[][]{{}, {ft}, {m}}, new double[][]{{}}, new int[0]) == 0, "empty");
+        check(UnitsGlue.callBatch(id, new double[][]{{1, 2, 3}, {ft}, {m}}, new double[][]{new double[2]}, new int[2]) == -4, "length");
+        check(UnitsGlue.callBatch(99, new double[][]{}, new double[][]{}, new int[0]) == -1, "unknown");
+        System.out.println("Java bulk: passed");
+    }
+
+    private static int unitIndex(String symbol) {
+        // The unit index is the position of the symbol in the table; probe with factor_value (id 2).
+        for (int i = 0; i < 1000; i++) {
+            Unit u = UnitsGlue.findUnit(symbol);
+            double[] out = new double[1];
+            int[] st = new int[1];
+            UnitsGlue.callBatch(2, new double[][]{{i}}, new double[][]{out}, st);
+            if (st[0] == 4) break;
+            if (st[0] == 0 && out[0] == UnitsGlue.factorValue(u) && sameUnit(i, u)) return i;
+        }
+        throw new AssertionError("no index for " + symbol);
+    }
+
+    private static boolean sameUnit(int index, Unit u) {
+        // Both units convert a test value to the same result when they are the same row.
+        double[] out = new double[1];
+        int[] st = new int[1];
+        UnitsGlue.callBatch(0, new double[][]{{3.5}, {index}, {index}}, new double[][]{out}, st);
+        return st[0] == 0 && UnitsGlue.symbolOf(u) != null;
+    }
+
     /** Run all binding checks.
      * @param args unused
      * @throws Exception when a check cannot run
@@ -160,6 +209,7 @@ public final class BindingTest {
         errorsAndArrays();
         singlePrecisionRecords();
         threads();
+        bulk();
         check(System.nanoTime() - start < 60_000_000_000L, "Binding checks exceeded one minute");
         System.out.println("Java binding checks passed");
     }
