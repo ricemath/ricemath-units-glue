@@ -7,6 +7,7 @@ layout, rows).
 
 1. Read only the sources in `PROVENANCE.md`. To add a source: check its licence, then add a row to
    `PROVENANCE.md` first.
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. The crate holds exact unit definitions (the stated definitions of the SI and NIST SP 811, as
    commonly known) and the units that the specs of other ricemath crates state. No property data of a
    fluid or a material. Numbers in tests and docs are test numbers.
@@ -67,6 +68,11 @@ layout, rows).
 9. This repository has no Python tests. Prove each criterion of a row with Rust tests.
 
 ## 4. Citation rule
+
+0. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in
+   `docs/methods/`. `tools/bibliography.py --check` (in the gate) fails without them; `--write` makes the
+   generated files (see `docs/bibliography/README.md`). Write "the formula is published in ...", never that a
+   paper makes a work public domain.
 
 1. A citation has a source, a locator and a `read` value: `direct` (the author of the spec read it), `via`
    (taken from another source, named in `via`) or `none` (no source text was read).

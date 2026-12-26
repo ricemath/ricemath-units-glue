@@ -87,6 +87,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It adds the exponents of the dimensions and multiplies the factors, with exact fractions.
 - **More detail:** It adds the exponents of each dimension, as in [dimensional analysis](https://en.wikipedia.org/wiki/Dimensional_analysis). For example, force (kg\*m\*s^-2) times length (m) gives energy (kg\*m^2\*s^-2), the joule. It multiplies the two exact factors as fractions, so the new unit has no rounding error. Degrees of angle carry a power of pi, and the powers add too. The result must keep every exponent inside a 32-bit whole number, the factor inside `i128`, and the power of pi from -4 to 4.
 - **How it fits:** Get `a` and `b` from [find_unit](#find_unit) or [parse_unit](#parse_unit). Use [quotient](#quotient) to divide, and [symbol_of](#symbol_of) or [format_base](#format_base) to show the result.
+- **Sources:** docs/methods/algebra.md#product.
 
 ### `quotient`
 **In plain words:** Tells you the unit that you get when you divide one unit by another. Use it for rates, for example metres divided by seconds gives a speed.
@@ -96,6 +97,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the exponents of the dimensions and divides the factors, with exact fractions.
 - **More detail:** It subtracts the exponents of the second unit from those of the first. Metres divided by seconds gives metres per second, a speed. It divides the exact factors as fractions. The same limits as for [product](#product) apply: 32-bit exponents, a factor inside `i128`, and a power of pi from -4 to 4. A power of -1 with [power](#power) gives the reciprocal of one unit.
 - **How it fits:** Get the units from [find_unit](#find_unit) or [parse_unit](#parse_unit). Use [product](#product) to multiply. The text `m/s` given to [parse_unit](#parse_unit) gives the same unit.
+- **Sources:** docs/methods/algebra.md#quotient.
 
 ### `power`
 **In plain words:** Tells you the unit that you get when you multiply a unit by itself several times. Use it for area (length squared) or volume (length cubed).
@@ -105,6 +107,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It multiplies the exponents of the dimension by `k` and raises the factor to the power `k`, with exact fractions.
 - **More detail:** The new unit has the dimension exponents of `u` times `k`, and its factor is the factor of `u` to the power `k`. A foot squared is the area unit with the factor (0.3048)^2 as an exact fraction. A negative `k` gives a reciprocal unit, and `k` = 0 gives the unit with no dimension (`Unit::ONE`). A temperature unit like `degC` is refused even for `k` = 0. The limits are the same as for [product](#product).
 - **How it fits:** Use [root](#root) to go back from a power to the base unit. Use [product](#product) when the factors differ. The text `ft^2` given to [parse_unit](#parse_unit) gives the same unit.
+- **Sources:** docs/methods/algebra.md#power.
 
 ### `root`
 **In plain words:** Tells you the unit whose power is the unit that you give. Use it to go back from an area unit to a length unit.
@@ -114,6 +117,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It divides the exponents by `n` and takes the exact root of the factor.
 - **More detail:** The root is the opposite of [power](#power). The `n`-th root of the unit `u` has every dimension exponent divided by `n`, so each exponent must be a multiple of `n`. The numerator and the denominator of the factor must each be an exact `n`-th power of a whole number. The cube root of the litre (volume, factor 1/1000) works: it is a length with the factor 1/10 of a metre. The cube root of `gal` does not, because its factor is not a perfect cube. Then the call fails and does not round.
 - **How it fits:** Call it after [power](#power) to undo it. Use [quotient](#quotient) when you divide two different units.
+- **Sources:** docs/methods/algebra.md#root.
 
 ## Find and read units
 
@@ -125,6 +129,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It looks for the whole symbol in the unit table first, and then tries each prefix before a table symbol.
 - **More detail:** A symbol such as `km` has two parts: the prefix `k` (a thousand) and the table unit `m`. The library looks for the whole symbol in its table first. This is why `min` is the minute and not milli-inch. Only then does it try the [SI prefixes](https://en.wikipedia.org/wiki/Metric_prefix), the two-letter `da` first. Upper and lower case differ: `Pa` is the pascal. A prefix multiplies the exact factor by a power of ten. The kilogram is a table unit of its own, so the prefixes go on `g` (`mg`, `Mg`).
 - **How it fits:** Use the result as input to [product](#product), [convert](#convert) and the other functions. For a formula, call [parse_unit](#parse_unit), which calls this function for each symbol. [find_prefix](#find_prefix) looks up the prefix alone.
+- **Sources:** docs/methods/lookup.md#find_unit; bipm2019 (not read), thompson2008 (not read); listed as a gap.
 
 ### `find_prefix`
 **In plain words:** Finds an SI prefix by its symbol, for example `k` or `m`. Use it when you need the power of ten and the name of the prefix.
@@ -134,6 +139,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It looks for the exact symbol in the prefix table.
 - **More detail:** An [SI prefix](https://en.wikipedia.org/wiki/Metric_prefix) is a letter that multiplies a unit by a power of ten. The `Prefix` that you get holds the symbol, the name and the exponent of ten. For example, `k` has the exponent 3, so `km` is 10^3 metres. The match is exact and case-sensitive. `da` (deca), `u` and `µ` (both micro) are in the table. The table has 24 prefixes.
 - **How it fits:** [find_unit](#find_unit) uses the same table when it reads a symbol such as `km`. Call this function only when you need the prefix itself.
+- **Sources:** docs/methods/lookup.md#find_prefix; bipm2019 (not read); listed as a gap.
 
 ### `parse_unit`
 **In plain words:** Reads a unit written as text, for example `kg*m/s^2` or `lbf/in^2`, and gives you the unit. Use it when a person types the unit.
@@ -143,6 +149,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It reads the text from left to right, finds each symbol with `find_unit`, and combines the units as it goes.
 - **More detail:** The text is a small formula. `*` and `/` work from left to right. `^` takes a whole-number exponent, for example `s^-2`. Brackets group, so `W/(m^2*K)` works. A symbol has letters, `_` and `µ`, but no digits, so `m2` is an error. The function is a left-to-right [parser](https://en.wikipedia.org/wiki/Parsing) in the style of [recursive descent](https://en.wikipedia.org/wiki/Recursive_descent_parser). Each `*`, `/` or `^` calls [product](#product), [quotient](#quotient) or [power](#power) at once. Error `Syntax` gives the byte position of the first bad character. `degC` and `degF` work only alone, never inside a formula; use `delta_degC` or `delta_degF` for a difference.
 - **How it fits:** It calls [find_unit](#find_unit) for each symbol. Give its result to [convert](#convert). [convert_text](#convert_text) does both steps for two texts.
+- **Sources:** docs/methods/parse.md#parse_unit.
 
 ## Convert values
 
@@ -154,7 +161,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the conversion factor, which the library first computes exactly.
 - **More detail:** The result is the value in the new unit. The formula is `(value - zero) * ratio`. The zero point is 0 for units like feet and metres, and 32 for `degF` to `degC`. The library finds the exact ratio and zero point as fractions with [conversion](#conversion), rounds each one time to `f32` or `f64`, and then does two [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) steps. This form gives exactly 0 at the zero point: 32 `degF` is 0 `degC`. A result that is not finite is an error. The name of the rule is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
 - **How it fits:** Get `from` and `to` with [find_unit](#find_unit) or [parse_unit](#parse_unit). For many values with the same two units, use [converter](#converter) or [convert_slice](#convert_slice). For unit text, call [convert_text](#convert_text). For an exact fraction, call [convert_exact](#convert_exact).
-- **Sources:** NIST Special Publication 811 (the temperature scales and the conversion factors), as commonly known; no source text was read, so no page or table is given. The form `(value - zero) * ratio` is derived in this repository. A bulk call of this function has no formula of its own: each row uses this function.
+- **Sources:** docs/methods/convert.md#convert; thompson2008 (not read); listed as a gap.
 
 ### `convert_exact`
 **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
@@ -164,6 +171,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
 - **More detail:** A [rational number](https://en.wikipedia.org/wiki/Rational_number) is a fraction of two whole numbers, so the answer has no rounding. For example, 1 atm is exactly 760 torr. The formula is `(value - zero) * ratio`, with every step checked so that no number leaves the `i128` range. A unit with a power of pi, such as the degree of angle, is refused, because the result with pi is not a fraction. This holds even when the value is zero.
 - **How it fits:** Use [convert](#convert) when you want a `f32` or `f64` number. Use [conversion](#conversion) to see the ratio and the zero point alone.
+- **Sources:** docs/methods/convert.md#convert_exact; thompson2008 (not read); listed as a gap.
 
 ### `convert_text`
 **In plain words:** Changes a number from one unit text to another. Use it when both units come as text from a person, for example `"m"` and `"km"`.
@@ -173,6 +181,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It reads both texts with `parse_unit` and then calls `convert`.
 - **More detail:** It is a short way to write two calls. It reads each text with [parse_unit](#parse_unit), then it calls [convert](#convert). The checks run in this order: first the value, then the `from` text, then the `to` text, and then the conversion. A syntax error reports its position in the text that has the error. For example, `convert_text(1000.0, "m", "km")` gives 1.0, with a rounding difference below 1e-12.
 - **How it fits:** Use it for input from a person. Use [convert](#convert) when you already hold the units, and [converter](#converter) for many values.
+- **Sources:** same method as `convert`; listed as a gap.
 
 ### `converter`
 **In plain words:** Prepares one conversion that you use many times. Use it when you convert a large amount of numbers between the same two units.
@@ -182,6 +191,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It computes the exact conversion once and rounds the factor and the zero point once.
 - **More detail:** The conversion of a value is `(value - zero) * ratio`. This function finds the ratio and the zero point one time with [conversion](#conversion), and rounds each to the number type `T` one time. You then call `apply` for each number. A converter gives the same bits as [convert](#convert). A ratio with a power of pi gets that power rounded too, and the product must be a finite, normal number. The `Converter` is a small value: two numbers.
 - **How it fits:** Use it for loops where [convert](#convert) would repeat the same work. [convert_slice](#convert_slice) does the loop for you on a list. Read the stored numbers with [ratio](#ratio-method-of-the-converter) and [zero](#zero-method-of-the-converter).
+- **Sources:** docs/methods/batch.md#converter; thompson2008 (not read); listed as a gap.
 
 ### `ratio` (method of the converter)
 **In plain words:** Gives you the factor of a prepared converter. Use it when you want to show or check the factor.
@@ -209,6 +219,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the factor.
 - **More detail:** The formula is `(value - zero) * ratio`, in that order, with two [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) steps. The order makes the result exactly 0 at the zero point. The function checks the input before it works, and the result after. A function that works on a converter you built does no search in the unit table, so it is cheap to call in a loop.
 - **How it fits:** Call [converter](#converter) one time, then call this function for each value. [convert_slice](#convert_slice) loops over a whole list for you.
+- **Sources:** docs/methods/batch.md#converterapply.
 
 ### `convert_slice`
 **In plain words:** Converts a whole list of numbers in place. Use it for a column of data. Either all numbers change or none changes.
@@ -218,17 +229,18 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It checks all numbers and all results first, and then writes the results.
 - **More detail:** The function works in three passes. First it checks that every input is finite. Then it builds the converter and checks every result, without a write. Only then does it write the new values. This is why a list never ends half converted. An empty list still checks that the two units match. The function allocates no memory.
 - **How it fits:** It uses [converter](#converter) inside. For one value, use [convert](#convert). The list type is a mutable slice of `f32` or `f64`.
+- **Sources:** same method as `converter`; listed as a gap.
 
 ## Values with a standard deviation
 
 ### `convert_u`
 **In plain words:** `convert_u` and `convert_text_u` change a value together with its standard deviation (the usual size of its error) to another unit. The plain `convert` does not change. The value is the same number as the plain call gives. The standard deviation has the unit of its number. It is multiplied by the size of the factor. The offset of a temperature unit is never added to it, because a standard deviation is a difference: 68 degF with 1.8 gives 20 degC with 1. A standard deviation of 0 means an exact value.
+- **Sources:** same method as `Converter::apply_u`; listed as a gap.
 
 - **Inputs:** a `Measured` value made with `Measured::new(value, std_dev)` or `Measured::exact(value)`, and two units or two unit texts.
 - **Result:** a `Measured` value in the unit `to`. Read it with `value()` and `std_dev()`. `Converter::apply_u` does the same for a prepared converter.
 - **It fails when:** `std_dev` is negative, infinite or NaN, the new `std_dev` is too large to hold, or the conversion fails as for `convert`. The error names `std_dev`.
 - **How it fits:** Use it where you hold a value with an error. Use [convert](#convert) for a plain number.
-- **Sources:** the rule for a linear map, `sd(y) = |a| sd(x)`, as commonly known; no source text was read, so no page or equation is given. A bulk call of this function has no formula of its own: each row uses this function.
 
 ## Inspect units
 
@@ -240,7 +252,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It rounds the exact fraction once to the number type.
 - **More detail:** The factor is the number of coherent SI units in one of this unit. The inch has the factor 0.0254 (the doc test checks it). The function rounds the exact fraction one time to `f32` or `f64`. A unit with a power of pi, such as `deg`, also gets its pi value, rounded. The function does not apply a zero point, so it is not a way to convert a temperature.
 - **How it fits:** Use [convert](#convert) to change a measured value. Use [conversion](#conversion) for the exact rule between two units. [find_unit](#find_unit) gives the unit to pass here.
-- **Sources:** the SI Brochure (BIPM) and NIST Special Publication 811 (the exact factors of the non-SI units), as commonly known; no source text was read, so no page or table is given. A bulk call of this function has no formula of its own: each row uses this function.
+- **Sources:** docs/methods/algebra.md#factor_value; listed as a gap.
 
 ### `conversion`
 **In plain words:** Tells you the exact rule to change one unit to another. Use it when you want to see the factor and the zero point, and not change a value yet.
@@ -250,6 +262,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
 - **More detail:** The result has three parts: a `ratio` (a fraction), a `zero` (a fraction) and a power of pi. The map is `value_to = (value_from - zero) * ratio * pi^pi`. For `degF` to `degC` the ratio is 5/9 and the zero is 32 (the doc test checks both). For `atm` to `torr` the ratio is exactly 760. The library finds the zero point from the offsets of the two units as fractions. A difference of the powers of pi between -8 and 8 is allowed. Two units that differ in pi and include an affine unit are refused, because the zero point would not be a fraction.
 - **How it fits:** [convert](#convert), [convert_exact](#convert_exact) and [converter](#converter) all start from this rule. [check_argument](#check_argument) calls it for you. [factor_value](#factor_value) shows the scale of a single unit.
+- **Sources:** docs/methods/algebra.md#conversion; thompson2008 (not read); listed as a gap.
 
 ### `format_base`
 **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
@@ -259,6 +272,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It writes the SI base symbols that have an exponent, joined by `*`, with `^` and the exponent when it is not 1.
 - **More detail:** The [SI base unit](https://en.wikipedia.org/wiki/SI_base_unit) symbols always come in the same order: `kg`, `m`, `s`, `A`, `K`, `mol`, `cd`. A symbol with the exponent 0 is not written. An exponent of 1 has no `^`. A negative exponent has a minus sign. For pressure the text is `kg*m^-1*s^-2`. The text is written into your buffer without any allocation. [parse_unit](#parse_unit) can read this text back.
 - **How it fits:** Use [symbol_of](#symbol_of) when you want the short table symbol and not the base form. The input `d` comes from the `dimension()` method of a unit.
+- **Sources:** docs/methods/format.md#format_base.
 
 ### `symbol_of`
 **In plain words:** Gives you the symbol of a unit from the table. Use it to find the name that you show for a unit that you computed.
@@ -268,6 +282,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It returns the first table row that equals the unit in dimension, factor, power of pi and offset.
 - **More detail:** It checks the table in order and returns the first unit that is equal in dimension, factor, power of pi and offset. A few units have two symbols, so the first one wins: `L` (not `l`), `BTU_IT` (not `Btu`) and `lb` (not `lbm`). If you built a unit that no table row equals, for example `m^5`, the function fails.
 - **How it fits:** Call it on the result of [product](#product), [quotient](#quotient) or [power](#power). It does the reverse of [find_unit](#find_unit). Use [format_base](#format_base) when no table symbol exists.
+- **Sources:** docs/methods/format.md#symbol_of; bipm2019 (not read); listed as a gap.
 
 ## Check units of other ricemath libraries
 
@@ -279,6 +294,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It looks for the package, the function and the variant in the table, in this order.
 - **More detail:** The ricemath libraries state, in each spec, the unit of every argument of each function. This library keeps those stated units in a table. A function can have several variants, for example `si` and `ip`. The table states `pressure` in `psi` and `t_dry_bulb` in `degF` for the `ip` variant of `calc_from_rel_hum` in `ricemath-psychro`. The function returns the rows for one library, one function and one variant, as a view into the table, with no copy. The lookup goes in this order: library, function, variant. The error names the first part that is missing.
 - **How it fits:** Use [find_argument](#find_argument) for one name. Pass an item of the result to [check_argument](#check_argument).
+- **Sources:** docs/methods/signature.md#arguments.
 
 ### `find_argument`
 **In plain words:** Finds one argument of a function of another ricemath library by its name. Use it when you need the unit of one input.
@@ -288,6 +304,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It calls `arguments` and takes the first argument with that name.
 - **More detail:** It takes the list from [arguments](#arguments) and returns the first argument with the given name. The name must match exactly, with the same capital letters. The `Argument` holds its name, its role and its stated unit.
 - **How it fits:** It calls [arguments](#arguments) first, so it has the same errors. Then pass the result to [check_argument](#check_argument).
+- **Sources:** docs/methods/signature.md#find_argument.
 
 ### `check_argument`
 **In plain words:** Tells you if the unit of your value fits an argument, and how to convert it. Use it before you pass a value to a function of another library.
@@ -297,6 +314,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It calls `conversion` from your unit to the unit of the argument.
 - **More detail:** The answer is the [conversion](https://en.wikipedia.org/wiki/Conversion_of_units) rule from your unit to the stated unit of the argument. It is the same exact rule that [conversion](#conversion) gives, so you can apply it to a value yourself or use [convert](#convert). If the dimensions differ, you have the wrong kind of quantity, and the error says so. If your unit is already the stated unit, the ratio is 1 and the zero point is 0.
 - **How it fits:** Get the argument from [find_argument](#find_argument) or [arguments](#arguments). Then convert your value with [convert](#convert).
+- **Sources:** same method as `conversion`; listed as a gap.
 
 ## Statistics of a bulk call
 

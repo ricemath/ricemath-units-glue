@@ -1,5 +1,17 @@
-# Functions of the bulk table that have no citation in spec/bulk/bulk.yaml yet.
-# One name on a line. The gate (tools/check_bulk.py) fails for a bulk function that has no
-# citation and is not in this list. A gap stays here until a source is read; do not hide it.
-convert_u
-factor_value
+# Public functions that are not complete in docs/bibliography/functions.toml.
+# name<TAB>reason, one line for each function. A gap stays here until a source is read or the method is derived;
+# do not hide it. tools/bibliography.py and tools/check_bulk.py check this file.
+conversion	the zero points and factors come from NIST SP 811 and the SI Brochure; no source text was read
+convert	the conversion factors and zero points come from NIST SP 811; no source text was read
+convert_exact	the conversion factors and zero points come from NIST SP 811; no source text was read
+converter	depends on conversion; NIST SP 811 was not read
+convert_slice	same method as converter; NIST SP 811 was not read
+convert_text	same method as convert; NIST SP 811 was not read
+convert_u	propagation of uncertainty (JCGM 100:2008) was not read
+convert_text_u	propagation of uncertainty (JCGM 100:2008) was not read
+Converter::apply_u	propagation of uncertainty (JCGM 100:2008) was not read
+factor_value	the rounding of the float value has no source that was read
+symbol_of	the symbols of the table come from the SI Brochure and NIST SP 811; no source text was read
+find_unit	the unit and prefix table comes from the SI Brochure and NIST SP 811; no source text was read
+find_prefix	the prefix table comes from the SI Brochure; no source text was read
+check_argument	same method as conversion; NIST SP 811 was not read

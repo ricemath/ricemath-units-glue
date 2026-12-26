@@ -13,6 +13,7 @@ formula: "the method of convert (design point G6) in two steps: converter rounds
 range_note: "the rows of convert (the converter rows without the two rows that have a bad value and a bad conversion); convert_slice error name values; no value changes on an error"
 citations:
   - source: "NIST Special Publication 811 (the temperature scales and the conversion factors); as commonly known; no source text was read"
+    work: thompson2008
     locator: "missing"
     read: none
 validation:

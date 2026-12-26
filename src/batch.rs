@@ -75,6 +75,9 @@ impl<T: Float> Converter<T> {
     ///
     /// # See also
     /// [`converter`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/batch.md#converterratio`.
     #[must_use]
     pub fn ratio(&self) -> T {
         self.ratio
@@ -95,6 +98,9 @@ impl<T: Float> Converter<T> {
     ///
     /// # See also
     /// [`converter`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/batch.md#converterratio`.
     #[must_use]
     pub fn zero(&self) -> T {
         self.zero
@@ -116,6 +122,9 @@ impl<T: Float> Converter<T> {
     ///
     /// # See also
     /// [`converter`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/batch.md#converterapply`.
     pub fn apply(&self, value: T) -> Result<T, Error> {
         if !value.is_finite() {
             return Err(invalid("value", "must be finite"));
@@ -154,6 +163,11 @@ impl<T: Float> Converter<T> {
 ///
 /// # See also
 /// [`convert_slice`].
+/// # References
+///
+/// - Method: `docs/methods/batch.md#converter`.
+/// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
+/// - Gap: depends on conversion; NIST SP 811 was not read.
 pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error> {
     let c = conversion(from, to)?;
     let mut ratio = T::from_fraction(c.ratio()).ok_or_else(not_finite)?;
@@ -191,6 +205,10 @@ pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error
 ///
 /// # See also
 /// [`converter`].
+/// # References
+///
+/// - Same method as `converter`.
+/// - Gap: same method as converter; NIST SP 811 was not read.
 pub fn convert_slice<T: Float>(values: &mut [T], from: &Unit, to: &Unit) -> Result<(), Error> {
     if values.iter().any(|value| !value.is_finite()) {
         return Err(invalid("values", "must all be finite"));

@@ -59,6 +59,11 @@ impl<T: Float> Converter<T> {
     ///
     /// # See also
     /// [`Converter::apply`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/uncertain.md#converterapply_u`.
+    /// - jcgm2008 (Joint Committee for Guides in Metrology, 2008): formula, locator missing; not read.
+    /// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
     pub fn apply_u(&self, value: Measured<T>) -> Result<Measured<T>, Error> {
         let y = self.apply(value.value())?;
         let s = value.std_dev() * self.ratio().abs();
@@ -98,6 +103,10 @@ impl<T: Float> Converter<T> {
 ///
 /// # See also
 /// [`convert_text_u`].
+/// # References
+///
+/// - Same method as `Converter::apply_u`.
+/// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
 pub fn convert_u<T: Float>(
     value: Measured<T>,
     from: &Unit,
@@ -126,6 +135,10 @@ pub fn convert_u<T: Float>(
 ///
 /// # See also
 /// [`convert_u`].
+/// # References
+///
+/// - Same method as `convert_u`.
+/// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
 pub fn convert_text_u<T: Float>(
     value: Measured<T>,
     from: &str,

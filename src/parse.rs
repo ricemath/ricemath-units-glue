@@ -242,6 +242,9 @@ impl Parser<'_> {
 ///
 /// # See also
 /// [`convert_text`].
+/// # References
+///
+/// - Method: `docs/methods/parse.md#parse_unit`.
 pub fn parse_unit(text: &str) -> Result<Unit, Error> {
     let trimmed = text.trim_matches(' ');
     if let Some(row) = UNITS
@@ -286,6 +289,10 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 ///
 /// # See also
 /// [`parse_unit`].
+/// # References
+///
+/// - Same method as `convert`.
+/// - Gap: same method as convert; NIST SP 811 was not read.
 pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error> {
     if !value.is_finite() {
         return Err(invalid("value", "must be finite"));
