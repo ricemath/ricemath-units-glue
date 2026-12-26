@@ -17,9 +17,11 @@ formula: "exponents add (product), subtract (quotient), multiply (power), divide
 range_note: "affine units refused (InvalidInput a, b or u); |pi| <= 4 for a unit; factor in i128; exponents in i32; root: n >= 1 and exact; factor_value NoValue below the smallest normal value of the type; fixtures: overflow of the factor, of an exponent and of pi; roots that are not exact; the degree and its powers; the factor 1e-38 (not normal in f32)"
 citations:
   - source: "SI Brochure (BIPM), the SI base units and the coherent derived units; the definitions as commonly known; no source text was read"
+    work: bipm2019
     locator: "missing"
     read: none
   - source: "NIST Special Publication 811, Guide for the Use of the International System of Units (the exact factors of the non-SI units); the numbers as commonly known; no source text was read"
+    work: thompson2008
     locator: "missing"
     read: none
 validation:

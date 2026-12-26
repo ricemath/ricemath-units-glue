@@ -13,6 +13,7 @@ formula: "the symbols kg m s A K mol cd in this order, exponent 1 without ^, joi
 range_note: "every i32 exponent; buf of the exact length, longer, one byte short and empty; symbol_of of every table row (aliases give the first row: l gives L, Btu gives BTU_IT, delta_degC gives K, Sv gives Gy) and of compound units"
 citations:
   - source: "SI Brochure (BIPM), the symbols of the SI base units; as commonly known; no source text was read"
+    work: bipm2019
     locator: "missing"
     read: none
 validation:
