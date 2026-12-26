@@ -6,6 +6,9 @@
 //! multiplied by the absolute value of the rounded ratio. The offset of a temperature unit is
 //! never added to it, because a standard deviation is a difference. A standard deviation of
 //! 0 means an exact value.
+//!
+//! The types are shared by the ricemath libraries: they are re-exported from
+//! `ricemath_core::measured`.
 
 use crate::batch::{Converter, converter};
 use crate::error::{Error, invalid};
@@ -13,114 +16,26 @@ use crate::float::Float;
 use crate::parse::parse_unit;
 use crate::unit::Unit;
 
-/// A value with its standard deviation.
-///
-/// The fields are private. Build it with [`Measured::new`] or [`Measured::exact`].
-///
-/// # Errors
-///
-/// [`Measured::new`] rejects a standard deviation that is negative, infinite or NaN.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Measured<T> {
-    value: T,
-    std_dev: T,
-}
+pub use num_core::Fraction;
+pub use num_core::measured::{
+    Measured, MeasuredFloat, Unavailable, Uncertain, UncertainError, Warning, WarningKind,
+};
 
-impl<T: Float> Measured<T> {
-    /// A value with a checked standard deviation.
-    /// # Usage
+impl From<UncertainError> for Error {
+    /// The error of this library for a shared uncertain-number error.
     ///
-    /// The standard deviation must be finite and not negative. Negative zero is accepted and
-    /// stored as zero. The value is checked when it is converted.
-    ///
-    /// # Errors
-    ///
-    /// [`Error::InvalidInput`] (`std_dev`) for a negative number, infinity or NaN.
-    /// # Examples
-    ///
-    ///     use ricemath_units_glue::uncertain::Measured; assert_eq!(Measured::new(1.0_f64, 0.5).unwrap().std_dev(), 0.5);
-    /// # How it fits
-    /// Pass the result to [`convert_u`]. Use [`Measured::exact`] when there is no uncertainty.
-    ///
-    /// # See also
-    /// [`Measured::exact`].
-    /// # References
-    ///
-    /// - Method: `docs/methods/uncertain.md#measurednew`.
-    pub fn new(value: T, std_dev: T) -> Result<Self, Error> {
-        if !std_dev.is_finite() {
-            return Err(invalid("std_dev", "must be finite"));
+    /// A bad standard deviation gives [`Error::InvalidInput`] (`std_dev`), the same as
+    /// [`Measured::new`] gave before the type was shared.
+    fn from(e: UncertainError) -> Self {
+        match e {
+            UncertainError::BadStdDev { input } => invalid(
+                if input.is_empty() { "std_dev" } else { input },
+                "must not be negative",
+            ),
+            UncertainError::BadCorrelation { reason } => invalid("correlation", reason),
+            UncertainError::Unavailable(u) => Error::NoValue { reason: u.reason },
+            _ => invalid("std_dev", "is not valid"),
         }
-        if std_dev < T::ZERO {
-            return Err(invalid("std_dev", "must not be negative"));
-        }
-        Ok(Self {
-            value,
-            std_dev: std_dev.abs(),
-        })
-    }
-
-    /// An exact value: the standard deviation is 0.
-    /// # Usage
-    ///
-    /// Use it for a value with no uncertainty.
-    /// # Examples
-    ///
-    ///     use ricemath_units_glue::uncertain::Measured; assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
-    /// # How it fits
-    /// It is the same as [`Measured::new`] with a standard deviation of 0, and it cannot fail.
-    ///
-    /// # See also
-    /// [`Measured::new`].
-    /// # References
-    ///
-    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
-    #[must_use]
-    pub fn exact(value: T) -> Self {
-        Self {
-            value,
-            std_dev: T::ZERO,
-        }
-    }
-
-    /// The value.
-    /// # Usage
-    ///
-    /// Read the value that was stored.
-    /// # Examples
-    ///
-    ///     use ricemath_units_glue::uncertain::Measured; assert_eq!(Measured::exact(2.0_f64).value(), 2.0);
-    /// # How it fits
-    /// Read the result of [`convert_u`] with this call.
-    ///
-    /// # See also
-    /// [`Measured::std_dev`].
-    /// # References
-    ///
-    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
-    #[must_use]
-    pub fn value(&self) -> T {
-        self.value
-    }
-
-    /// The standard deviation, in the unit of the value.
-    /// # Usage
-    ///
-    /// Read the standard deviation that was stored.
-    /// # Examples
-    ///
-    ///     use ricemath_units_glue::uncertain::Measured; assert_eq!(Measured::exact(2.0_f64).std_dev(), 0.0);
-    /// # How it fits
-    /// Read the result of [`convert_u`] with this call.
-    ///
-    /// # See also
-    /// [`Measured::value`].
-    /// # References
-    ///
-    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
-    #[must_use]
-    pub fn std_dev(&self) -> T {
-        self.std_dev
     }
 }
 
@@ -150,15 +65,12 @@ impl<T: Float> Converter<T> {
     /// - jcgm2008 (Joint Committee for Guides in Metrology, 2008): formula, locator missing; not read.
     /// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
     pub fn apply_u(&self, value: Measured<T>) -> Result<Measured<T>, Error> {
-        let y = self.apply(value.value)?;
-        let s = value.std_dev * self.ratio().abs();
+        let y = self.apply(value.value())?;
+        let s = value.std_dev() * self.ratio().abs();
         if !s.is_finite() {
             return Err(invalid("std_dev", "the converted value is too large"));
         }
-        Ok(Measured {
-            value: y,
-            std_dev: s,
-        })
+        Measured::new(y, s.abs()).map_err(Error::from)
     }
 }
 
@@ -200,7 +112,7 @@ pub fn convert_u<T: Float>(
     from: &Unit,
     to: &Unit,
 ) -> Result<Measured<T>, Error> {
-    if !value.value.is_finite() {
+    if !value.value().is_finite() {
         return Err(invalid("value", "must be finite"));
     }
     converter::<T>(from, to)?.apply_u(value)
@@ -232,7 +144,7 @@ pub fn convert_text_u<T: Float>(
     from: &str,
     to: &str,
 ) -> Result<Measured<T>, Error> {
-    if !value.value.is_finite() {
+    if !value.value().is_finite() {
         return Err(invalid("value", "must be finite"));
     }
     let f = parse_unit(from)?;

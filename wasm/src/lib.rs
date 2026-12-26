@@ -390,7 +390,7 @@ pub const MEASURED_UNITS: u32 = 18;
 fn exec_measured<T: Float>(f: u32, r: &mut Rd<'_>, o: &mut Vec<f64>) -> R<()> {
     let value = T::from_f64(r.one()?);
     let std_dev = T::from_f64(r.one()?);
-    let m = g::uncertain::Measured::new(value, std_dev)?;
+    let m = g::uncertain::Measured::new(value, std_dev).map_err(Error::from)?;
     let m = if f == MEASURED_TEXT {
         let from = r.text()?;
         g::uncertain::convert_text_u(m, &from, &r.rest()?)?
