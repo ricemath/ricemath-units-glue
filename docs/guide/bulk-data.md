@@ -93,7 +93,7 @@ range between two bin edges. Give `first_row` for each chunk of a file, so that 
 the whole file; use `merge_statistics` to join the parts of separate threads.
 
 ```rust
-use ricemath_units_glue::bulk::{call_batch_stats, BulkStatistics, RunningSummary};
+use ricemath_units_glue::bulk::{BulkStatistics, RunningSummary, call_batch_stats};
 let mut sum = RunningSummary::new();
 let mut stats = [Some(BulkStatistics { summary: Some(&mut sum), ..Default::default() })];
 call_batch_stats(0, &[&[1.0, f64::NAN, 3.0], &[0.0], &[0.0]], None, None, 3, 0, &mut stats).unwrap();
