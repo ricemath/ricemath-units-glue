@@ -44,7 +44,7 @@ const MEMBERS = [
 ];
 // Module calls that are not in the function list: the conversion of a value with its std_dev.
 /** @type {Readonly<Record<string, number>>} */
-const MEASURED = Object.freeze({convert_text_measured: 17, convert_measured: 18});
+const MEASURED = Object.freeze({convert_text_measured: 18, convert_measured: 19});
 /** @param {unknown} v @returns {v is {value: number, stdDev: number}} */
 function isMeasured(v) {
   return typeof v === 'object' && v !== null && 'value' in v && 'stdDev' in v;
