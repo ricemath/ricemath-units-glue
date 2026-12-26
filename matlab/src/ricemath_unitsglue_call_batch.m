@@ -8,8 +8,10 @@ function [results, status, statistics] = ricemath_unitsglue_call_batch(name, var
     % Statistics (the library makes them in the same pass; they describe the results of the
     % formula, not the uncertainty of the inputs; a failed row is counted and left out of the
     % mean, the limits and the histogram). Give them as name-value arguments after the inputs:
-    %   'Summary', true            count, failed, mean, std_dev, min_row, min_value, max_row, max_value
-    %   'Limits', [a b ...]        at most 16 limits: field limits is a matrix [limit below at_or_above]
+    %   'Summary', true            count, failed, mean, std_dev, min_row, min_value,
+    %                              max_row, max_value
+    %   'Limits', [a b ...]        at most 16 limits: field limits is a matrix
+    %                              [limit below at_or_above]
     %   'Histogram', [low high n]  1 to 512 bins: fields counts and edges ([low high below above])
     %   'FirstRow', k              the number of the first row of this call in the whole file
     % With one of these, the third output is a cell with one statistics struct for each result;
@@ -17,8 +19,11 @@ function [results, status, statistics] = ricemath_unitsglue_call_batch(name, var
     % the same as before and the third output is empty.
     count = numel(varargin);
     n_in = count;
-    while n_in >= 2 && ischar(varargin{n_in - 1}) && any(strcmpi(varargin{n_in - 1}, ...
-            {'Summary', 'Limits', 'Histogram', 'FirstRow'}))
+    options = {'Summary', 'Limits', 'Histogram', 'FirstRow'};
+    while n_in >= 2 && ischar(varargin{n_in - 1})
+        if ~any(strcmpi(varargin{n_in - 1}, options))
+            break;
+        end
         n_in = n_in - 2;
     end
     request = struct('summary', false, 'limits', [], 'histogram', []);
