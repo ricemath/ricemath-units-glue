@@ -44,4 +44,7 @@ int32_t rm_unitsglue_check_argument(const RmUnitsglueArgument *argument, const R
 int32_t rm_unitsglue_check_argument_f32(const RmUnitsglueArgument_f32 *argument, const RmUnitsglueUnit_f32 *unit, RmUnitsglueConversion *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_error_kind(int32_t code);
 const char * rm_unitsglue_error_kind_name(int32_t code);
+int32_t rm_unitsglue_call_batch(uint32_t function, size_t rows, const double * *inputs, const size_t *input_lens, double * *outputs, int32_t *row_status);
+int32_t rm_unitsglue_bulk_find(const uint8_t *name, size_t len);
+int32_t rm_unitsglue_bulk_shape(uint32_t function);
 const char * rm_unitsglue_version(void);
