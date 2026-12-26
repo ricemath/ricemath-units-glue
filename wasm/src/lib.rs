@@ -849,4 +849,57 @@ mod tests {
             source.matches("\nexport!(\"").count() + without_c_export
         );
     }
+
+    fn unit_index(symbol: &str) -> f64 {
+        let at = g::UNITS.iter().position(|d| d.symbol == symbol);
+        f64::from(u32::try_from(at.unwrap_or(0)).unwrap_or(0))
+    }
+    /// The args list of a bulk `convert`: three lengths, then the values of the columns.
+    fn batch_args(columns: [&[f64]; 3]) -> Vec<f64> {
+        let mut a: Vec<f64> = columns
+            .iter()
+            .map(|c| f64::from(u32::try_from(c.len()).unwrap_or(0)))
+            .collect();
+        for c in columns {
+            a.extend_from_slice(c);
+        }
+        a
+    }
+
+    #[test]
+    fn bulk_bad_row_is_marked_with_the_c_code() {
+        // Given one bad row, then the good rows have the plain call and the bad row has code 1.
+        let (ft, m) = (unit_index("ft"), unit_index("m"));
+        let mut out = Vec::new();
+        assert!(
+            call_batch(
+                0,
+                &batch_args([&[1.0, f64::NAN, 2.0], &[ft], &[m]]),
+                &mut out
+            )
+            .is_ok()
+        );
+        assert_eq!(out.len(), 6);
+        assert!(out.get(1).is_some_and(|x| x.is_nan()));
+        assert_eq!(out.get(3..), Some(&[0.0, 1.0, 0.0][..]));
+        let plain = ok(g::convert(1.0, &un("ft"), &un("m")));
+        assert_eq!(out.first().map(|x| x.to_bits()), Some(plain.to_bits()));
+    }
+
+    #[test]
+    fn bulk_edge_lengths_agree_with_c() {
+        // Given an empty column, then 0 rows; given columns of different length, then an error.
+        let mut out = Vec::new();
+        assert!(call_batch(0, &batch_args([&[], &[], &[]]), &mut out).is_ok());
+        assert!(out.is_empty());
+        let wrong = batch_args([&[1.0, 2.0, 3.0], &[1.0, 1.0], &[1.0]]);
+        assert!(matches!(
+            call_batch(0, &wrong, &mut out),
+            Err(Fault::BadCall(_))
+        ));
+        assert!(matches!(
+            call_batch(9, &[], &mut out),
+            Err(Fault::BadCall(_))
+        ));
+    }
 }
