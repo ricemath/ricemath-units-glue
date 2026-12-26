@@ -152,9 +152,12 @@ static mxArray *call_batch_command(Context *ctx, const mxArray **a, int count) {
     int32_t id = rm_unitsglue_bulk_find((const uint8_t *)name, strlen(name));
     require(id >= 0, "Unknown bulk function");
     int32_t shape = rm_unitsglue_bulk_shape((uint32_t)id);
-    size_t n_in = (size_t)(shape & 255), n_out = (size_t)(shape >> 8);
+    size_t n_in = (size_t)(shape & 255);
+    size_t n_out = (size_t)(shape >> 8);
     require(n_in <= 8 && n_out <= 8 && (size_t)(count - 1) == n_in, "Wrong number of bulk inputs");
-    const double *ins[8]; size_t lens[8]; double *outs[8];
+    const double *ins[8] = {NULL};
+    size_t lens[8] = {0};
+    double *outs[8] = {NULL};
     const mxArray *shaped = NULL; size_t rows = 1;
     for (size_t j = 0; j < n_in; ++j) { const mxArray *c = a[j + 1];
         require(mxIsDouble(c) && !mxIsComplex(c) && !mxIsSparse(c), "Expected full real double arrays");
