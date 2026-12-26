@@ -6,11 +6,14 @@ bytes.
 """
 
 import hashlib
+import importlib
 import json
 import sys
 from pathlib import Path
 
-from notebook_cells import run_cell
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+run_cell = importlib.import_module("notebook_cells").run_cell
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "notebooks" / "first_steps.md"
@@ -18,7 +21,7 @@ TARGET = ROOT / "notebooks" / "first_steps.ipynb"
 sys.path.insert(0, str(ROOT / "python"))
 
 
-def parse(text):
+def parse(text: str) -> list[tuple[str, list[str]]]:
     """Split the text into (kind, lines) blocks: kind is 'markdown' or 'code'."""
     blocks = []
     lines = text.splitlines()
@@ -38,28 +41,33 @@ def parse(text):
             blocks.append(("code", body))
             continue
         body = []
-        while index < len(lines) and lines[index].strip() and not lines[index].startswith("```"):
+        while (
+            index < len(lines)
+            and lines[index].strip()
+            and not lines[index].startswith("```")
+        ):
             body.append(lines[index])
             index += 1
         blocks.append(("markdown", body))
     return blocks
 
 
-def run_code(lines):
+def run_code(lines: list[str]) -> tuple[str, str | None]:
     """Run one code cell in the shared namespace; return (stdout text, value repr or None)."""
     return run_cell(lines, NAMESPACE)
 
 
-NAMESPACE = {"__name__": "__notebook__"}
+NAMESPACE: dict[str, object] = {"__name__": "__notebook__"}
 
 
-def cell_id(index, kind, lines):
+def cell_id(index: int, kind: str, lines: list[str]) -> str:
+    """Return a stable 16-digit id for one cell."""
     text = f"{index}\n{kind}\n" + "\n".join(lines)
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return digest[:16]
 
 
-def split_source(lines):
+def split_source(lines: list[str]) -> list[str]:
     """Return the nbformat source list: every line ends with a newline except the last."""
     text = "\n".join(lines)
     if not text:
@@ -68,14 +76,20 @@ def split_source(lines):
     return [part + "\n" for part in parts[:-1]] + [parts[-1]]
 
 
-def build():
+def build() -> str:
+    """Return the notebook JSON text built from the markdown source."""
     cells = []
     count = 0
     for index, (kind, lines) in enumerate(parse(SOURCE.read_text(encoding="utf-8"))):
         cid = cell_id(index, kind, lines)
         if kind == "markdown":
             cells.append(
-                {"cell_type": "markdown", "id": cid, "metadata": {}, "source": split_source(lines)}
+                {
+                    "cell_type": "markdown",
+                    "id": cid,
+                    "metadata": {},
+                    "source": split_source(lines),
+                }
             )
             continue
         count += 1
@@ -120,7 +134,8 @@ def build():
     return json.dumps(notebook, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Write the notebook, or with --check compare it with the stored file."""
     data = build()
     if "--check" in argv:
         stored = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""

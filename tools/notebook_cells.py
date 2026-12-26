@@ -1,13 +1,14 @@
-"""Shared cell runner for tools/gen_notebook.py and tools/check_notebook.py. Standard library only."""
+"""Shared cell runner for tools/gen_notebook.py and tools/check_notebook.py. Stdlib only."""
 
 import ast
 import code
 import contextlib
 import io
 import sys
+import types
 
 
-def split_last_expression(tree):
+def split_last_expression(tree: ast.Module) -> ast.Expr | None:
     """Remove and return the last expression statement of a cell, or None."""
     last_stmt = tree.body[-1] if tree.body else None
     if isinstance(last_stmt, ast.Expr):
@@ -16,7 +17,7 @@ def split_last_expression(tree):
     return None
 
 
-def _run_or_raise(interpreter, compiled):
+def _run_or_raise(interpreter: code.InteractiveInterpreter, compiled: types.CodeType) -> None:
     """Run compiled code; a failing cell raises RuntimeError with its traceback text."""
     err = io.StringIO()
     with contextlib.redirect_stderr(err):
@@ -25,8 +26,8 @@ def _run_or_raise(interpreter, compiled):
         raise RuntimeError(err.getvalue().strip())
 
 
-def run_cell(lines, namespace):
-    """Run one code cell in the namespace; return the printed text and the repr of the last expression.
+def run_cell(lines: list[str], namespace: dict[str, object]) -> tuple[str, str | None]:
+    """Run one code cell in the namespace; return printed text and the last expression repr.
 
     Lines that start with % are left out. Errors propagate to the caller.
     """
