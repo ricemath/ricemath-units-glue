@@ -9,7 +9,7 @@ import importlib
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 _INVALID_INPUT = 1
@@ -33,20 +33,20 @@ class TableResult:
     first_failed: int | None
 
 
-def _package() -> Any:  # noqa: ANN401 - the package module is a dynamic export table
+def _package() -> ModuleType:
     """Return the package module (its functions are the ones of the loaded backend)."""
     return importlib.import_module(__package__ or "pyrmathunitsglue")
 
 
 def _invalid(name: str, reason: str) -> Exception:
     """Return the `InvalidInputError` of the package that names the argument."""
-    glue = _package()
+    glue: Any = _package()
     code = _INVALID_INPUT + 256 * (_POSITIONS[name] + 1)
     detail = SimpleNamespace(field=name.encode(), reason=reason.encode(), set=0)
     try:
-        return glue.InvalidInputError(code, detail)  # type: ignore[no-any-return]
+        return glue.InvalidInputError(code, detail)
     except (TypeError, AttributeError):
-        return glue.InvalidInputError(f"{name}: {reason}")  # type: ignore[no-any-return]
+        return glue.InvalidInputError(f"{name}: {reason}")
 
 
 def convert_table(
@@ -60,7 +60,7 @@ def convert_table(
     `Measured` for each value.
     Example: `convert_table(values=[12.0, 3.0], from_units=["in", "ft"], to_unit="m")`.
     """
-    glue = _package()
+    glue: Any = _package()
     if len(from_units) != len(values):
         raise _invalid("from_units", "must have the length of values")
     glue.parse_unit(to_unit)

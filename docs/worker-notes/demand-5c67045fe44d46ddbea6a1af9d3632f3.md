@@ -5,3 +5,4 @@
 - wasm JS+d.ts+tests/table.mjs done+gate line. next: capi tests, python, docs
 - wasm replay/fixture example updated, passing. next: capi tests (Rust), python, docs, other languages
 - capi/tests/convert_table.rs passing. next: run all capi tests, python, docs, other langs
+- python _table.py + tests/test_table.py pass. next: run other python tests, README/docs/changelog/other langs

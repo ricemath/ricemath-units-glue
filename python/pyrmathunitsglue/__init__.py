@@ -4,6 +4,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from dataclasses import dataclass as _dataclass
     from enum import IntEnum as _IntEnum
     from typing import overload as _overload
@@ -279,7 +280,7 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 
-    @dataclass(frozen=True, slots=True)
+    @_dataclass(frozen=True, slots=True)
     class TableResult:
         """The result of `convert_table`: values, row errors (None or an exception), counts."""
 
