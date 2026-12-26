@@ -411,11 +411,11 @@ def readme_text(text: str, reg: Register) -> str:
     line = (
         f"{README_START}Sources: {total - gap} of {total} public functions in the register "
         f"modules are complete, {gap} are listed as gaps; see "
-        f"[the bibliography](docs/pages/bibliography.md).{README_END}"
+        f"[the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).{README_END}"
     )
     pattern = re.escape(README_START) + ".*?" + re.escape(README_END) + "\n\n"
     text = re.sub(pattern, "", text, flags=re.DOTALL)
-    marker = re.search(r"^\*\*Languages:\*\*.*$", text, flags=re.MULTILINE)
+    marker = re.search(r"^Numbers in engineering have units.*$", text, flags=re.MULTILINE)
     at = marker.end() if marker else text.index("\n")
     return f"{text[:at]}\n\n{line}{text[at:]}"
 
