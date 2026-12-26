@@ -1,6 +1,7 @@
 """Shared cell runner for tools/gen_notebook.py and tools/check_notebook.py. Standard library only."""
 
 import ast
+import code
 import contextlib
 import io
 
@@ -14,6 +15,13 @@ def split_last_expression(tree):
     return None
 
 
+class _CellRunner(code.InteractiveInterpreter):
+    """Run compiled code in a namespace; a failing cell raises to the caller instead of printing."""
+
+    def showtraceback(self, *args, **kwargs):
+        raise  # re-raise the error that runcode is handling
+
+
 def run_cell(lines, namespace):
     """Run one code cell in the namespace; return the printed text and the repr of the last expression.
 
@@ -23,7 +31,8 @@ def run_cell(lines, namespace):
     tree = ast.parse(source)
     last = split_last_expression(tree)
     out = io.StringIO()
+    runner = _CellRunner(namespace)
     with contextlib.redirect_stdout(out):
-        exec(compile(tree, "<cell>", "exec"), namespace)
+        runner.runcode(compile(tree, "<cell>", "exec"))
         value = eval(compile(last, "<cell>", "eval"), namespace) if last is not None else None
     return out.getvalue(), None if value is None else repr(value)

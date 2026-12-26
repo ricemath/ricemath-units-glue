@@ -1,7 +1,8 @@
 """Make notebooks/first_steps.ipynb from notebooks/first_steps.md: gen_notebook.py [--check].
 
 The code cells run one after the other in one namespace. The printed text and the value of the
-last expression are stored as the outputs. Standard library only. The same input gives the same bytes.
+last expression are stored as the outputs. Standard library only. The same input gives the same
+bytes.
 """
 
 import hashlib
@@ -9,13 +10,13 @@ import json
 import sys
 from pathlib import Path
 
+from notebook_cells import run_cell
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "notebooks" / "first_steps.md"
 TARGET = ROOT / "notebooks" / "first_steps.ipynb"
 sys.path.insert(0, str(ROOT / "python"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from notebook_cells import run_cell
 
 def parse(text):
     """Split the text into (kind, lines) blocks: kind is 'markdown' or 'code'."""
