@@ -12,7 +12,8 @@ function [results, status, statistics] = ricemath_unitsglue_call_batch(name, var
     %                              max_row, max_value
     %   'Limits', [a b ...]        at most 16 limits: field limits is a matrix
     %                              [limit below at_or_above]
-    %   'Histogram', [low high n]  1 to 512 bins: fields counts and edges ([low high below above])
+    %   'Histogram', [low high n]  1 to 512 bins: fields counts and edges
+    %                              ([low high below above])
     %   'FirstRow', k              the number of the first row of this call in the whole file
     % With one of these, the third output is a cell with one statistics struct for each result;
     % join two of them with ricemath_unitsglue_merge_statistics. Without them the call is

@@ -210,7 +210,7 @@ static void column_request(ColumnStats *c, const mxArray *request) { memset(c, 0
         require(n == 3 && v[2] >= 1 && v[2] <= MAX_BINS, "The histogram is [low high bins] with 1 to 512 bins");
         low = v[0]; high = v[1]; c->bins = (size_t)v[2]; }
     column_link(c, low, high, 0, 0); }
-static double cell_or_nan(int ok, double v) { return ok ? v : NAN; }
+static double cell_or_nan(int ok, double v) { return ok ? v : (double)NAN; }
 static void set_scalar(mxArray *s, const char *name, double v) { mxSetField(s, 0, name, mxCreateDoubleScalar(v)); }
 /* The struct of one column: named fields, plus the raw state that the merge needs. */
 static mxArray *column_export(const ColumnStats *c) {
@@ -231,15 +231,15 @@ static mxArray *column_export(const ColumnStats *c) {
         got = rm_unitsglue_summary_max(&c->summary, &row, &x) == 0;
         set_scalar(s, "max_row", cell_or_nan(got, (double)row)); set_scalar(s, "max_value", cell_or_nan(got, x)); }
     mxSetField(s, 0, "state", state);
-    mxArray *lim = mxCreateDoubleMatrix(c->nlimits, 3, mxREAL);
+    mxArray *lim = mxCreateDoubleMatrix((mwSize)c->nlimits, 3, mxREAL);
     for (size_t i = 0; i < c->nlimits; ++i) { double *p = mxGetPr(lim);
         p[i] = c->limits[i].limit; p[c->nlimits + i] = (double)c->limits[i].below;
         p[2 * c->nlimits + i] = (double)c->limits[i].at_or_above; }
     mxSetField(s, 0, "limits", lim);
-    mxArray *cnt = mxCreateDoubleMatrix(1, c->bins, mxREAL);
+    mxArray *cnt = mxCreateDoubleMatrix(1, (mwSize)c->bins, mxREAL);
     for (size_t i = 0; i < c->bins; ++i) { mxGetPr(cnt)[i] = (double)c->counts[i]; }
     mxSetField(s, 0, "counts", cnt);
-    mxArray *ed = mxCreateDoubleMatrix(1, c->bins > 0 ? 4 : 0, mxREAL);
+    mxArray *ed = mxCreateDoubleMatrix(1, (mwSize)(c->bins > 0 ? 4 : 0), mxREAL);
     if (c->bins > 0) { double *p = mxGetPr(ed); p[0] = c->stats.hist_low; p[1] = c->stats.hist_high;
         p[2] = (double)c->stats.hist_below; p[3] = (double)c->stats.hist_above; }
     mxSetField(s, 0, "edges", ed);
