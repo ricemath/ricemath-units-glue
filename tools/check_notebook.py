@@ -13,8 +13,8 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 run_cell = importlib.import_module("notebook_cells").run_cell
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,7 +68,6 @@ def same_text(stored: str, fresh: str) -> bool:
 
 def check_references(failures: list[str]) -> None:
     """Compare six library results with their exact values."""
-    sys.path.insert(0, str(ROOT / "python"))
     convert_text = importlib.import_module("pyrmathunitsglue").convert_text
     for value, source_unit, target_unit, exact in REFERENCES:
         got = convert_text(value, source_unit, target_unit)

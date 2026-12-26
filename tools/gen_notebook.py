@@ -11,7 +11,6 @@ import json
 import sys
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 run_cell = importlib.import_module("notebook_cells").run_cell
 
