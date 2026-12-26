@@ -57,7 +57,6 @@ fn run<V: Copy>(
     errors: &mut [Option<Error>],
     bad: V,
     row: impl Fn(V, &Unit, &Unit) -> Result<V, Error>,
-    keep_on_error: bool,
 ) -> TableSummary {
     let mut summary = TableSummary {
         converted: 0,
@@ -83,9 +82,7 @@ fn run<V: Copy>(
                 summary.converted += 1;
             }
             Err(e) => {
-                if !keep_on_error {
-                    *slot = bad;
-                }
+                *slot = bad;
                 *err = Some(e);
                 summary.failed += 1;
                 summary.first_failed.get_or_insert(index);
@@ -154,7 +151,6 @@ pub fn convert_table<T: Float>(
             }
             crate::convert::convert(value, from, to)
         },
-        false,
     ))
 }
 
@@ -210,6 +206,5 @@ pub fn convert_table_u<T: Float>(
         errors,
         bad,
         |value, from, to| crate::uncertain::convert_u(value, from, to),
-        false,
     ))
 }
