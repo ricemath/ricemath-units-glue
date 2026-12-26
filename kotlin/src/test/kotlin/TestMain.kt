@@ -240,7 +240,8 @@ private fun page(example: String, output: String) {
     val rows = Regex("""(?m)^\| `(\w+)` \|""").findAll(page).map { it.groupValues[1] }.toSet()
     for (name in headerFunctions().filter { !it.endsWith("_f32") }) {
         if (name == "error_kind" || name == "error_kind_name" || name == "version") continue
-        check(rows.contains(camel(name)), "Page table has no line for ${camel(name)}")
+        val unavailable = page.contains("Unavailable: `rm_unitsglue_$name` — ")
+        check(rows.contains(camel(name)) || unavailable, "Page table has no line for ${camel(name)}")
     }
     println("Kotlin page: program and output equal the page; ${rows.size} table lines")
 }

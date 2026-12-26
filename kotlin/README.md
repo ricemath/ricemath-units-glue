@@ -70,6 +70,14 @@ Not in this language: converter ratio zero apply
 
 The C header has no prepared-converter function. Use `convert` again for a fixed pair of units.
 
+The bulk functions have no Kotlin function: bulk calls are offered in Rust, C and Python only.
+
+Unavailable: `rm_unitsglue_call_batch` — bulk calls are offered in Rust, C and Python only.
+
+Unavailable: `rm_unitsglue_bulk_find` — bulk calls are offered in Rust, C and Python only.
+
+Unavailable: `rm_unitsglue_bulk_shape` — bulk calls are offered in Rust, C and Python only.
+
 | Function | Inputs, with units | Result, with unit | What it does |
 |---|---|---|---|
 | `product` | `a`, `b`: two units | a unit | Tells you the unit that you get when you multiply two units. Use it to build a new unit, for example force times length gives energy. |
