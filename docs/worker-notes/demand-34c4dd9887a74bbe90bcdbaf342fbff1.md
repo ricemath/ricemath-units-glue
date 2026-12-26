@@ -7,3 +7,4 @@ t4: tests clippy-clean. next docs: functions.md, bulk-data.md, facts json, CHANG
 t5: docs written; running cargo tests for docs/bulk/capi
 t6: generators run, tests mostly green; checking failures + fmt
 t7: workspace tests+clippy green; remaining: spec citations, header c99 check
+t8: all done; final summary

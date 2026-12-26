@@ -468,3 +468,38 @@ fn merge_summary(into: *mut RmUnitsglueSummary, other: &RmUnitsglueSummary) -> i
     // SAFETY: `into` is a valid summary or null (refused); `other` is a valid summary.
     unsafe { rm_unitsglue_summary_merge(into, from_ref(other)) }
 }
+
+#[test]
+fn c_sources_are_present() {
+    // Given the finished change, then docs/pages/functions.md has a Sources line for each new C function.
+    let page = std::fs::read_to_string(format!(
+        "{}/../docs/pages/functions.md",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    for name in [
+        "call_batch_stats",
+        "stats_merge",
+        "summary_init",
+        "summary_merge",
+        "summary_count",
+        "summary_failed",
+        "summary_mean",
+        "summary_std_dev",
+        "summary_min",
+        "summary_max",
+    ] {
+        let head = format!("\n### `rm_unitsglue_{name}`\n");
+        let section = page
+            .split(&head)
+            .nth(1)
+            .unwrap()
+            .split("\n#")
+            .next()
+            .unwrap();
+        assert!(
+            section.contains("\n- **Sources:**"),
+            "no Sources line for {name}"
+        );
+    }
+}
