@@ -1,1 +1,2 @@
 Plan: fix gate findings: matlab line length, mex_core.c lint (sign-conversion, multi decl, complexity).
+- 2026-12-26T23:32:20Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: CHANGELOG.md, Cargo.toml, capi/include/ricemath_unitsglue.h, capi/src/lib.rs, capi/tests/convert_table.rs, csharp/README.md, csharp/tests/Program.cs, docs/c-api.md, docs/excel.md, docs/language-coverage.md, docs/matlab.md, docs/pages/functions.md.
