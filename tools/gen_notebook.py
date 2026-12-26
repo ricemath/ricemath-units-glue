@@ -5,6 +5,7 @@ last expression are stored as the outputs. Standard library only. The same input
 """
 
 import ast
+import code
 import contextlib
 import hashlib
 import io
@@ -16,6 +17,26 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "notebooks" / "first_steps.md"
 TARGET = ROOT / "notebooks" / "first_steps.ipynb"
 sys.path.insert(0, str(ROOT / "python"))
+
+class _CellRunner(code.InteractiveInterpreter):
+    """Run compiled cell code in a namespace; errors are re-raised, not printed."""
+
+    def showtraceback(self, *args, **kwargs):
+        raise
+
+
+def run_statements(tree, namespace):
+    """Run the statements of a parsed cell in the shared namespace."""
+    _CellRunner(namespace).runcode(compile(tree, "<cell>", "exec"))
+
+
+def split_last_expression(tree):
+    """Remove and return the last expression statement of a cell, or None."""
+    last_stmt = tree.body[-1] if tree.body else None
+    if isinstance(last_stmt, ast.Expr):
+        tree.body.pop()
+        return ast.Expression(last_stmt.value)
+    return None
 
 
 def parse(text):
@@ -49,12 +70,10 @@ def run_code(lines):
     """Run one code cell in the shared namespace; return (stdout text, value repr or None)."""
     code = "\n".join(line for line in lines if not line.startswith("%")) + "\n"
     tree = ast.parse(code)
-    last = None
-    if tree.body and isinstance(tree.body[-1], ast.Expr):
-        last = ast.Expression(tree.body.pop().value)
+    last = split_last_expression(tree)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        exec(compile(tree, "<cell>", "exec"), NAMESPACE)
+        run_statements(tree, NAMESPACE)
         value = eval(compile(last, "<cell>", "eval"), NAMESPACE) if last is not None else None
     return out.getvalue(), None if value is None else repr(value)
 
