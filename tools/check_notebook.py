@@ -12,6 +12,7 @@ import re
 import sys
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
@@ -36,11 +37,12 @@ REFERENCES: list[tuple[float, str, str, Fraction]] = [
 ]
 
 
-def stored_text(cell: dict[str, object]) -> tuple[str, str | None]:
+def stored_text(cell: dict[str, Any]) -> tuple[str, str | None]:
     """Return the stored printed text and the stored execute_result text of one code cell."""
     stdout = ""
     result = None
-    for output in cell.get("outputs", []):
+    outputs: list[dict[str, Any]] = cell.get("outputs", [])
+    for output in outputs:
         if output["output_type"] == "stream":
             stdout += "".join(output["text"])
         elif output["output_type"] == "execute_result":
