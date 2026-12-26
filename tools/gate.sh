@@ -593,6 +593,9 @@ PY_POM
 step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
 bash tools/kotlin_gate.sh
 
+step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
+bash tools/swift_gate.sh
+
 step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
 bash tools/vb_gate.sh
 
