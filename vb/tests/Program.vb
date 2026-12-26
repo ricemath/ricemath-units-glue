@@ -243,9 +243,6 @@ Module Program
         Dim found As List(Of String) = Regex.Matches(header, "\b" & Prefix & "(\w+)\(").Select(Function(m) m.Groups(1).Value).Distinct().ToList()
         Require(found.Count > 0, "No function in the C header")
         Dim pageSet As HashSet(Of String) = names.Select(Function(n) n.ToLowerInvariant()).ToHashSet()
-        For Each m As Match In Regex.Matches(page, "^Unavailable: `" & Prefix & "(\w+)`", RegexOptions.Multiline)
-            pageSet.Add(m.Groups(1).Value.Replace("_", ""))
-        Next
         For Each bare As String In found
             Dim stem As String = If(bare.EndsWith("_f32", StringComparison.Ordinal), bare.Substring(0, bare.Length - 4), bare)
             Dim flat As String = stem.Replace("_", "")
