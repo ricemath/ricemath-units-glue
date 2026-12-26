@@ -23,7 +23,7 @@ try {
 } catch (UnitsGlueException $error) {
     check($error->kind === ErrorKind::UNKNOWN_UNIT || $error->kind === ErrorKind::SYNTAX, 'kind ' . $error->kind->name);
     check(UnitsGlue::errorKind($error->errorCode) === $error->kind, 'errorKind');
-    check(UnitsGlue::errorKindName($error->errorCode) === $error->kind->name, 'errorKindName');
+    check(UnitsGlue::errorKindName($error->errorCode) === strtolower($error->kind->name), 'errorKindName');
 }
 try {
     UnitsGlue::convert(1.0, UnitsGlue::parseUnit('degF'), UnitsGlue::parseUnit('degC'));
