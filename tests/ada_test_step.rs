@@ -75,7 +75,9 @@ fn syntax_error_fails_with_compiler_message_and_no_skip() {
         true,
         "echo 'ada/tests/test_float.adb:12:05: error: \"begni\" is not a valid statement' >&2; exit 1",
     );
-    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else {
+        return;
+    };
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("test_float.adb:12:05: error"), "{text}");
     assert!(!text.contains("SKIPPED"), "{text}");
@@ -86,7 +88,9 @@ fn syntax_error_fails_with_compiler_message_and_no_skip() {
 fn missing_aunit_exits_one_and_names_aunit() {
     // Given gprbuild installed and no AUnit, when the step runs, then it exits 1 and the message names AUnit.
     let dir = bin_dir("noaunit", true, false, "exit 0");
-    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else {
+        return;
+    };
     assert_eq!(code, 1, "{text}");
     assert!(text.contains("AUnit"), "{text}");
     assert!(!text.contains("RUNNER-RAN"), "{text}");
@@ -96,7 +100,9 @@ fn missing_aunit_exits_one_and_names_aunit() {
 fn missing_gprbuild_prints_the_skip_line_and_continues() {
     // Given no gprbuild, when the step runs, then it prints the same SKIPPED line as before and exits 0.
     let dir = bin_dir("nogprbuild", false, false, "");
-    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else {
+        return;
+    };
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("SKIPPED: gprbuild with AUnit"), "{text}");
 }
@@ -108,7 +114,9 @@ fn good_build_runs_the_test_runner() {
     let obj = dir.join("obj");
     fs::create_dir_all(obj.join("tests")).expect("obj folder");
     fs::copy(dir.join("test_runner"), obj.join("tests/test_runner")).expect("copy runner");
-    let Some((code, text)) = run_step(&dir, &obj) else { return };
+    let Some((code, text)) = run_step(&dir, &obj) else {
+        return;
+    };
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("RUNNER-RAN"), "{text}");
 }
