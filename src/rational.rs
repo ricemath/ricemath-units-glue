@@ -36,8 +36,13 @@ fn lift(f: Option<Fraction>) -> Result<Fraction, Error> {
 
 /// The fraction `num / den`, reduced, with the rules of this library.
 ///
-/// `den == 0` is `Error::InvalidInput`; a reduced value with the numerator `i128::MIN` is
-/// `Error::NoValue`. Use it at the edge of a function that takes numbers from a caller.
+/// # Usage
+///
+/// Use it at the edge of a function that takes numbers from a caller: it refuses the numerator `i128::MIN`, which the shared [`Fraction`] accepts.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] when `den` is 0; [`Error::NoValue`] when the reduced numerator is `i128::MIN`.
 ///
 /// # Examples
 ///
@@ -45,6 +50,10 @@ fn lift(f: Option<Fraction>) -> Result<Fraction, Error> {
 ///     assert_eq!(rational::new(6, -4).map(|f| (f.numer(), f.denom())), Ok((-3, 2)));
 ///     assert!(rational::new(1, 0).is_err());
 ///     assert!(rational::new(i128::MIN, 1).is_err());
+///
+/// # See also
+///
+/// [`from_int`], [`Fraction::new`].
 pub fn new(num: i128, den: i128) -> Result<Fraction, Error> {
     if den == 0 {
         return Err(invalid("den", "must not be 0"));
@@ -52,23 +61,73 @@ pub fn new(num: i128, den: i128) -> Result<Fraction, Error> {
     lift(Fraction::new(num, den))
 }
 
-/// The integer `n` as a fraction; `i128::MIN` is `Error::NoValue`.
+/// The integer `n` as a fraction.
+///
+/// # Usage
+///
+/// Use it for a whole number from a caller.
+///
+/// # Errors
+///
+/// [`Error::NoValue`] when `n` is `i128::MIN`.
 ///
 /// # Examples
 ///
 ///     use ricemath_units_glue::rational;
 ///     assert_eq!(rational::from_int(-7).map(|f| f.numer()), Ok(-7));
 ///     assert!(rational::from_int(i128::MIN).is_err());
+///
+/// # See also
+///
+/// [`new`], [`Fraction::from_int`].
 pub fn from_int(n: i128) -> Result<Fraction, Error> {
     new(n, 1)
 }
 
-/// `a * b`; `NoValue` when the reduced result does not fit.
+/// The product `a * b`.
+///
+/// # Usage
+///
+/// The result is exact and reduced.
+///
+/// # Errors
+///
+/// [`Error::NoValue`] when the reduced result does not fit.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     let half = rational::new(1, 2)?;
+///     assert_eq!(rational::mul(half, half), rational::new(1, 4));
+///     # Ok::<(), ricemath_units_glue::Error>(())
+///
+/// # See also
+///
+/// [`div`], [`Fraction::checked_mul`].
 pub fn mul(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     lift(a.checked_mul(b))
 }
 
-/// `1 / a`; zero is `InvalidInput`.
+/// The reciprocal `1 / a`.
+///
+/// # Usage
+///
+/// The result is exact and reduced.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] when `a` is 0.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     let two_thirds = rational::new(2, 3)?;
+///     assert_eq!(rational::recip(two_thirds), rational::new(3, 2));
+///     # Ok::<(), ricemath_units_glue::Error>(())
+///
+/// # See also
+///
+/// [`div`], [`Fraction::recip`].
 pub fn recip(a: Fraction) -> Result<Fraction, Error> {
     if a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));
@@ -76,7 +135,26 @@ pub fn recip(a: Fraction) -> Result<Fraction, Error> {
     lift(a.recip())
 }
 
-/// `a / b`; a zero `b` is `InvalidInput`.
+/// The quotient `a / b`.
+///
+/// # Usage
+///
+/// The result is exact and reduced.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] when `b` is 0; [`Error::NoValue`] when the reduced result does not fit.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     let (a, b) = (rational::new(1, 2)?, rational::new(1, 4)?);
+///     assert_eq!(rational::div(a, b), rational::new(2, 1));
+///     # Ok::<(), ricemath_units_glue::Error>(())
+///
+/// # See also
+///
+/// [`mul`], [`recip`].
 pub fn div(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     mul(a, recip(b)?)
 }
@@ -91,7 +169,26 @@ const fn gcd(a: u128, b: u128) -> u128 {
     a
 }
 
-/// `a - b` with the rule of this library: each step in `i128`, `NoValue` at the first overflow.
+/// The difference `a - b`.
+///
+/// # Usage
+///
+/// Each step is computed in `i128`; the first overflow ends the call.
+///
+/// # Errors
+///
+/// [`Error::NoValue`] when a step does not fit in `i128`.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     let (a, b) = (rational::new(1, 2)?, rational::new(1, 3)?);
+///     assert_eq!(rational::sub(a, b), rational::new(1, 6));
+///     # Ok::<(), ricemath_units_glue::Error>(())
+///
+/// # See also
+///
+/// [`mul`], [`Fraction::checked_sub`].
 pub fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     let g = i128::try_from(gcd(a.denom().unsigned_abs(), b.denom().unsigned_abs()))
         .map_err(|_| too_large())?;
@@ -103,7 +200,26 @@ pub fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     new(num, den)
 }
 
-/// `a^k`; a zero `a` with `k < 0` is `InvalidInput`.
+/// The power `a^k`.
+///
+/// # Usage
+///
+/// `k` may be negative; `a^0` is 1.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] when `a` is 0 and `k < 0`; [`Error::NoValue`] when the result does not fit.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     let two_thirds = rational::new(2, 3)?;
+///     assert_eq!(rational::powi(two_thirds, 2), rational::new(4, 9));
+///     # Ok::<(), ricemath_units_glue::Error>(())
+///
+/// # See also
+///
+/// [`mul`], [`Fraction::checked_powi`].
 pub fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
     if k < 0 && a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));
