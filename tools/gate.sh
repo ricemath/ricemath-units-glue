@@ -189,6 +189,7 @@ PY_PACKAGE
 
 step "crates.io package: unpack and run its tests with no python3, node or git"
 pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="pkg-test-"))')"
+[ -n "$pkg_tmp" ] && [ -d "$pkg_tmp" ] || fail "could not make a temporary folder for the package test"
 pkg_bin="$pkg_tmp/bin"
 mkdir -p "$pkg_bin" "$pkg_tmp/unpacked"
 for tool in cargo rustc cc gcc ld as ar; do
