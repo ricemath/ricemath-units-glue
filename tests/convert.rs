@@ -3,7 +3,7 @@ mod common;
 
 use common::Out;
 use ricemath_units_glue::convert::{convert, convert_exact};
-use ricemath_units_glue::{Error, Float, Fraction, rational};
+use ricemath_units_glue::{Error, Float, Fraction};
 
 const LINEAR_PAIRS: [(&str, &str); 4] = [("m", "ft"), ("psi", "Pa"), ("BTU_IT", "J"), ("gal", "L")];
 const VALUES: [f64; 4] = [0.1, 1.0, 1234.5678, -2.5];
@@ -33,7 +33,7 @@ fn convert_exact_replays() {
         let (num, den) = a[0].split_once('/').unwrap();
         let v = rational::new(num.parse().unwrap(), den.parse().unwrap()).unwrap();
         convert_exact(v, &common::unit_of(a[1]), &common::unit_of(a[2]))
-            .map(|r| Out::Text(r.to_string()))
+            .map(|r| Out::Text(common::fraction_text(r)))
     });
     assert_eq!(r.counts(), (16, 3, 0));
 }

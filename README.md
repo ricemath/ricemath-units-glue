@@ -545,10 +545,10 @@ pub fn convert_exact(
 - **Example:**
 
 ```rust
-use ricemath_units_glue::{Error, Rational, convert_exact, find_unit};
+use ricemath_units_glue::{Error, Fraction, convert_exact, find_unit};
 let foot = find_unit("ft")?;
 let metre = find_unit("m")?;
-let one = Rational::from_int(1)?;
+let one = rational::from_int(1)?;
 println!("{}", convert_exact(one, &foot, &metre)?);
 Ok::<(), Error>(())
 ```
