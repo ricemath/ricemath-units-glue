@@ -142,7 +142,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-# Paths outside src/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
+# Paths outside src/, benches/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
 EXTRA = ("tools/lint/baseline.txt",)
 ALLOWED = {
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
@@ -163,7 +163,7 @@ if run.returncode != 0:
     fail("cargo package --list failed (exit " + str(run.returncode) + "): " + run.stderr.strip())
 listed = [line for line in run.stdout.splitlines() if line]
 for path in listed:
-    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+    if path not in ALLOWED and not path.startswith(("src/", "benches/", "tests/", "examples/")):
         fail("path not allowed in the package: " + path)
 for path in REQUIRED:
     if path not in listed:
@@ -452,6 +452,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm target/wa
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
+node wasm/tests/bulk.mjs target/wasm/units-glue.wasm
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/wasm/measured_results.tsv
 node wasm/tests/measured.mjs target/wasm/units-glue.wasm target/wasm/measured_results.tsv
 node --test wasm/tests/readme.mjs
@@ -589,8 +590,19 @@ for number, line in enumerate(workflow.splitlines(), 1):
         require(not match.group(1).startswith("ricemath/"), f"maven.yml:{number}: uses another repository workflow")
 PY_POM
 
+<<<<<<< HEAD
 step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
 bash tools/vb_gate.sh
+=======
+step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
+bash tools/kotlin_gate.sh
+
+step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
+bash tools/swift_gate.sh
+>>>>>>> origin/dev-001
+
+step "PHP: required tool php 8.2 with ffi, generated declarations, php -l, coverage, replay, errors, loader and page tests"
+bash tools/php_gate.sh
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
@@ -600,6 +612,9 @@ cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fi
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/python/measured_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" RICEMATH_UNITS_GLUE_RESULTS="$PWD/target/python/fixture_results.tsv" RICEMATH_UNITS_GLUE_MEASURED="$PWD/target/python/measured_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "notebook: generator is reproducible and the stored outputs agree with the package"
+PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -I tools/gen_notebook.py --check
+PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNITS_GLUE_LIB="$PWD/target/release/libricemath_units_glue_capi.so" python3 -I tools/check_notebook.py
 step "Python pyo3: fmt, clippy, build and tests (python/pyo3, its own Cargo.lock)"
 pyo3_cargo=(--manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3)
 root_metadata=$(cargo metadata --offline --no-deps --format-version 1)
@@ -752,7 +767,7 @@ printf 'XLL lint: %ss\n' "$((SECONDS - xll_start))"
 step "XLL: UDF harness under wine"
 xll_start=$SECONDS
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/xll/fixture_results.tsv
-WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures "$PWD/target/measured/measured_results.tsv"
 printf 'XLL harness: %ss\n' "$((SECONDS - xll_start))"
 step "R: build and install the package, run testthat (r/)"
 require_tool Rscript

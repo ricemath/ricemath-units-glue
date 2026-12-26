@@ -72,6 +72,48 @@ public static unsafe class UnitsGlue
     public static string KindName(ErrorKind kind) => CString(Native.ErrorKindName((int)kind));
 
     // ---- algebra -------------------------------------------------------------
+    /// <summary>Run a bulk function on many rows with one call of the C library.
+    /// The number of rows is <c>status.Length</c>. An input of length 1 is used for every row.
+    /// A bad row is NaN in each result with its code in <c>status</c>.</summary>
+    /// <returns>0, or a negative code of the C call (-1 unknown function, -2 input count, -3 output count, -4 a column of a wrong length).</returns>
+    public static int CallBatch(uint function, double[][] inputs, double[][] outputs, int[] status)
+    {
+        var rows = status.Length;
+        var inPtr = (double**)NativeMemory.AllocZeroed((nuint)(inputs.Length + 1), (nuint)sizeof(double*));
+        var lens = (nuint*)NativeMemory.AllocZeroed((nuint)(inputs.Length + 1), (nuint)sizeof(nuint));
+        var outPtr = (double**)NativeMemory.AllocZeroed((nuint)(outputs.Length + 1), (nuint)sizeof(double*));
+        var codes = (int*)NativeMemory.AllocZeroed((nuint)(rows + 1), sizeof(int));
+        try
+        {
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                inPtr[i] = (double*)NativeMemory.AllocZeroed((nuint)(inputs[i].Length + 1), sizeof(double));
+                inputs[i].AsSpan().CopyTo(new Span<double>(inPtr[i], inputs[i].Length));
+                lens[i] = (nuint)inputs[i].Length;
+            }
+            for (int i = 0; i < outputs.Length; i++) outPtr[i] = (double*)NativeMemory.AllocZeroed((nuint)(rows + 1), sizeof(double));
+            var code = Native.CallBatch(function, (nuint)rows, inPtr, lens, outPtr, codes);
+            if (code == 0)
+            {
+                for (int i = 0; i < outputs.Length; i++) new Span<double>(outPtr[i], rows).CopyTo(outputs[i]);
+                new Span<int>(codes, rows).CopyTo(status);
+            }
+            return code;
+        }
+        finally
+        {
+            for (int i = 0; i < inputs.Length; i++) NativeMemory.Free(inPtr[i]);
+            for (int i = 0; i < outputs.Length; i++) NativeMemory.Free(outPtr[i]);
+            NativeMemory.Free(inPtr); NativeMemory.Free(lens); NativeMemory.Free(outPtr); NativeMemory.Free(codes);
+        }
+    }
+
+    /// <summary>Find the id of a bulk function from its name, or -1.</summary>
+    public static int BulkFind(string name) { var b = Encoding.UTF8.GetBytes(name); return Native.BulkFind(b, (nuint)b.Length); }
+
+    /// <summary>The number of inputs plus 256 times the number of results of a bulk function, or -1.</summary>
+    public static int BulkShape(uint function) => Native.BulkShape(function);
+
     /// <summary>The product a * b of two linear units.</summary>
     public static Unit Product(Unit a, Unit b) { Check(Native.Product(N(a), N(b), out var o, out var d), d); return U(o); }
     /// <summary>The product a * b of two linear units.</summary>

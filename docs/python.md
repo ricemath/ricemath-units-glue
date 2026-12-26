@@ -121,6 +121,9 @@ at the C boundary. `from_` is the Python spelling of the C parameter `from`.
 | `Measured` | `rm_measured` | Record with `nominal` and `std_dev`; pass it to `convert` or `convert_text` to get a `Measured` result |
 | `find_argument`, `find_argument_f32` | `rm_unitsglue_find_argument`, `rm_unitsglue_find_argument_f32` | `Argument` |
 | `check_argument`, `check_argument_f32` | `rm_unitsglue_check_argument`, `rm_unitsglue_check_argument_f32` | `Conversion` |
+| `bulk_shape` | `rm_unitsglue_bulk_find`, `rm_unitsglue_bulk_shape` | tuple: id, inputs, results |
+| `call_batch` | `rm_unitsglue_call_batch` | `None`; fills the caller's output and status buffers, releases the lock |
+| `call_array` | `rm_unitsglue_call_batch` | tuple of result arrays and status; needs the `numpy` extra |
 
 `format_base(d, buf)` takes seven dimension exponents and a writable `bytearray`;
 its return value is the written text, without a terminator. An insufficient

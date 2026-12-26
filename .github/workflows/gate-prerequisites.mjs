@@ -250,7 +250,7 @@ describe("release CI workflow", () => {
   it("runs the gate on push and pull request with pinned actions", () => {
     const workflow = readFileSync(join(here, "ci.yml"), "utf8");
     assert.match(workflow, /^name: gate$/m);
-    assert.match(workflow, /^on: \[push, pull_request\]$/m);
+    assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n/m);
     assert.match(workflow, /^permissions:\n  contents: read$/m);
     assert.match(workflow, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
     const actions = workflow.split("\n").filter((line) => /uses:/.test(line));

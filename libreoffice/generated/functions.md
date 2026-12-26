@@ -18,4 +18,5 @@
 | `UNITSGLUE_FIND_ARGUMENT` | krate, fn, variant, name | Find one stated argument. |
 | `UNITSGLUE_CHECK_ARGUMENT` | argument, unit | Check a caller unit against a stated argument. |
 
-Not offered: none.
+Not offered:
+- `CONVERT_TEXT_U`: the C header has no function rm_unitsglue_convert_text_u

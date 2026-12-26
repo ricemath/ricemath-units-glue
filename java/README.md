@@ -1,6 +1,6 @@
 # Java: com.ricemath.unitsglue
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic](https://github.com/ricemath/ricemath-units-glue/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-units-glue/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-units-glue/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-units-glue/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-units-glue/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
 
 Convert engineering values between units. Read unit expressions such as `kg*m/s^2`.
 Check that a value has the units a function expects. Incompatible dimensions raise an exception.
@@ -137,9 +137,27 @@ Each call uses a confined arena and returns Java-owned values. Calls may run on 
 Not in this language: converter
 
 The C header has no prepared-converter export. Use `convert` repeatedly for a fixed pair of units.
-Every function in the C header has a Java method. There are no unavailable C functions.
+Every function in the C header has a Java method. The bulk functions `callBatch`, `bulkFind` and `bulkShape` make one call of the C library for a whole column.
 The header has no callback or solve function, so this API takes no callbacks.
 It has no C slice function; `convertSlice` accepts `double[]` or `float[]` and uses checked scalar calls.
+
+### `callBatch`
+
+`callBatch(int function, double[][] inputs, double[][] outputs, int[] status)` runs a bulk function on a column with one call of the C library. The number of rows is `status.length`; an input of length 1 is used for every row. A bad row is NaN in each result with its code in `status`. It returns 0, or a negative code of the C call (-4 for a column of a wrong length). `bulkFind(name)` gives the function id (-1 if unknown); `bulkShape(id)` gives inputs + 256 * results.
+
+```java
+int id = UnitsGlue.bulkFind("convert");
+double[] out = new double[3]; int[] status = new int[3];
+UnitsGlue.callBatch(id, new double[][]{{1, 2, Double.NaN}, {ft}, {m}}, new double[][]{out}, status);
+```
+
+### `bulkFind`
+
+Find the id of a bulk function from its name. See `callBatch`.
+
+### `bulkShape`
+
+Give the number of inputs plus 256 times the number of results of a bulk function. See `callBatch`.
 
 ### `product`
 

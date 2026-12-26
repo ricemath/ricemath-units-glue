@@ -4,6 +4,10 @@ All notable changes to this module are in this file. The form follows https://ke
 
 Each release is the git tag `go/v<version>`.
 
+## Unreleased
+
+- Bulk call: `CallBatch`, `BulkFind`, `BulkFunctions` and `BulkStatus` run `convert`, `convert_u` or `factor_value` on a whole column with one call. A bad row is NaN with a status code.
+
 ## [0.1.2]
 
 First Go release. It holds:

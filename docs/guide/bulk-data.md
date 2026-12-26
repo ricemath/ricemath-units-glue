@@ -1,0 +1,196 @@
+# Convert a whole column with one call
+
+A bulk call runs one function on many rows. Use it when you have a column of numbers, for example
+a column of feet that you want in metres. One call is much faster than a loop of single calls:
+see [the benchmarks](../benchmarks.md).
+
+A unit is a fixed choice, so the bulk call takes a unit as its index in `UNITS`, written as a
+real number. Find the index one time, outside the loop.
+
+A bulk call has no formula of its own. Each row uses the plain function, so each row gives the
+bits of the plain call. The sources of each plain function are in the "Sources" line of that
+function in [the function list](../pages/functions.md): see
+[`convert`](../pages/functions.md#convert), [`convert_u`](../pages/functions.md#convert_u) and
+[`factor_value`](../pages/functions.md#factor_value).
+
+## One column
+
+```rust
+use ricemath_units_glue::{UNITS, bulk::call_batch};
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
+let feet = [0.0, 1.0, 10.0];
+let mut metres = [0.0; 3];
+let mut status = [0_i32; 3];
+// Function 0 is convert: inputs value, from, to.
+call_batch(
+    0,
+    &[&feet, &[at("ft")], &[at("m")]],
+    &mut [&mut metres],
+    &mut status,
+)
+.unwrap();
+assert_eq!(status, [0, 0, 0]);
+assert_eq!(metres[2], 3.048);
+```
+
+## One constant input
+
+An input of length 1 is used for every row. Above, `from` and `to` have length 1.
+
+## Failed rows
+
+A bad row does not stop the call. Its result is NaN and its status is not 0. The other rows are
+correct.
+
+```rust
+use ricemath_units_glue::{UNITS, bulk::call_batch};
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
+let values = [1.0, f64::NAN, 2.0];
+let mut out = [0.0; 3];
+let mut status = [0_i32; 3];
+call_batch(
+    0,
+    &[&values, &[at("ft")], &[at("m")]],
+    &mut [&mut out],
+    &mut status,
+)
+.unwrap();
+assert!(out[1].is_nan() && status[1] != 0);
+assert_eq!(status[0], 0);
+```
+
+## Chunks of a large file
+
+Read the file in parts and call one time for each part. The results are the same as one call.
+
+```rust
+use ricemath_units_glue::{UNITS, bulk::call_batch};
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
+let all: [f64; 10] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+let mut out = [0.0; 10];
+let mut status = [0_i32; 10];
+for (v, (o, s)) in all
+    .chunks(4)
+    .zip(out.chunks_mut(4).zip(status.chunks_mut(4)))
+{
+    call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
+}
+assert!(status.iter().all(|s| *s == 0));
+```
+
+## Threads
+
+Cut the rows into parts and run each part on its own thread. Join the results: they equal one
+call. Each thread needs its own part of the output.
+
+```rust
+use ricemath_units_glue::{UNITS, bulk::call_batch};
+let at = |s: &str| {
+    f64::from(u32::try_from(UNITS.iter().position(|u| u.symbol == s).unwrap()).unwrap())
+};
+let all: [f64; 8] = core::array::from_fn(|i| f64::from(u32::try_from(i).unwrap()));
+let mut out = [0.0; 8];
+let mut status = [0_i32; 8];
+std::thread::scope(|scope| {
+    for (v, (o, s)) in all
+        .chunks(2)
+        .zip(out.chunks_mut(2).zip(status.chunks_mut(2)))
+    {
+        scope.spawn(move || {
+            call_batch(0, &[v, &[at("ft")], &[at("m")]], &mut [o], s).unwrap();
+        });
+    }
+});
+assert!(status.iter().all(|s| *s == 0));
+```
+
+## R
+
+`call_batch(name, inputs)` makes one call of the C library for a whole vector or data frame column.
+It returns `results` (a list of vectors) and `status` (integer codes). A failed row is `NA` in each
+result and its code is in `status`; a column of length 1 is used for every row.
+
+```r
+r <- call_batch("convert", list(c(1, 2, NaN), 1, 2))
+r$status   # 0 0 1
+r$results[[1]]
+```
+
+## MATLAB
+
+`ricemath_unitsglue_call_batch(name, in1, in2, ...)` takes arrays and makes one call of the C
+library. It returns a cell array of result arrays and an `int32` status array. A bad row is NaN
+with its code in the status.
+
+```matlab
+[r, status] = ricemath_unitsglue_call_batch('convert', [1 2 NaN], 1, 2);
+```
+
+## Fortran
+
+`rm_bulk_convert`, `rm_bulk_convert_u` and `rm_bulk_factor_value` take `real(c_double)` arrays and
+make one call of the C library. They return 0, or a negative code of the C call (for example -4,
+a column of a wrong length). A bad row is NaN with its code in the `status` array.
+
+```fortran
+c = rm_bulk_convert(value, [1.0_c_double], [2.0_c_double], result, status)
+```
+
+## Go
+
+`CallBatch(function, inputs, outputs, status)` takes slices of `float64`. Go is a native port, so the loop is
+inside the library: user code makes one public call. A failed row is NaN with its code in `status`; a column
+of length 1 is used for every row. A call with a wrong shape returns a `*BulkError` with the code of the C call.
+
+```go
+id := unitsglue.BulkFind("convert")
+err := unitsglue.CallBatch(uint32(id), [][]float64{values, {ft}, {m}}, [][]float64{out}, status)
+```
+
+## Java
+
+`UnitsGlue.callBatch(id, inputs, outputs, status)` takes `double[][]` and an `int[]` and makes one call of the C
+library. It returns 0 or a negative code of the C call (for example -4). A bad row is NaN with its code in `status`.
+
+```java
+int id = UnitsGlue.bulkFind("convert");
+UnitsGlue.callBatch(id, new double[][]{values, {ft}, {m}}, new double[][]{out}, status);
+```
+
+## C#
+
+`UnitsGlue.CallBatch(id, inputs, outputs, status)` takes `double[][]` and an `int[]` and makes one call of the C
+library. It returns 0 or a negative code of the C call. A bad row is NaN with its code in `status`.
+
+```csharp
+var id = (uint)UnitsGlue.BulkFind("convert");
+UnitsGlue.CallBatch(id, [values, [ft], [m]], [output], status);
+```
+
+## JavaScript (wasm)
+
+`bulk.convert(value, from, to)`, `bulk.convertU(...)` and `bulk.factorValue(unit)` take `Float64Array` columns
+(a number is one value for every row). One bulk call crosses into the wasm module one time for the whole
+calculation, and the loop is inside the module. `bulk.unitIndex(symbol)` gives the index of a unit. The result
+has a `Float64Array` for each result and an `Int32Array` `status`. A bad row is NaN with its code in `status`;
+the rows are the longest column, and a column of another length (not 1) throws a `UnitsGlueError` with status 100.
+
+```js
+const m = await load();
+const r = m.bulk.convert(Float64Array.of(1, 2, NaN), m.bulk.unitIndex('ft'), m.bulk.unitIndex('m'));
+r.status; // Int32Array [ 0, 0, 1 ]
+```
+
+## C and Python
+
+In C, call `rm_unitsglue_call_batch` with the function id, the number of rows, arrays of input
+and output pointers and the status array; see [the C guide](../c-api.md). In Python, use
+`call_batch` for the buffer protocol (for example `array.array`) and `call_array(name, inputs)`
+for lists and NumPy arrays; `call_array` needs the `numpy` extra. See
+[the Python page](../../python/README.md).

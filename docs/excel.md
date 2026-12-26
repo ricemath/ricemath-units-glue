@@ -1,6 +1,6 @@
 # UNITSGLUE, for Excel
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic](https://github.com/ricemath/ricemath-units-glue/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-units-glue/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-units-glue/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-units-glue/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-units-glue/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-units-glue/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-units-glue/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-units-glue/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-units-glue/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-units-glue/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-units-glue/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-units-glue/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-units-glue/blob/main/cobol/README.md)
 
 Numbers in engineering have units: metres, feet, pounds, pascals, degrees. A mistake with a unit can ruin a result. This library helps you to avoid that mistake.
 It knows many units and how they relate to each other. You give it a number and two units, and it gives you the number in the second unit.
@@ -72,6 +72,7 @@ Not in this language: convert_slice, converter
 | [`UNITSGLUE.CONVERT`](#convert) | One value from one unit to another. |
 | [`UNITSGLUE.CONVERT_EXACT`](#convert_exact) | One exact fraction from one unit to another. |
 | [`UNITSGLUE.CONVERT_TEXT`](#convert_text) | One value between two unit texts. |
+| [`UNITSGLUE.CONVERT_TEXT_U`](#convert_text_u) | One value with its standard deviation between two unit texts. |
 | [`UNITSGLUE.FORMAT_BASE`](#format_base) | Dimension as text in SI base units. |
 | [`UNITSGLUE.SYMBOL_OF`](#symbol_of) | Table symbol of a unit. |
 | [`UNITSGLUE.FIND_UNIT`](#find_unit) | Unit from a symbol. |
@@ -253,6 +254,24 @@ All numbers use double precision. There is no single-precision function in Excel
   ```
 
 - **Method:** It reads both texts as `PARSE_UNIT` does and then converts as `CONVERT` does.
+
+### `CONVERT_TEXT_U`
+
+- **In plain words:** Changes a number and its standard deviation (its uncertainty) from one unit text to another. The plain `CONVERT_TEXT` does not change.
+- **Call:** `=UNITSGLUE.CONVERT_TEXT_U(value, std_dev, from, to)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `value` | number | `from` | The number to change. | Finite. |
+  | `std_dev` | number | `from` | The standard deviation of `value`. 0 means exact. | Not negative, finite. |
+  | `from` | text | none | Unit text of the unit you have. | Rules as for `PARSE_UNIT`. |
+  | `to` | text | none | Unit text of the unit you want. | Same dimension as `from`. `degC` and `degF` work. |
+
+- **Result:** One row of two cells: the value and the `std_dev`, in `to` units. The value has the bits of `CONVERT_TEXT`.
+- **Errors:** `#NUM!` when `std_dev` is negative, infinite or NaN (the hover message names `std_dev`), or when `value` is not finite or the result is too large. `#VALUE!` when a text is not a unit or the dimensions differ.
+- **Example:** `=UNITSGLUE.CONVERT_TEXT_U(68,1.8,"degF","degC")` spills 20 and 1.
+- **Method:** The value is converted as `CONVERT_TEXT` does. A temperature `std_dev` is a difference: it is multiplied by the absolute value of the factor, and the offset is never added.
 
 ### `FORMAT_BASE`
 
