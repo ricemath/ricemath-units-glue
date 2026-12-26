@@ -10,7 +10,8 @@ fn root() -> PathBuf {
 
 const WORKS: &str = "[w1]\nkind = \"paper\"\nauthors = [\"Author, A.\"]\ntitle = \"T\"\nyear = 2000\nchecked = \"no\"\n";
 const SRC: &str = "/// Doc.\npub fn alpha() {}\n\n/// Doc.\npub fn beta() {}\n";
-const METHODS: &str = "# Methods: m\n\n## alpha\n\n**Definition.** alpha is defined.\n\n## beta\n\nText.\n";
+const METHODS: &str =
+    "# Methods: m\n\n## alpha\n\n**Definition.** alpha is defined.\n\n## beta\n\nText.\n";
 const FUNCS: &str = "[\"alpha\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n\n[\"beta\"]\nkind = \"published\"\nmethod = \"docs/methods/m.md#beta\"\nrefs = [{ work = \"w1\", locator = \"p. 3\", read = \"direct\", role = \"formula\" }]\n";
 
 fn write(path: &Path, text: &str) {
@@ -20,12 +21,17 @@ fn write(path: &Path, text: &str) {
 
 fn run(dir: &Path, flag: &str) -> (bool, String) {
     let mut command = Command::new("python3");
-    command.args(["-I", "tools/bibliography.py", flag]).current_dir(root());
+    command
+        .args(["-I", "tools/bibliography.py", flag])
+        .current_dir(root());
     if dir != root() {
         command.arg("--root").arg(dir).args(["--modules", "m"]);
     }
     let out = command.output().unwrap();
-    (out.status.success(), String::from_utf8_lossy(&out.stdout).to_string())
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).to_string(),
+    )
 }
 
 /// A sample tree that passes, written by `--write`.
@@ -79,9 +85,21 @@ fn unread_function_needs_the_gap_list_and_first_gaps() {
     let dir = tree("unread-gap", SRC, &funcs, "beta\tnot read\n", "", METHODS);
     let (ok, text) = run(&dir, "--check");
     assert!(!ok);
-    assert!(text.contains("beta: in docs/missing-citations.txt but not in docs/bibliography/first-gaps.txt"), "{text}");
+    assert!(
+        text.contains(
+            "beta: in docs/missing-citations.txt but not in docs/bibliography/first-gaps.txt"
+        ),
+        "{text}"
+    );
     // Given both lists, then it passes.
-    let dir = tree("unread-both", SRC, &funcs, "beta\tnot read\n", "beta\n", METHODS);
+    let dir = tree(
+        "unread-both",
+        SRC,
+        &funcs,
+        "beta\tnot read\n",
+        "beta\n",
+        METHODS,
+    );
     let (ok, text) = run(&dir, "--check");
     assert!(ok, "{text}");
 }
@@ -89,7 +107,14 @@ fn unread_function_needs_the_gap_list_and_first_gaps() {
 #[test]
 fn complete_function_in_gap_list_fails() {
     // Given a complete function that is listed as a gap, when checked, then the check fails.
-    let dir = tree("complete-gap", SRC, FUNCS, "alpha\told\n", "alpha\n", METHODS);
+    let dir = tree(
+        "complete-gap",
+        SRC,
+        FUNCS,
+        "alpha\told\n",
+        "alpha\n",
+        METHODS,
+    );
     let (ok, text) = run(&dir, "--check");
     assert!(!ok);
     assert!(text.contains("alpha: complete but listed"), "{text}");
@@ -99,11 +124,24 @@ fn complete_function_in_gap_list_fails() {
 fn register_errors_are_found() {
     // Each broken register gives a failure that names the problem.
     let cases = [
-        ("ghost", FUNCS.to_string() + "\n[\"ghost\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n", "ghost: no such public function"),
-        ("nowork", FUNCS.replace("w1", "w9"), "which is not in works.toml"),
+        (
+            "ghost",
+            FUNCS.to_string()
+                + "\n[\"ghost\"]\nkind = \"definition\"\nmethod = \"docs/methods/m.md#alpha\"\n",
+            "ghost: no such public function",
+        ),
+        (
+            "nowork",
+            FUNCS.replace("w1", "w9"),
+            "which is not in works.toml",
+        ),
         ("novia", FUNCS.replace("direct", "via"), "needs `via`"),
         ("noloc", FUNCS.replace("p. 3", "missing"), "needs a locator"),
-        ("noheading", FUNCS.replace("#beta", "#zeta"), "heading #zeta is missing"),
+        (
+            "noheading",
+            FUNCS.replace("#beta", "#zeta"),
+            "heading #zeta is missing",
+        ),
     ];
     for (name, funcs, expect) in cases {
         let dir = tree(name, SRC, &funcs, "", "", METHODS);
@@ -120,7 +158,10 @@ fn stale_generated_file_fails() {
     write(&dir.join("docs/bibliography/works.bib"), "stale\n");
     let (ok, text) = run(&dir, "--check");
     assert!(!ok);
-    assert!(text.contains("works.bib: differs from what --write gives"), "{text}");
+    assert!(
+        text.contains("works.bib: differs from what --write gives"),
+        "{text}"
+    );
 }
 
 #[test]
