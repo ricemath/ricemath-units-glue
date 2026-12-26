@@ -72,6 +72,7 @@ Not in this language: convert_slice, converter
 | [`UNITSGLUE.CONVERT`](#convert) | One value from one unit to another. |
 | [`UNITSGLUE.CONVERT_EXACT`](#convert_exact) | One exact fraction from one unit to another. |
 | [`UNITSGLUE.CONVERT_TEXT`](#convert_text) | One value between two unit texts. |
+| [`UNITSGLUE.CONVERT_TEXT_U`](#convert_text_u) | One value with its standard deviation between two unit texts. |
 | [`UNITSGLUE.FORMAT_BASE`](#format_base) | Dimension as text in SI base units. |
 | [`UNITSGLUE.SYMBOL_OF`](#symbol_of) | Table symbol of a unit. |
 | [`UNITSGLUE.FIND_UNIT`](#find_unit) | Unit from a symbol. |
@@ -253,6 +254,24 @@ All numbers use double precision. There is no single-precision function in Excel
   ```
 
 - **Method:** It reads both texts as `PARSE_UNIT` does and then converts as `CONVERT` does.
+
+### `CONVERT_TEXT_U`
+
+- **In plain words:** Changes a number and its standard deviation (its uncertainty) from one unit text to another. The plain `CONVERT_TEXT` does not change.
+- **Call:** `=UNITSGLUE.CONVERT_TEXT_U(value, std_dev, from, to)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `value` | number | `from` | The number to change. | Finite. |
+  | `std_dev` | number | `from` | The standard deviation of `value`. 0 means exact. | Not negative, finite. |
+  | `from` | text | none | Unit text of the unit you have. | Rules as for `PARSE_UNIT`. |
+  | `to` | text | none | Unit text of the unit you want. | Same dimension as `from`. `degC` and `degF` work. |
+
+- **Result:** One row of two cells: the value and the `std_dev`, in `to` units. The value has the bits of `CONVERT_TEXT`.
+- **Errors:** `#NUM!` when `std_dev` is negative, infinite or NaN (the hover message names `std_dev`), or when `value` is not finite or the result is too large. `#VALUE!` when a text is not a unit or the dimensions differ.
+- **Example:** `=UNITSGLUE.CONVERT_TEXT_U(68,1.8,"degF","degC")` spills 20 and 1.
+- **Method:** The value is converted as `CONVERT_TEXT` does. A temperature `std_dev` is a difference: it is multiplied by the absolute value of the factor, and the offset is never added.
 
 ### `FORMAT_BASE`
 
