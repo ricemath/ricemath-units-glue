@@ -74,13 +74,21 @@ def build():
     for index, (kind, lines) in enumerate(parse(SOURCE.read_text(encoding="utf-8"))):
         cid = cell_id(index, kind, lines)
         if kind == "markdown":
-            cells.append({"cell_type": "markdown", "id": cid, "metadata": {}, "source": split_source(lines)})
+            cells.append(
+                {"cell_type": "markdown", "id": cid, "metadata": {}, "source": split_source(lines)}
+            )
             continue
         count += 1
         stdout, value = run_code(lines)
         outputs = []
         if stdout:
-            outputs.append({"name": "stdout", "output_type": "stream", "text": split_source(stdout.split("\n"))})
+            outputs.append(
+                {
+                    "name": "stdout",
+                    "output_type": "stream",
+                    "text": split_source(stdout.split("\n")),
+                }
+            )
         if value is not None:
             outputs.append(
                 {
