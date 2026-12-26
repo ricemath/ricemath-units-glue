@@ -765,3 +765,10 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+
+## Bulk call
+
+`CallBatch(function uint32, inputs, outputs [][]float64, status []int32) error` runs `convert`, `convert_u` or
+`factor_value` on a whole column with one call; the loop is inside the library. `BulkFind(name)` gives the function id.
+A column of length 1 is used for every row. A bad row is NaN with its status code (`StatusInvalidInput` and the
+other `Status` constants); a call of a wrong shape returns a `*BulkError`. See `docs/guide/bulk-data.md`.
