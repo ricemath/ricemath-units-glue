@@ -22,6 +22,7 @@ MODULES = [
     "format",
     "signature",
     "uncertain",
+    "whole_task",
 ]
 FIXTURE_FILES = ["values.tsv", "values_f32.tsv", "exact.tsv"]
 KEYS = [
