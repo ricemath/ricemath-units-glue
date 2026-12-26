@@ -554,14 +554,16 @@ rm_unitsglue_convert_table, rm_unitsglue_convert_table_f32,
         converted: 0, failed: 0, first_failed: 0, has_first_failed: 0,
         dimension: target.dimension().exponents,
     };
-    // SAFETY: `run` checked that the pointers are not null; the caller passes `rows` entries each.
-    let (vs, us, ls, os, ss) = unsafe { (
-        core::slice::from_raw_parts(values, rows),
-        core::slice::from_raw_parts(from_units, rows),
-        core::slice::from_raw_parts(from_lens, rows),
-        core::slice::from_raw_parts_mut(out, rows),
-        core::slice::from_raw_parts_mut(row_status, rows),
-    ) };
+    // SAFETY: `run` checked that the pointer is not null; the caller passes `rows` entries.
+    let vs = unsafe { core::slice::from_raw_parts(values, rows) };
+    // SAFETY: `run` checked that the pointer is not null; the caller passes `rows` entries.
+    let us = unsafe { core::slice::from_raw_parts(from_units, rows) };
+    // SAFETY: `run` checked that the pointer is not null; the caller passes `rows` entries.
+    let ls = unsafe { core::slice::from_raw_parts(from_lens, rows) };
+    // SAFETY: `run` checked that the pointer is not null; the caller passes `rows` entries.
+    let os = unsafe { core::slice::from_raw_parts_mut(out, rows) };
+    // SAFETY: `run` checked that the pointer is not null; the caller passes `rows` entries.
+    let ss = unsafe { core::slice::from_raw_parts_mut(row_status, rows) };
     for (i, ((v, u), l)) in vs.iter().zip(us).zip(ls).enumerate() {
         if u.is_null() {
             return Err(Error::InvalidInput { name: "from_units", reason: NULL_TEXT });

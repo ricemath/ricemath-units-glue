@@ -8,11 +8,11 @@ use ricemath_units_glue_capi::{
     RmUnitsglueErrorDetail, RmUnitsglueTableSummary, rm_unitsglue_convert_table,
     rm_unitsglue_convert_table_f32,
 };
-use std::ptr::{null, null_mut};
+use core::ptr::{null, null_mut};
 
 fn zero_detail() -> RmUnitsglueErrorDetail {
     // SAFETY: the detail struct has only integer, float and byte fields; all zero is valid.
-    unsafe { std::mem::zeroed() }
+    unsafe { core::mem::zeroed() }
 }
 
 struct Run {
