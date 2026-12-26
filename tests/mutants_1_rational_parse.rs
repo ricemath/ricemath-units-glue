@@ -6,12 +6,12 @@
 use ricemath_units_glue::batch::converter;
 use ricemath_units_glue::convert::convert;
 use ricemath_units_glue::{
-    Dimension, Error, Float, Rational, Unit, algebra::root, find_unit, parse_unit,
+    Dimension, Error, Float, Fraction, Unit, algebra::root, find_unit, parse_unit,
 };
 
 type Res = Result<(), Error>;
 
-fn f64_bits(r: Rational) -> Option<u64> {
+fn f64_bits(r: Fraction) -> Option<u64> {
     r.to_float::<f64>().map(f64::to_bits)
 }
 
@@ -22,17 +22,17 @@ const TWO_56: u64 = 0x4370_0000_0000_0000;
 fn to_float_rounds_ties_to_even_and_sees_every_lost_bit() -> Res {
     let base: i128 = 1 << 56;
     // Exactly halfway between 2^56 and 2^56 + 16: ties to the even mantissa (down).
-    assert_eq!(f64_bits(Rational::from_int(base + 8)?), Some(TWO_56));
+    assert_eq!(f64_bits(Fraction::from_int(base + 8)?), Some(TWO_56));
     // Any lost bit below the half bit breaks the tie upward: bit 0, bit 1.
-    assert_eq!(f64_bits(Rational::from_int(base + 9)?), Some(TWO_56 + 1));
-    assert_eq!(f64_bits(Rational::from_int(base + 10)?), Some(TWO_56 + 1));
+    assert_eq!(f64_bits(Fraction::from_int(base + 9)?), Some(TWO_56 + 1));
+    assert_eq!(f64_bits(Fraction::from_int(base + 10)?), Some(TWO_56 + 1));
     // The round bit (bit 2) set above the half bit: above halfway, up.
-    assert_eq!(f64_bits(Rational::from_int(base + 12)?), Some(TWO_56 + 1));
+    assert_eq!(f64_bits(Fraction::from_int(base + 12)?), Some(TWO_56 + 1));
     // Halfway with an odd mantissa: ties to even, up.
-    assert_eq!(f64_bits(Rational::from_int(base + 24)?), Some(TWO_56 + 2));
+    assert_eq!(f64_bits(Fraction::from_int(base + 24)?), Some(TWO_56 + 2));
     // A remainder of the division (2^56 + 8 + 1/2) breaks the tie upward.
     assert_eq!(
-        f64_bits(Rational::new((base << 1) + 17, 2)?),
+        f64_bits(Fraction::new((base << 1) + 17, 2)?),
         Some(TWO_56 + 1)
     );
     Ok(())
@@ -40,34 +40,34 @@ fn to_float_rounds_ties_to_even_and_sees_every_lost_bit() -> Res {
 
 #[test]
 fn to_float_keeps_the_smallest_normal_value_and_refuses_the_next_lower() -> Res {
-    let min_normal = Rational::new(1, 1_i128 << 126)?;
+    let min_normal = Fraction::new(1, 1_i128 << 126)?;
     assert_eq!(
         min_normal.to_float::<f32>().map(f32::to_bits),
         Some(f32::MIN_POSITIVE.to_bits())
     );
-    assert_eq!(Rational::new(1, i128::MAX)?.to_float::<f32>(), None);
+    assert_eq!(Fraction::new(1, i128::MAX)?.to_float::<f32>(), None);
     Ok(())
 }
 
 #[test]
 fn zero_to_the_power_zero_is_one_and_zero_to_a_negative_power_is_refused() -> Res {
-    assert_eq!(Rational::ZERO.checked_powi(0)?, Rational::ONE);
-    assert!(Rational::ZERO.checked_powi(-1).is_err());
-    assert_eq!(Rational::new(2, 3)?.checked_powi(-2)?, Rational::new(9, 4)?);
+    assert_eq!(Fraction::ZERO.checked_powi(0)?, Fraction::ONE);
+    assert!(Fraction::ZERO.checked_powi(-1).is_err());
+    assert_eq!(Fraction::new(2, 3)?.checked_powi(-2)?, Fraction::new(9, 4)?);
     assert_eq!(
-        Rational::new(-2, 3)?.checked_powi(3)?,
-        Rational::new(-8, 27)?
+        Fraction::new(-2, 3)?.checked_powi(3)?,
+        Fraction::new(-8, 27)?
     );
     Ok(())
 }
 
 #[test]
 fn rational_accepts_the_largest_magnitude_and_refuses_the_next() -> Res {
-    let max = Rational::from_int(i128::MAX)?;
+    let max = Fraction::from_int(i128::MAX)?;
     assert_eq!(max.numer(), i128::MAX);
-    assert_eq!(Rational::new(1, i128::MAX)?.denom(), i128::MAX);
-    assert!(max.checked_mul(Rational::from_int(2)?).is_err());
-    assert_eq!(max.checked_mul(Rational::ONE)?, max);
+    assert_eq!(Fraction::new(1, i128::MAX)?.denom(), i128::MAX);
+    assert!(max.checked_mul(Fraction::from_int(2)?).is_err());
+    assert_eq!(max.checked_mul(Fraction::ONE)?, max);
     Ok(())
 }
 
@@ -86,7 +86,7 @@ fn dimension_is_dimensionless_only_when_all_seven_exponents_are_zero() {
 
 #[test]
 fn root_with_a_huge_index_is_refused_without_overflow() -> Res {
-    let four = Unit::new(Dimension::DIMENSIONLESS, Rational::from_int(4)?, 0)?;
+    let four = Unit::new(Dimension::DIMENSIONLESS, Fraction::from_int(4)?, 0)?;
     assert!(root(&four, i32::MAX).is_err());
     let ft = find_unit("ft")?;
     let area = parse_unit("ft^2")?;
@@ -148,7 +148,7 @@ fn boundary_units() -> Result<(Unit, Unit), Error> {
         let d: i128 = digits
             .parse()
             .map_err(|_| Error::UnknownUnit { position: 2 })?;
-        let factor = Rational::new(1, d)?;
+        let factor = Fraction::new(1, d)?;
         assert_eq!(factor.to_float::<f32>().map(f32::to_bits), Some(bits));
         Unit::new(Dimension::DIMENSIONLESS, factor, -1)
     };
@@ -179,7 +179,7 @@ fn f32_ratio_below_the_smallest_normal_value_is_refused() -> Res {
 fn f32_ratio_that_overflows_with_the_power_of_pi_is_refused() -> Res {
     let big = Unit::new(
         Dimension::DIMENSIONLESS,
-        Rational::from_int(10_i128.pow(37))?,
+        Fraction::from_int(10_i128.pow(37))?,
         4,
     )?;
     assert!(converter::<f32>(&big, &Unit::ONE).is_err());

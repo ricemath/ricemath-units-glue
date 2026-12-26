@@ -34,7 +34,7 @@ fn i128_halves_sign_and_extremes_round_trip() {
         for lo in [0, 1, 1_u64 << 63, u64::MAX] {
             // Assemble independently of the bitwise reconstruction under test.
             let integer = i128::from(hi) * (1_i128 << 64) + i128::from(lo);
-            let expected = g::Rational::new(integer, 1)
+            let expected = g::Fraction::new(integer, 1)
                 .and_then(|value| g::convert_exact(value, &core_unit, &core_unit));
             let input = c::RmUnitsglueRational {
                 num: c::RmUnitsglueI128 { hi, lo },

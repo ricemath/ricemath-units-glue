@@ -4,7 +4,7 @@ mod common;
 use common::Out;
 use ricemath_units_glue::algebra::product;
 use ricemath_units_glue::lookup::{find_prefix, find_unit};
-use ricemath_units_glue::{Dimension, Error, PREFIXES, Rational, UNITS, Unit};
+use ricemath_units_glue::{Dimension, Error, PREFIXES, Fraction, UNITS, Unit};
 
 /// Given the unit fixtures, when lookup runs, then every O and X row passes.
 #[test]
@@ -56,7 +56,7 @@ fn prefixed_units_equal_products() {
             .find(|p| p.symbol == prefix)
             .unwrap()
             .exponent;
-        let scale = Rational::new(10, 1)
+        let scale = Fraction::new(10, 1)
             .unwrap()
             .checked_powi(exponent)
             .unwrap();

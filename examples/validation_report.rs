@@ -8,7 +8,7 @@ mod fixtures {
     use std::path::PathBuf;
 
     use ricemath_units_glue::{
-        Argument, Dimension, Error, Float, PREFIXES, Rational, Role, UNITS, Unit, arguments,
+        Argument, Dimension, Error, Float, PREFIXES, Fraction, Role, UNITS, Unit, arguments,
         check_argument, conversion, convert, convert_exact, convert_slice, convert_text, converter,
         factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit, power,
         product, quotient, root, symbol_of,
@@ -76,7 +76,7 @@ mod fixtures {
                     .iter()
                     .find(|p| p.symbol == p_sym)
                     .ok_or_else(|| format!("not a prefix: {p_sym:?}"))?;
-                let factor = Rational::new(10, 1)
+                let factor = Fraction::new(10, 1)
                     .and_then(|t| t.checked_powi(p.exponent))
                     .and_then(|f| Unit::new(Dimension::DIMENSIONLESS, f, 0))
                     .map_err(|e| format!("prefix {p_sym}: {e:?}"))?;
@@ -261,7 +261,7 @@ mod fixtures {
         let (n, d) = value
             .split_once('/')
             .ok_or_else(|| format!("bad {value:?}"))?;
-        let r = Rational::new(
+        let r = Fraction::new(
             n.parse().map_err(|e| format!("{n:?}: {e}"))?,
             d.parse().map_err(|e| format!("{d:?}: {e}"))?,
         )

@@ -1,8 +1,8 @@
 //! Sixth mutation audit: the generated signature table against its own unit text, and
-//! boundary tests for the narrowing to `f32`, `Rational` and the exact integer root.
+//! boundary tests for the narrowing to `f32`, `Fraction` and the exact integer root.
 //! Expected values are exact binary numbers, written as IEEE 754 bits.
 
-use ricemath_units_glue::{ARGUMENTS, Dimension, Error, Float, Rational, Unit, parse_unit, root};
+use ricemath_units_glue::{ARGUMENTS, Dimension, Error, Float, Fraction, Unit, parse_unit, root};
 
 /// Every row of the table equals the unit that its `expression` text parses to.
 #[test]
@@ -96,53 +96,53 @@ fn f32_narrowing_infinity_and_nan() {
     assert_eq!(narrow(f64::from_bits(0xfff8_0000_0000_0000)), 0xffc0_0000);
 }
 
-fn rat(n: i128, d: i128) -> Rational {
-    Rational::new(n, d).unwrap()
+fn rat(n: i128, d: i128) -> Fraction {
+    Fraction::new(n, d).unwrap()
 }
 
 #[test]
 fn rational_from_parts_signs_and_limits() {
-    assert_eq!(rat(0, -5), Rational::ZERO);
+    assert_eq!(rat(0, -5), Fraction::ZERO);
     assert_eq!((rat(-3, -6).numer(), rat(-3, -6).denom()), (1, 2));
     assert_eq!((rat(3, -6).numer(), rat(3, -6).denom()), (-1, 2));
     assert_eq!((rat(-3, 6).numer(), rat(-3, 6).denom()), (-1, 2));
     assert_eq!(rat(i128::MAX, 1).numer(), i128::MAX);
     assert_eq!(rat(-i128::MAX, 1).numer(), -i128::MAX);
     assert_eq!(rat(i128::MIN, 2).numer(), -(1_i128 << 126));
-    assert_eq!(rat(i128::MIN, i128::MIN), Rational::ONE);
+    assert_eq!(rat(i128::MIN, i128::MIN), Fraction::ONE);
     assert_eq!(rat(1, i128::MAX).denom(), i128::MAX);
     assert!(matches!(
-        Rational::new(i128::MIN, 1),
+        Fraction::new(i128::MIN, 1),
         Err(Error::NoValue { .. })
     ));
     assert!(matches!(
-        Rational::new(1, i128::MIN),
+        Fraction::new(1, i128::MIN),
         Err(Error::NoValue { .. })
     ));
     assert!(matches!(
-        Rational::new(-1, i128::MIN),
+        Fraction::new(-1, i128::MIN),
         Err(Error::NoValue { .. })
     ));
 }
 
 #[test]
 fn rational_checked_mul_reduces_and_signs() {
-    assert_eq!(rat(2, 3).checked_mul(rat(3, 2)).unwrap(), Rational::ONE);
+    assert_eq!(rat(2, 3).checked_mul(rat(3, 2)).unwrap(), Fraction::ONE);
     assert_eq!(rat(4, 9).checked_mul(rat(3, 8)).unwrap(), rat(1, 6));
     assert_eq!(rat(-4, 9).checked_mul(rat(3, 8)).unwrap(), rat(-1, 6));
     assert_eq!(rat(4, 9).checked_mul(rat(-3, 8)).unwrap(), rat(-1, 6));
     assert_eq!(rat(-4, 9).checked_mul(rat(-3, 8)).unwrap(), rat(1, 6));
     assert_eq!(
-        rat(5, 7).checked_mul(Rational::ZERO).unwrap(),
-        Rational::ZERO
+        rat(5, 7).checked_mul(Fraction::ZERO).unwrap(),
+        Fraction::ZERO
     );
     assert_eq!(
-        Rational::ZERO.checked_mul(rat(-5, 7)).unwrap(),
-        Rational::ZERO
+        Fraction::ZERO.checked_mul(rat(-5, 7)).unwrap(),
+        Fraction::ZERO
     );
     // Cross reduction on each side keeps a large product exact.
     let big = 1_i128 << 100;
-    assert_eq!(rat(big, 3).checked_mul(rat(3, big)).unwrap(), Rational::ONE);
+    assert_eq!(rat(big, 3).checked_mul(rat(3, big)).unwrap(), Fraction::ONE);
     assert_eq!(rat(1, big).checked_mul(rat(big, 5)).unwrap(), rat(1, 5));
     assert!(rat(big, 1).checked_mul(rat(big, 1)).is_err());
     assert!(rat(1, big).checked_mul(rat(1, big)).is_err());
@@ -161,12 +161,12 @@ fn rational_recip_signs_and_limits() {
     assert_eq!(rat(1, i128::MAX).recip().unwrap().numer(), i128::MAX);
     assert_eq!(rat(-1, i128::MAX).recip().unwrap().numer(), -i128::MAX);
     assert!(matches!(
-        Rational::ZERO.recip(),
+        Fraction::ZERO.recip(),
         Err(Error::InvalidInput { .. })
     ));
 }
 
-fn to_f64(r: Rational) -> u64 {
+fn to_f64(r: Fraction) -> u64 {
     r.to_float::<f64>().unwrap().to_bits()
 }
 
@@ -186,7 +186,7 @@ fn rational_to_float_rounding() {
         to_f64(rat(3 * ((1 << 53) + 1) + 1, 3)),
         0x4340_0000_0000_0001
     );
-    assert_eq!(Rational::ZERO.to_float::<f64>(), Some(0.0));
+    assert_eq!(Fraction::ZERO.to_float::<f64>(), Some(0.0));
     // f32: the smallest normal is kept, half of it is refused.
     assert_eq!(
         rat(1, 1_i128 << 126).to_float::<f32>().map(f32::to_bits),

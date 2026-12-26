@@ -3,7 +3,7 @@
 //! status and detail field. The last line is `END <count>`. The replay under Node, Python and
 //! Perl compares its own results with these lines. A `BadCall` is a failure (stderr, exit 1).
 use ricemath_units_glue::algebra::{power, product};
-use ricemath_units_glue::{Float, PREFIXES, Rational, UNITS, Unit};
+use ricemath_units_glue::{Float, PREFIXES, Fraction, UNITS, Unit};
 use ricemath_units_glue_wasm::{Fault, call};
 use std::io::{self, Write};
 const EXACT: &str = include_str!("../../tests/fixtures/exact.tsv");
@@ -20,7 +20,7 @@ fn table_unit(symbol: &str) -> Result<Unit, String> {
 fn prefix_unit(symbol: &str) -> Result<Unit, String> {
     let p = PREFIXES.iter().find(|p| p.symbol == symbol);
     let p = p.ok_or_else(|| format!("not a prefix: {symbol:?}"))?;
-    let ten = Rational::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
+    let ten = Fraction::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
     ten.and_then(|f| Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, f, 0))
         .map_err(|e| format!("prefix {symbol}: {e:?}"))
 }

@@ -71,7 +71,7 @@ fn signed_halves_and_denominator_boundaries_match_core() {
     .detail();
     assert_eq!(clean.code, 6);
     for (num, den) in cases {
-        let expected = g::Rational::new(num, den)
+        let expected = g::Fraction::new(num, den)
             .and_then(|value| g::convert_exact(value, &core_unit, &core_unit));
         let input = c::RmUnitsglueRational {
             num: split(num),
@@ -113,7 +113,7 @@ fn signed_halves_and_denominator_boundaries_match_core() {
 }
 
 fn check_result(
-    expected: Result<g::Rational, g::Error>,
+    expected: Result<g::Fraction, g::Error>,
     sentinel: c::RmUnitsglueRational,
     out: c::RmUnitsglueRational,
     code: i32,
