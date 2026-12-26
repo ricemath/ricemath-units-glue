@@ -13,8 +13,14 @@ fn example_lengths() {
     // Given three lengths, when converted to m, then 0.3048, 0.9144, 2.5 and 3 converted.
     let mut out = [0.0_f64; 3];
     let mut errors = [None; 3];
-    let s = convert_table(&[12.0, 3.0, 250.0], &["in", "ft", "cm"], "m", &mut out, &mut errors)
-        .expect("table");
+    let s = convert_table(
+        &[12.0, 3.0, 250.0],
+        &["in", "ft", "cm"],
+        "m",
+        &mut out,
+        &mut errors,
+    )
+    .expect("table");
     assert_eq!((s.converted, s.failed, s.first_failed), (3, 0, None));
     assert_eq!(s.dimension, Dimension::LENGTH);
     for (got, want) in out.iter().zip([0.3048, 0.9144, 2.5]) {
@@ -62,15 +68,28 @@ fn same_bits_as_direct_call() {
     let mut out32 = [0.0_f32; 2];
     let mut e2 = [None; 2];
     convert_table(&[1.5_f32, 7.0], &["ft", "ft"], "m", &mut out32, &mut e2).expect("f32");
-    assert_eq!(out32[0].to_bits(), convert_text(1.5_f32, "ft", "m").expect("d").to_bits());
+    assert_eq!(
+        out32[0].to_bits(),
+        convert_text(1.5_f32, "ft", "m").expect("d").to_bits()
+    );
 }
 
 #[test]
 fn temperature_offsets() {
     let mut out = [0.0_f64; 2];
     let mut errors = [None; 2];
-    convert_table(&[32.0, 100.0], &["degF", "degC"], "degC", &mut out, &mut errors).expect("t");
-    assert_eq!(out[0].to_bits(), convert_text(32.0_f64, "degF", "degC").expect("d").to_bits());
+    convert_table(
+        &[32.0, 100.0],
+        &["degF", "degC"],
+        "degC",
+        &mut out,
+        &mut errors,
+    )
+    .expect("t");
+    assert_eq!(
+        out[0].to_bits(),
+        convert_text(32.0_f64, "degF", "degC").expect("d").to_bits()
+    );
     assert_eq!(out[1].to_bits(), 100.0_f64.to_bits());
 }
 
@@ -79,7 +98,12 @@ fn empty_table() {
     let s = convert_table::<f64>(&[], &[], "m", &mut [], &mut []).expect("empty");
     assert_eq!(
         s,
-        TableSummary { converted: 0, failed: 0, first_failed: None, dimension: Dimension::LENGTH }
+        TableSummary {
+            converted: 0,
+            failed: 0,
+            first_failed: None,
+            dimension: Dimension::LENGTH
+        }
     );
 }
 
@@ -93,9 +117,30 @@ fn whole_call_errors() {
         other => panic!("{other:?}"),
     };
     let reason = "must have the length of values";
-    assert_eq!(name(convert_table(&v, &["m"], "m", &mut out, &mut errors)), ("from_units", reason));
-    assert_eq!(name(convert_table(&v, &["m", "m"], "m", &mut out[..1], &mut errors)), ("out", reason));
-    assert_eq!(name(convert_table(&v, &["m", "m"], "m", &mut out, &mut errors[..1])), ("errors", reason));
+    assert_eq!(
+        name(convert_table(&v, &["m"], "m", &mut out, &mut errors)),
+        ("from_units", reason)
+    );
+    assert_eq!(
+        name(convert_table(
+            &v,
+            &["m", "m"],
+            "m",
+            &mut out[..1],
+            &mut errors
+        )),
+        ("out", reason)
+    );
+    assert_eq!(
+        name(convert_table(
+            &v,
+            &["m", "m"],
+            "m",
+            &mut out,
+            &mut errors[..1]
+        )),
+        ("errors", reason)
+    );
     assert!(matches!(
         convert_table(&v, &["m", "m"], "xyz", &mut out, &mut errors),
         Err(Error::UnknownUnit { .. })
@@ -139,6 +184,9 @@ fn measured_rows() {
     // length errors name the argument
     assert!(matches!(
         convert_table_u(&values, &units[..1], "m", &mut out, &mut errors),
-        Err(Error::InvalidInput { name: "from_units", .. })
+        Err(Error::InvalidInput {
+            name: "from_units",
+            ..
+        })
     ));
 }

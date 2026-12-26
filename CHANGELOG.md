@@ -4,6 +4,8 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
+- Rust: `whole_task::convert_table` and `whole_task::convert_table_u` convert a table of values, each with its own unit text, to one target unit in one call. A bad row gets NaN and its error, and is counted in the `TableSummary`; the other rows have their results. Not at the crate root; the other languages do not have it yet.
+
 - `uncertain::Measured` is now the type `ricemath_core::measured::Measured`, shared by the ricemath libraries (Rust API change, for release 0.2.0). `Measured::new` gives `ricemath_core::measured::UncertainError`; `Error` has `From<UncertainError>` with the same text as before for a bad standard deviation. `uncertain::Fraction` is exported for `Measured::from_fraction`.
 
 - Rust: `bulk::call_batch_stats`, `call_batch_stats_f32` and `merge_statistics` give statistics (summary, limits, histogram, groups) of the results of a bulk call in the same pass, with an optional result column and a first row number for chunks. The statistics describe the results, not the uncertainty of the inputs; a failed row is counted and left out. Calls with no statistics are unchanged.

@@ -242,6 +242,27 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **It fails when:** `std_dev` is negative, infinite or NaN, the new `std_dev` is too large to hold, or the conversion fails as for `convert`. The error names `std_dev`.
 - **How it fits:** Use it where you hold a value with an error. Use [convert](#convert) for a plain number.
 
+## Whole tasks
+
+### `convert_table`
+**In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. This function is in Rust now (module `whole_task`, not at the crate root).
+- **Inputs:** `values`: numbers (`f32` or `f64`). `from_units`: one unit text for each value. `to_unit`: the target unit text. `out` and `errors`: lists with the length of `values`.
+- **Result:** A summary: `converted`, `failed`, `first_failed` and `dimension` (the dimension of the target unit). `out` has the converted values; a bad row has NaN and its error is in `errors`.
+- **It fails when:** `from_units`, `out` or `errors` has another length than `values`, or `to_unit` is not a valid unit. A bad row (a value that is not finite, a bad unit text, other dimension) does not stop the table.
+- **Method:** It parses `to_unit` one time, then calls `parse_unit` and `convert` for each row; a row text equal to the row before uses the parsed unit again.
+- **More detail:** 12 in, 3 ft and 250 cm to `m` give 0.3048, 0.9144 and 2.5. Temperature units with an offset (`degF`, `degC`) work as in [convert_text](#convert_text).
+- **How it fits:** For one value use [convert_text](#convert_text). For values with a standard deviation use [convert_table_u](#convert_table_u).
+- **Sources:** docs/methods/whole_task.md#convert_table.
+
+### `convert_table_u`
+**In plain words:** The same as `convert_table` for values with a standard deviation. This function is in Rust now (module `whole_task`).
+- **Inputs:** `values`: `Measured` numbers; the other arguments as for `convert_table`.
+- **Result:** The same summary. A bad row has a `Measured` of value NaN and standard deviation 0. The standard deviation has the scale factor only, never the offset.
+- **It fails when:** as for `convert_table`.
+- **Method:** It calls `convert_u` for each row.
+- **How it fits:** See [convert_table](#convert_table).
+- **Sources:** docs/methods/whole_task.md#convert_table_u.
+
 ## Inspect units
 
 ### `factor_value`

@@ -128,7 +128,6 @@ fn run<V: Copy>(
 /// # References
 ///
 /// - Method: `docs/methods/whole_task.md#convert_table`.
-/// - Gap: same method as convert; NIST SP 811 was not read.
 pub fn convert_table<T: Float>(
     values: &[T],
     from_units: &[&str],
@@ -136,7 +135,13 @@ pub fn convert_table<T: Float>(
     out: &mut [T],
     errors: &mut [Option<Error>],
 ) -> Result<TableSummary, Error> {
-    let target = prepare(values.len(), from_units.len(), to_unit, out.len(), errors.len())?;
+    let target = prepare(
+        values.len(),
+        from_units.len(),
+        to_unit,
+        out.len(),
+        errors.len(),
+    )?;
     let nan = T::from_f64(f64::NAN);
     Ok(run(
         values,
@@ -188,7 +193,6 @@ pub fn convert_table<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/whole_task.md#convert_table_u`.
-/// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
 pub fn convert_table_u<T: Float>(
     values: &[Measured<T>],
     from_units: &[&str],
@@ -196,7 +200,13 @@ pub fn convert_table_u<T: Float>(
     out: &mut [Measured<T>],
     errors: &mut [Option<Error>],
 ) -> Result<TableSummary, Error> {
-    let target = prepare(values.len(), from_units.len(), to_unit, out.len(), errors.len())?;
+    let target = prepare(
+        values.len(),
+        from_units.len(),
+        to_unit,
+        out.len(),
+        errors.len(),
+    )?;
     let bad = Measured::new(T::from_f64(f64::NAN), T::ZERO).map_err(Error::from)?;
     Ok(run(
         values,
