@@ -4,6 +4,8 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
+- `uncertain::Measured` is now the type `ricemath_core::measured::Measured`, shared by the ricemath libraries (Rust API change, for release 0.2.0). `Measured::new` gives `ricemath_core::measured::UncertainError`; `Error` has `From<UncertainError>` with the same text as before for a bad standard deviation. `uncertain::Fraction` is exported for `Measured::from_fraction`.
+
 - Swift 6 package over the C library, with XCTest tests in the gate and a user page: see [swift/README.md](swift/README.md).
 - Visual Basic examples, tests in the gate and a user page over the C# assembly: see [vb/README.md](vb/README.md).
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated locally before merge.
