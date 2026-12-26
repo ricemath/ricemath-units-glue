@@ -245,7 +245,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 ## Whole tasks
 
 ### `convert_table`
-**In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. This function is in Rust now (module `whole_task`, not at the crate root).
+**In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. This function is in Rust (module `whole_task`, not at the crate root), in C (`rm_unitsglue_convert_table`), in WebAssembly (`convertTable`) and in Python (`convert_table`). C, WebAssembly and Python take plain numbers; a caller with measured inputs uses `convert_text_u`, one call for each value.
 - **Inputs:** `values`: numbers (`f32` or `f64`). `from_units`: one unit text for each value. `to_unit`: the target unit text. `out` and `errors`: lists with the length of `values`.
 - **Result:** A summary: `converted`, `failed`, `first_failed` and `dimension` (the dimension of the target unit). `out` has the converted values; a bad row has NaN and its error is in `errors`.
 - **It fails when:** `from_units`, `out` or `errors` has another length than `values`, or `to_unit` is not a valid unit. A bad row (a value that is not finite, a bad unit text, other dimension) does not stop the table.
