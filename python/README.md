@@ -42,6 +42,8 @@ To build from source, read the [Python guide](https://github.com/ricemath/ricema
 | Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
 | Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
 
+Try it in a notebook: https://colab.research.google.com/github/ricemath/ricemath-units-glue/blob/main/notebooks/first_steps.ipynb
+
 ## Quick start
 
 The first program converts a length and a temperature:
