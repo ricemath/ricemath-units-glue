@@ -69,6 +69,8 @@ invalid_input n must be 1 or greater
 
 ## Functions
 
+**Bulk calls.** `m.bulk.convert(value, from, to)`, `m.bulk.convertU(value, stdDev, from, to)` and `m.bulk.factorValue(unit)` take `Float64Array` columns (a number is one value for every row) and make one call into the module. A unit is its index (`m.bulk.unitIndex('ft')`). The result has a `Float64Array` for each result and an `Int32Array` `status`; a bad row is NaN with a status that is not 0. See [the bulk guide](https://github.com/ricemath/ricemath-units-glue/tree/main/docs/guide/bulk-data.md).
+
 Each member is on `m.f64` and on `m.f32`. The member `call(name, args)` calls a module function by name with a raw list of numbers; use the named members below in normal code.
 
 | Member | What it does |
