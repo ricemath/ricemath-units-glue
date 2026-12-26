@@ -107,6 +107,7 @@ fn merge(into: &mut RmUnitsglueStats, other: &RmUnitsglueStats) -> i32 {
 fn min_code(s: &RmUnitsglueSummary) -> i32 {
     let (mut r, mut v) = (0_u64, 0.0);
     // SAFETY: a valid summary and writable outputs.
+    // SAFETY: a valid summary and writable outputs.
     unsafe { rm_unitsglue_summary_min(from_ref(s), &raw mut r, &raw mut v) }
 }
 
@@ -168,6 +169,7 @@ fn mean(s: &RmUnitsglueSummary) -> f64 {
     let mut x = 0.0;
     // SAFETY: valid summary and writable output.
     assert_eq!(
+        // SAFETY: a valid summary and writable outputs.
         unsafe { rm_unitsglue_summary_mean(from_ref(s), &raw mut x) },
         0
     );
@@ -178,8 +180,10 @@ fn extreme(s: &RmUnitsglueSummary, max: bool) -> (u64, f64) {
     let (mut r, mut v) = (0_u64, 0.0);
     // SAFETY: a valid summary and writable outputs.
     let code = if max {
+        // SAFETY: a valid summary and writable outputs.
         unsafe { rm_unitsglue_summary_max(from_ref(s), &raw mut r, &raw mut v) }
     } else {
+        // SAFETY: a valid summary and writable outputs.
         unsafe { rm_unitsglue_summary_min(from_ref(s), &raw mut r, &raw mut v) }
     };
     assert_eq!(code, 0);
@@ -195,6 +199,7 @@ fn same(c: &RmUnitsglueSummary, rust: &RunningSummary) {
     let mut sd = 0.0;
     // SAFETY: valid summary and writable output.
     assert_eq!(
+        // SAFETY: a valid summary and writable outputs.
         unsafe { rm_unitsglue_summary_std_dev(from_ref(c), &raw mut sd) },
         0
     );
@@ -407,12 +412,7 @@ fn c_empty_results_and_absent_column() {
     let mut st = p.stats();
     assert_eq!(call(0, 0, &mut st, None), 0);
     assert_eq!(count(&p.summary), 0);
-    let (mut x, mut r) = (0.0, 0_u64);
-    // SAFETY: valid summary and writable outputs.
-    assert_eq!(
-        unsafe { rm_unitsglue_summary_min(&p.summary, &raw mut r, &raw mut x) },
-        -7
-    );
+    assert_eq!(min_code(&p.summary), -7);
     // Only failed rows: a NaN value column, no result column, no status.
     assert_eq!(run(&[f64::NAN; 5], 0, Some(&mut st), None, &mut [0; 5]), 0);
     assert_eq!((count(&p.summary), failed(&p.summary)), (0, 5));
