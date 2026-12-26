@@ -666,6 +666,10 @@ Conversion(ratio=Rational(num=8896443230521, den=1290320000), pi=0, zero=Rationa
 
 - **Method:** It calls `conversion` from your unit to the unit of the argument.
 
+## Bulk calls
+
+`call_batch(function, inputs, outputs, status)` converts a whole column with one call. It takes buffers such as `array.array` and works without NumPy. `call_array(name, inputs)` takes lists, NumPy arrays or pandas columns; it needs the extra `pip install 'pyrmathunitsglue[numpy]'` and raises an `ImportError` that names the extra when NumPy is missing. A bad row has NaN and a status that is not 0. An input of length 1 is used for every row. A bulk call has no formula of its own: each row uses the plain function, and its sources are in [the function list](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/functions.md). See [the bulk guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/bulk-data.md).
+
 ## Errors
 
 `UnitsGlueError` is the base class of all calculation errors. Catch it to catch every error of the package. Catch a subclass to treat one cause alone.

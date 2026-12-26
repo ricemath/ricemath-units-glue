@@ -106,6 +106,10 @@ Ok::<(), Error>(())
 
 A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. The C header is `capi/include/ricemath_unitsglue_uncertain.h`; see the [C guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/c-api.md).
 
+## Bulk calls
+
+To convert a whole column, use `bulk::call_batch`: one call runs `convert`, `convert_u` or `factor_value` on many rows. A bad row has NaN and a status that is not 0; an input of length 1 is used for every row. In one measured run a loop of single calls took about 900 ns for each row and one bulk call took about 13 to 18 ns. See [the bulk guide](https://github.com/ricemath/ricemath-units-glue/tree/main/docs/guide/bulk-data.md) and [the benchmarks](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/benchmarks.md). A bulk call has no formula of its own: each row uses the plain function, and its sources are in [the function list](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/functions.md).
+
 ## Functions
 
 Values are plain numbers. You give the units at run time.
