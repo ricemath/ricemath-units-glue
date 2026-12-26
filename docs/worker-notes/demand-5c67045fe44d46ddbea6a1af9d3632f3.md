@@ -1,0 +1,1 @@
+- plan: read AGENTS.md, src/whole_task.rs; add C (capi), wasm, python convert_table + tests + docs. Check git log first.
