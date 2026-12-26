@@ -1,0 +1,5 @@
+module CRiceMathUnitsGlue [system] {
+    header "../../../capi/include/ricemath_unitsglue.h"
+    link "ricemath_units_glue_capi"
+    export *
+}
