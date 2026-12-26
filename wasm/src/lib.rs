@@ -882,7 +882,7 @@ mod tests {
         assert_eq!(out.len(), 6);
         assert!(out.get(1).is_some_and(|x| x.is_nan()));
         assert_eq!(out.get(3..), Some(&[0.0, 1.0, 0.0][..]));
-        let plain = ok(g::convert(1.0, &un("ft"), &un("m")));
+        let plain: f64 = ok(g::convert(1.0, &un("ft"), &un("m")));
         assert_eq!(out.first().map(|x| x.to_bits()), Some(plain.to_bits()));
     }
 

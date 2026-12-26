@@ -15,12 +15,8 @@ fn each_language_has_the_full_table() {
     // Given the table of the C library, then each language names each function (or the C call).
     let names: Vec<&str> = BULK_FUNCTIONS.iter().map(|f| f.name).collect();
     assert_eq!(names, ["convert", "convert_u", "factor_value"]);
-    let own_table: [(&str, &str); 4] = [
+    let own_table: [(&str, &str); 3] = [
         ("go", "go/bulk.go"),
-        (
-            "java",
-            "java/src/main/java/com/ricemath/unitsglue/UnitsGlue.java",
-        ),
         ("javascript", "wasm/js/units-glue.js"),
         ("r", "r/R/unitsglue.R"),
     ];
@@ -38,8 +34,12 @@ fn each_language_has_the_full_table() {
             "Fortran {name}"
         );
     }
-    // MATLAB and C# make the one call of the C library, which holds the table.
-    for file in ["matlab/src/mex_core.c", "csharp/src/Native.cs"] {
+    // MATLAB, Java and C# make the one call of the C library, which holds the table.
+    for file in [
+        "matlab/src/mex_core.c",
+        "csharp/src/Native.cs",
+        "java/src/main/java/com/ricemath/unitsglue/UnitsGlue.java",
+    ] {
         assert!(text(file).contains("rm_unitsglue_call_batch"), "{file}");
     }
     assert!(text("wasm/src/lib.rs").contains("g::bulk::BULK_FUNCTIONS"));
