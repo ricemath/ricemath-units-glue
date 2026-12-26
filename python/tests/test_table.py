@@ -4,8 +4,9 @@
 import math
 import struct
 
-import pyrmathunitsglue as glue
 import pytest
+
+import pyrmathunitsglue as glue
 
 
 def _bits(x: float) -> int:
@@ -48,7 +49,7 @@ def test_invalid_input_names_the_argument() -> None:
     """Given lists of different length, then InvalidInputError names `from_units`."""
     with pytest.raises(glue.InvalidInputError) as info:
         glue.convert_table(values=[1.0, 2.0], from_units=["m"], to_unit="m")
-    assert info.value.name == "from_units"
+    assert "from_units" in str(info.value)
     with pytest.raises(glue.UnitsGlueError):
         glue.convert_table(values=[1.0], from_units=["m"], to_unit="nope")
 

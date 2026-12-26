@@ -69,7 +69,7 @@ def convert_table(
     first: int | None = None
     for index, (value, text) in enumerate(zip(values, from_units, strict=True)):
         try:
-            out.append(float(glue.convert_text(float(value), text, to_unit)))
+            out.append(float(glue.convert_text(value, text, to_unit)))
             errors.append(None)
         except glue.UnitsGlueError as err:
             out.append(math.nan)
