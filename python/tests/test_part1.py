@@ -100,7 +100,7 @@ def test_exports() -> None:
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
         if isinstance(node, ast.FunctionDef) and list(inspect.signature(symbol).parameters) != [
-            arg.arg for arg in node.args.args
+            arg.arg for arg in (*node.args.args, *node.args.kwonlyargs)
         ]:
             pytest.fail(name)
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
