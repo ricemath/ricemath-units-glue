@@ -195,11 +195,12 @@ def read_exports(src: str, kinds: dict[str, str], structs: set[str]) -> list[tup
 def read_fixed(src: str, structs: set[str]) -> list[tuple[str, str]]:
     """Return (name, declaration with comment) for each fixed `extern "C"` function."""
     pat = re.compile(
-        r'((?:[ ]*///[^\n]*\n)+)#\[unsafe\(no_mangle\)\]\npub extern "C" fn (\w+)\(([^)]*)\)'
+        r"((?:[ ]*///[^\n]*\n)+)#\[unsafe\(no_mangle\)\]\n"
+        r'pub (?:unsafe )?extern "C" fn (\w+)\(([^)]*)\)'
         r" -> ([^{]+?) \{"
     )
     found = list(pat.finditer(src))
-    if len(found) != len(re.findall(r'pub extern "C" fn', src)):
+    if len(found) != len(re.findall(r'^pub (?:unsafe )?extern "C" fn', src, re.MULTILINE)):
         fail("a fixed function that cannot be read")
     out = []
     for m in found:
