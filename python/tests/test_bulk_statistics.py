@@ -93,7 +93,9 @@ def test_chunks_agree_with_one_call() -> None:
         stats = glue.call_array(
             "convert", _inputs(chunk), summary=True, first_row=start, stats=stats, values=False
         )[2]
+    assert stats is not None
     got = stats[0].summary
+    assert got is not None
     assert got.maximum == whole.maximum == (4, 9.0)
     assert got.minimum == whole.minimum
     assert (got.count, got.failed) == (whole.count, whole.failed)
@@ -106,7 +108,7 @@ def test_merge_of_four_threads() -> None:
     whole = glue.call_array("convert", _inputs(rows), summary=True)[2][0].summary
     starts = [0, 8, 16, 24]
 
-    def part(start: int) -> object:
+    def part(start: int) -> Any:
         chunk = rows[start : start + 8] if start < 24 else rows[start:]
         return glue.call_array(
             "convert", _inputs(chunk), summary=True, first_row=start, values=False
@@ -117,6 +119,7 @@ def test_merge_of_four_threads() -> None:
     for other in parts[1:]:
         parts[0].merge(other)
     got = parts[0].summary
+    assert got is not None
     assert (got.count, got.failed) == (whole.count, whole.failed)
     assert got.minimum[1] == whole.minimum[1]
     assert got.maximum[1] == whole.maximum[1]

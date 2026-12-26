@@ -156,21 +156,22 @@ class ColumnStatistics:
 
     def _fill(self) -> None:
         s = self._struct
-        s.size = ct.sizeof(_Stats)
+        fields: dict[str, object] = {"size": ct.sizeof(_Stats), "limit_count": self._nlimits}
         if self._summary is not None:
-            s.summary = ct.pointer(self._summary)
+            fields["summary"] = ct.pointer(self._summary)
         if self._nlimits:
-            s.limits = ct.cast(self._limits, ct.POINTER(_Limit))
-        s.limit_count = self._nlimits
+            fields["limits"] = ct.cast(self._limits, ct.POINTER(_Limit))
         if self._edges is not None:
-            s.hist_counts = ct.cast(self._counts, ct.POINTER(ct.c_uint64))
-            s.hist_bins = self._edges[2]
-            s.hist_low, s.hist_high = self._edges[0], self._edges[1]
+            fields["hist_counts"] = ct.cast(self._counts, ct.POINTER(ct.c_uint64))
+            fields["hist_bins"] = self._edges[2]
+            fields["hist_low"], fields["hist_high"] = self._edges[0], self._edges[1]
         if self._ids is not None and self._summaries is not None:
-            s.group_ids = ct.cast(self._ids, ct.POINTER(ct.c_uint32))
-            s.group_id_count = self._nids
-            s.groups = ct.cast(self._summaries, ct.POINTER(_Summary))
-            s.group_count = self._ngroups
+            fields["group_ids"] = ct.cast(self._ids, ct.POINTER(ct.c_uint32))
+            fields["group_id_count"] = self._nids
+            fields["groups"] = ct.cast(self._summaries, ct.POINTER(_Summary))
+            fields["group_count"] = self._ngroups
+        for name, value in fields.items():
+            setattr(s, name, value)
 
     @property
     def summary(self) -> SummaryView | None:
