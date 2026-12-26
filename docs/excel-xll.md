@@ -2,11 +2,11 @@
 
 This page holds the install and technical text of the XLL add-in (an XLL is a native Excel add-in file). The main Excel page, with every function in plain words, is [the Excel page](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel.md). That page links back here.
 
-## Status
+## Install
 
-This unpublished add-in supports **64-bit Excel for Windows only**. It is not
-signed and is not published. The XLL is never code-signed (owner decision D55).
-There is no signing step or certificate placeholder in the build.
+This add-in supports **64-bit Excel for Windows only**. It is not signed and
+is not published. The XLL is never code-signed. There is no signing step or
+certificate placeholder in the build.
 
 ## Which route
 
@@ -89,29 +89,26 @@ The worksheet result does not expose the C error-detail struct.
 
 ## Build
 
-From the repository root, run the declared gate:
+The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target
+`x86_64-pc-windows-gnu`, and Wine for execution. Build the C static
+library with:
 
 ```sh
-nice -n 10 tools/gate.sh
+cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-units-glue-capi
 ```
 
-The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target
-`x86_64-pc-windows-gnu`, and Wine for execution. The gate builds the C static
-library with `cargo build --offline --locked -j 2 --release
---target x86_64-pc-windows-gnu -p ricemath-units-glue-capi`, obtains its native
-link libraries through `cargo rustc --print native-static-libs`, and links
-`excel-xll/src/xll.c` as a shared library. Output:
-`target/xll/ricemath_unitsglue.xll`. It also builds `target/xll/harness.exe`.
-Missing cross-build prerequisites cause those gate steps to print `SKIPPED`;
-such a run does not validate the XLL. Nothing is uploaded or published.
+Get its native link libraries through `cargo rustc --print native-static-libs`,
+and link `excel-xll/src/xll.c` as a shared library. Output:
+`target/xll/ricemath_unitsglue.xll`. The build also makes `target/xll/harness.exe`.
+Nothing is uploaded or published.
 
-## Install and unblock (owner steps)
+## Install and unblock
 
-These are manual owner steps on Windows; the build does not install an add-in.
+Do these steps by hand on Windows; the build does not install an add-in.
 
 1. Copy `ricemath_unitsglue.xll` to a trusted folder you control. Keep the XLL
    there while Excel uses it.
-2. The add-in is never signed (D55). For a downloaded file, right-click the file,
+2. The add-in is never signed. For a downloaded file, right-click the file,
    select **Properties**, tick **Unblock**, and select **Apply**, then **OK**.
    If Unblock is absent, Windows has not offered that control for this file.
 3. In 64-bit Excel for Windows, select **File > Options > Add-ins**. Choose
@@ -137,7 +134,43 @@ registration names, signatures, help and callback numbers against these own
 declarations. These checks constrain the supported ABI; they do not establish
 compatibility with 32-bit Excel.
 
-## Lint and tests
+## Example
+
+These are example inputs, not material property data. The harness calls
+`CONVERT` from conversion, `FACTOR_VALUE` from algebra and `FORMAT_BASE` from
+formatting, followed by the invalid `ROOT("m", 0)` call. Numeric results use
+12 significant digits (`%.12g`); text and the Excel error retain their names.
+The harness also prints replay and contract summaries outside this block.
+
+<!-- expected output of the XLL harness example -->
+```text
+3 ft in m: 0.9144
+foot factor: 0.3048
+force base: kg*m*s^-2
+root(m, 0): #NUM!
+```
+
+## Technical notes
+
+### Gate build
+
+From the repository root, run the declared gate:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+The XLL steps require `x86_64-w64-mingw32-gcc`, the installed Rust target
+`x86_64-pc-windows-gnu`, and Wine for execution. The gate builds the C static
+library with `cargo build --offline --locked -j 2 --release
+--target x86_64-pc-windows-gnu -p ricemath-units-glue-capi`, obtains its native
+link libraries through `cargo rustc --print native-static-libs`, and links
+`excel-xll/src/xll.c` as a shared library. Output:
+`target/xll/ricemath_unitsglue.xll`. It also builds `target/xll/harness.exe`.
+Missing cross-build prerequisites cause those gate steps to print `SKIPPED`;
+such a run does not validate the XLL. Nothing is uploaded or published.
+
+### Lint and tests
 
 The gate builds C11 with GCC using `-O2 -Wall -Wextra -Wpedantic -Werror
 -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes
@@ -176,19 +209,3 @@ A missing document, missing ID, missing marker or changed example fails the
 harness. The diagnostic prints the first differing document line and the
 actual harness line. The document path is relative to the repository root.
 The complete gate must exit zero and end with `GATE GREEN`.
-
-## Example
-
-These are example inputs, not material property data. The harness calls
-`CONVERT` from conversion, `FACTOR_VALUE` from algebra and `FORMAT_BASE` from
-formatting, followed by the invalid `ROOT("m", 0)` call. Numeric results use
-12 significant digits (`%.12g`); text and the Excel error retain their names.
-The harness also prints replay and contract summaries outside this block.
-
-<!-- expected output of the XLL harness example -->
-```text
-3 ft in m: 0.9144
-foot factor: 0.3048
-force base: kg*m*s^-2
-root(m, 0): #NUM!
-```

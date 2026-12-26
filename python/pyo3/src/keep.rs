@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer to each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 40] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 50] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_product_f32 as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_quotient as *mut ()),
@@ -46,5 +46,15 @@ pub(crate) static KEEP: [AtomicPtr<()>; 40] = [
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_call_batch as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_bulk_find as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_bulk_shape as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_init as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_merge as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_count as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_failed as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_mean as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_std_dev as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_min as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_summary_max as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_call_batch_stats as *mut ()),
+    AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_stats_merge as *mut ()),
     AtomicPtr::new(ricemath_units_glue_capi::rm_unitsglue_version as *mut ()),
 ];

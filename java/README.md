@@ -301,6 +301,26 @@ Input: an encoded C error code. Result: its C kind name as a `String`.
 
 No inputs. Result: the C library version as a `String`.
 
+Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_init` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_merge` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_count` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_failed` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_mean` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_std_dev` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_min` — bulk statistics are offered in Rust and C only.
+
+Unavailable: `rm_unitsglue_summary_max` — bulk statistics are offered in Rust and C only.
+
 ## Release notes
 
 Version 0.1.2 adds Java 22 bindings for all C functions, both floating-point precisions,

@@ -187,6 +187,60 @@ if size > LIMIT:
 print("crates.io package: " + str(len(listed)) + " files, archive " + str(size) + " bytes")
 PY_PACKAGE
 
+step "crates.io package: unpack and run its tests with no python3, node or git"
+pkg_tmp="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="pkg-test-"))')"
+[ -n "$pkg_tmp" ] && [ -d "$pkg_tmp" ] || fail "could not make a temporary folder for the package test"
+pkg_bin="$pkg_tmp/bin"
+mkdir -p "$pkg_bin" "$pkg_tmp/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+    tool_path="$(command -v "$tool" || true)"
+    if [ -n "$tool_path" ]; then ln -s "$tool_path" "$pkg_bin/$tool"; fi
+done
+for tool in python3 node git; do
+    printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$pkg_bin/$tool"
+    chmod +x "$pkg_bin/$tool"
+done
+# ricemath-core 0.1.3 is not on the registry yet: the checked copy stands in for it (config only, not in the package).
+pkg_patch="patch.crates-io.ricemath-core.path=\"$PWD/vendor/generated/num-core\""
+cargo package --no-verify --allow-dirty --offline --config "$pkg_patch" > "$pkg_tmp/package.log" 2>&1 || { cat "$pkg_tmp/package.log"; python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], True)' "$pkg_tmp"; fail "cargo package failed"; }
+python3 -I - "$pkg_tmp" <<'PY_UNPACK' || { python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], True)' "$pkg_tmp"; fail "could not unpack the crate package"; }
+import sys
+import tarfile
+from pathlib import Path
+
+crates = sorted(Path("target/package").glob("ricemath-units-glue-*.crate"))
+if len(crates) != 1:
+    raise SystemExit("expected exactly one .crate file, found " + str(len(crates)))
+with tarfile.open(crates[0]) as tar:
+    tar.extractall(Path(sys.argv[1]) / "unpacked", filter="data")
+PY_UNPACK
+repo_root="$PWD"
+# Tests bake in CARGO_MANIFEST_DIR; a build kept from an earlier unpack folder would read a deleted path.
+python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], True)' "$repo_root/target/package-test"
+pkg_status=0
+(
+    cd "$pkg_tmp"/unpacked/ricemath-units-glue-*
+    PATH="$pkg_bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" CARGO_TARGET_DIR="$repo_root/target/package-test" \
+        "$(command -v cargo)" test --offline --config "$pkg_patch" > "$pkg_tmp/test.log" 2>&1
+) || pkg_status=$?
+if [ "$pkg_status" -ne 0 ]; then cat "$pkg_tmp/test.log"; fi
+pkg_total="$(python3 -I - "$pkg_tmp/test.log" <<'PY_SUM'
+import re
+import sys
+
+total = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    found = re.match(r"test result: ok\. (\d+) passed", line)
+    if found:
+        total += int(found.group(1))
+print(total)
+PY_SUM
+)"
+python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], True)' "$pkg_tmp"
+echo "crates.io package: $pkg_total tests passed in the unpacked package"
+[ "$pkg_status" -eq 0 ] || fail "tests of the unpacked package failed"
+[ "$pkg_total" -gt 0 ] || fail "no test ran in the unpacked package"
+
 step "python/pyproject.toml version equals the root Cargo.toml version (standard-library check)"
 python3 -I tools/check_python_version.py
 

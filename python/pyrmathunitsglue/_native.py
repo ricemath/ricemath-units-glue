@@ -102,6 +102,19 @@ def _bulk_prototypes(library: ct.CDLL) -> None:
         ("call_batch", [ct.c_uint32, ct.c_size_t, void, void, void, void], ct.c_int32),
         ("bulk_find", [ct.c_char_p, ct.c_size_t], ct.c_int32),
         ("bulk_shape", [ct.c_uint32], ct.c_int32),
+        ("summary_init", [void], ct.c_int32),
+        ("summary_count", [void], ct.c_uint64),
+        ("summary_failed", [void], ct.c_uint64),
+        ("summary_mean", [void, void], ct.c_int32),
+        ("summary_std_dev", [void, void], ct.c_int32),
+        ("summary_min", [void, void, void], ct.c_int32),
+        ("summary_max", [void, void, void], ct.c_int32),
+        ("stats_merge", [void, void], ct.c_int32),
+        (
+            "call_batch_stats",
+            [ct.c_uint32, ct.c_size_t, ct.c_uint64, void, void, void, void, void],
+            ct.c_int32,
+        ),
     )
     for name, args, result in table:
         symbol = "rm_unitsglue_" + name

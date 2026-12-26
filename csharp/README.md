@@ -273,3 +273,18 @@ More: [C# source and tests](https://github.com/ricemath/ricemath-units-glue/tree
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## C functions with no C# method
+
+The C statistics functions are for C callers only. C# has no method for them yet (a later row adds it):
+
+- `rm_unitsglue_summary_init`
+- `rm_unitsglue_summary_merge`
+- `rm_unitsglue_summary_count`
+- `rm_unitsglue_summary_failed`
+- `rm_unitsglue_summary_mean`
+- `rm_unitsglue_summary_std_dev`
+- `rm_unitsglue_summary_min`
+- `rm_unitsglue_summary_max`
+- `rm_unitsglue_call_batch_stats`
+- `rm_unitsglue_stats_merge`
