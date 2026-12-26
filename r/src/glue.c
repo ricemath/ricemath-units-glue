@@ -223,6 +223,215 @@ SEXP C_call_batch(SEXP function, SEXP inputs, SEXP rows_in) {
   return res;
 }
 
+/* Statistics of one result column in a bulk call. Each part is optional; the library fills it. */
+#define MAX_LIMITS 16
+#define MAX_BINS 512
+typedef struct {
+  int has_summary;
+  RmUnitsglueSummary summary;
+  RmUnitsglueLimit limits[MAX_LIMITS];
+  size_t nlimits;
+  uint64_t counts[MAX_BINS];
+  size_t bins;
+  RmUnitsglueStats stats;
+} ColumnStats;
+
+static void column_link(ColumnStats *c, double low, double high, uint64_t below, uint64_t above) {
+  memset(&c->stats, 0, sizeof c->stats);
+  c->stats.size = sizeof c->stats;
+  c->stats.summary = c->has_summary ? &c->summary : NULL;
+  c->stats.limits = c->nlimits ? c->limits : NULL;
+  c->stats.limit_count = c->nlimits;
+  c->stats.hist_counts = c->bins ? c->counts : NULL;
+  c->stats.hist_bins = c->bins;
+  c->stats.hist_low = low;
+  c->stats.hist_high = high;
+  c->stats.hist_below = below;
+  c->stats.hist_above = above;
+}
+
+/* An R list element by name, or NULL. */
+static SEXP list_get(SEXP list, const char *name) {
+  SEXP names = getAttrib(list, R_NamesSymbol);
+  for (R_xlen_t i = 0; i < XLENGTH(list); i++)
+    if (strcmp(CHAR(STRING_ELT(names, i)), name) == 0) return VECTOR_ELT(list, i);
+  return R_NilValue;
+}
+
+/* Builds the structure from the R list that column_export made (or a fresh request). */
+static int column_import(ColumnStats *c, SEXP s) {
+  SEXP sum = list_get(s, "state");
+  SEXP lim = list_get(s, "limits");
+  SEXP cnt = list_get(s, "counts");
+  SEXP ed = list_get(s, "edges");
+  memset(c, 0, sizeof *c);
+  c->has_summary = TYPEOF(sum) == RAWSXP && (size_t)XLENGTH(sum) == sizeof c->summary;
+  if (c->has_summary) memcpy(&c->summary, RAW(sum), sizeof c->summary);
+  if (TYPEOF(lim) == REALSXP) {
+    size_t n = (size_t)XLENGTH(lim) / 3;
+    if (n > MAX_LIMITS) return 0;
+    c->nlimits = n;
+    for (size_t i = 0; i < n; i++) {
+      c->limits[i].limit = REAL(lim)[i];
+      c->limits[i].below = (uint64_t)REAL(lim)[n + i];
+      c->limits[i].at_or_above = (uint64_t)REAL(lim)[2 * n + i];
+    }
+  }
+  double low = 0, high = 0, below = 0, above = 0;
+  if (TYPEOF(cnt) == REALSXP && TYPEOF(ed) == REALSXP && XLENGTH(ed) == 4) {
+    size_t n = (size_t)XLENGTH(cnt);
+    if (n > MAX_BINS) return 0;
+    c->bins = n;
+    for (size_t i = 0; i < n; i++) c->counts[i] = (uint64_t)REAL(cnt)[i];
+    low = REAL(ed)[0];
+    high = REAL(ed)[1];
+    below = REAL(ed)[2];
+    above = REAL(ed)[3];
+  }
+  column_link(c, low, high, (uint64_t)below, (uint64_t)above);
+  return 1;
+}
+
+static SEXP column_export(ColumnStats *c) {
+  const char *nm[] = {"state", "limits", "counts", "edges", "view"};
+  SEXP r = PROTECT(allocVector(VECSXP, 5));
+  SEXP names = PROTECT(allocVector(STRSXP, 5));
+  for (int i = 0; i < 5; i++) SET_STRING_ELT(names, i, mkChar(nm[i]));
+  setAttrib(r, R_NamesSymbol, names);
+  if (c->has_summary) {
+    SEXP raw = allocVector(RAWSXP, (R_xlen_t)sizeof c->summary);
+    SET_VECTOR_ELT(r, 0, raw);
+    memcpy(RAW(raw), &c->summary, sizeof c->summary);
+    /* count, failed, mean, std_dev, min row, min value, max row, max value (NA when none) */
+    SEXP v = allocVector(REALSXP, 8);
+    SET_VECTOR_ELT(r, 4, v);
+    double *d = REAL(v);
+    uint64_t row;
+    double x;
+    d[0] = (double)rm_unitsglue_summary_count(&c->summary);
+    d[1] = (double)rm_unitsglue_summary_failed(&c->summary);
+    d[2] = rm_unitsglue_summary_mean(&c->summary, &x) == 0 ? x : NA_REAL;
+    d[3] = rm_unitsglue_summary_std_dev(&c->summary, &x) == 0 ? x : NA_REAL;
+    int low = rm_unitsglue_summary_min(&c->summary, &row, &x) == 0;
+    d[4] = low ? (double)row : NA_REAL;
+    d[5] = low ? x : NA_REAL;
+    int high = rm_unitsglue_summary_max(&c->summary, &row, &x) == 0;
+    d[6] = high ? (double)row : NA_REAL;
+    d[7] = high ? x : NA_REAL;
+  }
+  if (c->nlimits) {
+    size_t n = c->nlimits;
+    SEXP lim = allocVector(REALSXP, (R_xlen_t)(3 * n));
+    SET_VECTOR_ELT(r, 1, lim);
+    for (size_t i = 0; i < n; i++) {
+      REAL(lim)[i] = c->limits[i].limit;
+      REAL(lim)[n + i] = (double)c->limits[i].below;
+      REAL(lim)[2 * n + i] = (double)c->limits[i].at_or_above;
+    }
+  }
+  if (c->bins) {
+    SEXP cnt = allocVector(REALSXP, (R_xlen_t)c->bins);
+    SET_VECTOR_ELT(r, 2, cnt);
+    for (size_t i = 0; i < c->bins; i++) REAL(cnt)[i] = (double)c->counts[i];
+    SEXP ed = allocVector(REALSXP, 4);
+    SET_VECTOR_ELT(r, 3, ed);
+    REAL(ed)[0] = c->stats.hist_low;
+    REAL(ed)[1] = c->stats.hist_high;
+    REAL(ed)[2] = (double)c->stats.hist_below;
+    REAL(ed)[3] = (double)c->stats.hist_above;
+  }
+  UNPROTECT(2);
+  return r;
+}
+
+/* A bulk call with statistics: one call of the C library. `request` is a list with `summary`
+   (logical), `limits` (numeric) and `histogram` (numeric low, high, bins, or NULL). The payload
+   is: outputs, status, one statistics list for each result column. */
+SEXP C_call_batch_stats(SEXP function, SEXP inputs, SEXP rows_in, SEXP first_in, SEXP request) {
+  if (TYPEOF(function) != INTSXP || XLENGTH(function) != 1 || TYPEOF(inputs) != VECSXP ||
+      TYPEOF(rows_in) != REALSXP || XLENGTH(rows_in) != 1 || TYPEOF(first_in) != REALSXP ||
+      XLENGTH(first_in) != 1 || TYPEOF(request) != VECSXP)
+    return bad_argument();
+  const int32_t shape = rm_unitsglue_bulk_shape((uint32_t)INTEGER(function)[0]);
+  size_t rows = (size_t)REAL(rows_in)[0];
+  size_t n_in = (size_t)XLENGTH(inputs);
+  if (shape < 0 || n_in != (size_t)(shape & 255) || n_in > 8) return bad_argument();
+  size_t n_out = (size_t)(shape >> 8);
+  if (n_out > 8) return bad_argument();
+  SEXP want = list_get(request, "summary");
+  SEXP lim = list_get(request, "limits");
+  SEXP hist = list_get(request, "histogram");
+  if (TYPEOF(lim) == REALSXP && XLENGTH(lim) > MAX_LIMITS) return bad_argument();
+  if (TYPEOF(hist) == REALSXP && (XLENGTH(hist) != 3 || REAL(hist)[2] < 1 || REAL(hist)[2] > MAX_BINS))
+    return bad_argument();
+  const double *in_ptr[8];
+  size_t in_len[8];
+  double *out_ptr[8];
+  for (size_t i = 0; i < n_in; i++) {
+    SEXP col = VECTOR_ELT(inputs, (R_xlen_t)i);
+    if (TYPEOF(col) != REALSXP) return bad_argument();
+    in_ptr[i] = REAL(col);
+    in_len[i] = (size_t)XLENGTH(col);
+  }
+  ColumnStats cols[8];
+  RmUnitsglueStats *stat_ptr[8];
+  for (size_t j = 0; j < n_out; j++) {
+    ColumnStats *c = &cols[j];
+    memset(c, 0, sizeof *c);
+    c->has_summary = TYPEOF(want) == LGLSXP && XLENGTH(want) == 1 && LOGICAL(want)[0] == 1;
+    if (c->has_summary) rm_unitsglue_summary_init(&c->summary);
+    if (TYPEOF(lim) == REALSXP) {
+      c->nlimits = (size_t)XLENGTH(lim);
+      for (size_t i = 0; i < c->nlimits; i++) c->limits[i].limit = REAL(lim)[i];
+    }
+    double low = 0, high = 0;
+    if (TYPEOF(hist) == REALSXP) {
+      low = REAL(hist)[0];
+      high = REAL(hist)[1];
+      c->bins = (size_t)REAL(hist)[2];
+    }
+    column_link(c, low, high, 0, 0);
+    stat_ptr[j] = &c->stats;
+  }
+  SEXP outs = PROTECT(allocVector(VECSXP, (R_xlen_t)n_out));
+  for (size_t j = 0; j < n_out; j++) {
+    SEXP col = allocVector(REALSXP, (R_xlen_t)rows);
+    SET_VECTOR_ELT(outs, (R_xlen_t)j, col);
+    out_ptr[j] = REAL(col);
+  }
+  SEXP status = PROTECT(allocVector(INTSXP, (R_xlen_t)rows));
+  int32_t c = rm_unitsglue_call_batch_stats((uint32_t)INTEGER(function)[0], rows,
+                                            (uint64_t)REAL(first_in)[0], in_ptr, in_len, out_ptr,
+                                            INTEGER(status), stat_ptr);
+  SEXP payload = PROTECT(allocVector(VECSXP, 3));
+  SET_VECTOR_ELT(payload, 0, outs);
+  SET_VECTOR_ELT(payload, 1, status);
+  if (c == 0) {
+    SEXP all = allocVector(VECSXP, (R_xlen_t)n_out);
+    SET_VECTOR_ELT(payload, 2, all);
+    for (size_t j = 0; j < n_out; j++) SET_VECTOR_ELT(all, (R_xlen_t)j, column_export(&cols[j]));
+  }
+  RmUnitsglueErrorDetail d;
+  memset(&d, 0, sizeof d);
+  SEXP res = make_result(c < 0 ? RM_UNITSGLUE_INVALID_INPUT : c, &d, c < 0 ? R_NilValue : payload);
+  UNPROTECT(3);
+  return res;
+}
+
+/* Merges the statistics list `other` into `into` (both from column_export); returns the merge. */
+SEXP C_stats_merge(SEXP into, SEXP other) {
+  if (TYPEOF(into) != VECSXP || TYPEOF(other) != VECSXP) return bad_argument();
+  ColumnStats a, b;
+  if (!column_import(&a, into) || !column_import(&b, other)) return bad_argument();
+  int32_t c = rm_unitsglue_stats_merge(&a.stats, &b.stats);
+  RmUnitsglueErrorDetail d;
+  memset(&d, 0, sizeof d);
+  SEXP payload = PROTECT(c == 0 ? column_export(&a) : R_NilValue);
+  SEXP res = make_result(c < 0 ? RM_UNITSGLUE_INVALID_INPUT : c, &d, payload);
+  UNPROTECT(1);
+  return res;
+}
+
 /* The id of a bulk function from its name, or -1. */
 SEXP C_bulk_find(SEXP name) {
   const uint8_t *p;
@@ -490,6 +699,8 @@ static const R_CallMethodDef calls[] = {
     {"C_convert", (DL_FUNC)&C_convert, 3},
     {"C_call_batch", (DL_FUNC)&C_call_batch, 3},
     {"C_bulk_find", (DL_FUNC)&C_bulk_find, 1},
+    {"C_call_batch_stats", (DL_FUNC)&C_call_batch_stats, 5},
+    {"C_stats_merge", (DL_FUNC)&C_stats_merge, 2},
     {"C_convert_text", (DL_FUNC)&C_convert_text, 3},
     {"C_convert_u", (DL_FUNC)&C_convert_u, 4},
     {"C_convert_text_u", (DL_FUNC)&C_convert_text_u, 4},
