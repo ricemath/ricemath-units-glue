@@ -103,7 +103,6 @@ fn summary_equals_a_second_pass() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&v, &f, &t], None, None, ROWS, 0, &mut stats).unwrap();
-    drop(stats);
     assert!(s.failed() > 0);
     check_summary(&s, &second_pass(&out, &st, 0));
     assert!(st.contains(&STATUS_INVALID_INPUT));
@@ -123,7 +122,6 @@ fn limits_and_histogram_equal_a_second_pass() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&v, &f, &t], None, None, ROWS, 0, &mut stats).unwrap();
-    drop(stats);
     let good: Vec<f64> = out
         .iter()
         .zip(&st)
@@ -134,7 +132,10 @@ fn limits_and_histogram_equal_a_second_pass() {
         let below = good.iter().filter(|y| **y < l.limit).count() as u64;
         assert_eq!((l.below, l.at_or_above), (below, good.len() as u64 - below));
     }
-    assert!(good.iter().any(|y| *y == 3.0 || *y == 7.0));
+    assert!(
+        good.iter()
+            .any(|y| y.to_bits() == 3.0_f64.to_bits() || y.to_bits() == 7.0_f64.to_bits())
+    );
     assert_eq!(h.below(), good.iter().filter(|y| **y < -5.0).count() as u64);
     assert_eq!(
         h.above(),
@@ -163,7 +164,6 @@ fn each_group_has_its_summary() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&v, &f, &t], None, None, ROWS, 0, &mut stats).unwrap();
-    drop(stats);
     for (g, s) in sums.iter().enumerate() {
         let (mut go, mut gs, mut rows) = (vec![], vec![], vec![]);
         for i in (g..ROWS).step_by(3) {
@@ -197,7 +197,6 @@ fn group_errors_are_found_before_any_write() {
         e,
         StatsCallError::Statistics(BulkError::GroupOutOfRange { row: 1 })
     );
-    drop(stats);
     assert_eq!(sums[0].count() + sums[0].failed(), 0);
     let e = call_batch_stats(0, &[&v, &f, &t], None, None, ROWS, 0, &mut [None, None]).unwrap_err();
     assert_eq!(e, StatsCallError::Call(CallError::OutputCount));
@@ -213,7 +212,6 @@ fn chunks_agree_with_one_call() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&v, &f, &t], None, None, ROWS, 0, &mut stats).unwrap();
-    drop(stats);
 
     let mut parts = RunningSummary::new();
     let mut first = 0_u64;
@@ -239,7 +237,7 @@ fn chunks_agree_with_one_call() {
         "bits are equal when chunks are pushed in order"
     );
     let (row, value) = whole.max().unwrap();
-    assert!(v[usize::try_from(row).unwrap()] == value);
+    assert_eq!(v[usize::try_from(row).unwrap()].to_bits(), value.to_bits());
 }
 
 #[test]
@@ -305,7 +303,6 @@ fn four_threads_with_merge() {
         };
         merge_statistics(&mut total, &part).unwrap();
     }
-    drop(total);
     check_summary(&total_sum, &second_pass(&out, &st, 0));
     let below = out
         .iter()
@@ -349,7 +346,6 @@ fn absent_column_and_empty_results() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&v, &f, &t], None, None, 6, 0, &mut stats).unwrap();
-    drop(stats);
     assert_eq!((s.count(), s.failed()), (0, 6));
     assert_eq!((s.min(), s.max(), s.mean()), (None, None, None));
     // Zero rows.
@@ -359,7 +355,6 @@ fn absent_column_and_empty_results() {
         ..Default::default()
     })];
     call_batch_stats(0, &[&[], &f, &t], None, None, 0, 0, &mut stats).unwrap();
-    drop(stats);
     assert_eq!((s.count(), s.failed(), s.min()), (0, 0, None));
     // f32 with an absent column.
     let mut s = RunningSummary::new();
@@ -377,7 +372,6 @@ fn absent_column_and_empty_results() {
         &mut stats,
     )
     .unwrap();
-    drop(stats);
     assert_eq!((s.count(), s.failed(), s.max()), (1, 1, Some((10, 1.5))));
 }
 

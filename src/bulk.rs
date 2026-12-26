@@ -444,7 +444,6 @@ fn run_stats<T: Float>(
 /// let mut stats = [Some(BulkStatistics { summary: Some(&mut sum), ..Default::default() })];
 /// // factor_value of the units with index 0 and 1; no result column is stored.
 /// call_batch_stats(2, &[&[0.0, 1.0]], None, None, 2, 0, &mut stats)?;
-/// drop(stats);
 /// assert_eq!(sum.count() + sum.failed(), 2);
 /// # Ok::<(), ricemath_units_glue::bulk::StatsCallError>(())
 /// ```
@@ -495,7 +494,6 @@ pub fn call_batch_stats(
 /// let mut sum = RunningSummary::new();
 /// let mut stats = [Some(BulkStatistics { summary: Some(&mut sum), ..Default::default() })];
 /// call_batch_stats_f32(2, &[&[0.0]], None, None, 1, 0, &mut stats)?;
-/// drop(stats);
 /// assert_eq!(sum.count() + sum.failed(), 1);
 /// # Ok::<(), ricemath_units_glue::bulk::StatsCallError>(())
 /// ```
@@ -546,7 +544,6 @@ pub fn call_batch_stats_f32(
 /// let mut x = BulkStatistics { summary: Some(&mut a), ..Default::default() };
 /// let y = BulkStatistics { summary: Some(&mut b), ..Default::default() };
 /// merge_statistics(&mut x, &y)?;
-/// drop(x);
 /// assert_eq!(a.count(), 2);
 /// # Ok::<(), ricemath_units_glue::bulk::BulkError>(())
 /// ```
