@@ -16,6 +16,36 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | Swift | rm_unitsglue_call_batch | bulk calls are offered in Rust, C and Python only |
 | Swift | rm_unitsglue_bulk_find | bulk calls are offered in Rust, C and Python only |
 | Swift | rm_unitsglue_bulk_shape | bulk calls are offered in Rust, C and Python only |
+| Kotlin | rm_unitsglue_summary_init | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_merge | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_count | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_failed | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_mean | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_std_dev | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_min | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
+| Kotlin | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_init | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_merge | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_count | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_failed | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_mean | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_std_dev | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_min | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
+| PHP | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_init | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_merge | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_count | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_failed | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_mean | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_std_dev | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_min | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_summary_max | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_call_batch_stats | bulk statistics are offered in Rust and C only |
+| Swift | rm_unitsglue_stats_merge | bulk statistics are offered in Rust and C only |
 
 ## Bulk functions that are missing
 
