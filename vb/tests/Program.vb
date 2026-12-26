@@ -218,14 +218,15 @@ Module Program
         Dim values As Double() = {1.0, 2.5, Double.NaN}
         Dim output As Double() = New Double(2) {}
         Dim status As Integer() = New Integer(2) {}
-        Dim code As Integer = UnitsGlue.CallBatch(id, New Double()() {values, {0.0}, {0.0}}, New Double()() {output}, status)
+        Dim zero As Double() = New Double() {0.0}
+        Dim code As Integer = UnitsGlue.CallBatch(id, New Double()() {values, zero, zero}, New Double()() {output}, status)
         Require(code = 0, "The call returned " & code.ToString())
         Require(output(0) = 1.0 AndAlso output(1) = 2.5, "The good rows changed")
         Require(status(0) = 0 AndAlso status(1) = 0, "A good row has a code")
         Require(status(2) = 1 AndAlso Double.IsNaN(output(2)), "The bad row is not NaN with code 1")
         Require(UnitsGlue.CallBatch(99UI, New Double()() {}, New Double()() {}, New Integer() {}) = -1, "An unknown function is not -1")
         Dim two As Double() = New Double(1) {}
-        Require(UnitsGlue.CallBatch(id, New Double()() {values, {0.0}, {0.0}}, New Double()() {two}, New Integer(1) {}) = -4, "A column of a wrong length is not -4")
+        Require(UnitsGlue.CallBatch(id, New Double()() {values, zero, zero}, New Double()() {two}, New Integer(1) {}) = -4, "A column of a wrong length is not -4")
     End Sub
 
     ' Each function name in the table of vb/README.md is a method of the assembly,
