@@ -21,7 +21,8 @@ fn prefix_unit(symbol: &str) -> Result<Unit, String> {
     let p = PREFIXES.iter().find(|p| p.symbol == symbol);
     let p = p.ok_or_else(|| format!("not a prefix: {symbol:?}"))?;
     let ten = Fraction::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
-    ten.and_then(|f| Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, f, 0))
+    let ten = ten.ok_or_else(|| format!("prefix {symbol}: no exact power of 10"))?;
+    Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, ten, 0)
         .map_err(|e| format!("prefix {symbol}: {e:?}"))
 }
 /// The unit of a fixture spec (the layout of `PLAN.md`, section "Fixture layout").

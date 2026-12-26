@@ -78,7 +78,8 @@ mod fixtures {
                     .ok_or_else(|| format!("not a prefix: {p_sym:?}"))?;
                 let factor = Fraction::new(10, 1)
                     .and_then(|t| t.checked_powi(p.exponent))
-                    .and_then(|f| Unit::new(Dimension::DIMENSIONLESS, f, 0))
+                    .ok_or_else(|| format!("prefix {p_sym}: no exact power of 10"))?;
+                let factor = Unit::new(Dimension::DIMENSIONLESS, factor, 0)
                     .map_err(|e| format!("prefix {p_sym}: {e:?}"))?;
                 base = product(&factor, &base).map_err(|e| format!("{spec}: {e:?}"))?;
             }
@@ -261,7 +262,7 @@ mod fixtures {
         let (n, d) = value
             .split_once('/')
             .ok_or_else(|| format!("bad {value:?}"))?;
-        let r = Fraction::new(
+        let r = ricemath_units_glue::rational::new(
             n.parse().map_err(|e| format!("{n:?}: {e}"))?,
             d.parse().map_err(|e| format!("{d:?}: {e}"))?,
         )

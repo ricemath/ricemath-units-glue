@@ -1352,7 +1352,7 @@ for s, tol in (("", 1e-12), ("_f32", 1e-6)):
     assert (fr(c.ratio.num, c.ratio.den), c.pi, fr(c.zero.num, c.zero.den)) == (1000, 0, 0)
     same(f("convert")(2.0, km, m), 2000.0, tol)
     same(f("convert_text")(2.0, "km", "m"), 2000.0, tol)
-    e = f("convert_exact")(g.Fraction(3, 7), km, m)
+    e = f("convert_exact")(g.Rational(3, 7), km, m)
     assert fr(e.num, e.den) == Fraction(3000, 7)
     text = f("format_base")(m.exponents, bytearray(64))
     assert isinstance(text, str) and text
@@ -1382,7 +1382,7 @@ print("NUMERIC 17x2 OK")
 
 # signed i128 limits keep every limb
 for v in [-(1 << 127) + 1, -(1 << 64) - 1, -1, 0, 1, 1 << 64, (1 << 127) - 1]:
-    e = g.convert_exact(g.Fraction(v, 1), g.parse_unit("m"), g.parse_unit("m"))
+    e = g.convert_exact(g.Rational(v, 1), g.parse_unit("m"), g.parse_unit("m"))
     assert (e.num, e.den) == (v, 1), v
 for v in (-(1 << 127), (1 << 127) - 1, -1, 1 << 64):
     assert g._functions._decode(g._functions._encode(v, _native.I128)) == v

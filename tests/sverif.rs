@@ -1742,7 +1742,7 @@ def unit_row(suf, f):
     run(suf, "convert", bits, v, a, b)
     run(suf, "factor_value", bits, a)
     run(suf, "conversion", conv, a, b)
-    run(suf, "convert_exact", rat, g.Fraction(7, 2), a, b)
+    run(suf, "convert_exact", rat, g.Rational(7, 2), a, b)
     run(suf, "product", unit, a, b)
     run(suf, "quotient", unit, a, b)
     run(suf, "power", unit, a, 2)
@@ -1896,7 +1896,7 @@ func limbs(n *big.Int) string {
 	return hi.String() + ":" + lo.String()
 }
 
-func rat(r g.Fraction) string { return " " + limbs(r.Numer()) + "/" + limbs(r.Denom()) }
+func rat(r g.Rational) string { return " " + limbs(r.Numer()) + "/" + limbs(r.Denom()) }
 
 func conv(c g.Conversion) string {
 	return fmt.Sprintf("%s %d%s", rat(c.Ratio()), c.Pi(), rat(c.Zero()))
