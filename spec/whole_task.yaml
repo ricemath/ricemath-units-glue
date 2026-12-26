@@ -1,0 +1,29 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: whole_task
+module: whole_task
+status: implemented
+row: UNITSGLUE-WHOLE-CONVERT-TABLE-1-RS
+functions: [convert_table, convert_table_u]
+signatures: |
+  pub fn convert_table<T: Float>(values: &[T], from_units: &[&str], to_unit: &str, out: &mut [T], errors: &mut [Option<Error>]) -> Result<TableSummary, Error>
+  pub fn convert_table_u<T: Float>(values: &[Measured<T>], from_units: &[&str], to_unit: &str, out: &mut [Measured<T>], errors: &mut [Option<Error>]) -> Result<TableSummary, Error>
+summary: "a table of values with their own unit texts converted to one target unit in one call; a bad row has NaN, its error and a count, and does not stop the table"
+fixture: none (the tests compare with the direct calls of convert_text and convert_text_u and with worked examples)
+formula: "parse to_unit once; for each row parse_unit (reused when the text repeats) and convert; no formula of its own"
+range_note: "from_units, out or errors with another length than values: InvalidInput with that name; to_unit that does not parse: its parse error; a value that is not finite: an error of its row"
+citations:
+  - source: "Propagation of uncertainty for a linear map y = a x + b: sd(y) = |a| sd(x); as commonly known; no source text was read"
+    work: jcgm2008
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the worked examples of the row: 12 in, 3 ft, 250 cm to m; 68 degF to K with a bad dimension and a bad unit"
+    test: tests/whole_task.rs
+  - route: X
+    what: "each result has the bits of convert_text (convert_text_u for measured values)"
+    test: tests/whole_task.rs
+  - route: P
+    what: "empty table; length errors name the argument; NaN and infinity are row errors; no input panics"
+    test: tests/whole_task.rs
+types: [f32, f64]

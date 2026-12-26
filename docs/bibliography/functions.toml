@@ -171,3 +171,11 @@ method = "docs/methods/unit.md#unitdimension"
 ["Conversion::*"]
 kind = "definition"
 method = "docs/methods/unit.md#conversionratio"
+
+["convert_table"]
+kind = "derived"
+method = "docs/methods/whole_task.md#convert_table"
+
+["convert_table_u"]
+kind = "derived"
+method = "docs/methods/whole_task.md#convert_table_u"
