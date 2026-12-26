@@ -5,7 +5,6 @@
 import math
 from array import array
 from concurrent.futures import ThreadPoolExecutor
-from itertools import starmap
 
 import pyrmathunitsglue as glue
 import pytest
@@ -137,7 +136,6 @@ def test_empty_results() -> None:
     assert only_bad.summary.minimum is None
     empty = glue.call_array("convert", _inputs([]), summary=True)[2][0].summary
     assert (empty.count, empty.failed) == (0, 0)
-    assert list(starmap(max, [(1, 2)])) == [2]
 
 
 def test_bad_options() -> None:
