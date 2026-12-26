@@ -4,7 +4,7 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
-- Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python. Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
+- Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python, `call_batch` in R, `ricemath_unitsglue_call_batch` in MATLAB and `rm_bulk_convert` in Fortran. Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
 - C release archives for Windows on ARM64 and for the processor levels x86-64-v3 and x86-64-v4 (see [the C guide](docs/c-api.md)).
 - LibreOffice Calc extension (`.oxt`) over the C library: see [libreoffice/README.md](libreoffice/README.md); built by `tools/build_oxt.py`.
 - C library with 37 exported functions, caller-owned error details and a checked [C99 example and guide](docs/c-api.md).

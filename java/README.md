@@ -137,13 +137,13 @@ Each call uses a confined arena and returns Java-owned values. Calls may run on 
 Not in this language: converter
 
 The C header has no prepared-converter export. Use `convert` repeatedly for a fixed pair of units.
-Every function in the C header has a Java method. The bulk functions have no Java method: bulk calls are offered in Rust, C and Python only.
+Every function in the C header has a Java method. The bulk functions have no Java method: bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only.
 
-Unavailable: `rm_unitsglue_call_batch` — bulk calls are offered in Rust, C and Python only.
+Unavailable: `rm_unitsglue_call_batch` — bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only.
 
-Unavailable: `rm_unitsglue_bulk_find` — bulk calls are offered in Rust, C and Python only.
+Unavailable: `rm_unitsglue_bulk_find` — bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only.
 
-Unavailable: `rm_unitsglue_bulk_shape` — bulk calls are offered in Rust, C and Python only.
+Unavailable: `rm_unitsglue_bulk_shape` — bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only.
 The header has no callback or solve function, so this API takes no callbacks.
 It has no C slice function; `convertSlice` accepts `double[]` or `float[]` and uses checked scalar calls.
 

@@ -164,6 +164,8 @@ Each function returns the status. The result is in the argument `out`. Units are
 - **Result:** the answer in `out`.
 - **It fails when:** the dimensions do not match.
 
+The bulk functions `rm_bulk_convert`, `rm_bulk_convert_u` and `rm_bulk_factor_value` make one call of the C library for a whole array.
+
 Not in this language: converter, ratio, zero, apply, convert_slice
 
 ### Helper functions

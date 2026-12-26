@@ -55,6 +55,9 @@ LANGUAGE_MARKS = (
     ("Rust", "src/bulk.rs", "pub fn call_batch("),
     ("C", "capi/src/lib.rs", "rm_unitsglue_call_batch"),
     ("Python", "python/pyrmathunitsglue/_bulk.py", "def call_batch("),
+    ("R", "r/R/unitsglue.R", "call_batch <- function("),
+    ("MATLAB", "matlab/src/ricemath_unitsglue_call_batch.m", "function [results, status]"),
+    ("Fortran", "fortran/src/ricemath_units_glue.f90", "function rm_bulk_convert("),
 )
 TIMING_KEYS = {"function", "rows", "loop_ns_per_row", "bulk_ns_per_row"}
 PAGES_WITH_BULK = ("README.md", "CHANGELOG.md", "python/README.md", "docs/c-api.md")

@@ -182,6 +182,63 @@ SEXP C_convert(SEXP value, SEXP from, SEXP to) {
   return res;
 }
 
+
+/* One bulk call for a whole column: one call of the C library, however many rows. `inputs` is a
+   list of numeric vectors, `rows` the number of rows. The result list is: code, outputs, status. */
+SEXP C_call_batch(SEXP function, SEXP inputs, SEXP rows_in) {
+  if (TYPEOF(function) != INTSXP || XLENGTH(function) != 1 || TYPEOF(inputs) != VECSXP ||
+      TYPEOF(rows_in) != REALSXP || XLENGTH(rows_in) != 1)
+    return bad_argument();
+  const int32_t shape = rm_unitsglue_bulk_shape((uint32_t)INTEGER(function)[0]);
+  size_t rows = (size_t)REAL(rows_in)[0];
+  size_t n_in = (size_t)XLENGTH(inputs);
+  if (shape < 0 || n_in != (size_t)(shape & 255) || n_in > 8) return bad_argument();
+  size_t n_out = (size_t)(shape >> 8);
+  if (n_out > 8) return bad_argument();
+  const double *in_ptr[8];
+  size_t in_len[8];
+  double *out_ptr[8];
+  for (size_t i = 0; i < n_in; i++) {
+    SEXP col = VECTOR_ELT(inputs, (R_xlen_t)i);
+    if (TYPEOF(col) != REALSXP) return bad_argument();
+    in_ptr[i] = REAL(col);
+    in_len[i] = (size_t)XLENGTH(col);
+  }
+  SEXP outs = PROTECT(allocVector(VECSXP, (R_xlen_t)n_out));
+  for (size_t j = 0; j < n_out; j++) {
+    SEXP col = allocVector(REALSXP, (R_xlen_t)rows);
+    SET_VECTOR_ELT(outs, (R_xlen_t)j, col);
+    out_ptr[j] = REAL(col);
+  }
+  SEXP status = PROTECT(allocVector(INTSXP, (R_xlen_t)rows));
+  int32_t c = rm_unitsglue_call_batch((uint32_t)INTEGER(function)[0], rows, in_ptr, in_len,
+                                      out_ptr, INTEGER(status));
+  SEXP payload = PROTECT(allocVector(VECSXP, 2));
+  SET_VECTOR_ELT(payload, 0, outs);
+  SET_VECTOR_ELT(payload, 1, status);
+  RmUnitsglueErrorDetail d;
+  memset(&d, 0, sizeof d);
+  SEXP res = make_result(c < 0 ? RM_UNITSGLUE_INVALID_INPUT : c, &d, c < 0 ? R_NilValue : payload);
+  UNPROTECT(3);
+  return res;
+}
+
+/* The id of a bulk function from its name, or -1. */
+SEXP C_bulk_find(SEXP name) {
+  const uint8_t *p;
+  size_t n;
+  if (!get_text(name, &p, &n)) return bad_argument();
+  int32_t id = rm_unitsglue_bulk_find(p, n);
+  SEXP v = PROTECT(allocVector(INTSXP, 2));
+  INTEGER(v)[0] = id;
+  INTEGER(v)[1] = id < 0 ? -1 : rm_unitsglue_bulk_shape((uint32_t)id);
+  RmUnitsglueErrorDetail d;
+  memset(&d, 0, sizeof d);
+  SEXP res = make_result(0, &d, v);
+  UNPROTECT(1);
+  return res;
+}
+
 SEXP C_convert_text(SEXP value, SEXP from, SEXP to) {
   const uint8_t *f, *t;
   size_t fn, tn;
@@ -431,6 +488,8 @@ static const R_CallMethodDef calls[] = {
     {"C_factor_value", (DL_FUNC)&C_factor_value, 1},
     {"C_conversion", (DL_FUNC)&C_conversion, 2},
     {"C_convert", (DL_FUNC)&C_convert, 3},
+    {"C_call_batch", (DL_FUNC)&C_call_batch, 3},
+    {"C_bulk_find", (DL_FUNC)&C_bulk_find, 1},
     {"C_convert_text", (DL_FUNC)&C_convert_text, 3},
     {"C_convert_u", (DL_FUNC)&C_convert_u, 4},
     {"C_convert_text_u", (DL_FUNC)&C_convert_text_u, 4},
