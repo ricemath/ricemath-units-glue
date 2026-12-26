@@ -144,13 +144,15 @@ describe("workflow pin step", () => {
     const r = runGate({ workflows: { "ci.yml": `steps:\n  - uses: actions/checkout@${hash} # v4\n` } });
     assert.ok(!r.out.includes("not pinned"), r.out);
     assert.ok(r.out.includes("workflow actions are pinned by full commit hash"), r.out);
-    // The stub cargo stops the gate after the step, at the first cargo command.
-    assert.equal(r.status, 73, r.out);
+    // The stub python3 makes no temporary folder: the gate stops at the package test step after the pin step.
+    assert.equal(r.status, 1, r.out);
+    assert.ok(r.out.includes("could not make a temporary folder for the package test"), r.out);
   });
   it("a folder without a workflow passes the step", () => {
     const r = runGate();
     assert.ok(!r.out.includes("not pinned"), r.out);
-    assert.equal(r.status, 73, r.out);
+    assert.equal(r.status, 1, r.out);
+    assert.ok(r.out.includes("could not make a temporary folder for the package test"), r.out);
   });
 });
 

@@ -33,3 +33,5 @@ Change its package name and URL by hand.
 - Do not use `-march=native` or `target-cpu=native`.
 - Do not use `macos-13` or `macos-14`.
 - Line ends stay LF: the `GIT_CONFIG_*` values in `env` set `core.autocrlf` and `core.eol` before the checkout.
+
+`release-ci.yml` tests the core crate from the unpacked `.crate` file on each system (`cargo package`, unpack, `cargo test`); the emulated job uses `.github/cross.toml` with `runner = "native"` for s390x and powerpc64le. Other crates of the workspace run their function tests from the checkout.
