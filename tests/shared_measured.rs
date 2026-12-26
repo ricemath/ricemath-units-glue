@@ -1,12 +1,12 @@
 //! The shared measured-value type of ricemath-core goes into the `_u` functions.
 
 use num_core::Fraction;
-use ricemath_units_glue::error::Error;
+use ricemath_units_glue::Error;
 use ricemath_units_glue::uncertain::{Measured, convert_text_u};
 
 #[test]
 fn shared_measured_needs_no_conversion() {
-    let m: num_core::measured::Measured<f64> = num_core::measured::Measured::new(1.0, 0.5).unwrap();
+    let m: Measured<f64> = Measured::new(1.0, 0.5).unwrap();
     let r = convert_text_u(m, "km", "m").unwrap();
     assert_eq!(r.std_dev(), 500.0);
 }

@@ -18,7 +18,7 @@ use crate::unit::Unit;
 
 pub use num_core::Fraction;
 pub use num_core::measured::{
-    Measured, MeasuredFloat, Uncertain, UncertainError, Unavailable, Warning, WarningKind,
+    Measured, MeasuredFloat, Unavailable, Uncertain, UncertainError, Warning, WarningKind,
 };
 
 impl From<UncertainError> for Error {
@@ -28,16 +28,16 @@ impl From<UncertainError> for Error {
     /// [`Measured::new`] gave before the type was shared.
     fn from(e: UncertainError) -> Self {
         match e {
-            UncertainError::BadStdDev { input } => {
-                invalid(if input.is_empty() { "std_dev" } else { input }, "must not be negative")
-            }
+            UncertainError::BadStdDev { input } => invalid(
+                if input.is_empty() { "std_dev" } else { input },
+                "must not be negative",
+            ),
             UncertainError::BadCorrelation { reason } => invalid("correlation", reason),
             UncertainError::Unavailable(u) => Error::NoValue { reason: u.reason },
             _ => invalid("std_dev", "is not valid"),
         }
     }
 }
-
 
 impl<T: Float> Converter<T> {
     /// Convert a value and its standard deviation with the stored coefficients.
@@ -65,7 +65,7 @@ impl<T: Float> Converter<T> {
         if !s.is_finite() {
             return Err(invalid("std_dev", "the converted value is too large"));
         }
-        Measured::new(y, s).map_err(Error::from)
+        Measured::new(y, s.abs()).map_err(Error::from)
     }
 }
 

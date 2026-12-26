@@ -100,7 +100,7 @@ fn apply_u_matches_convert_u() {
 fn bad_std_dev_names_std_dev() {
     for bad in [-1.0_f64, f64::INFINITY, f64::NAN, f64::NEG_INFINITY] {
         assert!(matches!(
-            Measured::new(1.0, bad),
+            Measured::new(1.0, bad).map_err(Error::from),
             Err(Error::InvalidInput {
                 name: "std_dev",
                 ..
@@ -108,7 +108,10 @@ fn bad_std_dev_names_std_dev() {
         ));
     }
     assert_eq!(
-        Measured::new(1.0_f64, -0.0).unwrap().std_dev().to_bits(),
+        convert_text_u(Measured::new(1.0_f64, -0.0).unwrap(), "m", "m")
+            .unwrap()
+            .std_dev()
+            .to_bits(),
         0.0_f64.to_bits()
     );
 }

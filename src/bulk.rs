@@ -172,7 +172,7 @@ fn row<T: Float>(
             Ok([y, T::ZERO])
         }
         1 => {
-            let m = Measured::new(a, b).map_err(|e| status_code(&e))?;
+            let m = Measured::new(a, b).map_err(|e| status_code(&Error::from(e)))?;
             if !a.is_finite() {
                 return Err(STATUS_INVALID_INPUT);
             }
