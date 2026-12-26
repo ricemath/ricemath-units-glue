@@ -8,3 +8,4 @@
 - python _table.py + tests/test_table.py pass. next: run other python tests, README/docs/changelog/other langs
 - reverted shared fixture rows (break py/perl replay); replay.mjs exempts convert_table. next: py test_replay exclusion, docs, other langs
 - docs written (functions, python, wasm, c-api, READMEs, changelog). next: check_pages, language-coverage, other langs
+- check_pages green. next: other-language coverage reasons (java, csharp, kotlin, php, swift, excel, vb, generators)
