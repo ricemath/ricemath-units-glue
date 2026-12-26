@@ -58,6 +58,12 @@ typedef struct RmUnitsgluePrefix { RmUnitsglueText symbol; RmUnitsglueText name;
 typedef struct RmUnitsglueArgument { RmUnitsglueText krate; RmUnitsglueText function; RmUnitsglueText variant; RmUnitsglueText name; RmUnitsglueText stated; RmUnitsglueText expression; int32_t role; RmUnitsglueUnit unit; } RmUnitsglueArgument;
 /* An argument row of the signature table (role 0 is input, 1 is output). */
 typedef struct RmUnitsglueArgument_f32 { RmUnitsglueText krate; RmUnitsglueText function; RmUnitsglueText variant; RmUnitsglueText name; RmUnitsglueText stated; RmUnitsglueText expression; int32_t role; RmUnitsglueUnit_f32 unit; } RmUnitsglueArgument_f32;
+/* A running summary of results, as a caller-owned opaque block of 80 bytes. */
+typedef struct RmUnitsglueSummary { uint64_t state[10]; } RmUnitsglueSummary;
+/* The counts on each side of one limit. A caller sets limit and starts both counts at 0. */
+typedef struct RmUnitsglueLimit { double limit; uint64_t below; uint64_t at_or_above; } RmUnitsglueLimit;
+/* The statistics of one result column. The first field is the size of this struct as the caller built it, so that the struct can grow; a part that is null or zero is not wanted. */
+typedef struct RmUnitsglueStats { size_t size; RmUnitsglueSummary *summary; RmUnitsglueLimit *limits; size_t limit_count; uint64_t *hist_counts; size_t hist_bins; double hist_low; double hist_high; uint64_t hist_below; uint64_t hist_above; const uint32_t *group_ids; size_t group_id_count; RmUnitsglueSummary *groups; size_t group_count; } RmUnitsglueStats;
 
 /* The product `a * b` of two linear units. */
 int32_t rm_unitsglue_product(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);
@@ -137,6 +143,26 @@ int32_t rm_unitsglue_call_batch(uint32_t function, size_t rows, const double * *
 int32_t rm_unitsglue_bulk_find(const uint8_t *name, size_t len);
 /* Gives the shape of a bulk function: the number of inputs plus 256 times the number of results, or -1 when the id is not in the table. The ids are the ones that `rm_unitsglue_call_batch` takes. A bulk call has no formula of its own; the sources of each plain function are listed in the `# References` of its Rust doc. */
 int32_t rm_unitsglue_bulk_shape(uint32_t function);
+/* Makes an empty summary in a caller-owned block. Returns 0, or -5 for a null pointer. # Safety The pointer is null or valid for writing one summary. */
+int32_t rm_unitsglue_summary_init(RmUnitsglueSummary *summary);
+/* Merges the summary `other` into `into` (for example the parts of four threads). The statistics describe the results of the formula, not the uncertainty of the inputs. Returns 0, or -5 for a null pointer. # Safety Each pointer is null or a summary made by init. */
+int32_t rm_unitsglue_summary_merge(RmUnitsglueSummary *into, const RmUnitsglueSummary *other);
+/* Gives the number of good rows of a summary (0 for a null pointer). A failed row is not in this count. # Safety The pointer is null or a summary made by init. */
+uint64_t rm_unitsglue_summary_count(const RmUnitsglueSummary *summary);
+/* Gives the number of failed rows of a summary (0 for a null pointer). A failed row is counted and left out of the mean, the limits and the histogram. # Safety The pointer is null or a summary made by init. */
+uint64_t rm_unitsglue_summary_failed(const RmUnitsglueSummary *summary);
+/* Writes the mean of the good rows to `out`. Returns 0, -7 when there is no good row, or -5 for a null pointer. # Safety `summary` is null or made by init; `out` is null or writable. */
+int32_t rm_unitsglue_summary_mean(const RmUnitsglueSummary *summary, double *out);
+/* Writes the sample standard deviation of the good rows to `out`. Returns 0, -7 when there are fewer than two good rows, or -5 for a null pointer. # Safety `summary` is null or made by init; `out` is null or writable. */
+int32_t rm_unitsglue_summary_std_dev(const RmUnitsglueSummary *summary, double *out);
+/* Writes the smallest result and its row number in the whole file. Returns 0, -7 when there is no good row, or -5 for a null pointer. # Safety `summary` is null or made by init; `row` and `value` are null or writable. */
+int32_t rm_unitsglue_summary_min(const RmUnitsglueSummary *summary, uint64_t *row, double *value);
+/* Writes the largest result and its row number in the whole file. Returns 0, -7 when there is no good row, or -5 for a null pointer. # Safety `summary` is null or made by init; `row` and `value` are null or writable. */
+int32_t rm_unitsglue_summary_max(const RmUnitsglueSummary *summary, uint64_t *row, double *value);
+/* Runs a function of the bulk table on many rows and fills statistics of the results in the same pass. The first six checks and the codes -1 to -5 are those of `rm_unitsglue_call_batch`; -6 is a statistics structure whose size field is not valid, and -7 is a statistics part that is wrong (a group number that is not below group_count, too few group numbers, a bad histogram, too many limits or bins). After a negative return nothing is written. `first_row` is the number of the first row of this call in the whole file, so a file in chunks has correct row numbers and the same structures continue over the chunks. `outputs` may be null, or hold only null pointers, when only the statistics are wanted; `row_status` may be null. `stats` is null (no statistics: the result bits are those of `rm_unitsglue_call_batch`) or holds one pointer for each result of the function; a null entry means none for that column. The statistics describe the results of the formula, not the uncertainty of the inputs; a failed row is counted and left out of the mean, the limits and the histogram; a percentile from a histogram is a range between two bin edges. Sources: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none); the code is in the `# References` of the Rust call_batch_stats. # Safety Each pointer is null or valid as stated above. */
+int32_t rm_unitsglue_call_batch_stats(uint32_t function, size_t rows, uint64_t first_row, const double * *inputs, const size_t *input_lens, double * *outputs, int32_t *row_status, RmUnitsglueStats * *stats);
+/* Merges the statistics structure `other` into `into`, for example the parts of four threads that each had its own first row. Both must have the same parts: the same limits, the same histogram edges and bins, the same number of groups. The counts and the smallest and largest result with their rows agree with one call; the last bits of the mean and the standard deviation can differ. Returns 0, -5 for a null pointer, -6 for a size field that is not valid, or -7 when the parts do not fit. # Safety Each pointer is null or valid as the struct says; `other` is read only. */
+int32_t rm_unitsglue_stats_merge(RmUnitsglueStats *into, const RmUnitsglueStats *other);
 /* The library version as a static C text. */
 const char * rm_unitsglue_version(void);
 
