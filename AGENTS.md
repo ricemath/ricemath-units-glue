@@ -106,6 +106,7 @@ layout, rows).
 
 12. Java rows edit `java/`, `tools/gate.sh`, this file-set rule and the user pages and page checker. Java uses the final Java 22 FFM API with no third-party dependency. Tests are plain Java main programs, with strict javac and javadoc checks in the gate.
 13. C# rows edit `csharp/`, `tools/gate.sh`, this file-set rule and the user pages and page checker. C# targets net10.0 with source-generated P/Invoke and no third-party package. Tests are a console program with a non-zero exit code on failure; the gate restores with no package source.
+14. Kotlin rows edit `kotlin/`, `tools/kotlin_gate.sh`, `tools/gate.sh`, `docs/language-coverage.md` and the user pages. `kotlin/` is a thin layer over the Java package: no calculation and no native call. Its tests are `kotlin/src/test/kotlin/TestMain.kt` (coverage, replay, errors, page) and run in the gate step "Kotlin". `kotlin/examples/` holds the example that `kotlin/README.md` shows.
 
 ## 7. Where things are
 

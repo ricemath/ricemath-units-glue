@@ -16,7 +16,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
         "Perl|docs/perl.md",
         "Java|java/README.md",
     ),
-    *("Ada|docs/ada.md", "Kotlin (under construction)|#kotlin"),
+    *("Ada|docs/ada.md", "Kotlin|kotlin/README.md"),
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
     *("C# and .NET|csharp/README.md", "Excel|docs/excel.md"),
     *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
@@ -46,6 +46,7 @@ PAGES = (
     "fortran/README.md",
     "cobol/README.md",
     "java/README.md",
+    "kotlin/README.md",
     "csharp/README.md",
     "r/README.md",
 )
@@ -145,6 +146,12 @@ def check_page(name: str, text: str, names: list[str], plain: dict[str, str]) ->
         if word in plain:
             seen.add(word)
             if plain[word] not in " ".join(body.split()):
+                errors.append(f"{name}: the 'In plain words' text of {word} changed")
+    for row in re.findall(r"^\| *`(\w+)` *\|(.*)$", text, re.MULTILINE):
+        word = norm(row[0])
+        if word in plain:
+            seen.add(word)
+            if plain[word] not in " ".join(row[1].split()):
                 errors.append(f"{name}: the 'In plain words' text of {word} changed")
     gone = [n for n in names if norm(n) not in seen | left]
     return errors + [
