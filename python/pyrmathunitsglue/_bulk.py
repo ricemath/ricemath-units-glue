@@ -266,7 +266,6 @@ def _plain_signature(function: object, *names: str) -> None:
 
 
 _plain_signature(bulk_shape, "name")
-_plain_signature(call_batch, "function", "inputs", "outputs", "status")
 
 
 def with_statistics(plain: Any) -> Any:
