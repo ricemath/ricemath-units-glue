@@ -222,9 +222,11 @@ static mxArray *column_export(const ColumnStats *c) {
         memcpy(mxGetData(state), &c->summary, sizeof c->summary);
         set_scalar(s, "count", (double)rm_unitsglue_summary_count(&c->summary));
         set_scalar(s, "failed", (double)rm_unitsglue_summary_failed(&c->summary));
-        set_scalar(s, "mean", cell_or_nan(rm_unitsglue_summary_mean(&c->summary, &x) == 0, x));
-        set_scalar(s, "std_dev", cell_or_nan(rm_unitsglue_summary_std_dev(&c->summary, &x) == 0, x));
-        int got = rm_unitsglue_summary_min(&c->summary, &row, &x) == 0;
+        int got = rm_unitsglue_summary_mean(&c->summary, &x) == 0;
+        set_scalar(s, "mean", cell_or_nan(got, x));
+        got = rm_unitsglue_summary_std_dev(&c->summary, &x) == 0;
+        set_scalar(s, "std_dev", cell_or_nan(got, x));
+        got = rm_unitsglue_summary_min(&c->summary, &row, &x) == 0;
         set_scalar(s, "min_row", cell_or_nan(got, (double)row)); set_scalar(s, "min_value", cell_or_nan(got, x));
         got = rm_unitsglue_summary_max(&c->summary, &row, &x) == 0;
         set_scalar(s, "max_row", cell_or_nan(got, (double)row)); set_scalar(s, "max_value", cell_or_nan(got, x)); }
