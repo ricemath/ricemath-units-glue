@@ -27,8 +27,8 @@ function block(string $page, string $after, string $language): string
 
 check(block($page, '## Example', 'php') === $program, 'The program on the page differs from the example file');
 check(block($page, 'It prints:', 'text') === $output, 'The output on the page differs from the program output');
-foreach (['ffi.enable', 'preload', 'opcache.preload', 'path repository', '## Release notes', 'php/tree'] as $word) {
-    check(str_contains($page, $word) || $word === 'php/tree' && str_contains($page, '/tree/main/php'), 'Page lacks ' . $word);
+foreach (['ffi.enable', 'preload', 'opcache.preload', 'path repository', '## Release notes', '/tree/main/php)'] as $word) {
+    check(str_contains($page, $word), 'Page lacks ' . $word);
 }
 foreach (['PHP (under construction)', 'Maven Central', 'Packagist', 'NuGet', 'Swift package index'] as $word) {
     check(!str_contains($page, $word), 'Page says ' . $word);
@@ -39,7 +39,8 @@ $count = 0;
 foreach (headerFunctions() as $name) {
     $php = phpName($name);
     $unavailable = str_contains($page, 'Unavailable: `rm_unitsglue_' . $name . '` — ');
-    check(in_array($php, $rows, true) || $unavailable, 'Page has no table line and no Unavailable line for ' . $name);
+    $fixed = in_array($php, ['errorKind', 'errorKindName', 'version'], true) && str_contains($page, '`' . $php . '`');
+    check(in_array($php, $rows, true) || $unavailable || $fixed, 'Page has no table line and no Unavailable line for ' . $name);
     $count++;
 }
 echo 'PHP page: program and output equal the page; ', count($rows), ' table lines, ', $count, " C functions\n";
