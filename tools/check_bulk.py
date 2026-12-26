@@ -62,6 +62,7 @@ LANGUAGE_MARKS = (
     ("Go", "go/bulk.go", "func CallBatch("),
     ("Java", JAVA_FILE, "public static int callBatch("),
     ("C#", "csharp/src/UnitsGlue.cs", "public static int CallBatch("),
+    ("JavaScript", "wasm/src/lib.rs", "pub fn call_batch("),
 )
 TIMING_KEYS = {"function", "rows", "loop_ns_per_row", "bulk_ns_per_row"}
 PAGES_WITH_BULK = ("README.md", "CHANGELOG.md", "python/README.md", "docs/c-api.md")

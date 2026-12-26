@@ -173,10 +173,24 @@ var id = (uint)UnitsGlue.BulkFind("convert");
 UnitsGlue.CallBatch(id, [values, [ft], [m]], [output], status);
 ```
 
+## JavaScript (wasm)
+
+`bulk.convert(value, from, to)`, `bulk.convertU(...)` and `bulk.factorValue(unit)` take `Float64Array` columns
+(a number is one value for every row). One bulk call crosses into the wasm module one time for the whole
+calculation, and the loop is inside the module. `bulk.unitIndex(symbol)` gives the index of a unit. The result
+has a `Float64Array` for each result and an `Int32Array` `status`. A bad row is NaN with its code in `status`;
+the rows are the longest column, and a column of another length (not 1) throws a `UnitsGlueError` with status 100.
+
+```js
+const m = await load();
+const r = m.bulk.convert(Float64Array.of(1, 2, NaN), m.bulk.unitIndex('ft'), m.bulk.unitIndex('m'));
+r.status; // Int32Array [ 0, 0, 1 ]
+```
+
 ## C and Python
 
 In C, call `rm_unitsglue_call_batch` with the function id, the number of rows, arrays of input
 and output pointers and the status array; see [the C guide](../c-api.md). In Python, use
 `call_batch` for the buffer protocol (for example `array.array`) and `call_array(name, inputs)`
 for lists and NumPy arrays; `call_array` needs the `numpy` extra. See
-[the Python page](../../python/README.md). JavaScript has no bulk call yet.
+[the Python page](../../python/README.md).

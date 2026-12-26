@@ -45,6 +45,13 @@ fn changed_facts(name: &str, from: &str, to: &str) -> PathBuf {
         "docs/c-api.md",
         "capi/src/lib.rs",
         "python/pyrmathunitsglue/_bulk.py",
+        "r/R/unitsglue.R",
+        "matlab/src/ricemath_unitsglue_call_batch.m",
+        "fortran/src/ricemath_units_glue.f90",
+        "go/bulk.go",
+        "java/src/main/java/com/ricemath/unitsglue/UnitsGlue.java",
+        "csharp/src/UnitsGlue.cs",
+        "wasm/src/lib.rs",
     ] {
         let target = dir.join(rel);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -63,7 +70,7 @@ fn facts_match_the_code() {
     let count = BULK_FUNCTIONS.len();
     assert!(facts.contains(&format!("\"bulk_functions\": {count},")));
     for language in [
-        "Rust", "C", "Python", "R", "MATLAB", "Fortran", "Go", "Java", "C#",
+        "Rust", "C", "Python", "R", "MATLAB", "Fortran", "Go", "Java", "C#", "JavaScript",
     ] {
         assert!(facts.contains(&format!("\"{language}\"")), "{language}");
     }
