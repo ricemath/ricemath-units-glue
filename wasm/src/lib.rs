@@ -462,6 +462,10 @@ fn addr<T: ?Sized>(p: *const T) -> u32 {
 }
 
 fn run<T: Float>(function: u32) -> i32 {
+    run_with(|args, result| call::<T>(function, args, result))
+}
+
+fn run_with(f: impl FnOnce(&[f64], &mut Vec<f64>) -> Result<(), Fault>) -> i32 {
     STATE.with_borrow_mut(|s| {
         let State {
             args,
@@ -469,7 +473,7 @@ fn run<T: Float>(function: u32) -> i32 {
             detail,
         } = s;
         *detail = ZERO;
-        match call::<T>(function, args, result) {
+        match f(args, result) {
             Ok(()) => 0,
             Err(Fault::BadCall(t)) => {
                 detail.code = RM_UNITSGLUE_WASM_BAD_CALL;
@@ -484,6 +488,60 @@ fn run<T: Float>(function: u32) -> i32 {
             }
         }
     })
+}
+
+/// Runs a function of the bulk table on a whole column with one call.
+///
+/// `args` holds one length for each input of the function, then the values of each input
+/// column in order. The number of rows is the longest column; a column has that length or the
+/// length 1 (its value is used for every row). `out` gets the result columns one after the
+/// other (each has one value for each row), then one status code for each row. A bad row has
+/// NaN results and a status that is not 0.
+///
+/// # Errors
+/// [`Fault::BadCall`] for an unknown function, a wrong count of values, a column of a wrong
+/// length or more than 16777216 values.
+pub fn call_batch(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear();
+    let entry = g::bulk::BULK_FUNCTIONS
+        .iter()
+        .find(|f| f.id == function)
+        .ok_or(Fault::BadCall("unknown bulk function"))?;
+    if args.len() > MAX_VALUES {
+        return Err(Fault::BadCall("more than 16777216 values"));
+    }
+    let bad = Fault::BadCall("a bulk column has a wrong length or count");
+    let n_in = entry.inputs.len();
+    let (lens, mut rest) = args.split_at_checked(n_in).ok_or(bad)?;
+    let mut columns: Vec<&[f64]> = Vec::with_capacity(n_in);
+    for len in lens {
+        let n = int_of(*len)
+            .and_then(|v| usize::try_from(v).ok())
+            .ok_or(bad)?;
+        let (head, tail) = rest.split_at_checked(n).ok_or(bad)?;
+        columns.push(head);
+        rest = tail;
+    }
+    if !rest.is_empty() {
+        return Err(bad);
+    }
+    let rows = columns.iter().map(|c| c.len()).max().unwrap_or(0);
+    let n_out = entry.outputs.len();
+    if rows.saturating_mul(n_out + 1) > MAX_VALUES {
+        return Err(Fault::BadCall("more than 16777216 values"));
+    }
+    out.resize(rows * n_out, 0.0);
+    let mut status = vec![0_i32; rows];
+    let mut outs: [&mut [f64]; g::bulk::MAX_OUTPUTS] = [&mut [], &mut []];
+    if rows > 0 {
+        for (slot, chunk) in outs.iter_mut().zip(out.chunks_mut(rows)) {
+            *slot = chunk;
+        }
+    }
+    let outs = outs.get_mut(..n_out).ok_or(bad)?;
+    g::bulk::call_batch(function, &columns, outs, &mut status).map_err(|_| bad)?;
+    out.extend(status.iter().map(|s| f64::from(*s)));
+    Ok(())
 }
 
 /// Sizes the argument list (all 0.0) and returns its address; above 16777216 values the next
@@ -510,6 +568,13 @@ pub extern "C" fn rm_unitsglue_wasm_call(function: u32) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_unitsglue_wasm_call_f32(function: u32) -> i32 {
     run::<f32>(function)
+}
+/// Calls bulk function `function` (an id of the bulk table) on the columns in the argument list
+/// with one call; returns the status (0 or 100). The result list holds the result columns, then
+/// one status for each row.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_call_batch(function: u32) -> i32 {
+    run_with(|args, result| call_batch(function, args, result))
 }
 /// The address of the result list (valid until the next call).
 #[unsafe(no_mangle)]
