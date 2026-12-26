@@ -22,7 +22,9 @@ class _CellRunner(code.InteractiveInterpreter):
     """Run compiled cell code in a namespace; errors are re-raised, not printed."""
 
     def showtraceback(self, *args, **kwargs):
-        raise
+        error = sys.exc_info()[1]
+        if error is not None:
+            raise error
 
 
 def run_statements(tree, namespace):

@@ -7,7 +7,9 @@ Standard library only. Jupyter is not needed.
 """
 
 import ast
+import code
 import contextlib
+import importlib
 import io
 import json
 import re
@@ -33,17 +35,37 @@ REFERENCES = [
     ("convert_text(1.0, 'delta_degC', 'K')", Fraction(1)),
 ]
 
+class _CellRunner(code.InteractiveInterpreter):
+    """Run compiled cell code in a namespace; errors are re-raised, not printed."""
+
+    def showtraceback(self, *args, **kwargs):
+        error = sys.exc_info()[1]
+        if error is not None:
+            raise error
+
+
+def run_statements(tree, namespace):
+    """Run the statements of a parsed cell in the shared namespace."""
+    _CellRunner(namespace).runcode(compile(tree, "<cell>", "exec"))
+
+
+def split_last_expression(tree):
+    """Remove and return the last expression statement of a cell, or None."""
+    last_stmt = tree.body[-1] if tree.body else None
+    if isinstance(last_stmt, ast.Expr):
+        tree.body.pop()
+        return ast.Expression(last_stmt.value)
+    return None
+
 
 def run_cell(lines, namespace):
     """Run one code cell: return the printed text and the repr of the last expression, if any."""
     code = "\n".join(line for line in lines if not line.startswith("%")) + "\n"
     tree = ast.parse(code)
-    last = None
-    if tree.body and isinstance(tree.body[-1], ast.Expr):
-        last = ast.Expression(tree.body.pop().value)
+    last = split_last_expression(tree)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        exec(compile(tree, "<cell>", "exec"), namespace)
+        run_statements(tree, namespace)
         value = eval(compile(last, "<cell>", "eval"), namespace) if last is not None else None
     return out.getvalue(), None if value is None else repr(value)
 
@@ -78,8 +100,9 @@ def same_text(stored, fresh):
 
 
 def check_references(failures):
-    namespace = {"__name__": "__check__"}
-    exec("import pyrmathunitsglue as glue\nfrom pyrmathunitsglue import convert_text", namespace)
+    convert_text = importlib.import_module("pyrmathunitsglue").convert_text
+
+    namespace = {"convert_text": convert_text}
     for call, exact in REFERENCES:
         got = eval(call, namespace)
         expected = float(exact)
@@ -100,7 +123,8 @@ def main(argv):
         label = f"cell {number} (id {cell['id']})"
         try:
             stdout, value = run_cell(cell["source"] and [line.rstrip("\n") for line in cell["source"]], namespace)
-        except Exception as error:  # the cell failed to run at all
+        except (ArithmeticError, AttributeError, ImportError, LookupError, NameError, OSError,
+                RuntimeError, SyntaxError, TypeError, ValueError) as error:  # the cell failed to run
             failures.append(f"{label}: the cell raised {type(error).__name__}: {error}")
             continue
         stored_out, stored_value = stored_text(cell)
