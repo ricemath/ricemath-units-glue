@@ -58,6 +58,9 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 ///
 /// # See also
 /// [`find_argument`].
+/// # References
+///
+/// - Method: docs/methods/signature.md#arguments.
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
     if !ARGUMENTS.iter().any(|row| row.krate == krate) {
         return Err(invalid("krate", "not in the signature table"));
@@ -95,6 +98,9 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 ///
 /// # See also
 /// [`arguments`].
+/// # References
+///
+/// - Method: docs/methods/signature.md#find_argument.
 pub fn find_argument(
     krate: &str,
     function: &str,
@@ -136,6 +142,10 @@ pub fn find_argument(
 ///
 /// # See also
 /// [`find_argument`].
+/// # References
+///
+/// - Same method as `conversion`.
+/// - Gap: same method as conversion; NIST SP 811 was not read.
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
     crate::algebra::conversion(unit, &argument.unit)
 }

@@ -44,6 +44,9 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// [`Measured::exact`].
+    /// # References
+    ///
+    /// - Method: docs/methods/uncertain.md#measurednew.
     pub fn new(value: T, std_dev: T) -> Result<Self, Error> {
         if !std_dev.is_finite() {
             return Err(invalid("std_dev", "must be finite"));
@@ -69,6 +72,9 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// [`Measured::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/uncertain.md#measuredvalue.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -89,6 +95,9 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// [`Measured::std_dev`].
+    /// # References
+    ///
+    /// - Method: docs/methods/uncertain.md#measuredvalue.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
@@ -106,6 +115,9 @@ impl<T: Float> Measured<T> {
     ///
     /// # See also
     /// [`Measured::value`].
+    /// # References
+    ///
+    /// - Method: docs/methods/uncertain.md#measuredvalue.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev
@@ -132,6 +144,11 @@ impl<T: Float> Converter<T> {
     ///
     /// # See also
     /// [`Converter::apply`].
+    /// # References
+    ///
+    /// - Method: docs/methods/uncertain.md#converterapply_u.
+    /// - jcgm2008 (Joint Committee for Guides in Metrology, 2008): formula, locator missing; not read.
+    /// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
     pub fn apply_u(&self, value: Measured<T>) -> Result<Measured<T>, Error> {
         let y = self.apply(value.value)?;
         let s = value.std_dev * self.ratio().abs();
@@ -174,6 +191,10 @@ impl<T: Float> Converter<T> {
 ///
 /// # See also
 /// [`convert_text_u`].
+/// # References
+///
+/// - Same method as `Converter::apply_u`.
+/// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
 pub fn convert_u<T: Float>(
     value: Measured<T>,
     from: &Unit,
@@ -202,6 +223,10 @@ pub fn convert_u<T: Float>(
 ///
 /// # See also
 /// [`convert_u`].
+/// # References
+///
+/// - Same method as `convert_u`.
+/// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
 pub fn convert_text_u<T: Float>(
     value: Measured<T>,
     from: &str,

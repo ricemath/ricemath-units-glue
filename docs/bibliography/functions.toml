@@ -89,8 +89,10 @@ refs = [{ work = "bipm2019", locator = "missing", read = "none", role = "constan
 ["find_unit"]
 kind = "published"
 method = "docs/methods/lookup.md#find_unit"
-refs = [{ work = "bipm2019", locator = "missing", read = "none", role = "constants" }]
-refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+refs = [
+  { work = "bipm2019", locator = "missing", read = "none", role = "constants" },
+  { work = "thompson2008", locator = "missing", read = "none", role = "constants" },
+]
 
 ["find_prefix"]
 kind = "published"
@@ -107,31 +109,31 @@ of = "convert"
 
 ["new"]
 kind = "definition"
-method = "docs/methods/rational.md#rational_new"
+method = "docs/methods/rational.md#rationalnew"
 
 ["from_int"]
 kind = "definition"
-method = "docs/methods/rational.md#rational_from_int"
+method = "docs/methods/rational.md#rationalfrom_int"
 
 ["mul"]
 kind = "definition"
-method = "docs/methods/rational.md#rational_mul"
+method = "docs/methods/rational.md#rationalmul"
 
 ["recip"]
 kind = "definition"
-method = "docs/methods/rational.md#rational_recip"
+method = "docs/methods/rational.md#rationalrecip"
 
 ["div"]
 kind = "derived"
-method = "docs/methods/rational.md#rational_div"
+method = "docs/methods/rational.md#rationaldiv"
 
 ["sub"]
 kind = "derived"
-method = "docs/methods/rational.md#rational_sub"
+method = "docs/methods/rational.md#rationalsub"
 
 ["powi"]
 kind = "derived"
-method = "docs/methods/rational.md#rational_powi"
+method = "docs/methods/rational.md#rationalpowi"
 
 ["arguments"]
 kind = "definition"

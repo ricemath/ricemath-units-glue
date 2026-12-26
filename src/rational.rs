@@ -54,6 +54,9 @@ fn lift(f: Option<Fraction>) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`from_int`], [`Fraction::new`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalnew.
 pub fn new(num: i128, den: i128) -> Result<Fraction, Error> {
     if den == 0 {
         return Err(invalid("den", "must not be 0"));
@@ -80,6 +83,9 @@ pub fn new(num: i128, den: i128) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`new`], [`Fraction::from_int`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalfrom_int.
 pub fn from_int(n: i128) -> Result<Fraction, Error> {
     new(n, 1)
 }
@@ -104,6 +110,9 @@ pub fn from_int(n: i128) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`div`], [`Fraction::checked_mul`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalmul.
 pub fn mul(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     lift(a.checked_mul(b))
 }
@@ -128,6 +137,9 @@ pub fn mul(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`div`], [`Fraction::recip`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalrecip.
 pub fn recip(a: Fraction) -> Result<Fraction, Error> {
     if a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));
@@ -155,6 +167,9 @@ pub fn recip(a: Fraction) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`mul`], [`recip`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationaldiv.
 pub fn div(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     mul(a, recip(b)?)
 }
@@ -189,6 +204,9 @@ const fn gcd(a: u128, b: u128) -> u128 {
 /// # See also
 ///
 /// [`mul`], [`Fraction::checked_sub`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalsub.
 pub fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     let g = i128::try_from(gcd(a.denom().unsigned_abs(), b.denom().unsigned_abs()))
         .map_err(|_| too_large())?;
@@ -220,6 +238,9 @@ pub fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
 /// # See also
 ///
 /// [`mul`], [`Fraction::checked_powi`].
+/// # References
+///
+/// - Method: docs/methods/rational.md#rationalpowi.
 pub fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
     if k < 0 && a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));

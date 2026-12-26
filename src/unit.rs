@@ -81,6 +81,9 @@ impl Unit {
     ///
     /// [`crate::find_unit`] looks up named units; [`crate::product`] combines linear units;
     /// [`crate::factor_value`] evaluates a scale in either float type.
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitnew.
     pub fn new(dimension: Dimension, factor: Fraction, pi: i32) -> Result<Self, Error> {
         if !factor.is_positive() {
             return Err(invalid("factor", "must be greater than 0"));
@@ -103,6 +106,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn dimension(&self) -> Dimension {
         self.dimension
@@ -116,6 +122,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Fraction::ONE);
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn factor(&self) -> Fraction {
         self.factor
@@ -130,6 +139,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.pi(), 0);
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
@@ -143,6 +155,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Fraction::ZERO);
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn offset(&self) -> Fraction {
         self.offset
@@ -157,6 +172,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.value(), 1.0);
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn value(&self) -> f64 {
         self.value
@@ -170,6 +188,9 @@ impl Unit {
     ///     use ricemath_units_glue::*; assert!(!Unit::ONE.is_affine());
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#unitdimension.
     #[must_use]
     pub const fn is_affine(&self) -> bool {
         !self.offset.is_zero()
@@ -228,6 +249,9 @@ impl Conversion {
     ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Fraction::ONE);
     /// # See also
     /// [`crate::conversion`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#conversionratio.
     #[must_use]
     pub const fn ratio(&self) -> Fraction {
         self.ratio
@@ -241,6 +265,9 @@ impl Conversion {
     ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().pi(), 0);
     /// # See also
     /// [`crate::conversion`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#conversionratio.
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
@@ -254,6 +281,9 @@ impl Conversion {
     ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Fraction::ZERO);
     /// # See also
     /// [`crate::conversion`].
+    /// # References
+    ///
+    /// - Method: docs/methods/unit.md#conversionratio.
     #[must_use]
     pub const fn zero(&self) -> Fraction {
         self.zero
