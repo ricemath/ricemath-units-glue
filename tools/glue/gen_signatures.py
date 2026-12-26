@@ -134,7 +134,7 @@ def main() -> int:
         f"{VERSION}. Do not edit.\n//!\n//! Sources (crate, commit, counts):\n//!\n{doc}\n//!\n"
         "//! One row per argument with a unit stated in the spec of its function, sorted by "
         "crate,\n//! function, variant, role (inputs first) and the order of the spec.\n\n"
-        "use crate::dimension::Dimension;\nuse crate::rational::Rational;\n"
+        "use crate::dimension::Dimension;\nuse crate::raw::Rational;\n"
         "use crate::table::{Argument, Role};\nuse crate::unit::Unit;\n\n"
         f"/// The arguments with a stated unit ({len(rows)} rows).\n#[rustfmt::skip]\n"
         f"pub static ARGUMENTS: [Argument; {len(rows)}] = [\n{body}\n];\n"

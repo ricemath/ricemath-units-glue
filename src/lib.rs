@@ -47,6 +47,7 @@
 
 mod error;
 mod float;
+mod raw;
 
 pub mod dimension;
 pub mod generated;
@@ -69,7 +70,8 @@ pub use error::Error;
 pub use float::{Float, MAX_PI_POWER};
 pub use generated::signatures::ARGUMENTS;
 pub use generated::units::{PREFIXES, UNITS};
-pub use rational::Rational;
+#[allow(deprecated, reason = "the old name stays exported")]
+pub use rational::{Fraction, Rational};
 pub use table::{Argument, Kind, Prefix, Role, UnitDef};
 pub use unit::{Conversion, MAX_UNIT_PI, Unit};
 

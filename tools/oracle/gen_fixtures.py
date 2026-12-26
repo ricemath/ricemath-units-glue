@@ -243,7 +243,7 @@ def units_rs() -> str:
         "//! Each factor is exact (route O, the stated definition) and equal to a second chain "
         "of\n//! units (route S); the `f64` value follows the method of "
         "`crate::algebra::factor_value`.\n\n"
-        "use crate::dimension::Dimension;\nuse crate::rational::Rational;\n"
+        "use crate::dimension::Dimension;\nuse crate::raw::Rational;\n"
         "use crate::table::{Kind, Prefix, UnitDef};\nuse crate::unit::Unit;\n\n"
         f"/// The unit table ({len(fo.TABLE)} rows, symbols unique; aliases are rows of their "
         "own).\n#[rustfmt::skip]\n"

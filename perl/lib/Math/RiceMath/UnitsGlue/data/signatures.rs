@@ -10,7 +10,7 @@
 //! function, variant, role (inputs first) and the order of the spec.
 
 use crate::dimension::Dimension;
-use crate::rational::Rational;
+use crate::raw::Rational;
 use crate::table::{Argument, Role};
 use crate::unit::Unit;
 
