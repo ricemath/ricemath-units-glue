@@ -9,7 +9,7 @@ final class UnitsGlueException extends \RuntimeException
 {
     public function __construct(
         public readonly ErrorKind $kind,
-        public readonly int $code = 0,
+        public readonly int $errorCode = 0,
         public readonly int $set = 0,
         public readonly int $expected = 0,
         public readonly int $found = 0,
@@ -26,6 +26,6 @@ final class UnitsGlueException extends \RuntimeException
         if ($reason !== '') {
             $text .= ': ' . $reason;
         }
-        parent::__construct($text, $code);
+        parent::__construct($text, $errorCode);
     }
 }
