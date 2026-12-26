@@ -10,7 +10,8 @@ use ricemath_units_glue_capi::{
     RmUnitsglueLimit, RmUnitsglueStats, RmUnitsglueSummary, rm_unitsglue_call_batch,
     rm_unitsglue_call_batch_stats, rm_unitsglue_stats_merge, rm_unitsglue_summary_count,
     rm_unitsglue_summary_failed, rm_unitsglue_summary_init, rm_unitsglue_summary_max,
-    rm_unitsglue_summary_mean, rm_unitsglue_summary_min, rm_unitsglue_summary_std_dev,
+    rm_unitsglue_summary_mean, rm_unitsglue_summary_merge, rm_unitsglue_summary_min,
+    rm_unitsglue_summary_std_dev,
 };
 
 const ROWS: usize = 200;
@@ -436,4 +437,35 @@ fn bin_of(offset: f64, width: f64) -> usize {
         .rev()
         .find(|k| offset >= f64::from(u32::try_from(*k).unwrap()) * width)
         .unwrap_or(0)
+}
+
+#[test]
+fn c_summary_merge_joins_two_summaries() {
+    // Given two summaries over two halves of the rows, when rm_unitsglue_summary_merge runs, then
+    // the counts and the extreme rows are those of one summary over all rows.
+    let (mut a, mut b) = (blank_summary(), blank_summary());
+    let out: Vec<f64> = values(ROWS, 0).iter().map(|v| v * 2.0).collect();
+    let (left, right) = out.split_at(ROWS / 2);
+    let rust_a = second_pass(left, 0);
+    let rust_b = second_pass(right, u64::try_from(ROWS / 2).unwrap());
+    let mut whole = second_pass(&out, 0);
+    for (c, rust) in [(&mut a, &rust_a), (&mut b, &rust_b)] {
+        // SAFETY: the summary is a valid block made by init; it is overwritten by a Rust copy.
+        unsafe { from_mut(c).cast::<RunningSummary>().write(*rust) };
+    }
+    // SAFETY: both pointers are valid summaries.
+    assert_eq!(
+        unsafe { rm_unitsglue_summary_merge(from_mut(&mut a), from_ref(&b)) },
+        0
+    );
+    assert_eq!((count(&a), failed(&a)), (whole.count(), whole.failed()));
+    assert_eq!(extreme(&a, true), whole.max().unwrap());
+    assert_eq!(extreme(&a, false), whole.min().unwrap());
+    whole.reset();
+    assert_eq!(whole.count(), 0);
+    // SAFETY: a null pointer is refused.
+    assert_eq!(
+        unsafe { rm_unitsglue_summary_merge(null_mut(), from_ref(&b)) },
+        -5
+    );
 }

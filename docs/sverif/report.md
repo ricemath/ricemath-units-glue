@@ -496,6 +496,16 @@ Units, ranges, failures and precision of these items are in the binding text aud
 | rm_unitsglue_bulk_find | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
 | rm_unitsglue_bulk_shape | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
 | rm_unitsglue_call_batch | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
+| rm_unitsglue_call_batch_stats | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_stats_merge | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_count | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_failed | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_init | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_max | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_mean | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_merge | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_min | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
+| rm_unitsglue_summary_std_dev | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
 | rm_unitsglue_version | gap: no documented example; exercised by capi/tests/smoke.c |
 
 ### Go public-item example map (D6.5 Go part)
