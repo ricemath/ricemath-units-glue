@@ -106,8 +106,25 @@ The header has no callback or solve function, so this API takes no callbacks.
 The C header has no slice function; `ConvertSlice` accepts `ReadOnlySpan<double>` or `ReadOnlySpan<float>` and uses checked scalar calls.
 The C function `rm_unitsglue_error_kind` has no method: it turns a status code into an error kind, and this library does that inside the exception so that no status code reaches you.
 
-The C bulk functions `rm_unitsglue_call_batch`, `rm_unitsglue_bulk_find` and `rm_unitsglue_bulk_shape` have no method yet: bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only, and this library has no bulk call.
-Every other function of the C header has a method.
+Every function of the C header has a method. The bulk methods `CallBatch`, `BulkFind` and `BulkShape` make one call of the C library for a whole column.
+
+### `CallBatch`
+
+`CallBatch(uint function, double[][] inputs, double[][] outputs, int[] status)` runs a bulk function on a column. The number of rows is `status.Length`; an input of length 1 is used for every row. A bad row is NaN in each result with its code in `status`. It returns 0, or a negative code of the C call (-4 for a column of a wrong length). `BulkFind(name)` gives the function id (-1 if unknown); `BulkShape(id)` gives inputs + 256 * results.
+
+```csharp
+var id = (uint)UnitsGlue.BulkFind("convert");
+var o = new double[3]; var st = new int[3];
+UnitsGlue.CallBatch(id, [[1, 2, double.NaN], [ft], [m]], [o], st);
+```
+
+### `BulkFind`
+
+Find the id of a bulk function from its name. See `CallBatch`.
+
+### `BulkShape`
+
+Give the number of inputs plus 256 times the number of results of a bulk function. See `CallBatch`.
 
 ### `Product`
 
