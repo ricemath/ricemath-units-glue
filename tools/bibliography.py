@@ -469,7 +469,7 @@ def run_check(reg: Register) -> int:
 
 def main(argv: list[str]) -> int:
     """Run --check or --write."""
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--write", action="store_true")
