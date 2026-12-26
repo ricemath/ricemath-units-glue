@@ -4,7 +4,7 @@
 
 Numbers in engineering have units: metres, feet, pounds, pascals, degrees. A mistake with a unit can ruin a result. This library helps you to avoid that mistake.
 
-<!-- bibliography:start -->Sources: 38 of 52 public functions in the register modules are complete, 14 are listed as gaps; see [the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).<!-- bibliography:end -->
+<!-- bibliography:start -->Sources: 34 of 48 public functions in the register modules are complete, 14 are listed as gaps; see [the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).<!-- bibliography:end -->
 
 <!-- bibliography:start -->Sources: 38 of 52 public functions in the register modules are complete, 14 are listed as gaps; see [the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).<!-- bibliography:end -->
 It knows many units and how they relate to each other. You give it a number and two units, and it gives you the number in the second unit.

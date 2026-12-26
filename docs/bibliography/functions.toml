@@ -147,14 +147,6 @@ method = "docs/methods/signature.md#find_argument"
 kind = "same-as"
 of = "conversion"
 
-["Measured::new"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measurednew"
-
-["Measured::*"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measuredvalue"
-
 ["Converter::apply_u"]
 kind = "published"
 method = "docs/methods/uncertain.md#converterapply_u"
