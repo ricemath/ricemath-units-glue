@@ -8,6 +8,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 
 - Rust: `bulk::call_batch_stats`, `call_batch_stats_f32` and `merge_statistics` give statistics (summary, limits, histogram, groups) of the results of a bulk call in the same pass, with an optional result column and a first row number for chunks. The statistics describe the results, not the uncertainty of the inputs; a failed row is counted and left out. Calls with no statistics are unchanged.
 
+- Gate: the Ada gnatcheck step now finds gnatcheck in `$HOME/.local/opt/gnatcheck/gate-bin` (put first on PATH when the folder exists), reads the rules file by full path, reads the findings from `lib/gnatcheck.out` in the Ada object folder, and `ada/gnatcheck.rules` uses the rule name `Metrics_Cyclomatic_Complexity:20`. The step prints SKIPPED only when gnatcheck is not found.
 - Swift 6 package over the C library, with XCTest tests in the gate and a user page: see [swift/README.md](swift/README.md).
 - Visual Basic examples, tests in the gate and a user page over the C# assembly: see [vb/README.md](vb/README.md).
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated locally before merge.
