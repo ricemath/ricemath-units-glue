@@ -276,7 +276,9 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ## C functions with no C# method
 
-The C statistics functions are for C callers only. C# has no method for them yet (a later row adds it):
+The C statistics functions are for C callers only. C# has no method for them. The two table functions give a record of several results; the single functions that they join are in this language. The other functions are not bound for a technical reason: they work on a state that a C caller owns.
+
+
 
 - `rm_unitsglue_summary_init`
 - `rm_unitsglue_summary_merge`
