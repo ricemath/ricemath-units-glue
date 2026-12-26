@@ -328,7 +328,6 @@ These Rust functions run a bulk call and give statistics of the results in the s
 - **Method:** each row is calculated as in `call_batch`; each good result is added to the statistics by the update of Welford; a failed row is only counted.
 - **More detail:** call it for each chunk of a large file with the right `first_row`, and the same statistics objects continue over the chunks. It does not allocate; an absent result column is not stored.
 - **How it fits:** `call_batch_stats_f32` is the `f32` form. `merge_statistics` joins the statistics of separate threads.
-- **Sources:** Welford, B. P. (1962), Note on a Method for Calculating Corrected Sums of Squares and Products, Technometrics 4(3), 419-420, doi:10.1080/00401706.1962.10490022, and Chan, T. F., Golub, G. H. and LeVeque, R. J. (1983), Algorithms for Computing the Sample Variance: Analysis and Recommendations, The American Statistician 37(3), 242-247, doi:10.1080/00031305.1983.10483115. The publication data were checked in the Crossref register; the text was not read, so no page or equation is given (locator missing, read none). The formulas are derived in the source of `ricemath_core::bulk::RunningSummary`.
 
 ### `call_batch_stats_f32`
 **In plain words:** The same as `call_batch_stats` for `f32` columns.
@@ -338,7 +337,6 @@ These Rust functions run a bulk call and give statistics of the results in the s
 - **Method:** each result is widened to `f64` (exact) and then recorded.
 - **More detail:** the statistics describe the results, not the uncertainty of the inputs.
 - **How it fits:** see [call_batch_stats](#call_batch_stats).
-- **Sources:** the same as `call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
 
 ### `merge_statistics`
 **In plain words:** Joins the statistics of two parts, for example of two threads.
@@ -348,7 +346,6 @@ These Rust functions run a bulk call and give statistics of the results in the s
 - **Method:** the pairwise merge of two means and sums of squares; the other parts add their counts.
 - **More detail:** after a merge the last bits of the mean and the variance can differ from one pass in order; the counts and the extreme rows stay equal.
 - **How it fits:** use it after `call_batch_stats` on each thread.
-- **Sources:** Chan, T. F., Golub, G. H. and LeVeque, R. J. (1983), Algorithms for Computing the Sample Variance: Analysis and Recommendations, The American Statistician 37(3), 242-247, doi:10.1080/00031305.1983.10483115 (locator missing, read none). The formula is derived in the source of `ricemath_core::bulk::RunningSummary`.
 
 ## Release notes
 
