@@ -106,7 +106,7 @@ The header has no callback or solve function, so this API takes no callbacks.
 The C header has no slice function; `ConvertSlice` accepts `ReadOnlySpan<double>` or `ReadOnlySpan<float>` and uses checked scalar calls.
 The C function `rm_unitsglue_error_kind` has no method: it turns a status code into an error kind, and this library does that inside the exception so that no status code reaches you.
 
-The C bulk functions `rm_unitsglue_call_batch`, `rm_unitsglue_bulk_find` and `rm_unitsglue_bulk_shape` have no method yet: bulk calls are offered in Rust, C and Python only, and this library has no bulk call.
+The C bulk functions `rm_unitsglue_call_batch`, `rm_unitsglue_bulk_find` and `rm_unitsglue_bulk_shape` have no method yet: bulk calls are offered in Rust, C, Python, R, MATLAB and Fortran only, and this library has no bulk call.
 Every other function of the C header has a method.
 
 ### `Product`
