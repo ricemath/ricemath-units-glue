@@ -1,6 +1,7 @@
 //! Given the workflow .github/workflows/release-ci.yml, when it is read, then each of the three
 //! jobs tests the unpacked package, the native and Alpine jobs check for exactly one .crate file,
 //! and the Windows path goes through cygpath.
+#![cfg(test)]
 
 use std::fs;
 use std::path::PathBuf;
