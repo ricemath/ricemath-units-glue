@@ -433,7 +433,7 @@ print(result.converted, result.failed, result.first_failed)
 The example prints this output:
 
 ```text
-(0.3048, 0.9144, 2.5)
+(0.30479999999999996, 0.9144000000000001, 2.5)
 3 0 None
 ```
 
