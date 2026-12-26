@@ -97,6 +97,9 @@ The C header has no prepared-converter function and no function for a list of va
 | `Arguments` | `krate`, `function`: names; `variant`: text | a list of argument rows, each with its unit | Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to know which units that function expects. |
 | `FindArgument` | `krate`, `function`, `variant`, `name`: text | one argument row, with its unit | Finds one argument of a function of another ricemath library by its name. Use it when you need the unit of one input. |
 | `CheckArgument` | `argument`: an argument row; `unit`: a unit | a conversion rule from `unit` to the unit of the argument | Tells you if the unit of your value fits an argument, and how to convert it. Use it before you pass a value to a function of another library. |
+| `CallBatch` | `func`: the id of a bulk function; `inputs`: one array of `Double` for each input; `outputs`: one array of `Double` for each result; `status`: an array of `Integer`, one for each row | 0, or a negative code of the C call | Runs a bulk function on a whole column with one call of the C library. Use it when you have many rows to convert. A bad row is NaN in each result, with its code in `status`. |
+| `BulkFind` | `name`: text | the function id, or -1 | Finds the id of a bulk function from its name. Use it to get the id that `CallBatch` needs. |
+| `BulkShape` | `func`: the id of a bulk function | the number of inputs plus 256 times the number of results, or -1 | Tells you how many inputs and results a bulk function has. Use it to size the arrays for `CallBatch`. |
 
 ## Release notes
 

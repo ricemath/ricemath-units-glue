@@ -210,6 +210,24 @@ Module Program
         Require(UnitsGlue.ConvertText(3.0, "ft", "m") > 0.9, "The library does not work after an error")
     End Sub
 
+    ' The bulk column call works from Visual Basic: the id, the shape, a bad row and the error codes.
+    Private Sub BulkCall()
+        Dim id As UInteger = CUInt(UnitsGlue.BulkFind("convert"))
+        Require(UnitsGlue.BulkFind("none") = -1, "An unknown name has an id")
+        Require(UnitsGlue.BulkShape(id) = 3 + 256, "The shape is " & UnitsGlue.BulkShape(id).ToString())
+        Dim values As Double() = {1.0, 2.5, Double.NaN}
+        Dim output As Double() = New Double(2) {}
+        Dim status As Integer() = New Integer(2) {}
+        Dim code As Integer = UnitsGlue.CallBatch(id, New Double()() {values, {0.0}, {0.0}}, New Double()() {output}, status)
+        Require(code = 0, "The call returned " & code.ToString())
+        Require(output(0) = 1.0 AndAlso output(1) = 2.5, "The good rows changed")
+        Require(status(0) = 0 AndAlso status(1) = 0, "A good row has a code")
+        Require(status(2) = 1 AndAlso Double.IsNaN(output(2)), "The bad row is not NaN with code 1")
+        Require(UnitsGlue.CallBatch(99UI, New Double()() {}, New Double()() {}, New Integer() {}) = -1, "An unknown function is not -1")
+        Dim two As Double() = New Double(1) {}
+        Require(UnitsGlue.CallBatch(id, New Double()() {values, {0.0}, {0.0}}, New Double()() {two}, New Integer(1) {}) = -4, "A column of a wrong length is not -4")
+    End Sub
+
     ' Each function name in the table of vb/README.md is a method of the assembly,
     ' and each header function of the C library has a method.
     Private Sub PageNames(root As String)
@@ -250,6 +268,7 @@ Module Program
         Dim failures As Integer = 0
         RunTest("replay: number, Single, array, structure and error", Sub() Replay(args(0)), failures)
         RunTest("a rejected input gives a Visual Basic error", AddressOf RejectedInput, failures)
+        RunTest("the bulk column call works", AddressOf BulkCall, failures)
         RunTest("each function name of the page is in the assembly", Sub() PageNames(args(1)), failures)
         Return If(failures = 0, 0, 1)
     End Function
