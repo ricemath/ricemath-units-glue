@@ -6,11 +6,7 @@ relative. Six library results are compared with exact fractions from the stated 
 Standard library only. Jupyter is not needed.
 """
 
-import ast
-import code
-import contextlib
 import importlib
-import io
 import json
 import re
 import sys
@@ -20,6 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT = ROOT / "notebooks" / "first_steps.ipynb"
 sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from notebook_cells import run_cell
 
 REL = 1e-12
 NUMBER = re.compile(r"-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?")
@@ -34,41 +33,6 @@ REFERENCES = [
     ("convert_text(100.0, 'degC', 'degF')", Fraction(212)),
     ("convert_text(1.0, 'delta_degC', 'K')", Fraction(1)),
 ]
-
-class _CellRunner(code.InteractiveInterpreter):
-    """Run compiled cell code in a namespace; errors are re-raised, not printed."""
-
-    def showtraceback(self, *args, **kwargs):
-        error = sys.exc_info()[1]
-        if error is not None:
-            raise error
-
-
-def run_statements(tree, namespace):
-    """Run the statements of a parsed cell in the shared namespace."""
-    _CellRunner(namespace).runcode(compile(tree, "<cell>", "exec"))
-
-
-def split_last_expression(tree):
-    """Remove and return the last expression statement of a cell, or None."""
-    last_stmt = tree.body[-1] if tree.body else None
-    if isinstance(last_stmt, ast.Expr):
-        tree.body.pop()
-        return ast.Expression(last_stmt.value)
-    return None
-
-
-def run_cell(lines, namespace):
-    """Run one code cell: return the printed text and the repr of the last expression, if any."""
-    code = "\n".join(line for line in lines if not line.startswith("%")) + "\n"
-    tree = ast.parse(code)
-    last = split_last_expression(tree)
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        run_statements(tree, namespace)
-        value = eval(compile(last, "<cell>", "eval"), namespace) if last is not None else None
-    return out.getvalue(), None if value is None else repr(value)
-
 
 def stored_text(cell):
     """Return the stored stdout text and the stored execute_result text of one code cell."""

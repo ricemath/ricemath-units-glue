@@ -4,11 +4,7 @@ The code cells run one after the other in one namespace. The printed text and th
 last expression are stored as the outputs. Standard library only. The same input gives the same bytes.
 """
 
-import ast
-import code
-import contextlib
 import hashlib
-import io
 import json
 import sys
 from pathlib import Path
@@ -17,29 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "notebooks" / "first_steps.md"
 TARGET = ROOT / "notebooks" / "first_steps.ipynb"
 sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-class _CellRunner(code.InteractiveInterpreter):
-    """Run compiled cell code in a namespace; errors are re-raised, not printed."""
-
-    def showtraceback(self, *args, **kwargs):
-        error = sys.exc_info()[1]
-        if error is not None:
-            raise error
-
-
-def run_statements(tree, namespace):
-    """Run the statements of a parsed cell in the shared namespace."""
-    _CellRunner(namespace).runcode(compile(tree, "<cell>", "exec"))
-
-
-def split_last_expression(tree):
-    """Remove and return the last expression statement of a cell, or None."""
-    last_stmt = tree.body[-1] if tree.body else None
-    if isinstance(last_stmt, ast.Expr):
-        tree.body.pop()
-        return ast.Expression(last_stmt.value)
-    return None
-
+from notebook_cells import run_cell
 
 def parse(text):
     """Split the text into (kind, lines) blocks: kind is 'markdown' or 'code'."""
@@ -70,14 +46,7 @@ def parse(text):
 
 def run_code(lines):
     """Run one code cell in the shared namespace; return (stdout text, value repr or None)."""
-    code = "\n".join(line for line in lines if not line.startswith("%")) + "\n"
-    tree = ast.parse(code)
-    last = split_last_expression(tree)
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        run_statements(tree, NAMESPACE)
-        value = eval(compile(last, "<cell>", "eval"), NAMESPACE) if last is not None else None
-    return out.getvalue(), None if value is None else repr(value)
+    return run_cell(lines, NAMESPACE)
 
 
 NAMESPACE = {"__name__": "__notebook__"}
