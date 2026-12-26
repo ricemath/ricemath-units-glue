@@ -9,12 +9,17 @@ use std::process::Command;
 const START: &str = "step \"Ada: AUnit tests for Float and Long_Float\"";
 const END: &str = "else ada_skip \"gprbuild with AUnit\"; fi";
 
-fn gate_step() -> String {
-    let gate = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh"))
-        .expect("read tools/gate.sh");
+/// Returns the Ada step, or `None` when `tools/gate.sh` is not there (the unpacked crate package
+/// does not ship the gate script; the step is then tested only in the checkout).
+fn gate_step() -> Option<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh");
+    if !path.exists() {
+        return None;
+    }
+    let gate = fs::read_to_string(path).expect("read tools/gate.sh");
     let start = gate.find(START).expect("Ada AUnit step start");
     let end = start + gate[start..].find(END).expect("Ada AUnit step end") + END.len();
-    gate[start..end].to_string()
+    Some(gate[start..end].to_string())
 }
 
 fn stub(dir: &Path, name: &str, body: &str) {
@@ -37,13 +42,14 @@ fn bin_dir(tag: &str, with_gprbuild: bool, aunit_ok: bool, build_body: &str) -> 
 }
 
 /// Runs the step in bash with `path_dir` as the only folder on PATH; returns (status, output).
-fn run_step(path_dir: &Path, obj: &Path) -> (i32, String) {
+fn run_step(path_dir: &Path, obj: &Path) -> Option<(i32, String)> {
+    let step = gate_step()?;
     let script = format!(
         "set -euo pipefail\nfail() {{ printf 'gate: ERROR: %s\\n' \"$*\" >&2; exit 1; }}\n\
          step() {{ printf '\\n== %s\\n' \"$*\"; }}\nada_skip() {{ printf 'SKIPPED: %s\\n' \"$1\"; }}\n\
          ada_obj='{}'\n{}\n",
         obj.display(),
-        gate_step()
+        step
     );
     let out = Command::new("/bin/bash")
         .arg("-c")
@@ -56,7 +62,7 @@ fn run_step(path_dir: &Path, obj: &Path) -> (i32, String) {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    (out.status.code().unwrap_or(-1), text)
+    Some((out.status.code().unwrap_or(-1), text))
 }
 
 #[test]
@@ -69,7 +75,7 @@ fn syntax_error_fails_with_compiler_message_and_no_skip() {
         true,
         "echo 'ada/tests/test_float.adb:12:05: error: \"begni\" is not a valid statement' >&2; exit 1",
     );
-    let (code, text) = run_step(&dir, &dir.join("obj"));
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("test_float.adb:12:05: error"), "{text}");
     assert!(!text.contains("SKIPPED"), "{text}");
@@ -80,7 +86,7 @@ fn syntax_error_fails_with_compiler_message_and_no_skip() {
 fn missing_aunit_exits_one_and_names_aunit() {
     // Given gprbuild installed and no AUnit, when the step runs, then it exits 1 and the message names AUnit.
     let dir = bin_dir("noaunit", true, false, "exit 0");
-    let (code, text) = run_step(&dir, &dir.join("obj"));
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
     assert_eq!(code, 1, "{text}");
     assert!(text.contains("AUnit"), "{text}");
     assert!(!text.contains("RUNNER-RAN"), "{text}");
@@ -90,7 +96,7 @@ fn missing_aunit_exits_one_and_names_aunit() {
 fn missing_gprbuild_prints_the_skip_line_and_continues() {
     // Given no gprbuild, when the step runs, then it prints the same SKIPPED line as before and exits 0.
     let dir = bin_dir("nogprbuild", false, false, "");
-    let (code, text) = run_step(&dir, &dir.join("obj"));
+    let Some((code, text)) = run_step(&dir, &dir.join("obj")) else { return };
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("SKIPPED: gprbuild with AUnit"), "{text}");
 }
@@ -102,7 +108,7 @@ fn good_build_runs_the_test_runner() {
     let obj = dir.join("obj");
     fs::create_dir_all(obj.join("tests")).expect("obj folder");
     fs::copy(dir.join("test_runner"), obj.join("tests/test_runner")).expect("copy runner");
-    let (code, text) = run_step(&dir, &obj);
+    let Some((code, text)) = run_step(&dir, &obj) else { return; };
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("RUNNER-RAN"), "{text}");
 }
