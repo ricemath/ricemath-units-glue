@@ -590,16 +590,11 @@ for number, line in enumerate(workflow.splitlines(), 1):
         require(not match.group(1).startswith("ricemath/"), f"maven.yml:{number}: uses another repository workflow")
 PY_POM
 
-<<<<<<< HEAD
-step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
-bash tools/vb_gate.sh
-=======
 step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
 bash tools/kotlin_gate.sh
 
-step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
-bash tools/swift_gate.sh
->>>>>>> origin/dev-001
+step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
+bash tools/vb_gate.sh
 
 step "PHP: required tool php 8.2 with ffi, generated declarations, php -l, coverage, replay, errors, loader and page tests"
 bash tools/php_gate.sh

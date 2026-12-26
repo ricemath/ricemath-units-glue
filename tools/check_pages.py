@@ -19,13 +19,8 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     *("Ada|docs/ada.md", "Kotlin|kotlin/README.md"),
     *("Fortran|fortran/README.md", "MATLAB and Octave|docs/matlab.md"),
     *("C# and .NET|csharp/README.md", "Excel|docs/excel.md"),
-<<<<<<< HEAD
-    *("PHP (under construction)|#php", "Swift (under construction)|#swift"),
+    *("PHP|php/README.md", "Swift (under construction)|#swift"),
     *("Visual Basic|vb/README.md", "COBOL|cobol/README.md"),
-=======
-    *("PHP|php/README.md", "Swift|swift/README.md"),
-    *("Visual Basic (under construction)|#vb", "COBOL|cobol/README.md"),
->>>>>>> origin/dev-001
 )
 _PAIRS = [x.split("|") for x in _LINKS]
 LANGUAGES = "**Languages:** " + " | ".join(
@@ -51,13 +46,9 @@ PAGES = (
     "fortran/README.md",
     "cobol/README.md",
     "java/README.md",
-<<<<<<< HEAD
     "vb/README.md",
-=======
-    "swift/README.md",
     "kotlin/README.md",
     "php/README.md",
->>>>>>> origin/dev-001
     "csharp/README.md",
     "r/README.md",
 )
