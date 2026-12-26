@@ -100,6 +100,18 @@ call_batch_stats(0, &[&[1.0, f64::NAN, 3.0], &[0.0], &[0.0]], None, None, 3, 0, 
 assert_eq!((sum.count(), sum.failed()), (2, 1));
 ```
 
+## Statistics in the same call (C)
+
+In C, `rm_unitsglue_call_batch_stats` takes `first_row` and an array with one pointer to an
+`RmUnitsglueStats` for each result column; NULL means none. The first field of the structure is its
+own size (`sizeof`), so that it can grow later; a size that is not valid gives -6. Make each summary
+with `rm_unitsglue_summary_init`, read it with `rm_unitsglue_summary_count`, `_failed`, `_mean`,
+`_std_dev`, `_min` and `_max`, and join the structures of separate threads with
+`rm_unitsglue_stats_merge`. The statistics describe the results of the formula, not the uncertainty
+of the inputs. A failed row is counted and left out. A percentile from a histogram is a range between
+two bin edges. With a NULL `stats` the result bits are those of `rm_unitsglue_call_batch`. The result
+column can be NULL when only the statistics are wanted.
+
 ## Threads
 
 Cut the rows into parts and run each part on its own thread. Join the results: they equal one

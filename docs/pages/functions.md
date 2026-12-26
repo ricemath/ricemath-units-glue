@@ -332,6 +332,103 @@ These Rust functions run a bulk call and give statistics of the results in the s
 - **How it fits:** use it after `call_batch_stats` on each thread.
 - **Sources:** Chan, T. F., Golub, G. H. and LeVeque, R. J. (1983), Algorithms for Computing the Sample Variance: Analysis and Recommendations, The American Statistician 37(3), 242-247, doi:10.1080/00031305.1983.10483115 (locator missing, read none). The formula is derived in the source of `ricemath_core::bulk::RunningSummary`.
 
+## Statistics in a C call
+
+These C functions give the statistics of the Rust `call_batch_stats` to a C user, in the same pass. The statistics describe the results of the formula, not the uncertainty of the inputs. A failed row is counted and left out of the mean, the limits and the histogram. A percentile from a histogram is a range between two bin edges, not one number. The structure `RmUnitsglueStats` has its own size as the first field, so that it can grow later. A part that is NULL or zero is not wanted.
+
+### `rm_unitsglue_call_batch_stats`
+**In plain words:** Converts a whole column in C and gives the summary, the rows below and above limits, a histogram and a summary for each group in the same pass. The result column can be NULL when only the statistics are wanted.
+- **Inputs:** as `rm_unitsglue_call_batch`, and `first_row` (the number of the first row of this call in the whole file), and `stats`: NULL, or one pointer to an `RmUnitsglueStats` for each result column (a NULL entry means none for that column).
+- **Result:** 0, or a negative code: -1 to -5 as `rm_unitsglue_call_batch`, -6 for a size field that is not valid, -7 for a statistics part that is wrong (group number too large, too few group numbers, bad histogram, more than 16 limits or 512 bins).
+- **It fails when:** the call is wrong, the size field is smaller than the struct of version 1, larger than 4096 or not a multiple of 8, or a part is wrong. Nothing is written outside the size that the caller gave, and nothing is recorded.
+- **Method:** the call runs `call_batch_stats` of the Rust library; the histogram bin counts, the limit counts and the summaries continue over chunks.
+- **More detail:** with `stats` NULL the status and the result bits are those of `rm_unitsglue_call_batch`, which is unchanged. Make each summary with `rm_unitsglue_summary_init`.
+- **How it fits:** read a summary with `rm_unitsglue_summary_count`, `rm_unitsglue_summary_failed`, `rm_unitsglue_summary_mean`, `rm_unitsglue_summary_std_dev`, `rm_unitsglue_summary_min` and `rm_unitsglue_summary_max`; join threads with `rm_unitsglue_stats_merge`.
+- **Sources:** Welford, B. P. (1962), Note on a Method for Calculating Corrected Sums of Squares and Products, Technometrics 4(3), 419-420, doi:10.1080/00401706.1962.10490022, and Chan, T. F., Golub, G. H. and LeVeque, R. J. (1983), Algorithms for Computing the Sample Variance: Analysis and Recommendations, The American Statistician 37(3), 242-247, doi:10.1080/00031305.1983.10483115 (locator missing, read none for both). The C layer calls the Rust statistics code and calculates nothing a second time.
+
+### `rm_unitsglue_stats_merge`
+**In plain words:** Joins the statistics of two parts in C, for example of four threads that each had its own first row.
+- **Inputs:** `into` and `other`: statistics structures with the same parts (the same limits, histogram edges and bins, number of groups).
+- **Result:** 0, -5 for a null pointer, -6 for a size field that is not valid, -7 when the parts do not fit.
+- **It fails when:** the parts do not fit or a size field is not valid.
+- **Method:** the summaries and the limits are merged by `merge_statistics` of the Rust library; the histogram counts add.
+- **More detail:** the counts and the smallest and largest value with their rows agree with one call; the last bits of the mean and the standard deviation can differ.
+- **How it fits:** use it after `rm_unitsglue_call_batch_stats` on each thread.
+- **Sources:** Chan, T. F., Golub, G. H. and LeVeque, R. J. (1983), Algorithms for Computing the Sample Variance: Analysis and Recommendations, The American Statistician 37(3), 242-247, doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_init`
+**In plain words:** Makes an empty summary in a block that the caller owns.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, or -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_merge`
+**In plain words:** Joins one summary into another.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, or -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_count`
+**In plain words:** Gives the number of good rows of a summary.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** The count.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_failed`
+**In plain words:** Gives the number of failed rows of a summary. A failed row is counted and left out.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** The count.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_mean`
+**In plain words:** Gives the mean of the good rows.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, -7 when there is no good row, -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_std_dev`
+**In plain words:** Gives the sample standard deviation of the good rows.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, -7 when there are fewer than two good rows, -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_min`
+**In plain words:** Gives the smallest result and its row in the whole file.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, -7 when there is no good row, -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+### `rm_unitsglue_summary_max`
+**In plain words:** Gives the largest result and its row in the whole file.
+- **Inputs:** a pointer to a summary made by `rm_unitsglue_summary_init`.
+- **Result:** 0, -7 when there is no good row, -5 for a null pointer.
+- **It fails when:** a pointer is null, or there is no value to give.
+- **Method:** it reads the state that `rm_unitsglue_call_batch_stats` fills; the statistics describe the results of the formula, not the uncertainty of the inputs.
+- **How it fits:** see [rm_unitsglue_call_batch_stats](#rm_unitsglue_call_batch_stats).
+- **Sources:** the same as `rm_unitsglue_call_batch_stats`: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
+
+
 ## Release notes
 
 See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md) for what is new in each release.

@@ -1,6 +1,7 @@
 {
   "bulk_functions": 3,
   "rust_statistics": ["call_batch_stats", "call_batch_stats_f32", "merge_statistics"],
+  "c_statistics": ["rm_unitsglue_call_batch_stats", "rm_unitsglue_stats_merge"],
   "languages": ["C", "C#", "Fortran", "Go", "Java", "JavaScript", "MATLAB", "Python", "R", "Rust"],
   "timings": [
     {"function": "convert", "rows": 1000, "loop_ns_per_row": 892.8, "bulk_ns_per_row": 17.6},

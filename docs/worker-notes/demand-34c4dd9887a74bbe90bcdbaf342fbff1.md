@@ -4,3 +4,4 @@ t1: read capi/gen; writing C stats fns in capi/src/lib.rs (opaque summary blob, 
 t2: wrote C fns in capi/src/lib.rs, builds; next clippy, gen_capi, tests, docs
 t3: C fns + capi/tests/bulk_statistics_c.rs pass (7). next: clippy tests, docs (functions.md Sources, bulk-data.md, facts json, CHANGELOG, c-api.md), gate pieces
 t4: tests clippy-clean. next docs: functions.md, bulk-data.md, facts json, CHANGELOG, c-api.md; run python checks + bulk tests
+t5: docs written; running cargo tests for docs/bulk/capi

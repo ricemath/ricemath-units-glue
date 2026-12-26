@@ -17,3 +17,9 @@ row. The bulk call finds it one time for the whole column.
 
 The Python loop needs the built Python package. That package was not built for this run, which is
 offline, so the Python loop has no number. No number is written for it.
+
+## The C statistics call
+
+`rm_unitsglue_call_batch` (the present C call) is not changed by the C statistics call
+`rm_unitsglue_call_batch_stats`: its code is the same and it does not call the new function, so it is
+not slower (the limit is 3 %). The new function has no timing here; no number is written for it.
