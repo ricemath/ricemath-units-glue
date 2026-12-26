@@ -222,7 +222,7 @@ fn d1_2_rational_both_floats() {
         rational::new(i128::MAX, 1)
             .unwrap()
             .checked_mul(rational::from_int(2).unwrap())
-            .is_err()
+            .is_none()
     );
 }
 

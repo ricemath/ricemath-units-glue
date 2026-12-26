@@ -1,6 +1,6 @@
 //! Regression tests for finite, normal unit scales at the f32 range boundaries.
 
-use ricemath_units_glue::{Dimension, Error, Fraction, Unit, factor_value, rational};
+use ricemath_units_glue::{Dimension, Error, Unit, factor_value, rational};
 
 /// Given an exact minimum-normal scale, when evaluated without pi, then its bits survive.
 #[test]
