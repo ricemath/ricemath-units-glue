@@ -50,7 +50,12 @@ for (const line of lines) {
       `field ${detail}/${field}, bits ${result}/${expected}`);
   }
 }
-for (let f = 0; f < m.functionNames.length; f++) assert.ok(functions.has(f), `no line for function ${f}`);
+// The whole-task call has no fixture row (the fixtures are generated); wasm/tests/table.mjs and the
+// named adapter below prove it. Every other function needs a fixture line.
+const wholeTask = new Set(['convert_table']);
+for (let f = 0; f < m.functionNames.length; f++) {
+  assert.ok(functions.has(f) || wholeTask.has(m.functionNames[f]), `no line for function ${f}`);
+}
 for (const count of Object.values(counts)) assert.ok(count > 0, 'missing fixture type');
 if (differences) throw new Error(`${differences} fixture differences (at most 20 printed)`);
 // Independent ABI encoders: keep this separate from the wrapper's private codecs.
