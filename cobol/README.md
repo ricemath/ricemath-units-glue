@@ -85,6 +85,31 @@ A function returns `RM-OK` (0) when it works. Any other number is an error, and 
 
 The group `DETAIL-AREA` gets the field name in `DETAIL-FIELD` and the reason in `DETAIL-REASON` (text, filled with spaces). The bits of `DETAIL-SET` (`RM-DETAIL-EXPECTED`, `RM-DETAIL-FOUND`, `RM-DETAIL-INDEX`, `RM-DETAIL-EXPECTED-VALUE`, `RM-DETAIL-FOUND-VALUE`) tell which number fields hold a value.
 
+## Numbers with an uncertainty
+
+The call `rm_unitsglue_convert_text_u` converts a value together with its standard deviation. The plain `rm_unitsglue_convert_text` does not change. See [the guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
+- `std_dev` is a `USAGE COMP-2` that goes `BY VALUE`, after the value. It has the unit of the value. 0 means exact.
+- The result is the group `MEASURED-OUT` of `RMGLUE.cpy` (16 bytes): `MEAS-VALUE` and `MEAS-STD-DEV`, both `COMP-2`. The value has the bits of the plain call.
+- A temperature `std_dev` is a difference: it is multiplied by the absolute value of the factor, and the offset is never added.
+- A `std_dev` that is negative, infinite or NaN gives `RM-INVALID-INPUT`, and `DETAIL-FIELD` is `std_dev`.
+
+```cobol
+           CALL STATIC "rm_unitsglue_convert_text_u"
+               USING BY VALUE AMOUNT
+                     BY VALUE STD-DEV
+                     BY REFERENCE FROM-TEXT
+                     BY VALUE FROM-LEN
+                     BY REFERENCE TO-TEXT
+                     BY VALUE TO-LEN
+                     BY REFERENCE MEASURED-OUT
+                     BY REFERENCE DETAIL-AREA
+               RETURNING STATUS-CODE
+           END-CALL
+```
+
+The test `cobol/tests/replay_measured.cob` replays the rows that the Rust library computes, and the edge cases.
+
 ## Functions
 
 Each function has the C name `rm_unitsglue_` and the name below. Each returns a status. Results are written to the fields that you pass `BY REFERENCE`.

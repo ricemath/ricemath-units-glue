@@ -493,6 +493,9 @@ Units, ranges, failures and precision of these items are in the binding text aud
 | rm_unitsglue_root_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
 | rm_unitsglue_symbol_of | gap: no documented example; exercised by capi/tests/smoke.c |
 | rm_unitsglue_symbol_of_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_bulk_find | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
+| rm_unitsglue_bulk_shape | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
+| rm_unitsglue_call_batch | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
 | rm_unitsglue_version | gap: no documented example; exercised by capi/tests/smoke.c |
 
 ### Go public-item example map (D6.5 Go part)

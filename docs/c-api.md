@@ -627,6 +627,10 @@ The header `ricemath_unitsglue_uncertain.h` adds four calls. The plain header do
 - **Errors:** A `std_dev` that is negative, infinite or NaN returns the kind `INVALID_INPUT` at the parameter `std_dev`, and the detail field is `std_dev`. A converted `std_dev` that is too large to hold gives the same error, not infinity. `out` is not changed on an error.
 - **Example:** 68 degF with `std_dev` 1.8 converted to degC gives `value` 20 and `std_dev` 1.
 
+## Bulk calls
+
+`rm_unitsglue_call_batch` runs one function on many rows: you give the function id, the number of rows, an array of input pointers, an array of output pointers and the status array. `rm_unitsglue_bulk_find` gives the id of a function from its name. A bad row has NaN and a status that is not 0. An input of length 1 is used for every row. A bulk call has no formula of its own: each row uses the plain function, and its sources are in [the function list](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/functions.md). See [the bulk guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/guide/bulk-data.md).
+
 ## Errors
 
 Every operation returns an `int32_t` status. Success is code 0. A failure is either the kind alone or `kind + 256 * (position + 1)`. Use `rm_unitsglue_error_kind(code)` (equal to `code & 255`) to read the kind. Use `rm_unitsglue_error_kind_name(code)` to read a static name with a trailing zero. For a nonzero code, `code / 256 - 1` is the zero-based position of the C argument, or -1 when no argument matched. It is not a byte offset in the text.

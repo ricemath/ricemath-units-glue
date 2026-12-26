@@ -4,6 +4,7 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
+- Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python. Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
 - C release archives for Windows on ARM64 and for the processor levels x86-64-v3 and x86-64-v4 (see [the C guide](docs/c-api.md)).
 - LibreOffice Calc extension (`.oxt`) over the C library: see [libreoffice/README.md](libreoffice/README.md); built by `tools/build_oxt.py`.
 - C library with 37 exported functions, caller-owned error details and a checked [C99 example and guide](docs/c-api.md).
@@ -14,6 +15,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 - Rust and C: convert a value together with its standard deviation (`Measured`, `convert_u`, `convert_text_u`, `Converter::apply_u`; C header `ricemath_unitsglue_uncertain.h`). A temperature offset is never added to the standard deviation.
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
+- COBOL (`rm_unitsglue_convert_text_u`, `MEASURED-OUT`), Excel (`UNITSGLUE.CONVERT_TEXT_U`) and the Excel XLL (`UNITSGLUE.CONVERT_TEXT_U`): convert a value together with its standard deviation. Each replays the Rust rows in the gate. New guide page: [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md).
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
 - PHP package `RiceMath\UnitsGlue` over the C library through `ext-ffi`, with a user page ([php/README.md](php/README.md)); build it from a checkout. It is not in a package registry.
 
