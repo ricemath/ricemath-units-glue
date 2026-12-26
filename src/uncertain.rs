@@ -46,7 +46,7 @@ impl<T: Float> Measured<T> {
     /// [`Measured::exact`].
     /// # References
     ///
-    /// - Method: docs/methods/uncertain.md#measurednew.
+    /// - Method: `docs/methods/uncertain.md#measurednew`.
     pub fn new(value: T, std_dev: T) -> Result<Self, Error> {
         if !std_dev.is_finite() {
             return Err(invalid("std_dev", "must be finite"));
@@ -74,7 +74,7 @@ impl<T: Float> Measured<T> {
     /// [`Measured::new`].
     /// # References
     ///
-    /// - Method: docs/methods/uncertain.md#measuredvalue.
+    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -97,7 +97,7 @@ impl<T: Float> Measured<T> {
     /// [`Measured::std_dev`].
     /// # References
     ///
-    /// - Method: docs/methods/uncertain.md#measuredvalue.
+    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
@@ -117,7 +117,7 @@ impl<T: Float> Measured<T> {
     /// [`Measured::value`].
     /// # References
     ///
-    /// - Method: docs/methods/uncertain.md#measuredvalue.
+    /// - Method: `docs/methods/uncertain.md#measuredvalue`.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev
@@ -146,7 +146,7 @@ impl<T: Float> Converter<T> {
     /// [`Converter::apply`].
     /// # References
     ///
-    /// - Method: docs/methods/uncertain.md#converterapply_u.
+    /// - Method: `docs/methods/uncertain.md#converterapply_u`.
     /// - jcgm2008 (Joint Committee for Guides in Metrology, 2008): formula, locator missing; not read.
     /// - Gap: propagation of uncertainty (JCGM 100:2008) was not read.
     pub fn apply_u(&self, value: Measured<T>) -> Result<Measured<T>, Error> {

@@ -83,7 +83,7 @@ impl Unit {
     /// [`crate::factor_value`] evaluates a scale in either float type.
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitnew.
+    /// - Method: `docs/methods/unit.md#unitnew`.
     pub fn new(dimension: Dimension, factor: Fraction, pi: i32) -> Result<Self, Error> {
         if !factor.is_positive() {
             return Err(invalid("factor", "must be greater than 0"));
@@ -108,7 +108,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn dimension(&self) -> Dimension {
         self.dimension
@@ -124,7 +124,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn factor(&self) -> Fraction {
         self.factor
@@ -141,7 +141,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
@@ -157,7 +157,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn offset(&self) -> Fraction {
         self.offset
@@ -174,7 +174,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn value(&self) -> f64 {
         self.value
@@ -190,7 +190,7 @@ impl Unit {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#unitdimension.
+    /// - Method: `docs/methods/unit.md#unitdimension`.
     #[must_use]
     pub const fn is_affine(&self) -> bool {
         !self.offset.is_zero()
@@ -251,7 +251,7 @@ impl Conversion {
     /// [`crate::conversion`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#conversionratio.
+    /// - Method: `docs/methods/unit.md#conversionratio`.
     #[must_use]
     pub const fn ratio(&self) -> Fraction {
         self.ratio
@@ -267,7 +267,7 @@ impl Conversion {
     /// [`crate::conversion`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#conversionratio.
+    /// - Method: `docs/methods/unit.md#conversionratio`.
     #[must_use]
     pub const fn pi(&self) -> i32 {
         self.pi
@@ -283,7 +283,7 @@ impl Conversion {
     /// [`crate::conversion`].
     /// # References
     ///
-    /// - Method: docs/methods/unit.md#conversionratio.
+    /// - Method: `docs/methods/unit.md#conversionratio`.
     #[must_use]
     pub const fn zero(&self) -> Fraction {
         self.zero

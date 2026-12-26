@@ -90,7 +90,7 @@ fn write_bytes(buf: &mut [u8], position: &mut usize, bytes: &[u8]) -> Result<(),
 /// [`symbol_of`].
 /// # References
 ///
-/// - Method: docs/methods/format.md#format_base.
+/// - Method: `docs/methods/format.md#format_base`.
 pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
     let mut digits = [0_u8; 11];
     let mut needed = 0;
@@ -148,7 +148,7 @@ pub fn format_base(d: Dimension, buf: &mut [u8]) -> Result<&str, Error> {
 /// [`format_base`].
 /// # References
 ///
-/// - Method: docs/methods/format.md#symbol_of.
+/// - Method: `docs/methods/format.md#symbol_of`.
 /// - bipm2019 (Bureau International des Poids et Mesures, 2019): constants, locator missing; not read.
 /// - Gap: the symbols of the table come from the SI Brochure and NIST SP 811; no source text was read.
 pub fn symbol_of(u: &Unit) -> Result<&'static str, Error> {

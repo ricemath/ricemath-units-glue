@@ -62,7 +62,7 @@ impl Dimension {
     /// [`Self::is_dimensionless`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensionnew.
+    /// - Method: `docs/methods/dimension.md#dimensionnew`.
     #[must_use]
     pub const fn new(m: i32, l: i32, t: i32, i: i32, theta: i32, n: i32, j: i32) -> Self {
         Self {
@@ -80,7 +80,7 @@ impl Dimension {
     /// [`Self::new`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensionis_dimensionless.
+    /// - Method: `docs/methods/dimension.md#dimensionis_dimensionless`.
     #[must_use]
     pub const fn is_dimensionless(self) -> bool {
         let [a, b, c, d, e, f, g] = self.exponents;
@@ -124,7 +124,7 @@ impl Dimension {
     /// [`Self::div`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensionmul.
+    /// - Method: `docs/methods/dimension.md#dimensionmul`.
     pub const fn mul(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Add)
     }
@@ -143,7 +143,7 @@ impl Dimension {
     /// [`Self::mul`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensiondiv.
+    /// - Method: `docs/methods/dimension.md#dimensiondiv`.
     pub const fn div(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Sub)
     }
@@ -162,7 +162,7 @@ impl Dimension {
     /// [`Self::pow_ratio`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensionpowi.
+    /// - Method: `docs/methods/dimension.md#dimensionpowi`.
     pub const fn powi(self, p: i32) -> Result<Self, Error> {
         self.pow_ratio(p, 1)
     }
@@ -185,7 +185,7 @@ impl Dimension {
     /// [`Self::powi`].
     /// # References
     ///
-    /// - Method: docs/methods/dimension.md#dimensionpow_ratio.
+    /// - Method: `docs/methods/dimension.md#dimensionpow_ratio`.
     pub const fn pow_ratio(self, p: i32, q: i32) -> Result<Self, Error> {
         if q == 0 {
             return Err(invalid("q", "must not be 0"));

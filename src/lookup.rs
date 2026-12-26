@@ -71,7 +71,7 @@ use crate::{Error, PREFIXES, Prefix, UNITS, Unit, rational};
 /// [`crate::parse_unit`].
 /// # References
 ///
-/// - Method: docs/methods/lookup.md#find_unit.
+/// - Method: `docs/methods/lookup.md#find_unit`.
 /// - bipm2019 (Bureau International des Poids et Mesures, 2019): constants, locator missing; not read.
 /// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
 /// - Gap: the unit and prefix table comes from the SI Brochure and NIST SP 811; no source text was read.
@@ -119,7 +119,7 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
 /// [`find_unit`].
 /// # References
 ///
-/// - Method: docs/methods/lookup.md#find_prefix.
+/// - Method: `docs/methods/lookup.md#find_prefix`.
 /// - bipm2019 (Bureau International des Poids et Mesures, 2019): constants, locator missing; not read.
 /// - Gap: the prefix table comes from the SI Brochure; no source text was read.
 pub fn find_prefix(symbol: &str) -> Result<&'static Prefix, Error> {

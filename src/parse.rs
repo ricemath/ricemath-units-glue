@@ -244,7 +244,7 @@ impl Parser<'_> {
 /// [`convert_text`].
 /// # References
 ///
-/// - Method: docs/methods/parse.md#parse_unit.
+/// - Method: `docs/methods/parse.md#parse_unit`.
 pub fn parse_unit(text: &str) -> Result<Unit, Error> {
     let trimmed = text.trim_matches(' ');
     if let Some(row) = UNITS

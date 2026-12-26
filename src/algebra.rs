@@ -66,7 +66,7 @@ fn make(dimension: Dimension, factor: Fraction, pi: i32) -> Result<Unit, Error> 
 /// [`quotient`] divides units; [`power`] repeats a unit factor.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#product.
+/// - Method: `docs/methods/algebra.md#product`.
 pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
@@ -106,7 +106,7 @@ pub fn product(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 /// [`product`] multiplies units; [`power`] can form a reciprocal unit.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#quotient.
+/// - Method: `docs/methods/algebra.md#quotient`.
 pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
     linear(a, "a")?;
     linear(b, "b")?;
@@ -149,7 +149,7 @@ pub fn quotient(a: &Unit, b: &Unit) -> Result<Unit, Error> {
 /// [`root`] takes exact roots; [`product`] combines distinct units.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#power.
+/// - Method: `docs/methods/algebra.md#power`.
 pub fn power(u: &Unit, k: i32) -> Result<Unit, Error> {
     linear(u, "u")?;
     let d = u.dimension().powi(k)?;
@@ -210,7 +210,7 @@ fn exact_root(x: u128, n: u32) -> Option<u128> {
 /// [`power`] forms integer powers; [`quotient`] divides distinct units.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#root.
+/// - Method: `docs/methods/algebra.md#root`.
 pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
     linear(u, "u")?;
     let k = u32::try_from(n)
@@ -265,7 +265,7 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
 /// [`conversion`] returns an exact map between units; [`Unit::value`] returns the stored `f64` scale.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#factor_value.
+/// - Method: `docs/methods/algebra.md#factor_value`.
 /// - Gap: the rounding of the float value has no source that was read.
 pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
     unit::factor_value(u.factor(), u.pi())
@@ -310,7 +310,7 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// [`factor_value`] evaluates only one unit's scale.
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#conversion.
+/// - Method: `docs/methods/algebra.md#conversion`.
 /// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
 /// - Note: the zero points of the temperature scales are given as commonly known; no source text was read
 /// - Gap: the zero points and factors come from NIST SP 811 and the SI Brochure; no source text was read.

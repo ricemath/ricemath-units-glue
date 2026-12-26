@@ -60,7 +60,7 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 /// [`find_argument`].
 /// # References
 ///
-/// - Method: docs/methods/signature.md#arguments.
+/// - Method: `docs/methods/signature.md#arguments`.
 pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static [Argument], Error> {
     if !ARGUMENTS.iter().any(|row| row.krate == krate) {
         return Err(invalid("krate", "not in the signature table"));
@@ -100,7 +100,7 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 /// [`arguments`].
 /// # References
 ///
-/// - Method: docs/methods/signature.md#find_argument.
+/// - Method: `docs/methods/signature.md#find_argument`.
 pub fn find_argument(
     krate: &str,
     function: &str,

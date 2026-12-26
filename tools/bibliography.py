@@ -61,8 +61,7 @@ def scan(root: pathlib.Path, modules: list[str]) -> dict[str, tuple[str, int]]:
 
 def slug(heading: str) -> str:
     """Make the anchor of a heading, in the style of GitHub."""
-    text = re.sub(r"[^a-z0-9 _-]", "", heading.lower().replace("`", ""))
-    return text.strip().replace(" ", "-")
+    return re.sub(r"[^a-z0-9 _-]", "", heading.lower().replace("`", "")).strip().replace(" ", "-")
 
 
 def sections(root: pathlib.Path, mod: str) -> dict[str, str]:
@@ -334,7 +333,7 @@ def refs_block(name: str, entry: dict, reg: Register, indent: str) -> list[str]:
     if entry.get("kind") == "same-as":
         lines.append(f"- Same method as `{entry.get('of')}`.")
     else:
-        lines.append(f"- Method: {entry.get('method')}.")
+        lines.append(f"- Method: `{entry.get('method')}`.")
     for ref in entry.get("refs", []):
         work = reg.works.get(ref.get("work"), {})
         short = (work.get("authors") or ["?"])[0]
@@ -377,7 +376,7 @@ def sources_line(entry: dict, *, gap: bool) -> str:
         refs = ", ".join(
             f"{r.get('work')} ({READ_WORDS.get(r.get('read'), '')})" for r in entry.get("refs", [])
         )
-        text = f"{entry.get('method')}" + (f"; {refs}" if refs else "")
+        text = str(entry.get("method")) + (f"; {refs}" if refs else "")
     return f"- **Sources:** {text}" + ("; listed as a gap" if gap else "") + "."
 
 
@@ -470,7 +469,7 @@ def run_check(reg: Register) -> int:
 
 def main(argv: list[str]) -> int:
     """Run --check or --write."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--write", action="store_true")
