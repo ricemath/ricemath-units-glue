@@ -593,6 +593,9 @@ PY_POM
 step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
 bash tools/kotlin_gate.sh
 
+step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
+bash tools/swift_gate.sh
+
 step "PHP: required tool php 8.2 with ffi, generated declarations, php -l, coverage, replay, errors, loader and page tests"
 bash tools/php_gate.sh
 
