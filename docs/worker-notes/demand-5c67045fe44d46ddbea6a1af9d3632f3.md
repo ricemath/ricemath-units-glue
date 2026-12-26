@@ -1,3 +1,4 @@
 - plan: read AGENTS.md, src/whole_task.rs; add C (capi), wasm, python convert_table + tests + docs. Check git log first.
 - C design: capi export per row via g::convert_table 1-row slices; new abi kinds vals/vals_out/texts; Rd impls
 - C export + header done, committed. next: capi tests, wasm name table, python
+- wasm Rust call 17 convert_table done (measured renumbered 18,19). next: wasm test, JS wrapper+d.ts, capi tests, python
