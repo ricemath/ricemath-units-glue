@@ -568,7 +568,7 @@ export!("Converts a table of values, each with its own unit text, to one unit `t
             }
             let text = txt(*u, *l)?;
             let (mut o, mut e) = ([V::NAN], [None]);
-            let r = g::convert_table(&[*v], &[text], txt(to, to_len)?, &mut o, &mut e)?;
+            let r = g::whole_task::convert_table(&[*v], &[text], txt(to, to_len)?, &mut o, &mut e)?;
             if let (Some(po), Some(ps)) = (os.get_mut(i), ss.get_mut(i)) {
                 *po = o.first().copied().unwrap_or(V::NAN);
                 *ps = e.first().copied().flatten().map_or(0, |x| error_code(&x, &[]));
