@@ -3,3 +3,4 @@ fixed core_fraction.rs lints; rerun gate
 replaced expect test with source check
 - 2026-12-26T07:57:20Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-9d2c14779e7947c1b7e59cea76efc0ac.md, tests/core_fraction.rs, tools/check_core_snapshot.py.
 fixed validation_report pq format
+gate stuck at validation_report example Display of Fraction; fixing p/q text

@@ -279,7 +279,8 @@ mod fixtures {
             d.parse().map_err(|e| format!("{d:?}: {e}"))?,
         )
         .map_err(|e| format!("{value:?}: {e:?}"))?;
-        Ok(convert_exact(r, &unit_of(from)?, &unit_of(to)?).map(|x| x.to_string()))
+        Ok(convert_exact(r, &unit_of(from)?, &unit_of(to)?)
+            .map(|x| format!("{}/{}", x.numer(), x.denom())))
     }
 
     fn format_base_row(s: &str) -> Result<Result<String, Error>, String> {
