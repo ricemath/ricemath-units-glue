@@ -8,6 +8,7 @@
 #include <winnls.h>
 #include <libloaderapi.h>
 #include "ricemath_unitsglue.h"
+#include "ricemath_unitsglue_uncertain.h"
 #include <limits.h>
 #include <string.h>
 static ExcelCallback excel;
@@ -176,6 +177,12 @@ static XLOPER12 *scalar(int operation, double value, XLOPER12 *a, XLOPER12 *b) {
     else { RmUnitsglueUnit u = {0}; RmUnitsglueUnit v = {0}; code = unit_input(a, &u); if (code == 0) { code = unit_input(b, &v); } if (code == 0) { code = rm_unitsglue_convert(value, &u, &v, &out, NULL); } }
     if (code != 0) { return error(code); } result.xltype = xltypeNum; result.val.num = out; return &result;
 }
+static XLOPER12 *measured(double value, double std_dev, XLOPER12 *a, XLOPER12 *b) {
+    uint8_t from[4096]; uint8_t to[4096]; size_t n = 0; size_t m = 0; rm_measured_out out = {0, 0}; int32_t code = text_input(a, from, &n);
+    if (code == 0) { code = text_input(b, to, &m); }
+    if (code == 0) { code = rm_unitsglue_convert_text_u(value, std_dev, from, n, to, m, &out, NULL); }
+    if (code != 0) { return error(code); } number_cell(0, out.value); number_cell(1, out.std_dev); return array_result(2, 2);
+}
 static XLOPER12 *exact(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c) {
     XLOPER12 v[2]; RmUnitsglueRational r = {0}; RmUnitsglueRational out = {0}; RmUnitsglueUnit u = {0}; RmUnitsglueUnit w = {0}; int32_t code = multi(a, v, 2);
     if (code == 0) { code = big_input(&v[0], &r.num); } if (code == 0) { code = big_input(&v[1], &r.den); }
@@ -203,6 +210,7 @@ enum { OP_product = 0, OP_quotient = 1, OP_power = 2, OP_root = 3, OP_factor_val
 #define DECL_unary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a)
 #define DECL_pairmap(name) DECL_pair(name)
 #define DECL_scalar(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double value, XLOPER12 *a, XLOPER12 *b)
+#define DECL_measured(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double value, double std_dev, XLOPER12 *a, XLOPER12 *b)
 #define DECL_exact(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c)
 #define DECL_format(name) DECL_integer(name)
 #define DECL_triple(name) DECL_exact(name)
@@ -212,6 +220,7 @@ enum { OP_product = 0, OP_quotient = 1, OP_power = 2, OP_root = 3, OP_factor_val
 #define CALL_unary(name) unary(OP_##name, a)
 #define CALL_pairmap(name) pairmap(OP_##name, a, b)
 #define CALL_scalar(name) scalar(OP_##name, value, a, b)
+#define CALL_measured(name) measured(value, std_dev, a, b)
 #define CALL_exact(name) exact(a, b, c)
 #define CALL_format(name) format(a, b)
 #define CALL_triple(name) signature(a, b, c, NULL)
@@ -227,6 +236,7 @@ __declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *acti
 #define NAMES_unary "unit_or_text"
 #define NAMES_pairmap "from,to"
 #define NAMES_scalar "value,from,to"
+#define NAMES_measured "value,std_dev,from,to"
 #define NAMES_exact "fraction,from,to"
 #define NAMES_format "exponents,capacity"
 #define NAMES_triple "krate,function,variant"

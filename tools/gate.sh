@@ -749,7 +749,7 @@ printf 'XLL lint: %ss\n' "$((SECONDS - xll_start))"
 step "XLL: UDF harness under wine"
 xll_start=$SECONDS
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/xll/fixture_results.tsv
-WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_unitsglue.xll target/xll/fixture_results.tsv tests/fixtures "$PWD/target/measured/measured_results.tsv"
 printf 'XLL harness: %ss\n' "$((SECONDS - xll_start))"
 step "R: build and install the package, run testthat (r/)"
 require_tool Rscript

@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 _Static_assert(xlFree == 0x4000 && xlGetName == 0x4009 && xlCoerce == 0x4002, "Special callback numbers");
-static unsigned seen[17];
+static unsigned seen[18];
 static int failures;
 static unsigned registrations;
 static void check(int ok) { if (!ok) { ++failures; (void)puts("FAIL: XLL contract"); } }
@@ -214,6 +214,54 @@ static int replay(HMODULE dll, const char *path) {
     for (size_t i = 0; i < 17; ++i) { if (r.valid[i] == 0) { (void)printf("No valid replay: rm_unitsglue_%s\n", operations[i]); ++r.failed; } }
     (void)printf("XLL replay: %llu rows, %llu skipped (f32 or unregistered), %d differences\n", (unsigned long long)r.count, (unsigned long long)r.skipped, r.failed); return r.failed;
 }
+/* Given the Rust measured rows, the measured UDF gives equal bits or the number error. */
+static int measured_number(const char *hex, double *out) {
+    char *end = NULL; const uint64_t bits = strtoull(hex, &end, 16);
+    if (strlen(hex) != 16 || end == NULL || *end != 0) { return 1; } (void)memcpy(out, &bits, sizeof(*out)); return 0;
+}
+typedef XLOPER12 *(WINAPI *MeasuredFn)(double, double, XLOPER12 *, XLOPER12 *);
+static const XLOPER12 *measured_call(MeasuredFn fn, double value, double deviation, const char *from, const char *to) {
+    static XCHAR from_buffer[256]; static XCHAR to_buffer[256];
+    if (strlen(from) > 255 || strlen(to) > 255) { return NULL; }
+    static XLOPER12 a; static XLOPER12 b; a = text(from_buffer, from); b = text(to_buffer, to); return fn(value, deviation, &a, &b);
+}
+static int measured_is_error(const XLOPER12 *actual) { return actual != NULL && actual->xltype == xltypeErr && actual->val.err == xlerrNum; }
+static int measured_matches(const XLOPER12 *actual, double value, double deviation) {
+    if (actual == NULL || actual->xltype != xltypeMulti || actual->val.array.rows != 1 || actual->val.array.columns != 2 || actual->val.array.lparray == NULL) { return 0; }
+    const XLOPER12 first = number(value); const XLOPER12 second = number(deviation);
+    return scalar_equal(actual->val.array.lparray, &first) && scalar_equal(actual->val.array.lparray + 1, &second);
+}
+static int measured_edges(MeasuredFn fn) {
+    int failed = 0; double plain = 0;
+    const XLOPER12 *exact_row = measured_call(fn, 68, 0, "degF", "degC");
+    check(rm_unitsglue_convert_text(68, (const uint8_t *)"degF", 4, (const uint8_t *)"degC", 4, &plain, NULL) == 0);
+    if (!measured_matches(exact_row, plain, 0)) { (void)puts("FAIL: std_dev 0 is not exact"); ++failed; }
+    const XLOPER12 *diff = measured_call(fn, 68, 1.8, "degF", "degC");
+    if (diff == NULL || diff->xltype != xltypeMulti || diff->val.array.lparray == NULL || diff->val.array.lparray[1].val.num < 0.999999999999 || diff->val.array.lparray[1].val.num > 1.000000000001) { (void)puts("FAIL: temperature std_dev has an offset"); ++failed; }
+    const uint64_t bad_bits[] = {UINT64_C(0xbff0000000000000), UINT64_C(0x7ff0000000000000), UINT64_C(0xfff0000000000000), UINT64_C(0x7ff8000000000000)};
+    for (size_t i = 0; i < 4; ++i) { double bad; (void)memcpy(&bad, &bad_bits[i], sizeof(bad)); if (!measured_is_error(measured_call(fn, 1, bad, "m", "km"))) { (void)puts("FAIL: bad std_dev gives no number error"); ++failed; } }
+    return failed;
+}
+static int measured_row(MeasuredFn fn, char *line) {
+    char *fields[8]; char *context = NULL; size_t columns = 0; double value; double deviation; double out_value = 0; double out_deviation = 0;
+    for (char *p = strtok_s(line, "\t\r\n", &context); p != NULL && columns < 8; p = strtok_s(NULL, "\t\r\n", &context)) { fields[columns++] = p; }
+    if ((columns != 8 && columns != 6) || measured_number(fields[3], &value) != 0 || measured_number(fields[4], &deviation) != 0) { return 1; }
+    const XLOPER12 *actual = measured_call(fn, value, deviation, fields[1], fields[2]);
+    if (strcmp(fields[5], "ok") != 0) { return measured_is_error(actual) ? 0 : 1; }
+    const int parsed = columns == 8 && measured_number(fields[6], &out_value) == 0 && measured_number(fields[7], &out_deviation) == 0;
+    return parsed && measured_matches(actual, out_value, out_deviation) ? 0 : 1;
+}
+static int measured_replay(HMODULE dll, const char *path) {
+    union { FARPROC address; MeasuredFn call; } fn = {GetProcAddress(dll, "xll_convert_text_u")};
+    if (fn.address == NULL) { (void)puts("FAIL: missing measured function"); return 1; }
+    FILE *file = fopen(path, "r"); if (file == NULL) { (void)puts("FAIL: missing measured results"); return 1; }
+    static char line[1024]; size_t rows = 0; size_t end_count = SIZE_MAX; int failed = 0;
+    while (fgets(line, (int)sizeof(line), file) != NULL && strncmp(line, "END ", 4) != 0) { ++rows; failed += measured_row(fn.call, line); }
+    if (strncmp(line, "END ", 4) == 0) { end_count = (size_t)strtoull(line + 4, NULL, 10); }
+    (void)fclose(file); failed += measured_edges(fn.call);
+    if (rows != end_count || rows < 1000) { ++failed; }
+    (void)printf("XLL measured replay: %llu rows, %d differences\n", (unsigned long long)rows, failed); return failed;
+}
 /* Given the registered XLL, its documented names and example must agree. */
 static int example_number(char *line, size_t capacity, const char *label, const XLOPER12 *value) {
     if (value == NULL || value->xltype != xltypeNum) { return 1; }
@@ -276,7 +324,7 @@ static int documentation(HMODULE dll) {
     const int failed = doc_contents(file, expected); (void)fclose(file); return failed;
 }
 int main(int argc, char **argv) {
-    if (argc < 4) { return 2; }
+    if (argc < 5) { return 2; }
     WCHAR path[1024];
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, path, 1024) == 0) { return 2; }
     /* Resolve the shell path before loading: the DLL loader requires backslashes. */
@@ -289,10 +337,11 @@ int main(int argc, char **argv) {
     union { FARPROC address; Lifecycle call; } open_fn = {GetProcAddress(dll, "xlAutoOpen")};
     check(open_fn.address != NULL);
     if (open_fn.address == NULL) { return 1; }
-    check(open_fn.call() == 1); check(registrations == 17);
-    for (size_t i = 0; i < 17; ++i) { check(seen[i] == 1); }
+    check(open_fn.call() == 1); check(registrations == 18);
+    for (size_t i = 0; i < 18; ++i) { check(seen[i] == 1); }
     failures += documentation(dll);
     failures += replay(dll, argv[2]);
+    failures += measured_replay(dll, argv[4]);
     XCHAR a_text[16]; XCHAR b_text[16];
     XLOPER12 a = text(a_text, "m^2"); XLOPER12 b = text(b_text, "s");
     RmUnitsglueUnit u; RmUnitsglueUnit v; RmUnitsglueUnit expected;
@@ -302,6 +351,6 @@ int main(int argc, char **argv) {
     test_quotient(dll, &a, &b, &u, &v, &expected);
     test_power(dll, &a, &u, &expected);
     test_root(dll, &a, &u, &expected); lifecycle(dll);
-    (void)printf("XLL harness: %d failures; 17 registrations, 17 UDFs\n", failures);
+    (void)printf("XLL harness: %d failures; 18 registrations, 18 UDFs\n", failures);
     return failures == 0 ? 0 : 1;
 }
