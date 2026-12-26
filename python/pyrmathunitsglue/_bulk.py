@@ -67,7 +67,20 @@ def _column(
     return array_type.from_buffer(view), length, True
 
 
-def call_batch(function: str | int, inputs: object, outputs: object, status: object) -> None:
+def call_batch(  # noqa: PLR0913
+    function: str | int,
+    inputs: object,
+    outputs: object,
+    status: object,
+    *,
+    summary: bool = False,
+    limits: object = None,
+    histogram: object = None,
+    groups: object = None,
+    values: bool = True,
+    first_row: int = 0,
+    stats: object = None,
+) -> tuple[Any, ...] | None:
     """Run a bulk function on many rows with one call; the interpreter lock is released.
 
     `function` is a name or an id. `inputs`, `outputs` and `status` hold objects with the buffer
@@ -75,9 +88,22 @@ def call_batch(function: str | int, inputs: object, outputs: object, status: obj
     results and a status that is not 0. An input of length 1 is used for every row. An error in
     the call itself raises `ValueError` and nothing is written.
 
+    Optional keywords ask for statistics, computed by the library in the same pass: `summary=True`,
+    `limits=[...]`, `histogram=(low, high, bins)`, `groups=` (the group number of each row of the
+    whole file) and `values=False` (statistics only: `outputs` and `status` may be `None`).
+    `first_row` is the number of the first row of this call in the whole file. `stats=` takes the
+    tuple returned by the call before, so that the statistics continue over chunks. With a
+    keyword the call returns a tuple with one `ColumnStatistics` for each result column (it has
+    `merge`); with none it returns `None` and the bits are those of a call without statistics.
+    The statistics describe the results of the formula, not the uncertainty of the inputs; a
+    failed row is counted and left out; a percentile from a histogram is a range between two bin
+    edges.
+
     A bulk call has no formula of its own. Each row uses the plain function of the table
     (`convert`, `convert_u`, `factor_value`); the sources of each are in the `# References` of
     its Rust doc and in `spec/convert.yaml`, `spec/uncertain.yaml` and `spec/algebra.yaml`.
+    The statistics cite Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and
+    LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
     """
     library = _library()
     if isinstance(function, str):
@@ -86,6 +112,17 @@ def call_batch(function: str | int, inputs: object, outputs: object, status: obj
         identifier = function
         n_in, n_out = _shape_of(library.rm_unitsglue_bulk_shape(function))
     ins = [*cast("list[object]", inputs)]
+    wants = bool(
+        summary or limits or histogram is not None or groups is not None or stats is not None
+    )
+    if wants or not values or first_row:
+        return _call_with_statistics(
+            (identifier, n_in, n_out),
+            ins,
+            (outputs, status),
+            {"summary": summary, "limits": limits, "histogram": histogram, "groups": groups},
+            (values, first_row, stats),
+        )
     outs = [*cast("list[object]", outputs)]
     if len(ins) != n_in or len(outs) != n_out:
         message = f"the function takes {n_in} inputs and {n_out} results"
@@ -110,15 +147,80 @@ def call_batch(function: str | int, inputs: object, outputs: object, status: obj
     )
     if code != 0:
         raise ValueError(_CALL_ERRORS.get(code, "bulk call failed"))
+    return None
 
 
-def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
+def _call_with_statistics(
+    shape: tuple[int, int, int],
+    ins: list[object],
+    stored: tuple[object, object],
+    options: dict[str, object],
+    run: tuple[bool, int, object],
+) -> tuple[Any, ...]:
+    """The call of `call_batch` with statistics (the library does all the counting)."""
+    from . import _bulk_stats
+
+    identifier, n_in, n_out = shape
+    values, first_row, previous = run
+    if len(ins) != n_in:
+        message = f"the function takes {n_in} inputs and {n_out} results"
+        raise ValueError(message)
+    in_cols = [_column(c, ct.c_double, "d") for c in ins]
+    out_cols = None
+    code_col = None
+    rows = max((n for _, n, _ in in_cols if n != 1), default=1)
+    if values:
+        outs = [*cast("list[object]", stored[0])]
+        if len(outs) != n_out:
+            message = f"the function takes {n_in} inputs and {n_out} results"
+            raise ValueError(message)
+        out_cols = [_column(c, ct.c_double, "d") for c in outs]
+        code_col = _column(stored[1], ct.c_int32, "i")
+        rows = code_col[1]
+        if not (code_col[2] and all(w for *_, w in out_cols)):
+            message = "outputs and status must be writable buffers"
+            raise ValueError(message)
+    if previous is not None:
+        statistics = cast("tuple[Any, ...]", previous)
+        if len(statistics) != n_out:
+            message = "stats must hold one object for each result"
+            raise ValueError(message)
+        if options["groups"] is not None:
+            for item in statistics:
+                item.set_groups(options["groups"])
+    else:
+        statistics = _bulk_stats.make_statistics(n_out, options)
+    _bulk_stats.run_with_statistics(
+        identifier, n_in, n_out, in_cols, out_cols, code_col, rows, first_row, statistics
+    )
+    return statistics
+
+
+def call_array(  # noqa: PLR0913
+    name: str,
+    inputs: object,
+    *,
+    summary: bool = False,
+    limits: object = None,
+    histogram: object = None,
+    groups: object = None,
+    values: bool = True,
+    first_row: int = 0,
+    stats: object = None,
+) -> tuple[Any, ...]:
     """Run a bulk function on lists, NumPy arrays or pandas columns.
 
     Returns the tuple of result arrays and the `int32` status array. A bad row has NaN results
     and a status that is not 0. NumPy is an optional extra (`pip install
     'pyrmathunitsglue[numpy]'`) imported only here; without it an `ImportError` names the extra.
     An unknown name raises `ValueError` and nothing is written.
+
+    The keywords of `call_batch` ask for statistics: with one of them the return value is
+    `(results, status, stats)`, where `stats` has one `ColumnStatistics` for each result column;
+    with `values=False` the results and the status are `None` and no result array is made.
+    With no keyword the return value is `(results, status)` as before. The statistics describe
+    the results of the formula, not the uncertainty of the inputs; a failed row is counted and
+    left out; a percentile from a histogram is a range between two bin edges.
 
     A bulk call has no formula of its own. Each row uses the plain function of the table
     (`convert`, `convert_u`, `factor_value`); the sources of each are in the `# References` of
@@ -138,6 +240,19 @@ def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
         message = f"{name} takes {n_in} one-dimensional inputs"
         raise ValueError(message)
     rows = max((len(c) for c in columns if len(c) != 1), default=1)
+    options = {"summary": summary, "limits": limits, "histogram": histogram, "groups": groups}
+    wants = bool(summary or limits or histogram is not None or groups is not None)
+    if wants or not values or first_row or stats is not None:
+        results = tuple(numpy.zeros(rows, dtype=numpy.float64) for _ in range(n_out))
+        status = numpy.zeros(rows, dtype=numpy.int32)
+        found = _call_with_statistics(
+            (identifier, n_in, n_out),
+            cast("list[object]", columns),
+            (results, status),
+            options,
+            (values, first_row, stats),
+        )
+        return (results, status, found) if values else (None, None, found)
     results = tuple(numpy.zeros(rows, dtype=numpy.float64) for _ in range(n_out))
     status = numpy.zeros(rows, dtype=numpy.int32)
     package.call_batch(identifier, columns, results, status)
@@ -152,3 +267,16 @@ def _plain_signature(function: object, *names: str) -> None:
 
 _plain_signature(bulk_shape, "name")
 _plain_signature(call_batch, "function", "inputs", "outputs", "status")
+
+
+def with_statistics(plain: Any) -> Any:  # noqa: ANN401
+    """Return a `call_batch` that takes the statistics keywords; the plain one runs without them."""
+
+    def call(function: str | int, inputs: object, outputs: object, status: object, **kw: Any) -> Any:  # noqa: ANN401
+        if kw:
+            return call_batch(function, inputs, outputs, status, **kw)
+        return plain(function, inputs, outputs, status)
+
+    call.__doc__ = call_batch.__doc__
+    call.__name__ = "call_batch"
+    return call

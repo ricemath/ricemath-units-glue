@@ -281,11 +281,39 @@ if TYPE_CHECKING:
         """Return the id, the number of inputs and the number of results of a bulk function."""
         ...
 
-    def call_batch(function: str | int, inputs: object, outputs: object, status: object) -> None:
-        """Run a bulk function on many rows with one call (buffer protocol, no GIL)."""
+    def call_batch(
+        function: str | int,
+        inputs: object,
+        outputs: object,
+        status: object,
+        *,
+        summary: bool = False,
+        limits: object = None,
+        histogram: object = None,
+        groups: object = None,
+        values: bool = True,
+        first_row: int = 0,
+        stats: object = None,
+    ) -> tuple[object, ...] | None:
+        """Run a bulk function on many rows with one call (buffer protocol, no GIL).
+
+        Keywords ask for statistics in the same pass; the call then returns one statistics
+        object for each result column.
+        """
         ...
 
-    def call_array(name: str, inputs: object) -> tuple[tuple[object, ...], object]:
+    def call_array(
+        name: str,
+        inputs: object,
+        *,
+        summary: bool = False,
+        limits: object = None,
+        histogram: object = None,
+        groups: object = None,
+        values: bool = True,
+        first_row: int = 0,
+        stats: object = None,
+    ) -> tuple[object, ...]:
         """Run a bulk function on lists, NumPy arrays or pandas columns (extra: numpy)."""
         ...
 else:
@@ -340,7 +368,8 @@ else:
         _exports["Measured"] = _measured_type.Measured
         _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
         _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
-    from ._bulk import call_array
+    from ._bulk import call_array, with_statistics
 
+    _exports["call_batch"] = with_statistics(_exports["call_batch"])
     _exports["call_array"] = call_array
     globals().update(_exports, __all__=sorted(_exports))
