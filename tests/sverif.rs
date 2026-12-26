@@ -175,7 +175,7 @@ fn round_trip_within_bound() {
 // ---- Statements of docs/sverif/dod.md that SVERIF 2 left SKIPPED (fix 1). Values are definitions. ----
 
 use ricemath_units_glue::{
-    ARGUMENTS, BASE_COUNT, Dimension, PREFIXES, Fraction, UNITS, arguments, check_argument,
+    ARGUMENTS, BASE_COUNT, Dimension, Fraction, PREFIXES, UNITS, arguments, check_argument,
     conversion, convert_exact, convert_text, find_argument, find_prefix, find_unit, format_base,
     parse_unit, power, product, quotient, root, symbol_of,
 };

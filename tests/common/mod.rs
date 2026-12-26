@@ -24,7 +24,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use ricemath_units_glue::algebra::{power, product};
-use ricemath_units_glue::{Conversion, Error, Float, PREFIXES, Fraction, UNITS, Unit};
+use ricemath_units_glue::{Conversion, Error, Float, Fraction, PREFIXES, UNITS, Unit};
 
 /// One data row of a fixture file.
 #[derive(Clone, Debug)]
@@ -163,7 +163,8 @@ fn prefix_unit(symbol: &str) -> Unit {
         .find(|p| p.symbol == symbol)
         .unwrap_or_else(|| panic!("not a prefix: {symbol:?}"));
     let ten = Fraction::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
-    ten.and_then(|f| Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, f, 0))
+    let ten = ten.unwrap_or_else(|| panic!("prefix {symbol}: no exact power of 10"));
+    Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, ten, 0)
         .unwrap_or_else(|e| panic!("prefix {symbol}: {e:?}"))
 }
 

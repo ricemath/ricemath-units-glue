@@ -34,12 +34,33 @@ fn lift(f: Option<Fraction>) -> Result<Fraction, Error> {
     refuse_min(f.ok_or_else(too_large)?)
 }
 
-/// `num / den`, reduced. `den == 0` is `InvalidInput`; a reduced value with `i128::MIN` is `NoValue`.
-pub(crate) fn new(num: i128, den: i128) -> Result<Fraction, Error> {
+/// The fraction `num / den`, reduced, with the rules of this library.
+///
+/// `den == 0` is `Error::InvalidInput`; a reduced value with the numerator `i128::MIN` is
+/// `Error::NoValue`. Use it at the edge of a function that takes numbers from a caller.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     assert_eq!(rational::new(6, -4).map(|f| (f.numer(), f.denom())), Ok((-3, 2)));
+///     assert!(rational::new(1, 0).is_err());
+///     assert!(rational::new(i128::MIN, 1).is_err());
+pub fn new(num: i128, den: i128) -> Result<Fraction, Error> {
     if den == 0 {
         return Err(invalid("den", "must not be 0"));
     }
     lift(Fraction::new(num, den))
+}
+
+/// The integer `n` as a fraction; `i128::MIN` is `Error::NoValue`.
+///
+/// # Examples
+///
+///     use ricemath_units_glue::rational;
+///     assert_eq!(rational::from_int(-7).map(|f| f.numer()), Ok(-7));
+///     assert!(rational::from_int(i128::MIN).is_err());
+pub fn from_int(n: i128) -> Result<Fraction, Error> {
+    new(n, 1)
 }
 
 /// `a * b`; `NoValue` when the reduced result does not fit.
@@ -92,11 +113,8 @@ pub(crate) fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
 
 #[cfg(test)]
 mod tests {
-    fn from_int(n: i128) -> Result<Fraction, Error> {
-        new(n, 1)
-    }
 
-    use super::{Fraction, div, mul, new, powi, recip, sub};
+    use super::{Fraction, div, from_int, mul, new, powi, recip, sub};
     use crate::Error;
 
     fn r(n: i128, d: i128) -> Fraction {

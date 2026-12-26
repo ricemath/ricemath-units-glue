@@ -3,7 +3,7 @@
 //! status and detail field. The last line is `END <count>`. The replay under Node, Python and
 //! Perl compares its own results with these lines. A `BadCall` is a failure (stderr, exit 1).
 use ricemath_units_glue::algebra::{power, product};
-use ricemath_units_glue::{Float, PREFIXES, Fraction, UNITS, Unit};
+use ricemath_units_glue::{Float, Fraction, PREFIXES, UNITS, Unit};
 use ricemath_units_glue_wasm::{Fault, call};
 use std::io::{self, Write};
 const EXACT: &str = include_str!("../../tests/fixtures/exact.tsv");

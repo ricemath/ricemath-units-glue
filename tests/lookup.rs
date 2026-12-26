@@ -4,7 +4,7 @@ mod common;
 use common::Out;
 use ricemath_units_glue::algebra::product;
 use ricemath_units_glue::lookup::{find_prefix, find_unit};
-use ricemath_units_glue::{Dimension, Error, PREFIXES, Fraction, UNITS, Unit};
+use ricemath_units_glue::{Dimension, Error, Fraction, PREFIXES, UNITS, Unit};
 
 /// Given the unit fixtures, when lookup runs, then every O and X row passes.
 #[test]

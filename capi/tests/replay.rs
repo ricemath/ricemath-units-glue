@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use ricemath_units_glue::algebra::{power, product};
 use ricemath_units_glue::{
-    self as g, Argument, Conversion, Dimension, Error, Float, PREFIXES, Prefix, Fraction, Role,
+    self as g, Argument, Conversion, Dimension, Error, Float, Fraction, PREFIXES, Prefix, Role,
     UNITS, Unit, factor_value,
 };
 use ricemath_units_glue_capi::*;

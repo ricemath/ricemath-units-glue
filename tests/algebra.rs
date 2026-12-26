@@ -132,7 +132,7 @@ fn conversion_properties() {
         let ba = conversion(&ub, &ua).unwrap();
         assert_eq!(
             ab.ratio().checked_mul(ba.ratio()),
-            Ok(ricemath_units_glue::Fraction::ONE)
+            Some(ricemath_units_glue::Fraction::ONE)
         );
         assert_eq!(ab.pi(), -ba.pi());
         // zero_ba = (0 - zero_ab) * ratio_ab, the value of 0 (in a) in b.
@@ -140,7 +140,7 @@ fn conversion_properties() {
             .checked_sub(ab.zero())
             .and_then(|v| v.checked_mul(ab.ratio()));
         if ab.pi() == 0 {
-            assert_eq!(z, Ok(ba.zero()), "{a} {b}");
+            assert_eq!(z, Some(ba.zero()), "{a} {b}");
         }
     }
 }

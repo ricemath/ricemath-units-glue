@@ -8,7 +8,7 @@ mod fixtures {
     use std::path::PathBuf;
 
     use ricemath_units_glue::{
-        Argument, Dimension, Error, Float, PREFIXES, Fraction, Role, UNITS, Unit, arguments,
+        Argument, Dimension, Error, Float, Fraction, PREFIXES, Role, UNITS, Unit, arguments,
         check_argument, conversion, convert, convert_exact, convert_slice, convert_text, converter,
         factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit, power,
         product, quotient, root, symbol_of,

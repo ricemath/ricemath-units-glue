@@ -4,7 +4,9 @@
 use core::cell::RefCell;
 use core::ffi::{CStr, c_char};
 use ricemath_units_glue as g;
-use ricemath_units_glue::{Argument, Conversion, Dimension, Error, Float, Fraction, Role, Unit};
+use ricemath_units_glue::{
+    Argument, Conversion, Dimension, Error, Float, Fraction, Role, Unit, rational,
+};
 use ricemath_units_glue_capi as c;
 
 /// The status of a call with a wrong argument count, an unknown number or a list that is too long.
@@ -163,7 +165,7 @@ impl<'a> Rd<'a> {
     }
     fn rational(&mut self) -> R<Fraction> {
         let (n, d) = (self.big()?, self.big()?);
-        Ok(Fraction::new(n, d)?)
+        Ok(rational::new(n, d)?)
     }
     fn unit(&mut self, name: &'static str) -> R<Unit> {
         let (dim, pi) = (self.dims()?, self.i32()?);
@@ -176,7 +178,7 @@ impl<'a> Rd<'a> {
                 reason: AFFINE,
             }));
         }
-        Ok(Unit::new(dim, Fraction::new(num, den)?, pi)?)
+        Ok(Unit::new(dim, rational::new(num, den)?, pi)?)
     }
     fn text_n(&mut self, n: usize) -> R<String> {
         let bytes: Option<Vec<u8>> = self
@@ -717,7 +719,7 @@ mod tests {
         same(&go::<T>(5, &[&rf, &rm]), &conv(&ok(g::conversion(&ft, &m))));
         let want = ok(g::convert(T::from_f64(3.1), &ft, &m)).to_f64();
         same(&go::<T>(6, &[&[3.1], &rf, &rm]), &[want]);
-        let half = ok(Fraction::new(1, 2));
+        let half = ok(rational::new(1, 2));
         let exact = rat(ok(g::convert_exact(half, &ft, &m)));
         same(&go::<T>(7, &[&rat(half), &rf, &rm]), &exact);
         let mut buf = [0u8; 64];
