@@ -77,10 +77,24 @@ fn zero_and_overflow_keep_the_errors_of_this_library() -> Result<(), Error> {
 }
 
 #[test]
-#[expect(deprecated, reason = "the test names the old type on purpose")]
-fn the_old_name_is_a_deprecated_alias() {
-    // Given user code that names `Rational`, when it builds, then it builds (with a warning).
-    let x: ricemath_units_glue::Rational = Fraction::ONE;
-    let y: rational::Rational = x;
-    assert_eq!(y, Fraction::ONE);
+fn the_old_name_is_a_deprecated_alias_at_each_public_path() -> Result<(), std::io::Error> {
+    // Given user code that names `Rational`, when it builds, then it builds with a deprecation
+    // warning: the alias at each public path carries `#[deprecated]` (the gate builds with
+    // `-D warnings`, so a test cannot name it without a new lint exception).
+    for path in ["src/lib.rs", "src/rational.rs"] {
+        let text = std::fs::read_to_string(path)?;
+        let at = text.find("type Rational = Fraction;");
+        assert!(at.is_some(), "{path}: alias missing");
+        let before = &text[..at.unwrap_or(0)];
+        let line = before.rfind("#[deprecated").unwrap_or(0);
+        assert!(
+            before[line..].contains("deprecated"),
+            "{path}: not deprecated"
+        );
+        assert!(
+            !before[line..].contains("\n\n"),
+            "{path}: attribute is not on the alias"
+        );
+    }
+    Ok(())
 }

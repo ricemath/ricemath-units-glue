@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT = ROOT / "vendor" / "generated" / "num-core"
 
 
-def listed(folder):
+def listed(folder: Path) -> dict[str, str]:
     """Return the {path: sha256} map of the `file` lines of SNAPSHOT."""
     out = {}
     for line in (folder / "SNAPSHOT").read_text(encoding="utf-8").splitlines():
@@ -26,7 +26,7 @@ def listed(folder):
     return out
 
 
-def check(folder):
+def check(folder: Path | str) -> list[str]:
     """Return the list of errors of one folder."""
     folder = Path(folder)
     if not (folder / "SNAPSHOT").is_file():
@@ -48,7 +48,7 @@ def check(folder):
     return errors
 
 
-def self_test():
+def self_test() -> int:
     """Check that each kind of damage to a copy is found and named."""
     work = ROOT / "target" / "core-snapshot-selftest"
     if work.exists():
@@ -83,7 +83,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the check or the self-test and return the exit code."""
     if argv == ["--self-test"]:
         return self_test()
     folder = Path(argv[0]) if argv else DEFAULT
