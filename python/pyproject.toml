@@ -51,3 +51,6 @@ bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathunitsglue._native_pyo3"
 python-source = "."
+# The sdist carries the checked copy of the shared number crate: the patch of the Python module
+# points at it. The crate package of the library does not hold it.
+include = [{ path = "../vendor/generated/num-core/**", format = "sdist" }]
