@@ -839,3 +839,54 @@ fn readme_quick_start_error_block() {
     };
     outcome.unwrap();
 }
+
+#[test]
+fn numbers_with_an_uncertainty_block_1() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    let metres = convert_text(2.5_f64, "km", "m")?;
+    assert_eq!(metres.to_bits(), 2500.0_f64.to_bits());
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_block_2() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+    let plain = convert_text(68.0_f64, "degF", "degC")?;
+    let exact = convert_text_u(Measured::exact(68.0_f64), "degF", "degC")?;
+    assert_eq!(exact.value().to_bits(), plain.to_bits());
+    assert_eq!(exact.std_dev().to_bits(), 0.0_f64.to_bits());
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_block_3() -> Result<(), ricemath_units_glue::Error> {
+    use ricemath_units_glue::convert_text;
+    use ricemath_units_glue::uncertain::{Measured, convert_text_u};
+    let plain = convert_text(68.0_f64, "degF", "degC")?;
+    let measured = convert_text_u(Measured::new(68.0_f64, 1.8)?, "degF", "degC")?;
+    assert!((plain - 20.0).abs() < 1e-12);
+    assert!((measured.value() - 20.0).abs() < 1e-12);
+    assert!((measured.std_dev() - 1.0).abs() < 1e-12);
+    Ok::<(), ricemath_units_glue::Error>(())
+}
+
+#[test]
+fn numbers_with_an_uncertainty_page_order_and_index_link() {
+    // Given the guide page, when read, then its parts come in the stated order and the index links it.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page =
+        std::fs::read_to_string(root.join("docs/guide/numbers-with-an-uncertainty.md")).unwrap();
+    let at = |text: &str| page.find(text).unwrap();
+    assert!(at("## The plain call") < at("## Without uncertainty nothing changes"));
+    assert!(
+        at("## Without uncertainty nothing changes")
+            < at("## The plain and the measured call side by side")
+    );
+    assert!(
+        at("## The plain and the measured call side by side")
+            < at("## Why the offset does not change std_dev")
+    );
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("](numbers-with-an-uncertainty.md)"));
+}

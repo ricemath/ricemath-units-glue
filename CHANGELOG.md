@@ -14,6 +14,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - C# and .NET assembly `RiceMath.UnitsGlue` in [csharp/](csharp/README.md), with replay and thread tests.
 - Rust and C: convert a value together with its standard deviation (`Measured`, `convert_u`, `convert_text_u`, `Converter::apply_u`; C header `ricemath_unitsglue_uncertain.h`). A temperature offset is never added to the standard deviation.
 - Go (`Measured`, `ConvertU`, `ConvertTextU`), Ada, Java, C# and Fortran: convert a value together with its standard deviation (an overload with a measured type). Each language replays the Rust rows in the gate.
+- COBOL (`rm_unitsglue_convert_text_u`, `MEASURED-OUT`), Excel (`UNITSGLUE.CONVERT_TEXT_U`) and the Excel XLL (`UNITSGLUE.CONVERT_TEXT_U`): convert a value together with its standard deviation. Each replays the Rust rows in the gate. New guide page: [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md).
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
 
 ## 0.1.2 (2026-12-14)
