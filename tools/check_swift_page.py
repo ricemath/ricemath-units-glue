@@ -60,7 +60,10 @@ def main(page_path: str, source_path: str, output_path: str) -> None:
     if missing or fail_words:
         fail("lacks " + ", ".join(missing) + "; says " + ", ".join(fail_words))
     rows = set(re.findall(r"^\| `(\w+)` \|", page, re.MULTILINE))
+    unavailable = set(re.findall(r"^Unavailable: `rm_unitsglue_(\w+)`", page, re.MULTILINE))
     for name in header_functions():
+        if name in unavailable:
+            continue
         if name not in FIXED and not name.endswith("_f32") and camel(name) not in rows:
             fail("the table has no line for " + camel(name))
     sys.stdout.write(f"Swift page: program and output equal the page; {len(rows)} table lines\n")

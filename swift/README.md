@@ -83,7 +83,7 @@ Not in this language: converter ratio zero apply convertSlice
 
 The C header has no prepared-converter function and no function for a list of values. Use `convert` again for each value.
 
-The bulk functions have no Kotlin function: bulk calls are offered in Rust, C and Python only.
+The bulk functions have no Swift function: bulk calls are offered in Rust, C and Python only.
 
 Unavailable: `rm_unitsglue_call_batch` — bulk calls are offered in Rust, C and Python only.
 
