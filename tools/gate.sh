@@ -327,7 +327,7 @@ step "Ada: gnatcheck"
 if command -v gnatcheck >/dev/null 2>&1; then
   # gnatcheck -q prints nothing on a failure; its findings are in gnatcheck.out in the object folder.
   # Remove an old file first, so that an old run cannot print as a new finding.
-  gnatcheck_out="$ada_obj/gnatcheck.out"
+  gnatcheck_out="$ada_obj/lib/gnatcheck.out"
   gnatcheck_console="$(mktemp)"
   rm -f "$gnatcheck_out"
   if ! gnatcheck -q -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" -rules -from="$PWD/ada/gnatcheck.rules" >"$gnatcheck_console" 2>&1; then
