@@ -205,7 +205,9 @@ static void column_request(ColumnStats *c, const mxArray *request) { memset(c, 0
         require(n <= MAX_LIMITS, "At most 16 limits");
         for (size_t i = 0; i < n; ++i) { c->limits[i].limit = v[i]; }
         c->nlimits = n; }
-    double low = 0, high = 0; const mxArray *hist = mxGetField(request, 0, "histogram");
+    double low = 0;
+    double high = 0;
+    const mxArray *hist = mxGetField(request, 0, "histogram");
     if (hist != NULL && !mxIsEmpty(hist)) { const double *v = real_part(hist, &n);
         require(n == 3 && v[2] >= 1 && v[2] <= MAX_BINS, "The histogram is [low high bins] with 1 to 512 bins");
         low = v[0]; high = v[1]; c->bins = (size_t)v[2]; }
@@ -247,8 +249,10 @@ static mxArray *column_export(const ColumnStats *c) {
 /* Rebuilds a column from the struct that column_export made. */
 static void column_import(ColumnStats *c, const mxArray *s) { require(mxIsStruct(s), "Expected a statistics struct");
     memset(c, 0, sizeof *c);
-    const mxArray *state = mxGetField(s, 0, "state"), *lim = mxGetField(s, 0, "limits");
-    const mxArray *cnt = mxGetField(s, 0, "counts"), *ed = mxGetField(s, 0, "edges");
+    const mxArray *state = mxGetField(s, 0, "state");
+    const mxArray *lim = mxGetField(s, 0, "limits");
+    const mxArray *cnt = mxGetField(s, 0, "counts");
+    const mxArray *ed = mxGetField(s, 0, "edges");
     require(state != NULL && lim != NULL && cnt != NULL && ed != NULL, "Expected a statistics struct");
     c->has_summary = mxGetClassID(state) == mxUINT64_CLASS && mxGetNumberOfElements(state) == 10 &&
         !mxIsEmpty(mxGetField(s, 0, "count"));
@@ -258,7 +262,10 @@ static void column_import(ColumnStats *c, const mxArray *s) { require(mxIsStruct
     for (size_t i = 0; i < n; ++i) { c->limits[i].limit = v[i]; c->limits[i].below = (uint64_t)v[n + i];
         c->limits[i].at_or_above = (uint64_t)v[2 * n + i]; }
     c->nlimits = n;
-    double low = 0, high = 0, below = 0, above = 0;
+    double low = 0;
+    double high = 0;
+    double below = 0;
+    double above = 0;
     const double *k = real_part(cnt, &n);
     require(n <= MAX_BINS, "At most 512 bins");
     for (size_t i = 0; i < n; ++i) { c->counts[i] = (uint64_t)k[i]; }
@@ -306,12 +313,19 @@ static mxArray *call_batch_stats_command(Context *ctx, const mxArray **a, int co
     return result; }
 /* stats_merge(into, other) gives the merged statistics struct of one column. */
 static mxArray *stats_merge_command(Context *ctx, const mxArray **a, int count) { require(count == 2, "Expected two statistics");
-    ColumnStats into, other;
+    ColumnStats into;
+    ColumnStats other;
     column_import(&into, a[0]); column_import(&other, a[1]);
     int32_t code = rm_unitsglue_stats_merge(&into.stats, &other.stats);
     if (code != 0) { finish(ctx, 1, &(RmUnitsglueErrorDetail){0}); return mxCreateDoubleMatrix(0, 0, mxREAL); }
     finish(ctx, 0, NULL);
     return column_export(&into); }
+static mxArray *functions_list(int nrhs) {
+    require(nrhs == 1, "functions takes no inputs");
+    mxArray *out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
+    for (mwIndex j = 0; j < (mwIndex)(sizeof(entries) / sizeof(entries[0])); ++j) {
+        mxSetCell(out, j, mxCreateString(entries[j].name)); }
+    return out; }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 2 && nrhs >= 1, "Expected a command and at most two outputs");
     mxArray *err = NULL; mxArray **error = &err;
     Context ctx = {{NULL}, 0, error}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
@@ -325,10 +339,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { r
         out = call_batch_stats_command(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "stats_merge") == 0) {
         Context inner = {{NULL}, 0, error};
         out = stats_merge_command(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "functions") == 0) {
-        require(nrhs == 1, "functions takes no inputs");
-        out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
-        for (mwIndex j = 0; j < (mwIndex)(sizeof(entries) / sizeof(entries[0])); ++j) {
-            mxSetCell(out, j, mxCreateString(entries[j].name)); } } else {
+        out = functions_list(nrhs); } else {
         for (size_t j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
             if (strcmp(name, entries[j].name) == 0) {
                 require(nrhs - 1 == entries[j].nargs, "Wrong argument count");
