@@ -1,4 +1,4 @@
-//! Proofs for notebooks/first_steps.ipynb: its shape, and the checker's failure on a changed number.
+//! Proofs for `notebooks/first_steps.ipynb`: its shape, and the checker's failure on a changed number.
 
 use std::fs;
 use std::path::PathBuf;
