@@ -2,13 +2,13 @@
 //! a null pointer, a bad target unit and the empty table. Both float types.
 #![cfg(test)]
 
+use core::ptr::{null, null_mut};
 use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue_capi::{
     RM_UNITSGLUE_DIMENSION_MISMATCH, RM_UNITSGLUE_NULL_POINTER, RM_UNITSGLUE_UNKNOWN_UNIT,
     RmUnitsglueErrorDetail, RmUnitsglueTableSummary, rm_unitsglue_convert_table,
     rm_unitsglue_convert_table_f32,
 };
-use core::ptr::{null, null_mut};
 
 fn zero_detail() -> RmUnitsglueErrorDetail {
     // SAFETY: the detail struct has only integer, float and byte fields; all zero is valid.
