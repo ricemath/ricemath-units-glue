@@ -4,6 +4,7 @@
 import math
 from array import array
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pyrmathunitsglue as glue
 import pytest
@@ -143,3 +144,12 @@ def test_bad_options() -> None:
         glue.call_array("convert", _inputs(VALUES), limits=[0.0] * 17)
     with pytest.raises(ValueError, match="bins"):
         glue.call_array("convert", _inputs(VALUES), histogram=(0.0, 1.0, 0))
+
+
+def test_guide_example_runs() -> None:
+    """Given the guide, when its Python statistics example runs, then its asserts hold."""
+    guide = Path(__file__).resolve().parents[2] / "docs/guide/bulk-data.md"
+    text = guide.read_text(encoding="utf-8")
+    block = text.split("## Statistics in the same call (Python)")[1].split("```python\n")[1]
+    code = block.split("```")[0]
+    exec(compile(code, "bulk-data.md", "exec"), {})  # noqa: S102
