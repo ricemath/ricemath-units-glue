@@ -3,7 +3,7 @@ mod common;
 
 use common::Out;
 use ricemath_units_glue::convert::{convert, convert_exact};
-use ricemath_units_glue::{Error, Float, Fraction};
+use ricemath_units_glue::{Error, Float, Fraction, rational};
 
 const LINEAR_PAIRS: [(&str, &str); 4] = [("m", "ft"), ("psi", "Pa"), ("BTU_IT", "J"), ("gal", "L")];
 const VALUES: [f64; 4] = [0.1, 1.0, 1234.5678, -2.5];
@@ -31,7 +31,7 @@ fn convert_exact_replays() {
     let r = common::replay::<f64, _>("convert_exact", |_, s| {
         let a = common::args(s);
         let (num, den) = a[0].split_once('/').unwrap();
-        let v = Fraction::new(num.parse().unwrap(), den.parse().unwrap()).unwrap();
+        let v = rational::new(num.parse().unwrap(), den.parse().unwrap()).unwrap();
         convert_exact(v, &common::unit_of(a[1]), &common::unit_of(a[2]))
             .map(|r| Out::Text(r.to_string()))
     });
@@ -98,9 +98,9 @@ fn rational_input(x: f64) -> Fraction {
     let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap() - 1023 - 52;
     let mantissa = if x < 0.0 { -mantissa } else { mantissa };
     if exponent < 0 {
-        Fraction::new(mantissa, 1_i128 << exponent.unsigned_abs()).unwrap()
+        rational::new(mantissa, 1_i128 << exponent.unsigned_abs()).unwrap()
     } else {
-        Fraction::from_int(mantissa << exponent.unsigned_abs()).unwrap()
+        rational::from_int(mantissa << exponent.unsigned_abs()).unwrap()
     }
 }
 

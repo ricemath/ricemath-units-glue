@@ -193,7 +193,7 @@ fn convert_si_and_us_customary_units_block_1() -> Result<(), Box<dyn core::error
     convert_slice(&mut readings, &metres, &kilometres)?;
     assert_eq!(readings, [0.0, 1.0]);
     let exact = convert_exact(Fraction::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
-    assert_eq!(exact, Fraction::from_int(760)?);
+    assert_eq!(exact, Fraction::from_int(760));
     writeln!(
         io::stdout().lock(),
         "{distance} km; {readings:?} km; {exact} torr"
@@ -564,10 +564,10 @@ fn readme_function_example_convert_exact() {
         }};
     }
     let result = (|| {
-        use ricemath_units_glue::{Error, Fraction, convert_exact, find_unit};
+        use ricemath_units_glue::{Error, convert_exact, find_unit, rational};
         let foot = find_unit("ft")?;
         let metre = find_unit("m")?;
-        let one = Fraction::from_int(1)?;
+        let one = rational::from_int(1)?;
         println!("{}", convert_exact(one, &foot, &metre)?);
         Ok::<(), Error>(())
     })();

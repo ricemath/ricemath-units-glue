@@ -64,12 +64,12 @@ pub fn from_int(n: i128) -> Result<Fraction, Error> {
 }
 
 /// `a * b`; `NoValue` when the reduced result does not fit.
-pub(crate) fn mul(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+pub fn mul(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     lift(a.checked_mul(b))
 }
 
 /// `1 / a`; zero is `InvalidInput`.
-pub(crate) fn recip(a: Fraction) -> Result<Fraction, Error> {
+pub fn recip(a: Fraction) -> Result<Fraction, Error> {
     if a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));
     }
@@ -77,7 +77,7 @@ pub(crate) fn recip(a: Fraction) -> Result<Fraction, Error> {
 }
 
 /// `a / b`; a zero `b` is `InvalidInput`.
-pub(crate) fn div(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+pub fn div(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     mul(a, recip(b)?)
 }
 
@@ -92,7 +92,7 @@ const fn gcd(a: u128, b: u128) -> u128 {
 }
 
 /// `a - b` with the rule of this library: each step in `i128`, `NoValue` at the first overflow.
-pub(crate) fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+pub fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     let g = i128::try_from(gcd(a.denom().unsigned_abs(), b.denom().unsigned_abs()))
         .map_err(|_| too_large())?;
     let (bg, dg) = (a.denom() / g, b.denom() / g);
@@ -104,7 +104,7 @@ pub(crate) fn sub(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
 }
 
 /// `a^k`; a zero `a` with `k < 0` is `InvalidInput`.
-pub(crate) fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
+pub fn powi(a: Fraction, k: i32) -> Result<Fraction, Error> {
     if k < 0 && a.is_zero() {
         return Err(invalid("divisor", "must not be 0"));
     }

@@ -2,7 +2,9 @@
 //! boundary tests for the narrowing to `f32`, `Fraction` and the exact integer root.
 //! Expected values are exact binary numbers, written as IEEE 754 bits.
 
-use ricemath_units_glue::{ARGUMENTS, Dimension, Error, Float, Fraction, Unit, parse_unit, root};
+use ricemath_units_glue::{
+    ARGUMENTS, Dimension, Error, Float, Fraction, Unit, parse_unit, rational, root,
+};
 
 /// Every row of the table equals the unit that its `expression` text parses to.
 #[test]
@@ -97,7 +99,7 @@ fn f32_narrowing_infinity_and_nan() {
 }
 
 fn rat(n: i128, d: i128) -> Fraction {
-    Fraction::new(n, d).unwrap()
+    rational::new(n, d).unwrap()
 }
 
 #[test]
@@ -112,15 +114,15 @@ fn rational_from_parts_signs_and_limits() {
     assert_eq!(rat(i128::MIN, i128::MIN), Fraction::ONE);
     assert_eq!(rat(1, i128::MAX).denom(), i128::MAX);
     assert!(matches!(
-        Fraction::new(i128::MIN, 1),
+        rational::new(i128::MIN, 1),
         Err(Error::NoValue { .. })
     ));
     assert!(matches!(
-        Fraction::new(1, i128::MIN),
+        rational::new(1, i128::MIN),
         Err(Error::NoValue { .. })
     ));
     assert!(matches!(
-        Fraction::new(-1, i128::MIN),
+        rational::new(-1, i128::MIN),
         Err(Error::NoValue { .. })
     ));
 }
@@ -137,19 +139,22 @@ fn rational_checked_mul_reduces_and_signs() {
         Fraction::ZERO
     );
     assert_eq!(
-        Fraction::ZERO.checked_mul(rat(-5, 7)).unwrap(),
+        rational::mul(Fraction::ZERO, rat(-5, 7)).unwrap(),
         Fraction::ZERO
     );
     // Cross reduction on each side keeps a large product exact.
     let big = 1_i128 << 100;
-    assert_eq!(rat(big, 3).checked_mul(rat(3, big)).unwrap(), Fraction::ONE);
-    assert_eq!(rat(1, big).checked_mul(rat(big, 5)).unwrap(), rat(1, 5));
-    assert!(rat(big, 1).checked_mul(rat(big, 1)).is_err());
-    assert!(rat(1, big).checked_mul(rat(1, big)).is_err());
+    assert_eq!(
+        rational::mul(rat(big, 3), rat(3, big)).unwrap(),
+        Fraction::ONE
+    );
+    assert_eq!(rational::mul(rat(1, big), rat(big, 5)).unwrap(), rat(1, 5));
+    assert!(rat(big, 1).checked_mul(rat(big, 1)).is_none());
+    assert!(rat(1, big).checked_mul(rat(1, big)).is_none());
     assert!(
         rat(1_i128 << 64, 1)
             .checked_mul(rat(1_i128 << 62, 1))
-            .is_ok()
+            .is_some()
     );
 }
 
@@ -161,7 +166,7 @@ fn rational_recip_signs_and_limits() {
     assert_eq!(rat(1, i128::MAX).recip().unwrap().numer(), i128::MAX);
     assert_eq!(rat(-1, i128::MAX).recip().unwrap().numer(), -i128::MAX);
     assert!(matches!(
-        Fraction::ZERO.recip(),
+        rational::recip(Fraction::ZERO),
         Err(Error::InvalidInput { .. })
     ));
 }
