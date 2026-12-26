@@ -96,7 +96,14 @@ mod fixtures {
             .iter()
             .map(ToString::to_string)
             .collect();
-        format!("{};{};{};{}", d.join(","), u.factor(), u.pi(), u.offset())
+        let pq = |f: Fraction| format!("{}/{}", f.numer(), f.denom());
+        format!(
+            "{};{};{};{}",
+            d.join(","),
+            pq(u.factor()),
+            u.pi(),
+            pq(u.offset())
+        )
     }
 
     fn within(err: f64, bound: f64) -> bool {
