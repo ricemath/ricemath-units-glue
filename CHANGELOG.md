@@ -6,7 +6,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated locally before merge.
 
-- Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python, `call_batch` in R, `ricemath_unitsglue_call_batch` in MATLAB `rm_bulk_convert` in Fortran, `CallBatch` in Go and C#, `callBatch` in Java. Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
+- Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python, `call_batch` in R, `ricemath_unitsglue_call_batch` in MATLAB `rm_bulk_convert` in Fortran, `CallBatch` in Go and C#, `callBatch` in Java, `bulk.convert`, `bulk.convertU` and `bulk.factorValue` in JavaScript (wasm; one module call for a `Float64Array` column). Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
 - C release archives for Windows on ARM64 and for the processor levels x86-64-v3 and x86-64-v4 (see [the C guide](docs/c-api.md)).
 - LibreOffice Calc extension (`.oxt`) over the C library: see [libreoffice/README.md](libreoffice/README.md); built by `tools/build_oxt.py`.
 - C library with 37 exported functions, caller-owned error details and a checked [C99 example and guide](docs/c-api.md).
@@ -20,6 +20,7 @@ Changes after the last release. Use these from a checkout of the repository; the
 - COBOL (`rm_unitsglue_convert_text_u`, `MEASURED-OUT`), Excel (`UNITSGLUE.CONVERT_TEXT_U`) and the Excel XLL (`UNITSGLUE.CONVERT_TEXT_U`): convert a value together with its standard deviation. Each replays the Rust rows in the gate. New guide page: [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md).
 - Python source package and wheels for free-threaded Python 3.14t, built by `wheels.yml` (not on PyPI yet).
 - Kotlin package `com.ricemath.unitsglue.kotlin` over the Java package, with a user page ([kotlin/README.md](kotlin/README.md)); build it from a checkout. It is not in a package registry.
+- PHP package `RiceMath\UnitsGlue` (Composer name `ricemath/units-glue`) over the C library with PHP FFI, with a user page ([php/README.md](php/README.md)); use it from a checkout. It is not in a package registry.
 
 ## 0.1.2 (2026-12-14)
 

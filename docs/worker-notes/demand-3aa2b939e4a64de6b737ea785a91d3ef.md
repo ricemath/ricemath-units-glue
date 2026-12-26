@@ -1,0 +1,1 @@
+- 05:58 resolved CHANGELOG.md conflict: kept CI line + merged bulk line (JS functions from dev-001)

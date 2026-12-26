@@ -452,6 +452,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_units_glue_wasm.wasm target/wa
 node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
+node wasm/tests/bulk.mjs target/wasm/units-glue.wasm
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/wasm/measured_results.tsv
 node wasm/tests/measured.mjs target/wasm/units-glue.wasm target/wasm/measured_results.tsv
 node --test wasm/tests/readme.mjs
@@ -591,6 +592,9 @@ PY_POM
 
 step "Kotlin: required tool kotlinc, strict compilation, coverage, replay, errors and page tests"
 bash tools/kotlin_gate.sh
+
+step "PHP: required tool php 8.2 with ffi, generated declarations, php -l, coverage, replay, errors, loader and page tests"
+bash tools/php_gate.sh
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python

@@ -1,6 +1,6 @@
 {
   "bulk_functions": 3,
-  "languages": ["C", "C#", "Fortran", "Go", "Java", "MATLAB", "Python", "R", "Rust"],
+  "languages": ["C", "C#", "Fortran", "Go", "Java", "JavaScript", "MATLAB", "Python", "R", "Rust"],
   "timings": [
     {"function": "convert", "rows": 1000, "loop_ns_per_row": 892.8, "bulk_ns_per_row": 17.6},
     {"function": "convert", "rows": 100000, "loop_ns_per_row": 923.7, "bulk_ns_per_row": 13.1}
