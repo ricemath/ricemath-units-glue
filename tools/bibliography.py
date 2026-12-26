@@ -413,10 +413,11 @@ def readme_text(text: str, reg: Register) -> str:
         f"modules are complete, {gap} are listed as gaps; see "
         f"[the bibliography](docs/pages/bibliography.md).{README_END}"
     )
-    if README_START in text:
-        pattern = re.escape(README_START) + ".*?" + re.escape(README_END)
-        return re.sub(pattern, lambda _m: line, text, flags=re.DOTALL)
-    return text.replace("\n", f"\n\n{line}\n", 1)
+    pattern = re.escape(README_START) + ".*?" + re.escape(README_END) + "\n\n"
+    text = re.sub(pattern, "", text, flags=re.DOTALL)
+    marker = re.search(r"^\*\*Languages:\*\*.*$", text, flags=re.MULTILINE)
+    at = marker.end() if marker else text.index("\n")
+    return f"{text[:at]}\n\n{line}{text[at:]}"
 
 
 def outputs(reg: Register) -> dict[pathlib.Path, str]:
