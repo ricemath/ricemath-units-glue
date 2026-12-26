@@ -4,6 +4,7 @@
 
 Changes after the last release. Use these from a checkout of the repository; they are in no package registry.
 
+- Swift 6 package over the C library, with XCTest tests in the gate and a user page: see [swift/README.md](swift/README.md).
 - Visual Basic examples, tests in the gate and a user page over the C# assembly: see [vb/README.md](vb/README.md).
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated locally before merge.
 - Bulk calls: `bulk::call_batch` in Rust, `rm_unitsglue_call_batch` in C, `call_batch` and `call_array` in Python, `call_batch` in R, `ricemath_unitsglue_call_batch` in MATLAB `rm_bulk_convert` in Fortran, `CallBatch` in Go and C#, `callBatch` in Java, `bulk.convert`, `bulk.convertU` and `bulk.factorValue` in JavaScript (wasm; one module call for a `Float64Array` column). Added [the bulk guide](docs/guide/bulk-data.md), [the benchmarks](docs/benchmarks.md) and `docs/bulk-facts.json` (the gate compares its counts with the code).
