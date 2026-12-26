@@ -16,7 +16,7 @@ fn line(from: &str, to: &str, v: f64, s: f64) -> Option<String> {
         v.to_bits(),
         s.to_bits()
     );
-    let status = Measured::new(v, s).and_then(|m| convert_text_u(m, from, to));
+    let status = Measured::new(v, s).map_err(Error::from).and_then(|m| convert_text_u(m, from, to));
     match status {
         Ok(r) => Some(format!(
             "{head}\tok\t{:016x}\t{:016x}",
