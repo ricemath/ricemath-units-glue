@@ -333,7 +333,7 @@ console.log(`${r.num}/${r.den}`);
 
 ### `convertTable`
 
-- **In plain words:** Changes a table of values, each with its own unit text, to one unit in one call. It takes plain numbers; a caller with measured inputs uses `convertText` with `{ value, stdDev }`, one call for each value.
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. It takes plain numbers; a caller with measured inputs uses `convertText` with `{ value, stdDev }`, one call for each value.
 - **Call:** `m.f64.convertTable({ values, fromUnits, toUnit })` gives `{ values, errors, converted, failed, firstFailed, dimension }`. `f32` has the same call.
 - **Inputs:** `values`: numbers. `fromUnits`: one unit text for each value. `toUnit`: unit text.
 - **Result:** `values` has NaN for a bad row. `errors` has `null` for a good row and the status code for a bad row. `firstFailed` is `null` when no row failed. `dimension` has the 7 exponents of `toUnit`.

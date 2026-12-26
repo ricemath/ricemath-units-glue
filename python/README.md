@@ -406,7 +406,7 @@ Rational(num=1143, den=1250)
 
 ### `convert_table`
 
-- **In plain words:** Changes a table of values, each with its own unit text, to one unit in one call. A bad row does not stop the table. It takes plain numbers; a caller with measured inputs uses `convert_text` with a `Measured`, one call for each value.
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. A bad row does not stop the table. It takes plain numbers; a caller with measured inputs uses `convert_text` with a `Measured`, one call for each value.
 - **Call:** `glue.convert_table(*, values: Sequence[float], from_units: Sequence[str], to_unit: str) -> TableResult`.
 - **Inputs:**
 
