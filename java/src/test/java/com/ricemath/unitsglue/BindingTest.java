@@ -179,24 +179,16 @@ public final class BindingTest {
     }
 
     private static int unitIndex(String symbol) {
-        // The unit index is the position of the symbol in the table; probe with factor_value (id 2).
-        for (int i = 0; i < 1000; i++) {
-            Unit u = UnitsGlue.findUnit(symbol);
+        // The metre is row 0 of the unit table; find the row whose conversion to metres equals the plain call.
+        double want = UnitsGlue.convert(1.0, UnitsGlue.findUnit(symbol), UnitsGlue.findUnit("m"));
+        for (int i = 0; i < 200; i++) {
             double[] out = new double[1];
             int[] st = new int[1];
-            UnitsGlue.callBatch(2, new double[][]{{i}}, new double[][]{out}, st);
+            UnitsGlue.callBatch(0, new double[][]{{1.0}, {i}, {0}}, new double[][]{out}, st);
             if (st[0] == 4) break;
-            if (st[0] == 0 && out[0] == UnitsGlue.factorValue(u) && sameUnit(i, u)) return i;
+            if (st[0] == 0 && Double.doubleToLongBits(out[0]) == Double.doubleToLongBits(want)) return i;
         }
         throw new AssertionError("no index for " + symbol);
-    }
-
-    private static boolean sameUnit(int index, Unit u) {
-        // Both units convert a test value to the same result when they are the same row.
-        double[] out = new double[1];
-        int[] st = new int[1];
-        UnitsGlue.callBatch(0, new double[][]{{3.5}, {index}, {index}}, new double[][]{out}, st);
-        return st[0] == 0 && UnitsGlue.symbolOf(u) != null;
     }
 
     /** Run all binding checks.
