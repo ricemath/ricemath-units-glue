@@ -3,6 +3,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 use core::ffi::{CStr, c_char};
+use core::mem::{align_of, size_of};
 use ricemath_units_glue as g;
 use ricemath_units_glue::{
     Argument, Conversion, Dimension, Error, Fraction, Prefix, Role, Unit, algebra, factor_value,
@@ -659,6 +660,541 @@ pub extern "C" fn rm_unitsglue_bulk_shape(function: u32) -> i32 {
 }
 
 pub mod uncertain;
+
+/// The most limits for one result column in a statistics structure.
+pub const RM_UNITSGLUE_STATS_MAX_LIMITS: usize = 16;
+/// The most histogram bins for one result column in a statistics structure.
+pub const RM_UNITSGLUE_STATS_MAX_BINS: usize = 1024;
+
+const MAX_LIMITS: usize = RM_UNITSGLUE_STATS_MAX_LIMITS;
+const MAX_BINS: usize = RM_UNITSGLUE_STATS_MAX_BINS;
+const MAX_STATS_SIZE: usize = 4096;
+const BAD_SIZE: i32 = -6;
+const BAD_PART: i32 = -7;
+
+const _: () = assert!(
+    size_of::<g::bulk::RunningSummary>() == size_of::<RmUnitsglueSummary>()
+        && align_of::<g::bulk::RunningSummary>() <= align_of::<RmUnitsglueSummary>()
+);
+
+/// A running summary of results, as a caller-owned opaque block of 80 bytes.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsglueSummary {
+    /// Opaque state: make it with rm_unitsglue_summary_init and read it with the summary functions.
+    pub state: [u64; 10],
+}
+
+/// The counts on each side of one limit. A caller sets limit and starts both counts at 0.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUnitsglueLimit {
+    /// The limit.
+    pub limit: f64,
+    /// The rows with a result below the limit.
+    pub below: u64,
+    /// The rows with a result at the limit or above it.
+    pub at_or_above: u64,
+}
+
+/// The statistics of one result column. The first field is the size of this struct as the caller built it, so that the struct can grow; a part that is null or zero is not wanted.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUnitsglueStats {
+    /// The size in bytes of this struct as the caller built it (at least the size of version 1, at most 4096, a multiple of 8).
+    pub size: usize,
+    /// The summary of all rows, or null.
+    pub summary: *mut RmUnitsglueSummary,
+    /// The limits (limit_count entries, at most 16), or null.
+    pub limits: *mut RmUnitsglueLimit,
+    /// The number of limits.
+    pub limit_count: usize,
+    /// The bin counts of the histogram (hist_bins entries, at most 1024), or null.
+    pub hist_counts: *mut u64,
+    /// The number of histogram bins.
+    pub hist_bins: usize,
+    /// The lower edge of the histogram.
+    pub hist_low: f64,
+    /// The upper edge of the histogram.
+    pub hist_high: f64,
+    /// The rows below the lower edge.
+    pub hist_below: u64,
+    /// The rows at the upper edge or above it.
+    pub hist_above: u64,
+    /// The group number of each row of the whole file (group_id_count entries), or null.
+    pub group_ids: *const u32,
+    /// The number of group numbers.
+    pub group_id_count: usize,
+    /// One summary for each group (group_count entries), or null.
+    pub groups: *mut RmUnitsglueSummary,
+    /// The number of groups.
+    pub group_count: usize,
+}
+
+/// One prepared column: the Rust statistics parts made from the C struct, and the copies to write back.
+struct Col<'a> {
+    raw: *mut RmUnitsglueStats,
+    s: RmUnitsglueStats,
+    summary: Option<&'a mut g::bulk::RunningSummary>,
+    lims: [g::bulk::LimitCount; MAX_LIMITS],
+    nlim: usize,
+    saved: [u64; MAX_BINS],
+    nbins: usize,
+    hist: Option<g::bulk::Histogram<'a>>,
+    gids: &'a [u32],
+    gsums: Option<&'a mut [g::bulk::RunningSummary]>,
+}
+
+impl<'a> Col<'a> {
+    /// Checks the size field, then copies the struct. `Ok(None)` for a null pointer.
+    ///
+    /// # Safety
+    /// The pointer is null or valid for the size in its first field (at least a `usize`).
+    unsafe fn read(raw: *mut RmUnitsglueStats) -> Result<Option<RmUnitsglueStats>, i32> {
+        if raw.is_null() {
+            return Ok(None);
+        }
+        // SAFETY: the pointer is not null and starts with the size field.
+        let size = unsafe { raw.cast::<usize>().read() };
+        if size < size_of::<RmUnitsglueStats>() || size > MAX_STATS_SIZE || size % 8 != 0 {
+            return Err(BAD_SIZE);
+        }
+        // SAFETY: the caller gave at least the size of version 1, which is `size_of` of this struct.
+        Ok(Some(unsafe { raw.read() }))
+    }
+
+    /// Makes the Rust parts of one column. The bin counts are saved, then zeroed by the histogram.
+    ///
+    /// # Safety
+    /// Each pointer of `s` is null or valid as its count says, and a summary was made by `rm_unitsglue_summary_init`.
+    unsafe fn prepare(
+        raw: *mut RmUnitsglueStats,
+        s: RmUnitsglueStats,
+        with_hist: bool,
+    ) -> Result<Self, i32> {
+        let mut col = Col {
+            raw,
+            s,
+            summary: None,
+            lims: [g::bulk::LimitCount::new(0.0); MAX_LIMITS],
+            nlim: 0,
+            saved: [0; MAX_BINS],
+            nbins: 0,
+            hist: None,
+            gids: &[],
+            gsums: None,
+        };
+        if !s.summary.is_null() {
+            // SAFETY: made by `rm_unitsglue_summary_init`, the same layout as the Rust summary.
+            col.summary = Some(unsafe { &mut *s.summary.cast::<g::bulk::RunningSummary>() });
+        }
+        if s.limit_count > MAX_LIMITS || (s.limit_count > 0 && s.limits.is_null()) {
+            return Err(BAD_PART);
+        }
+        for (i, slot) in col.lims.iter_mut().enumerate().take(s.limit_count) {
+            // SAFETY: `limits` is not null and holds `limit_count` entries.
+            let l = unsafe { s.limits.wrapping_add(i).read() };
+            *slot = g::bulk::LimitCount {
+                limit: l.limit,
+                below: l.below,
+                at_or_above: l.at_or_above,
+            };
+        }
+        col.nlim = s.limit_count;
+        if !s.hist_counts.is_null() && with_hist {
+            if s.hist_bins == 0 || s.hist_bins > MAX_BINS {
+                return Err(BAD_PART);
+            }
+            // SAFETY: `hist_counts` is not null and holds `hist_bins` values.
+            let counts = unsafe { core::slice::from_raw_parts_mut(s.hist_counts, s.hist_bins) };
+            for (to, from) in col.saved.iter_mut().zip(counts.iter()) {
+                *to = *from;
+            }
+            col.nbins = s.hist_bins;
+            let h = g::bulk::Histogram::new(s.hist_low, s.hist_high, counts);
+            col.hist = Some(h.map_err(|_| BAD_PART)?);
+        }
+        if s.group_count > 0 {
+            if s.groups.is_null() || (s.group_id_count > 0 && s.group_ids.is_null()) {
+                return Err(BAD_PART);
+            }
+            if s.group_id_count > 0 {
+                // SAFETY: `group_ids` is not null and holds `group_id_count` values.
+                col.gids = unsafe { core::slice::from_raw_parts(s.group_ids, s.group_id_count) };
+            }
+            // SAFETY: `groups` is not null and holds `group_count` summaries made by init.
+            let sums = unsafe {
+                core::slice::from_raw_parts_mut(
+                    s.groups.cast::<g::bulk::RunningSummary>(),
+                    s.group_count,
+                )
+            };
+            col.gsums = Some(sums);
+        }
+        Ok(col)
+    }
+
+    fn parts(&mut self) -> g::bulk::BulkStatistics<'_, 'a> {
+        g::bulk::BulkStatistics {
+            summary: self.summary.as_deref_mut(),
+            limits: self.lims.get_mut(..self.nlim).unwrap_or(&mut []),
+            histogram: self.hist.as_mut(),
+            groups: self.gsums.as_deref_mut().map(|summaries| g::bulk::Groups {
+                ids: self.gids,
+                summaries,
+            }),
+        }
+    }
+
+    /// Ends the column: on success the counts continue in the caller's struct; on failure the saved bin counts return.
+    ///
+    /// # Safety
+    /// The pointers are the ones that `prepare` used.
+    unsafe fn close(&mut self, ok: bool) {
+        let (below, above) = self.hist.take().map_or((0, 0), |h| (h.below(), h.above()));
+        if self.nbins > 0 {
+            // SAFETY: the histogram is dropped; the pointer holds `nbins` values.
+            let counts = unsafe { core::slice::from_raw_parts_mut(self.s.hist_counts, self.nbins) };
+            for (c, old) in counts.iter_mut().zip(self.saved.iter()) {
+                *c = if ok { c.wrapping_add(*old) } else { *old };
+            }
+        }
+        if !ok {
+            return;
+        }
+        if self.nbins > 0 {
+            // SAFETY: the struct is writable for the size that was checked.
+            unsafe { (&raw mut (*self.raw).hist_below).write(self.s.hist_below.wrapping_add(below)) };
+            // SAFETY: the struct is writable for the size that was checked.
+            unsafe { (&raw mut (*self.raw).hist_above).write(self.s.hist_above.wrapping_add(above)) };
+        }
+        for (i, l) in self.lims.iter().enumerate().take(self.nlim) {
+            let out = RmUnitsglueLimit {
+                limit: l.limit,
+                below: l.below,
+                at_or_above: l.at_or_above,
+            };
+            // SAFETY: `limits` holds `limit_count` writable entries.
+            unsafe { self.s.limits.wrapping_add(i).write(out) };
+        }
+    }
+}
+
+/// Makes an empty summary in a caller-owned block. Returns 0, or -5 for a null pointer.
+/// # Safety
+/// The pointer is null or valid for writing one summary.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_init(summary: *mut RmUnitsglueSummary) -> i32 {
+    if summary.is_null() {
+        return -5;
+    }
+    // SAFETY: the pointer is not null and the caller owns a block of the size of the Rust summary.
+    unsafe { summary.cast::<g::bulk::RunningSummary>().write(g::bulk::RunningSummary::new()) };
+    0
+}
+
+/// # Safety
+/// The pointer is null or a summary made by init.
+unsafe fn summary_ref<'a>(p: *const RmUnitsglueSummary) -> Option<&'a g::bulk::RunningSummary> {
+    // SAFETY: the pointer is null or valid and initialised, as the caller states.
+    unsafe { p.cast::<g::bulk::RunningSummary>().as_ref() }
+}
+
+/// Merges the summary `other` into `into` (for example the parts of four threads). The statistics describe the results of the formula, not the uncertainty of the inputs. Returns 0, or -5 for a null pointer.
+/// # Safety
+/// Each pointer is null or a summary made by init.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_merge(
+    into: *mut RmUnitsglueSummary,
+    other: *const RmUnitsglueSummary,
+) -> i32 {
+    // SAFETY: the pointer is null or a summary made by init.
+    let (Some(b), false) = (unsafe { summary_ref(other) }, into.is_null()) else {
+        return -5;
+    };
+    let b = *b;
+    // SAFETY: not null and made by init.
+    unsafe { (*into.cast::<g::bulk::RunningSummary>()).merge(&b) };
+    0
+}
+
+/// Gives the number of good rows of a summary (0 for a null pointer). A failed row is not in this count.
+/// # Safety
+/// The pointer is null or a summary made by init.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_count(summary: *const RmUnitsglueSummary) -> u64 {
+    // SAFETY: the pointer is null or a summary made by init.
+    unsafe { summary_ref(summary) }.map_or(0, g::bulk::RunningSummary::count)
+}
+
+/// Gives the number of failed rows of a summary (0 for a null pointer). A failed row is counted and left out of the mean, the limits and the histogram.
+/// # Safety
+/// The pointer is null or a summary made by init.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_failed(summary: *const RmUnitsglueSummary) -> u64 {
+    // SAFETY: the pointer is null or a summary made by init.
+    unsafe { summary_ref(summary) }.map_or(0, g::bulk::RunningSummary::failed)
+}
+
+/// Writes the mean of the good rows to `out`. Returns 0, -7 when there is no good row, or -5 for a null pointer.
+/// # Safety
+/// `summary` is null or made by init; `out` is null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_mean(
+    summary: *const RmUnitsglueSummary,
+    out: *mut f64,
+) -> i32 {
+    // SAFETY: the pointer is null or a summary made by init.
+    let Some(s) = (unsafe { summary_ref(summary) }) else {
+        return -5;
+    };
+    if out.is_null() {
+        return -5;
+    }
+    let Some(v) = s.mean() else { return BAD_PART };
+    // SAFETY: `out` is not null and writable.
+    unsafe { out.write(v) };
+    0
+}
+
+/// Writes the sample standard deviation of the good rows to `out`. Returns 0, -7 when there are fewer than two good rows, or -5 for a null pointer.
+/// # Safety
+/// `summary` is null or made by init; `out` is null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_std_dev(
+    summary: *const RmUnitsglueSummary,
+    out: *mut f64,
+) -> i32 {
+    // SAFETY: the pointer is null or a summary made by init.
+    let Some(s) = (unsafe { summary_ref(summary) }) else {
+        return -5;
+    };
+    if out.is_null() {
+        return -5;
+    }
+    let Some(v) = s.std_dev() else { return BAD_PART };
+    // SAFETY: `out` is not null and writable.
+    unsafe { out.write(v) };
+    0
+}
+
+/// Writes the smallest result and its row number in the whole file. Returns 0, -7 when there is no good row, or -5 for a null pointer.
+/// # Safety
+/// `summary` is null or made by init; `row` and `value` are null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_min(
+    summary: *const RmUnitsglueSummary,
+    row: *mut u64,
+    value: *mut f64,
+) -> i32 {
+    // SAFETY: the pointer is null or a summary made by init.
+    let Some(s) = (unsafe { summary_ref(summary) }) else {
+        return -5;
+    };
+    if row.is_null() || value.is_null() {
+        return -5;
+    }
+    let Some((r, v)) = s.min() else { return BAD_PART };
+    // SAFETY: `row` is not null and writable.
+    unsafe { row.write(r) };
+    // SAFETY: `value` is not null and writable.
+    unsafe { value.write(v) };
+    0
+}
+
+/// Writes the largest result and its row number in the whole file. Returns 0, -7 when there is no good row, or -5 for a null pointer.
+/// # Safety
+/// `summary` is null or made by init; `row` and `value` are null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_summary_max(
+    summary: *const RmUnitsglueSummary,
+    row: *mut u64,
+    value: *mut f64,
+) -> i32 {
+    // SAFETY: the pointer is null or a summary made by init.
+    let Some(s) = (unsafe { summary_ref(summary) }) else {
+        return -5;
+    };
+    if row.is_null() || value.is_null() {
+        return -5;
+    }
+    let Some((r, v)) = s.max() else { return BAD_PART };
+    // SAFETY: `row` is not null and writable.
+    unsafe { row.write(r) };
+    // SAFETY: `value` is not null and writable.
+    unsafe { value.write(v) };
+    0
+}
+
+/// Runs a function of the bulk table on many rows and fills statistics of the results in the same pass. The first six checks and the codes -1 to -5 are those of `rm_unitsglue_call_batch`; -6 is a statistics structure whose size field is not valid, and -7 is a statistics part that is wrong (a group number that is not below group_count, too few group numbers, a bad histogram, too many limits or bins). After a negative return nothing is written. `first_row` is the number of the first row of this call in the whole file, so a file in chunks has correct row numbers and the same structures continue over the chunks. `outputs` may be null, or hold only null pointers, when only the statistics are wanted; `row_status` may be null. `stats` is null (no statistics: the result bits are those of `rm_unitsglue_call_batch`) or holds one pointer for each result of the function; a null entry means none for that column. The statistics describe the results of the formula, not the uncertainty of the inputs; a failed row is counted and left out of the mean, the limits and the histogram; a percentile from a histogram is a range between two bin edges. Sources: Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none); the code is in the `# References` of the Rust call_batch_stats.
+/// # Safety
+/// Each pointer is null or valid as stated above.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_call_batch_stats(
+    function: u32,
+    rows: usize,
+    first_row: u64,
+    inputs: *mut *const f64,
+    input_lens: *const usize,
+    outputs: *mut *mut f64,
+    row_status: *mut i32,
+    stats: *mut *mut RmUnitsglueStats,
+) -> i32 {
+    let Some(entry) = g::bulk::BULK_FUNCTIONS.iter().find(|f| f.id == function) else {
+        return -1;
+    };
+    let (n_in, n_out) = (entry.inputs.len(), entry.outputs.len());
+    if inputs.is_null() || input_lens.is_null() {
+        return -5;
+    }
+    let mut ins: [&[f64]; g::bulk::MAX_INPUTS] = [&[]; g::bulk::MAX_INPUTS];
+    for (i, slot) in ins.iter_mut().enumerate().take(n_in) {
+        // SAFETY: `inputs` is not null and holds one pointer for each input of the function.
+        let ptr = unsafe { inputs.wrapping_add(i).read() };
+        // SAFETY: `input_lens` is not null and holds one length for each input of the function.
+        let len = unsafe { input_lens.wrapping_add(i).read() };
+        if len > 0 {
+            if ptr.is_null() {
+                return -5;
+            }
+            // SAFETY: the pointer is not null and the caller passes `len` readable values.
+            *slot = unsafe { core::slice::from_raw_parts(ptr, len) };
+        }
+    }
+    let mut outs: [&mut [f64]; g::bulk::MAX_OUTPUTS] = [&mut [], &mut []];
+    let mut absent = 0;
+    for (i, slot) in outs.iter_mut().enumerate().take(n_out) {
+        let ptr = if outputs.is_null() {
+            core::ptr::null_mut()
+        } else {
+            // SAFETY: `outputs` is not null and holds one pointer for each result of the function.
+            unsafe { outputs.wrapping_add(i).read() }
+        };
+        if ptr.is_null() {
+            absent += 1;
+        } else if rows > 0 {
+            // SAFETY: the pointer is not null and the caller passes `rows` writable values.
+            *slot = unsafe { core::slice::from_raw_parts_mut(ptr, rows) };
+        }
+    }
+    if absent != 0 && absent != n_out {
+        return -5;
+    }
+    let status: Option<&mut [i32]> = if row_status.is_null() {
+        None
+    } else if rows > 0 {
+        // SAFETY: `row_status` is not null and the caller passes `rows` writable values.
+        Some(unsafe { core::slice::from_raw_parts_mut(row_status, rows) })
+    } else {
+        Some(&mut [])
+    };
+    let mut cols: [Option<Col<'_>>; g::bulk::MAX_OUTPUTS] = [None, None];
+    let mut failure = 0;
+    for (i, slot) in cols.iter_mut().enumerate().take(n_out) {
+        if stats.is_null() {
+            break;
+        }
+        // SAFETY: `stats` is not null and holds one pointer for each result of the function.
+        let raw = unsafe { stats.wrapping_add(i).read() };
+        // SAFETY: the pointer is null or valid for its size field.
+        let made = unsafe { Col::read(raw) }.and_then(|opt| match opt {
+            // SAFETY: the pointers of the struct are valid as stated.
+            Some(s) => unsafe { Col::prepare(raw, s, true) }.map(Some),
+            None => Ok(None),
+        });
+        match made {
+            Ok(col) => *slot = col,
+            Err(code) => {
+                failure = code;
+                break;
+            }
+        }
+    }
+    let result = if failure == 0 {
+        let mut parts: [Option<g::bulk::BulkStatistics<'_, '_>>; g::bulk::MAX_OUTPUTS] =
+            [None, None];
+        for (slot, col) in parts.iter_mut().zip(cols.iter_mut()) {
+            *slot = col.as_mut().map(Col::parts);
+        }
+        let outs_opt = (absent == 0).then(|| outs.get_mut(..n_out)).flatten();
+        match (ins.get(..n_in), parts.get_mut(..n_out)) {
+            (Some(ins), Some(parts)) => {
+                match g::bulk::call_batch_stats(function, ins, outs_opt, status, rows, first_row, parts) {
+                    Ok(()) => 0,
+                    Err(g::bulk::StatsCallError::Call(g::bulk::CallError::UnknownFunction)) => -1,
+                    Err(g::bulk::StatsCallError::Call(g::bulk::CallError::InputCount)) => -2,
+                    Err(g::bulk::StatsCallError::Call(g::bulk::CallError::OutputCount)) => -3,
+                    Err(g::bulk::StatsCallError::Call(_)) => -4,
+                    Err(g::bulk::StatsCallError::Statistics(_)) => BAD_PART,
+                }
+            }
+            _ => -2,
+        }
+    } else {
+        failure
+    };
+    for col in cols.iter_mut().flatten() {
+        // SAFETY: the pointers are the ones that `prepare` used.
+        unsafe { col.close(result == 0) };
+    }
+    result
+}
+
+/// Merges the statistics structure `other` into `into`, for example the parts of four threads that each had its own first row. Both must have the same parts: the same limits, the same histogram edges and bins, the same number of groups. The counts and the smallest and largest result with their rows agree with one call; the last bits of the mean and the standard deviation can differ. Returns 0, -5 for a null pointer, -6 for a size field that is not valid, or -7 when the parts do not fit.
+/// # Safety
+/// Each pointer is null or valid as the struct says; `other` is read only.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_unitsglue_stats_merge(
+    into: *mut RmUnitsglueStats,
+    other: *const RmUnitsglueStats,
+) -> i32 {
+    if into.is_null() || other.is_null() {
+        return -5;
+    }
+    let other = other.cast_mut();
+    // SAFETY: the pointers are not null and valid for their size fields.
+    let (a, b) = unsafe { (Col::read(into), Col::read(other)) };
+    let (Ok(Some(a)), Ok(Some(b))) = (a, b) else {
+        return BAD_SIZE;
+    };
+    if a.hist_counts.is_null() != b.hist_counts.is_null()
+        || a.hist_bins != b.hist_bins
+        || a.hist_low.to_bits() != b.hist_low.to_bits()
+        || a.hist_high.to_bits() != b.hist_high.to_bits()
+        || a.hist_bins > MAX_BINS
+    {
+        return BAD_PART;
+    }
+    // SAFETY: the pointers of the structs are valid as stated; no histogram is made.
+    let (x, y) = unsafe { (Col::prepare(into, a, false), Col::prepare(other, b, false)) };
+    let (Ok(mut x), Ok(mut y)) = (x, y) else {
+        return BAD_PART;
+    };
+    let merged = g::bulk::merge_statistics(&mut x.parts(), &y.parts());
+    if merged.is_err() {
+        return BAD_PART;
+    }
+    // SAFETY: the pointers are the ones that `prepare` used; no histogram was made.
+    unsafe { x.close(true) };
+    if !a.hist_counts.is_null() {
+        // SAFETY: both hold `hist_bins` values; the structs are valid.
+        let (ca, cb) = unsafe {
+            (
+                core::slice::from_raw_parts_mut(a.hist_counts, a.hist_bins),
+                core::slice::from_raw_parts(b.hist_counts, b.hist_bins),
+            )
+        };
+        for (p, q) in ca.iter_mut().zip(cb.iter()) {
+            *p = p.wrapping_add(*q);
+        }
+        // SAFETY: the struct is writable for the size that was checked.
+        unsafe { (&raw mut (*into).hist_below).write(a.hist_below.wrapping_add(b.hist_below)) };
+        // SAFETY: the struct is writable for the size that was checked.
+        unsafe { (&raw mut (*into).hist_above).write(a.hist_above.wrapping_add(b.hist_above)) };
+    }
+    0
+}
+
 
 static VERSION_C: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
 

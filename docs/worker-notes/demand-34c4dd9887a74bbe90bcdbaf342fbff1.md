@@ -1,3 +1,4 @@
 Plan: add C fn with stats struct in capi/src using Rust call_batch_stats; tests in capi/tests + docs. Starting by reading capi.
 t1: read capi/gen; writing C stats fns in capi/src/lib.rs (opaque summary blob, stats struct w/ size first, copy-in/out limits+hist, -6 bad size, -7 bad part)
 - 2026-12-26T12:23:09Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-34c4dd9887a74bbe90bcdbaf342fbff1.md.
+t2: wrote C fns in capi/src/lib.rs, builds; next clippy, gen_capi, tests, docs
