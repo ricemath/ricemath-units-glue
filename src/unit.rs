@@ -9,7 +9,7 @@
 use crate::dimension::Dimension;
 use crate::error::{Error, invalid, not_finite};
 use crate::float::{Float, MAX_PI_POWER};
-use crate::rational::Rational;
+use crate::rational::Fraction;
 
 /// The largest `|pi|` of a unit (the power of pi in its factor); design point G4.
 pub const MAX_UNIT_PI: i32 = 4;
@@ -19,9 +19,9 @@ pub const MAX_UNIT_PI: i32 = 4;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Unit {
     dimension: Dimension,
-    factor: Rational,
+    factor: Fraction,
     pi: i32,
-    offset: Rational,
+    offset: Fraction,
     value: f64,
 }
 
@@ -29,9 +29,9 @@ impl Unit {
     /// The unit 1 (a pure number).
     pub const ONE: Self = Self::from_parts(
         Dimension::DIMENSIONLESS,
-        Rational::ONE,
+        Fraction::ONE,
         0,
-        Rational::ZERO,
+        Fraction::ZERO,
         1.0,
     );
 
@@ -39,9 +39,9 @@ impl Unit {
     /// [`factor_value`].
     pub(crate) const fn from_parts(
         dimension: Dimension,
-        factor: Rational,
+        factor: Fraction,
         pi: i32,
-        offset: Rational,
+        offset: Fraction,
         value: f64,
     ) -> Self {
         Self {
@@ -72,8 +72,8 @@ impl Unit {
     /// # Examples
     ///
     /// ```
-    /// use ricemath_units_glue::{Unit, Dimension, Rational, find_unit};
-    /// let inch = Unit::new(Dimension::LENGTH, Rational::new(127, 5000).unwrap(), 0).unwrap();
+    /// use ricemath_units_glue::{Unit, Dimension, Fraction, find_unit};
+    /// let inch = Unit::new(Dimension::LENGTH, Fraction::new(127, 5000).unwrap(), 0).unwrap();
     /// assert_eq!(inch, find_unit("in").unwrap());
     /// ```
     ///
@@ -81,7 +81,7 @@ impl Unit {
     ///
     /// [`crate::find_unit`] looks up named units; [`crate::product`] combines linear units;
     /// [`crate::factor_value`] evaluates a scale in either float type.
-    pub fn new(dimension: Dimension, factor: Rational, pi: i32) -> Result<Self, Error> {
+    pub fn new(dimension: Dimension, factor: Fraction, pi: i32) -> Result<Self, Error> {
         if !factor.is_positive() {
             return Err(invalid("factor", "must be greater than 0"));
         }
@@ -90,7 +90,7 @@ impl Unit {
             dimension,
             factor,
             pi,
-            Rational::ZERO,
+            Fraction::ZERO,
             value,
         ))
     }
@@ -113,11 +113,11 @@ impl Unit {
     /// Read this value without changing the receiver.
     /// # Examples
     ///
-    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Rational::ONE);
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.factor(), Fraction::ONE);
     /// # See also
     /// [`Self::new`].
     #[must_use]
-    pub const fn factor(&self) -> Rational {
+    pub const fn factor(&self) -> Fraction {
         self.factor
     }
 
@@ -140,11 +140,11 @@ impl Unit {
     /// Read this value without changing the receiver.
     /// # Examples
     ///
-    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Rational::ZERO);
+    ///     use ricemath_units_glue::*; assert_eq!(Unit::ONE.offset(), Fraction::ZERO);
     /// # See also
     /// [`Self::new`].
     #[must_use]
-    pub const fn offset(&self) -> Rational {
+    pub const fn offset(&self) -> Fraction {
         self.offset
     }
 
@@ -178,7 +178,7 @@ impl Unit {
 
 /// The factor `r * pi^pi` as a value of `T`: `r` rounded to nearest, times `pi^pi` rounded to
 /// nearest (from the tables), rounded; one rounding when `pi` is 0.
-pub(crate) fn factor_value<T: Float>(r: Rational, pi: i32) -> Result<T, Error> {
+pub(crate) fn factor_value<T: Float>(r: Fraction, pi: i32) -> Result<T, Error> {
     if pi.unsigned_abs() > MAX_UNIT_PI.unsigned_abs() {
         return Err(Error::NoValue {
             reason: "the power of pi of the unit is larger than 4",
@@ -189,8 +189,8 @@ pub(crate) fn factor_value<T: Float>(r: Rational, pi: i32) -> Result<T, Error> {
 
 /// `r * pi^pi` in `T` by the method of [`factor_value`], for `|pi| <= 8` (a ratio of two
 /// units); `NoValue` when a step is not a finite normal value.
-pub(crate) fn scaled_value<T: Float>(r: Rational, pi: i32) -> Result<T, Error> {
-    let x = r.to_float::<T>().ok_or_else(not_finite)?;
+pub(crate) fn scaled_value<T: Float>(r: Fraction, pi: i32) -> Result<T, Error> {
+    let x = T::from_fraction(r).ok_or_else(not_finite)?;
     if pi == 0 {
         return Ok(x);
     }
@@ -209,14 +209,14 @@ pub(crate) fn scaled_value<T: Float>(r: Rational, pi: i32) -> Result<T, Error> {
 /// `(v - zero) * ratio * pi^pi` in the second unit. Made by [`crate::algebra::conversion`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Conversion {
-    ratio: Rational,
+    ratio: Fraction,
     pi: i32,
-    zero: Rational,
+    zero: Fraction,
 }
 
 impl Conversion {
     /// The map with the parts `ratio`, `pi` and `zero`.
-    pub(crate) const fn new(ratio: Rational, pi: i32, zero: Rational) -> Self {
+    pub(crate) const fn new(ratio: Fraction, pi: i32, zero: Fraction) -> Self {
         Self { ratio, pi, zero }
     }
 
@@ -225,11 +225,11 @@ impl Conversion {
     /// Read this value without changing the receiver.
     /// # Examples
     ///
-    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Rational::ONE);
+    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().ratio(), Fraction::ONE);
     /// # See also
     /// [`crate::conversion`].
     #[must_use]
-    pub const fn ratio(&self) -> Rational {
+    pub const fn ratio(&self) -> Fraction {
         self.ratio
     }
 
@@ -251,11 +251,11 @@ impl Conversion {
     /// Read this value without changing the receiver.
     /// # Examples
     ///
-    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Rational::ZERO);
+    ///     use ricemath_units_glue::*; assert_eq!(conversion(&Unit::ONE, &Unit::ONE).unwrap().zero(), Fraction::ZERO);
     /// # See also
     /// [`crate::conversion`].
     #[must_use]
-    pub const fn zero(&self) -> Rational {
+    pub const fn zero(&self) -> Fraction {
         self.zero
     }
 }
@@ -263,38 +263,38 @@ impl Conversion {
 #[cfg(test)]
 mod tests {
     use super::{Conversion, Unit, factor_value, scaled_value};
-    use crate::{Dimension, Error, Rational};
+    use crate::{Dimension, Error, Fraction};
 
     #[test]
     fn new_units() {
-        let r = Rational::new(127, 5000).unwrap_or(Rational::ONE);
+        let r = Fraction::new(127, 5000).unwrap_or(Fraction::ONE);
         let inch = Unit::new(Dimension::LENGTH, r, 0);
         assert!(inch.is_ok_and(|u| u.value().to_bits() == 0.0254_f64.to_bits()));
         assert!(matches!(
-            Unit::new(Dimension::LENGTH, Rational::ZERO, 0),
+            Unit::new(Dimension::LENGTH, Fraction::ZERO, 0),
             Err(Error::InvalidInput { name: "factor", .. })
         ));
         assert!(matches!(
-            Unit::new(Dimension::LENGTH, Rational::ONE, 5),
+            Unit::new(Dimension::LENGTH, Fraction::ONE, 5),
             Err(Error::NoValue { .. })
         ));
         let u = Unit::ONE;
         assert!(!u.is_affine() && u.pi() == 0 && u.offset().is_zero());
-        assert_eq!(u.factor(), Rational::ONE);
+        assert_eq!(u.factor(), Fraction::ONE);
         assert_eq!(u.dimension(), Dimension::DIMENSIONLESS);
-        let c = Conversion::new(Rational::ONE, 1, Rational::ZERO);
+        let c = Conversion::new(Fraction::ONE, 1, Fraction::ZERO);
         assert_eq!(
             (c.ratio(), c.pi(), c.zero()),
-            (Rational::ONE, 1, Rational::ZERO)
+            (Fraction::ONE, 1, Fraction::ZERO)
         );
     }
 
     #[test]
     fn values_of_factors() {
-        let pi = factor_value::<f64>(Rational::ONE, 1);
+        let pi = factor_value::<f64>(Fraction::ONE, 1);
         assert!(pi.is_ok_and(|v| v.to_bits() == core::f64::consts::PI.to_bits()));
-        assert!(factor_value::<f32>(Rational::ONE, -5).is_err());
-        assert!(scaled_value::<f32>(Rational::ONE, -8).is_ok());
-        assert!(scaled_value::<f32>(Rational::ONE, 9).is_err());
+        assert!(factor_value::<f32>(Fraction::ONE, -5).is_err());
+        assert!(scaled_value::<f32>(Fraction::ONE, -8).is_ok());
+        assert!(scaled_value::<f32>(Fraction::ONE, 9).is_err());
     }
 }

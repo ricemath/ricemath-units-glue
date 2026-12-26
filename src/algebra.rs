@@ -3,7 +3,7 @@
 //!
 //! Status: implemented (seed). Spec: `spec/algebra.yaml`. The model for every function row:
 //! the input checks come first, in the order of the signature; the exact parts are computed in
-//! [`Rational`] and checked [`Dimension`] arithmetic; a float result has one rounding where
+//! [`Fraction`] and checked [`Dimension`] arithmetic; a float result has one rounding where
 //! the spec says so.
 //!
 //! Rules (design point G4 of `PLAN.md`): an affine unit (`degC`, `degF`) cannot enter a
@@ -14,7 +14,7 @@
 use crate::dimension::Dimension;
 use crate::error::{Error, invalid, too_large};
 use crate::float::Float;
-use crate::rational::Rational;
+use crate::rational::Fraction;
 use crate::unit::{self, Conversion, Unit};
 
 /// Refuses an affine operand with the name `name`.
@@ -30,7 +30,7 @@ fn linear(u: &Unit, name: &'static str) -> Result<(), Error> {
 }
 
 /// The linear unit of the parts, with the `f64` factor of [`factor_value`].
-fn make(dimension: Dimension, factor: Rational, pi: i32) -> Result<Unit, Error> {
+fn make(dimension: Dimension, factor: Fraction, pi: i32) -> Result<Unit, Error> {
     Unit::new(dimension, factor, pi)
 }
 
@@ -215,13 +215,13 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
     let den = exact_root(f.denom().unsigned_abs(), k).ok_or_else(not_exact)?;
     let num = i128::try_from(num).map_err(|_| too_large())?;
     let den = i128::try_from(den).map_err(|_| too_large())?;
-    make(d, Rational::new(num, den)?, u.pi() / n)
+    make(d, Fraction::new(num, den)?, u.pi() / n)
 }
 
 /// Gives the number that changes a unit to its SI unit, for example 0.0254 for the inch. Use it to show the scale of a unit.
 ///
 /// The factor of `u` as a value of `T`: the rational part rounded to nearest (one rounding,
-/// [`Rational::to_float`]); when `pi` is not 0, times `pi^pi` rounded to nearest, rounded.
+/// [`Fraction::to_float`]); when `pi` is not 0, times `pi^pi` rounded to nearest, rounded.
 ///
 /// # Usage
 ///
@@ -265,7 +265,7 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 ///
 /// Use to inspect an exact conversion between units of the same dimension; use
 /// [`crate::convert()`] to apply it to a measured value. Both linear and affine
-/// units are accepted. The ratio and zero point must fit [`Rational`]; the pi
+/// units are accepted. The ratio and zero point must fit [`Fraction`]; the pi
 /// power difference is in `-8..=8`. Do not treat `ratio` alone as the map for
 /// absolute temperatures: subtract `zero` first. An affine map with differing
 /// pi powers has no rational zero point and is refused.
@@ -279,10 +279,10 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_units_glue::{conversion, find_unit, Rational};
+/// use ricemath_units_glue::{conversion, find_unit, Fraction};
 /// let map = conversion(&find_unit("degF").unwrap(), &find_unit("degC").unwrap()).unwrap();
-/// assert_eq!(map.ratio(), Rational::new(5, 9).unwrap());
-/// assert_eq!(map.zero(), Rational::from_int(32).unwrap());
+/// assert_eq!(map.ratio(), Fraction::new(5, 9).unwrap());
+/// assert_eq!(map.zero(), Fraction::from_int(32).unwrap());
 /// ```
 ///
 /// # How it fits

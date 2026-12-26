@@ -124,12 +124,12 @@ pub fn find_argument(
 /// # Examples
 ///
 /// ```
-/// use ricemath_units_glue::{ARGUMENTS, Rational};
+/// use ricemath_units_glue::{ARGUMENTS, Fraction};
 /// let argument = ARGUMENTS.first().unwrap();
 /// let map = ricemath_units_glue::signature::check_argument(argument, &argument.unit).unwrap();
-/// assert_eq!(map.ratio(), Rational::ONE);
+/// assert_eq!(map.ratio(), Fraction::ONE);
 /// assert_eq!(map.pi(), 0);
-/// assert_eq!(map.zero(), Rational::ZERO);
+/// assert_eq!(map.zero(), Fraction::ZERO);
 /// ```
 /// # How it fits
 /// Get the argument from [`crate::find_argument`] or [`crate::arguments`]. Convert your value with the rule, or with [`crate::convert()`]. The rule is the [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).

@@ -27,9 +27,9 @@
 //!
 //! ```text
 //! converter: steps 2 to 4 of convert: c = crate::algebra::conversion(from, to)?;
-//!   ratio = c.ratio().to_float::<T>() (None: NoValue), times T::pi_power(c.pi()) when
+//!   ratio = T::from_fraction(c.ratio()) (None: NoValue), times T::pi_power(c.pi()) when
 //!   c.pi() != 0 (None: NoValue; the product finite and >= T::MIN_POSITIVE, else NoValue);
-//!   zero = c.zero().to_float::<T>() (None: NoValue).
+//!   zero = T::from_fraction(c.zero()) (None: NoValue).
 //! apply: value not finite: InvalidInput "value"; y = (value - zero) * ratio; y not finite:
 //!   NoValue.
 //! convert_slice: (1) every value finite, else InvalidInput "values" and no value changes;
@@ -156,14 +156,14 @@ impl<T: Float> Converter<T> {
 /// [`convert_slice`].
 pub fn converter<T: Float>(from: &Unit, to: &Unit) -> Result<Converter<T>, Error> {
     let c = conversion(from, to)?;
-    let mut ratio = c.ratio().to_float::<T>().ok_or_else(not_finite)?;
+    let mut ratio = T::from_fraction(c.ratio()).ok_or_else(not_finite)?;
     if c.pi() != 0 {
         ratio = ratio * T::pi_power(c.pi()).ok_or_else(not_finite)?;
         if !ratio.is_finite() || ratio < T::MIN_POSITIVE {
             return Err(not_finite());
         }
     }
-    let zero = c.zero().to_float::<T>().ok_or_else(not_finite)?;
+    let zero = T::from_fraction(c.zero()).ok_or_else(not_finite)?;
     Ok(Converter { ratio, zero })
 }
 

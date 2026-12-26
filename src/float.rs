@@ -72,6 +72,9 @@ pub trait Float:
     /// `pi^k` rounded to nearest, for `|k| <= 8`; `None` for other `k`.
     #[must_use]
     fn pi_power(k: i32) -> Option<Self>;
+    /// The fraction rounded to nearest (ties to even), one rounding; `None` when it does not fit.
+    #[must_use]
+    fn from_fraction(x: crate::rational::Fraction) -> Option<Self>;
 }
 
 /// The `f64` value of an integer `m < 2^53` (exact: two exact parts of 32 bits).
@@ -101,6 +104,10 @@ macro_rules! impl_float {
             const MIN_NORMAL_EXP: i32 = $emin;
             const MAX_FINITE_EXP: i32 = $emax;
 
+            #[inline]
+            fn from_fraction(x: crate::rational::Fraction) -> Option<Self> {
+                x.to_float::<$t>()
+            }
             #[inline]
             fn from_f64(v: f64) -> Self {
                 $from(v)
