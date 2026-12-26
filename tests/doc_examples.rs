@@ -564,10 +564,10 @@ fn readme_function_example_convert_exact() {
         }};
     }
     let result = (|| {
-        use ricemath_units_glue::{Error, convert_exact, find_unit, rational};
+        use ricemath_units_glue::{Error, Fraction, convert_exact, find_unit};
         let foot = find_unit("ft")?;
         let metre = find_unit("m")?;
-        let one = rational::from_int(1)?;
+        let one = Fraction::from_int(1);
         println!("{}", convert_exact(one, &foot, &metre)?);
         Ok::<(), Error>(())
     })();

@@ -20,7 +20,7 @@ let mut readings = [0.0_f64, 1000.0]; // m
 convert_slice(&mut readings, &metres, &kilometres)?;
 assert_eq!(readings, [0.0, 1.0]);
 let exact = convert_exact(Fraction::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
-assert_eq!(exact, rational::from_int(760)?);
+assert_eq!(exact, Fraction::from_int(760));
 writeln!(
     io::stdout().lock(),
     "{distance} km; {readings:?} km; {exact} torr"
