@@ -55,7 +55,11 @@ struct Parts {
 
 impl Parts {
     fn new(ids: Vec<u32>) -> Self {
-        let lim = |limit| RmUnitsglueLimit { limit, below: 0, at_or_above: 0 };
+        let lim = |limit| RmUnitsglueLimit {
+            limit,
+            below: 0,
+            at_or_above: 0,
+        };
         Self {
             summary: blank_summary(),
             limits: [lim(0.0), lim(10.0)],
@@ -93,12 +97,22 @@ fn call(first: usize, rows: usize, stats: &mut RmUnitsglueStats, out: Option<&mu
     let mut st = vec![0_i32; rows];
     let mut cols = [out.map_or(null_mut(), <[f64]>::as_mut_ptr)];
     let mut list = [&raw mut *stats];
-    let outputs = if cols[0].is_null() { null_mut() } else { cols.as_mut_ptr() };
+    let outputs = if cols[0].is_null() {
+        null_mut()
+    } else {
+        cols.as_mut_ptr()
+    };
     // SAFETY: every pointer is valid for the counts that the call states.
     unsafe {
         rm_unitsglue_call_batch_stats(
-            0, rows, u64::try_from(first).unwrap(), ins.as_mut_ptr(), lens.as_ptr(),
-            outputs, st.as_mut_ptr(), list.as_mut_ptr(),
+            0,
+            rows,
+            u64::try_from(first).unwrap(),
+            ins.as_mut_ptr(),
+            lens.as_ptr(),
+            outputs,
+            st.as_mut_ptr(),
+            list.as_mut_ptr(),
         )
     }
 }
@@ -134,7 +148,12 @@ fn extreme(s: &RmUnitsglueSummary, max: bool) -> (u64, f64) {
 
 fn same(c: &RmUnitsglueSummary, rust: &RunningSummary) {
     // SAFETY: valid summary.
-    let (n, bad) = unsafe { (rm_unitsglue_summary_count(c), rm_unitsglue_summary_failed(c)) };
+    let (n, bad) = unsafe {
+        (
+            rm_unitsglue_summary_count(c),
+            rm_unitsglue_summary_failed(c),
+        )
+    };
     assert_eq!((n, bad), (rust.count(), rust.failed()));
     assert_eq!(extreme(c, false), rust.min().unwrap());
     assert_eq!(extreme(c, true), rust.max().unwrap());
@@ -189,22 +208,232 @@ fn c_limits_histogram_and_groups() {
         }
     }
     assert_eq!(p.counts, counts);
-    assert_eq!((stats_below(&p), stats_above(&p)), (below, above));
+    assert_eq!((stats.hist_below, stats.hist_above), (below, above));
     for g in 0..3_usize {
-        let rows: Vec<(u64, f64)> = out.iter().enumerate()
-            .filter(|(i, _)| i % 3 == g).map(|(i, v)| (u64::try_from(i).unwrap(), *v)).collect();
+        let rows: Vec<(u64, f64)> = out
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i % 3 == g)
+            .map(|(i, v)| (u64::try_from(i).unwrap(), *v))
+            .collect();
         let mut want = RunningSummary::new();
         rows.iter().for_each(|(r, v)| want.push(*r, *v));
         same(p.groups.get(g).unwrap(), &want);
     }
-    assert_eq!(p.summary, p.summary);
-    let _ = stats;
 }
 
-fn stats_below(p: &Parts) -> u64 {
-    p.counts.len() as u64 * 0 + HIST.with(|h| h.get().0)
+#[test]
+fn c_null_means_none() {
+    // Given a NULL statistics pointer, when the second function runs, then status and result bits
+    // equal those of the present function.
+    let (v, f, t) = (values(ROWS, 0), [unit("ft")], [unit("m")]);
+    let mut ins = [v.as_ptr(), f.as_ptr(), t.as_ptr()];
+    let lens = [ROWS, 1, 1];
+    let (mut a, mut b) = (vec![0.0; ROWS], vec![1.0; ROWS]);
+    let (mut sa, mut sb) = (vec![0_i32; ROWS], vec![9_i32; ROWS]);
+    let (mut pa, mut pb) = ([a.as_mut_ptr()], [b.as_mut_ptr()]);
+    // SAFETY: every pointer is valid for the counts that the calls state.
+    let (ra, rb) = unsafe {
+        (
+            rm_unitsglue_call_batch(
+                0,
+                ROWS,
+                ins.as_mut_ptr(),
+                lens.as_ptr(),
+                pa.as_mut_ptr(),
+                sa.as_mut_ptr(),
+            ),
+            rm_unitsglue_call_batch_stats(
+                0,
+                ROWS,
+                0,
+                ins.as_mut_ptr(),
+                lens.as_ptr(),
+                pb.as_mut_ptr(),
+                sb.as_mut_ptr(),
+                null_mut(),
+            ),
+        )
+    };
+    assert_eq!((ra, rb, &sa), (0, 0, &sb));
+    let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&a), bits(&b));
+    // The present function gives the bits of the Rust core.
+    let mut core = vec![0.0; ROWS];
+    let mut cs = vec![0_i32; ROWS];
+    call_batch(
+        0,
+        &[&v, &[unit("ft")], &[unit("m")]],
+        &mut [&mut core],
+        &mut cs,
+    )
+    .unwrap();
+    assert_eq!(bits(&a), bits(&core));
 }
-fn stats_above(_p: &Parts) -> u64 {
-    HIST.with(|h| h.get().1)
+
+#[test]
+fn c_size_field_is_checked() {
+    // Given a size field that is not valid, when the call runs, then it returns -6 and writes nothing.
+    for bad in [
+        0_usize,
+        8,
+        size_of::<RmUnitsglueStats>() - 8,
+        size_of::<RmUnitsglueStats>() + 3,
+        1 << 20,
+    ] {
+        let mut p = Parts::new(ids());
+        let mut stats = p.stats();
+        stats.size = bad;
+        let mut out = vec![7.0; ROWS];
+        assert_eq!(call(0, ROWS, &mut stats, Some(&mut out)), -6, "size {bad}");
+        assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
+        assert_eq!(
+            unsafe { rm_unitsglue_summary_count(&raw const p.summary) },
+            0
+        );
+        assert_eq!(p.counts, [0; BINS]);
+        assert_eq!((stats.hist_below, stats.hist_above), (0, 0));
+        assert!(p.limits.iter().all(|l| l.below == 0 && l.at_or_above == 0));
+    }
+    // A bigger valid size (a later version) is accepted.
+    let mut p = Parts::new(ids());
+    let mut stats = p.stats();
+    stats.size = size_of::<RmUnitsglueStats>() + 8;
+    assert_eq!(call(0, ROWS, &mut stats, None), 0);
 }
-thread_local! { static HIST: core::cell::Cell<(u64, u64)> = const { core::cell::Cell::new((0, 0)) }; }
+
+#[test]
+fn c_merge_of_four_threads() {
+    // Given the rows over four threads with their first rows, when the structures are merged, then
+    // the result agrees with one call and the row of the largest value is the row in the file.
+    let mut whole = Parts::new(ids());
+    let mut ws = whole.stats();
+    assert_eq!(call(0, ROWS, &mut ws, None), 0);
+    let quarter = ROWS / 4;
+    let mut parts: Vec<Parts> = (0..4).map(|_| Parts::new(ids())).collect();
+    let mut stats: Vec<RmUnitsglueStats> = parts.iter_mut().map(Parts::stats).collect();
+    for (k, st) in stats.iter_mut().enumerate() {
+        assert_eq!(call(k * quarter, quarter, st, None), 0);
+    }
+    let (head, tail) = stats.split_first_mut().unwrap();
+    for other in tail.iter() {
+        // SAFETY: both structures are valid.
+        assert_eq!(unsafe { rm_unitsglue_stats_merge(head, other) }, 0);
+    }
+    let first = parts.first().unwrap();
+    assert_eq!(first.counts, whole.counts);
+    assert_eq!(
+        (head.hist_below, head.hist_above),
+        (ws.hist_below, ws.hist_above)
+    );
+    for (a, b) in first.limits.iter().zip(whole.limits.iter()) {
+        assert_eq!((a.below, a.at_or_above), (b.below, b.at_or_above));
+    }
+    // SAFETY: valid summaries.
+    let counts = |p: &Parts| unsafe {
+        (
+            rm_unitsglue_summary_count(&p.summary),
+            rm_unitsglue_summary_failed(&p.summary),
+        )
+    };
+    assert_eq!(counts(first), counts(&whole));
+    assert_eq!(extreme(&first.summary, true), extreme(&whole.summary, true));
+    assert_eq!(
+        extreme(&first.summary, false),
+        extreme(&whole.summary, false)
+    );
+    assert!((mean(&first.summary) - mean(&whole.summary)).abs() < 1e-9);
+    for (a, b) in first.groups.iter().zip(whole.groups.iter()) {
+        assert_eq!(extreme(a, true), extreme(b, true));
+    }
+    // Different edges do not merge.
+    let mut other = Parts::new(ids());
+    let mut os = other.stats();
+    os.hist_high = 41.0;
+    // SAFETY: both structures are valid.
+    assert_eq!(unsafe { rm_unitsglue_stats_merge(head, &os) }, -7);
+}
+
+#[test]
+fn c_chunks_continue_the_statistics() {
+    // Given a file in two chunks and one structure, then the result equals one call.
+    let mut whole = Parts::new(ids());
+    let mut ws = whole.stats();
+    assert_eq!(call(0, ROWS, &mut ws, None), 0);
+    let mut p = Parts::new(ids());
+    let mut st = p.stats();
+    assert_eq!(call(0, 70, &mut st, None), 0);
+    assert_eq!(call(70, ROWS - 70, &mut st, None), 0);
+    assert_eq!(p.counts, whole.counts);
+    assert_eq!(
+        (st.hist_below, st.hist_above),
+        (ws.hist_below, ws.hist_above)
+    );
+    assert_eq!(extreme(&p.summary, true), extreme(&whole.summary, true));
+}
+
+#[test]
+fn c_empty_results_and_absent_column() {
+    // Given zero rows, only failed rows, or an absent column, then the counts are correct.
+    let mut p = Parts::new(ids());
+    let mut st = p.stats();
+    assert_eq!(call(0, 0, &mut st, None), 0);
+    // SAFETY: valid summary.
+    assert_eq!(unsafe { rm_unitsglue_summary_count(&p.summary) }, 0);
+    let (mut x, mut r) = (0.0, 0_u64);
+    // SAFETY: valid summary and writable outputs.
+    assert_eq!(
+        unsafe { rm_unitsglue_summary_min(&p.summary, &raw mut r, &raw mut x) },
+        -7
+    );
+    // Only failed rows: a NaN value column.
+    let (v, f, t) = ([f64::NAN; 5], [unit("ft")], [unit("m")]);
+    let mut ins = [v.as_ptr(), f.as_ptr(), t.as_ptr()];
+    let lens = [5_usize, 1, 1];
+    let mut list = [&raw mut st];
+    // SAFETY: every pointer is valid for the counts that the call states.
+    let code = unsafe {
+        rm_unitsglue_call_batch_stats(
+            0,
+            5,
+            0,
+            ins.as_mut_ptr(),
+            lens.as_ptr(),
+            null_mut(),
+            null_mut(),
+            list.as_mut_ptr(),
+        )
+    };
+    assert_eq!(code, 0);
+    // SAFETY: valid summary.
+    assert_eq!(
+        unsafe {
+            (
+                rm_unitsglue_summary_count(&p.summary),
+                rm_unitsglue_summary_failed(&p.summary),
+            )
+        },
+        (0, 5)
+    );
+    // An absent column with real rows: the count is right and no output is needed.
+    let mut q = Parts::new(ids());
+    let mut qs = q.stats();
+    assert_eq!(call(0, ROWS, &mut qs, None), 0);
+    // SAFETY: valid summary.
+    let (n, bad) = unsafe {
+        (
+            rm_unitsglue_summary_count(&q.summary),
+            rm_unitsglue_summary_failed(&q.summary),
+        )
+    };
+    assert_eq!(n + bad, ROWS as u64);
+    assert!(bad > 0);
+    // A group number that is too large is an error and nothing is recorded.
+    let mut g = Parts::new(vec![9; ROWS]);
+    let mut gs = g.stats();
+    assert_eq!(call(0, ROWS, &mut gs, None), -7);
+    // SAFETY: valid summary.
+    assert_eq!(unsafe { rm_unitsglue_summary_count(&g.summary) }, 0);
+    assert_eq!(g.counts, [0; BINS]);
+    let _ = (null::<u8>(), BULK_FUNCTIONS.len());
+}
