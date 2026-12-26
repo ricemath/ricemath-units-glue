@@ -259,6 +259,16 @@ export async function load(source) {
     const [, , id, names] = /** @type {NonNullable<typeof entry>} */ (entry);
     return bulkCall(id, names, columns);
   }};
+  /** The index of a unit symbol in the unit table: the value that a bulk call takes as a unit. */
+  bulk.unitIndex = (/** @type {string} */ symbol) => {
+    const bytes = Array.from(encoder.encode(symbol));
+    new Float64Array(memory.buffer, invoke('args', [bytes.length]), bytes.length).set(bytes);
+    const status = invoke('unit_index');
+    if (status !== STATUS.OK) {
+      throw new UnitsGlueError(status, text(invoke('status_name', [status])), symbol, text(invoke('error_ptr') + 80, 128));
+    }
+    return new Float64Array(memory.buffer, invoke('result_ptr'), 1)[0];
+  };
   for (const [member, , id, names] of BULK) {
     bulk[member] = (/** @type {Array<Float64Array | number>} */ ...columns) => bulkCall(id, names, columns);
   }

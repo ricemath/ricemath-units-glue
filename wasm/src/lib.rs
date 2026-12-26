@@ -576,6 +576,28 @@ pub extern "C" fn rm_unitsglue_wasm_call_f32(function: u32) -> i32 {
 pub extern "C" fn rm_unitsglue_wasm_call_batch(function: u32) -> i32 {
     run_with(|args, result| call_batch(function, args, result))
 }
+/// Finds the index in the unit table (the unit of a bulk call) of the symbol whose UTF-8 bytes
+/// are the argument list, one byte for each value; the result list has the one index. Returns 0
+/// or 100.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_unit_index() -> i32 {
+    run_with(|args, result| {
+        result.clear();
+        let bytes: Option<Vec<u8>> = args
+            .iter()
+            .map(|v| int_of(*v).and_then(|n| u8::try_from(n).ok()))
+            .collect();
+        let text = bytes
+            .and_then(|b| String::from_utf8(b).ok())
+            .ok_or(Fault::BadCall("expected UTF-8 text"))?;
+        let index = g::UNITS
+            .iter()
+            .position(|d| d.symbol == text)
+            .ok_or(Fault::BadCall("unknown unit symbol"))?;
+        result.push(f64::from(u32::try_from(index).unwrap_or(u32::MAX)));
+        Ok(())
+    })
+}
 /// The address of the result list (valid until the next call).
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_unitsglue_wasm_result_ptr() -> u32 {

@@ -68,6 +68,8 @@ export interface BulkResult {
 /** One module call for a whole column; a bad row has NaN results and a status that is not 0. */
 export interface Bulk {
   call(name: string, ...columns: Column[]): BulkResult;
+  /** The index of a unit symbol in the unit table, as a bulk call takes a unit. */
+  unitIndex(symbol: string): number;
   /** Columns: value, from, to (a unit is its index in the unit table). */
   convert(value: Column, from: Column, to: Column): BulkResult;
   convertU(value: Column, stdDev: Column, from: Column, to: Column): BulkResult;
