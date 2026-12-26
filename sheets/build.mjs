@@ -30,8 +30,8 @@ const fill = (text, key, value) => text.split(key).join(value);
 let out = fill(template, '__WASM_BASE64__', literal);
 out = fill(out, '__CASES__', JSON.stringify(cases));
 out = fill(out, '__EXPECTED__', JSON.stringify(expected));
-out = fill(out, '__SIZE__', '00000000');
-out = fill(out, '00000000', String(Buffer.byteLength(out)).padStart(8, '0'));
+// '__SIZE__' and the eight digits that replace it have the same length.
+out = out.replace('__SIZE__', String(Buffer.byteLength(out)).padStart(8, '0'));
 
 mkdirSync(dirname(resolve(outFile)), { recursive: true });
 writeFileSync(outFile, out);
