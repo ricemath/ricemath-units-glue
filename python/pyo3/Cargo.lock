@@ -103,6 +103,7 @@ name = "pyrmathunitsglue-pyo3"
 version = "0.1.2"
 dependencies = [
  "pyo3",
+ "ricemath-core",
  "ricemath-units-glue",
  "ricemath-units-glue-capi",
 ]
@@ -117,10 +118,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-core"
+version = "0.1.3"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "ricemath-units-glue"
 version = "0.1.2"
 dependencies = [
  "libm",
+ "ricemath-core",
 ]
 
 [[package]]

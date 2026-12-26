@@ -25,7 +25,7 @@
 //!    the rest is not empty and the rest is exactly the symbol of a row of crate::UNITS:
 //!    a. the row has prefixable = false: Error::PrefixNotAllowed { position: 0 };
 //!    b. else the unit of the row with the factor times 10^exponent of the prefix (exact,
-//!       Rational::checked_mul and checked_powi; NoValue when it leaves i128), the same
+//!       Fraction::checked_mul and checked_powi; NoValue when it leaves i128), the same
 //!       dimension and power of pi, offset 0, built with Unit::new.
 //!    When the rest is not a table symbol, go on with the next prefix.
 //! 3. Else Error::UnknownUnit { position: 0 } (also for the empty symbol).
@@ -39,7 +39,7 @@
 //! `find_prefix`: the row of `crate::PREFIXES` with exactly this symbol; else
 //! `Error::UnknownUnit { position: 0 }`.
 
-use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
+use crate::{Error, PREFIXES, Prefix, UNITS, Unit, rational};
 
 /// Finds one case-sensitive unit symbol, matching the unit table before any prefix.
 /// # Usage
@@ -59,10 +59,10 @@ use crate::{Error, PREFIXES, Prefix, Rational, UNITS, Unit};
 ///
 /// ```
 /// use ricemath_units_glue::lookup::find_unit;
-/// use ricemath_units_glue::{Dimension, Rational};
+/// use ricemath_units_glue::{Dimension, Fraction};
 /// let kilometre = find_unit("km").unwrap();
 /// assert_eq!(kilometre.dimension(), Dimension::LENGTH);
-/// assert_eq!(kilometre.factor(), Rational::new(1000, 1).unwrap());
+/// assert_eq!(kilometre.factor(), Fraction::new(1000, 1).unwrap());
 /// ```
 /// # How it fits
 /// [`crate::parse_unit`] calls it for each symbol. [`find_prefix`] looks up the prefix alone. The prefixes are the [SI prefixes](https://en.wikipedia.org/wiki/Metric_prefix).
@@ -87,8 +87,8 @@ pub fn find_unit(symbol: &str) -> Result<Unit, Error> {
         if !row.prefixable {
             return Err(Error::PrefixNotAllowed { position: 0 });
         }
-        let scale = Rational::new(10, 1)?.checked_powi(prefix.exponent)?;
-        let factor = row.unit.factor().checked_mul(scale)?;
+        let scale = rational::powi(rational::new(10, 1)?, prefix.exponent)?;
+        let factor = rational::mul(row.unit.factor(), scale)?;
         return Unit::new(row.unit.dimension(), factor, row.unit.pi());
     }
     Err(Error::UnknownUnit { position: 0 })

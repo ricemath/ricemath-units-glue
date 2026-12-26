@@ -9,7 +9,7 @@ use common::{Out, unit_of};
 use ricemath_units_glue::algebra::factor_value;
 use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::convert::convert;
-use ricemath_units_glue::{Error, Float};
+use ricemath_units_glue::{Error, Float, rational};
 
 struct Point {
     function: String,
@@ -175,7 +175,7 @@ fn round_trip_within_bound() {
 // ---- Statements of docs/sverif/dod.md that SVERIF 2 left SKIPPED (fix 1). Values are definitions. ----
 
 use ricemath_units_glue::{
-    ARGUMENTS, BASE_COUNT, Dimension, PREFIXES, Rational, UNITS, arguments, check_argument,
+    ARGUMENTS, BASE_COUNT, Dimension, Fraction, PREFIXES, UNITS, arguments, check_argument,
     conversion, convert_exact, convert_text, find_argument, find_prefix, find_unit, format_base,
     parse_unit, power, product, quotient, root, symbol_of,
 };
@@ -213,16 +213,16 @@ fn d1_1_dimension_const_ops() {
 
 #[test]
 fn d1_2_rational_both_floats() {
-    let r = Rational::new(6, -4).unwrap();
+    let r = rational::new(6, -4).unwrap();
     assert_eq!((r.numer(), r.denom()), (-3, 2));
     assert_eq!(r.to_float::<f64>(), Some(-1.5));
     assert_eq!(r.to_float::<f32>(), Some(-1.5f32));
-    assert!(Rational::new(1, 0).is_err());
+    assert!(rational::new(1, 0).is_err());
     assert!(
-        Rational::new(i128::MAX, 1)
+        rational::new(i128::MAX, 1)
             .unwrap()
-            .checked_mul(Rational::from_int(2).unwrap())
-            .is_err()
+            .checked_mul(rational::from_int(2).unwrap())
+            .is_none()
     );
 }
 
@@ -238,7 +238,7 @@ fn d2_1_product_quotient_exact() {
     let (m, s, ft) = (unit_of("m"), unit_of("s"), unit_of("ft"));
     let p = product(&m, &s).unwrap();
     assert_eq!(p.dimension(), Dimension::new(0, 1, 1, 0, 0, 0, 0));
-    assert_eq!(p.factor(), Rational::from_int(1).unwrap());
+    assert_eq!(p.factor(), rational::from_int(1).unwrap());
     let q = quotient(&ft, &s).unwrap();
     assert_eq!(q.dimension(), Dimension::new(0, 1, -1, 0, 0, 0, 0));
     assert_eq!(q.factor(), ft.factor());
@@ -252,7 +252,7 @@ fn d2_1_product_quotient_exact() {
 fn d2_2_power_root_exact() {
     let ft = unit_of("ft");
     let c = power(&ft, 3).unwrap();
-    assert_eq!(c.factor(), ft.factor().checked_powi(3).unwrap());
+    assert_eq!(c.factor(), rational::powi(ft.factor(), 3).unwrap());
     assert_eq!(c.dimension(), Dimension::new(0, 3, 0, 0, 0, 0, 0));
     assert_eq!(root(&c, 3).unwrap(), ft);
     assert_eq!(
@@ -267,7 +267,7 @@ fn d2_2_power_root_exact() {
 fn d2_4_conversion_fields_exact() {
     let (ft, m) = (unit_of("ft"), unit_of("m"));
     let c = conversion(&ft, &m).unwrap();
-    assert_eq!(c.ratio(), ft.factor().checked_div(m.factor()).unwrap());
+    assert_eq!(c.ratio(), rational::div(ft.factor(), m.factor()).unwrap());
     assert_eq!(c.pi(), 0);
     assert!(c.zero().is_zero());
     let (f, k) = (unit_of("degF"), unit_of("K"));
@@ -286,21 +286,21 @@ fn d2_4_conversion_fields_exact() {
 #[test]
 fn d2_7_convert_exact() {
     let r = convert_exact(
-        Rational::from_int(32).unwrap(),
+        rational::from_int(32).unwrap(),
         &unit_of("degF"),
         &unit_of("degC"),
     )
     .unwrap();
     assert!(r.is_zero());
     let r = convert_exact(
-        Rational::from_int(1).unwrap(),
+        rational::from_int(1).unwrap(),
         &unit_of("ft"),
         &unit_of("m"),
     )
     .unwrap();
     assert_eq!(r, unit_of("ft").factor());
     let e = convert_exact(
-        Rational::from_int(1).unwrap(),
+        rational::from_int(1).unwrap(),
         &unit_of("deg"),
         &unit_of("rad"),
     );
@@ -310,9 +310,9 @@ fn d2_7_convert_exact() {
 #[test]
 fn d2_9_lookup_prefix() {
     let km = find_unit("km").unwrap();
-    assert_eq!(km.factor(), Rational::from_int(1000).unwrap());
+    assert_eq!(km.factor(), rational::from_int(1000).unwrap());
     let min = find_unit("min").unwrap();
-    assert_eq!(min.factor(), Rational::from_int(60).unwrap());
+    assert_eq!(min.factor(), rational::from_int(60).unwrap());
     assert!(find_prefix("k").is_ok());
     assert!(find_prefix("zzz").is_err());
 }
@@ -506,7 +506,7 @@ fn recheck_every_permitted_prefix() {
                 assert_eq!(find_unit(&symbol), Ok(exact.unit));
                 continue;
             }
-            let scale = Rational::from_int(10)
+            let scale = rational::from_int(10)
                 .unwrap()
                 .checked_powi(prefix.exponent)
                 .unwrap();
@@ -514,7 +514,7 @@ fn recheck_every_permitted_prefix() {
             assert_eq!(actual.dimension(), row.unit.dimension());
             assert_eq!(
                 actual.factor(),
-                row.unit.factor().checked_mul(scale).unwrap()
+                rational::mul(row.unit.factor(), scale).unwrap()
             );
             assert_eq!(actual.pi(), row.unit.pi());
             assert!(actual.offset().is_zero());
@@ -782,8 +782,8 @@ fn check_text_source_audit(report: &str) {
 // definitions (ft = 381/1250 m, in = 127/5000 m, mi = 201168/125 m) and from `convert_exact`, not from the
 // float path under test.
 
-fn r(n: i128, d: i128) -> Rational {
-    Rational::new(n, d).unwrap()
+fn r(n: i128, d: i128) -> Fraction {
+    rational::new(n, d).unwrap()
 }
 
 /// Fresh finite values: odd multiples of 2^-12 with at most 20 significant bits, so exact in both types.
@@ -844,8 +844,8 @@ fn r2_conversion_fields_and_factor_values() {
     // convert_exact on the two temperature fixed points and the 212 degF boiling definition
     let (f, c) = (unit_of("degF"), unit_of("degC"));
     for (v, want) in [(32, 0), (212, 100), (-40, -40)] {
-        let y = convert_exact(Rational::from_int(v).unwrap(), &f, &c).unwrap();
-        assert_eq!(y, Rational::from_int(want).unwrap());
+        let y = convert_exact(rational::from_int(v).unwrap(), &f, &c).unwrap();
+        assert_eq!(y, rational::from_int(want).unwrap());
     }
     // factor_value: three units, both types
     for (u, num, den) in [("ft", 381, 1250), ("in", 127, 5000), ("mi", 201_168, 125)] {
@@ -910,7 +910,7 @@ fn mismatch_and_zero_points<T: Float>() {
     assert_eq!(convert_text(T::ONE, "m", "kg").unwrap_err(), want);
     assert_eq!(conversion(&m, &kg).unwrap_err(), want);
     assert_eq!(
-        convert_exact(Rational::from_int(1).unwrap(), &m, &kg).unwrap_err(),
+        convert_exact(rational::from_int(1).unwrap(), &m, &kg).unwrap_err(),
         want
     );
     let mut v = [T::from_f64(2.0), T::from_f64(-0.0), T::from_f64(3.0)];
@@ -990,7 +990,7 @@ fn properties<T: Float>() {
                 back.to_f64()
             );
             // D4.7: float against exact within B (k = 4)
-            let ex = convert_exact(Rational::new(n, 4096).unwrap(), a, b).unwrap();
+            let ex = convert_exact(rational::new(n, 4096).unwrap(), a, b).unwrap();
             let want = ex.to_float::<f64>().unwrap();
             let got = there.to_f64();
             assert!(
@@ -1215,7 +1215,7 @@ fn limbs(n: i128) -> String {
     format!("{hi}:{lo}")
 }
 
-fn rat_text(r: Rational) -> String {
+fn rat_text(r: Fraction) -> String {
     format!("{}/{}", limbs(r.numer()), limbs(r.denom()))
 }
 
@@ -1297,7 +1297,7 @@ fn core_unit_lines<T: Float>(c_abi: bool, suf: &str, from: &str, to: &str, v: f6
     let (la, lb) = (lin(a), lin(b));
     let both = || -> Result<_, Error> { Ok((la?, lb?)) };
     let rec = |u: Unit| unit_record::<T>(&u);
-    let half = Rational::new(7, 2).unwrap();
+    let half = rational::new(7, 2).unwrap();
     out.push(line_of(
         "convert",
         suf,
@@ -1635,7 +1635,7 @@ fn signed_limits(input: &mut String) -> Vec<String> {
         .chain(near)
         .map(|n| {
             let _ = writeln!(input, "X\t{n}");
-            let r = Rational::new(n, 1).and_then(|r| convert_exact(r, &metre, &metre));
+            let r = rational::new(n, 1).and_then(|r| convert_exact(r, &metre, &metre));
             line_of("exact", "", r.map(|r| format!(" {}", rat_text(r))))
         })
         .collect()
@@ -2042,7 +2042,7 @@ func main() {
 "#;
 
 // ---- Fix R3-1: core boundary proofs (D3.3, D3.6, D3.7, D3.9, D3.10). ----
-// Expected values come from `Frac` (own gcd, checked u128; no code shared with `Rational`), exact
+// Expected values come from `Frac` (own gcd, checked u128; no code shared with `Fraction`), exact
 // powers of two and one host rounding, never from the code under test.
 
 use ricemath_units_glue::Unit;
@@ -2088,7 +2088,7 @@ impl Frac {
             d,
         })
     }
-    const fn of(x: Rational) -> Self {
+    const fn of(x: Fraction) -> Self {
         Self {
             n: x.numer(),
             d: x.denom(),
@@ -2114,12 +2114,12 @@ impl Frac {
         let b = base.d.unsigned_abs().checked_pow(e)?;
         Self::make(base.n < 0 && e % 2 == 1, a, b)
     }
-    fn rational(self) -> Rational {
+    fn rational(self) -> Fraction {
         r(self.n, self.d)
     }
 }
 
-fn dimless(factor: Rational, pi: i32) -> Unit {
+fn dimless(factor: Fraction, pi: i32) -> Unit {
     Unit::new(Dimension::new(0, 0, 0, 0, 0, 0, 0), factor, pi).unwrap()
 }
 
@@ -2281,14 +2281,14 @@ fn pair_cell(a: &str, b: &str) {
         let c = conversion(&ua, &ub).unwrap();
         assert_eq!(
             (c.ratio(), c.pi(), c.zero()),
-            (f.rational(), 0, Rational::ZERO)
+            (f.rational(), 0, Fraction::ZERO)
         );
         assert_eq!(quotient(&ua, &ub).unwrap().factor(), f.rational());
     } else {
         assert_eq!(conversion(&ua, &ub).unwrap_err(), no_value(TOO_LARGE));
         assert_eq!(quotient(&ua, &ub).unwrap_err(), no_value(TOO_LARGE));
         assert_eq!(convert(1.0, &ua, &ub).unwrap_err(), no_value(TOO_LARGE));
-        let e = convert_exact(Rational::ONE, &ua, &ub).unwrap_err();
+        let e = convert_exact(Fraction::ONE, &ua, &ub).unwrap_err();
         assert_eq!(e, no_value(TOO_LARGE));
     }
 }
@@ -2296,12 +2296,12 @@ fn pair_cell(a: &str, b: &str) {
 #[test]
 fn r3_d3_7_i128_boundaries_against_fraction() {
     assert_eq!(r(i128::MAX, 1).numer(), i128::MAX);
-    let e = Rational::from_int(i128::MIN).unwrap_err();
+    let e = rational::from_int(i128::MIN).unwrap_err();
     assert_eq!(e, no_value(TOO_LARGE));
     let (p63, p64) = (r(1_i128 << 63, 1), r(1_i128 << 64, 1));
-    assert_eq!(p63.checked_mul(p63).unwrap(), r(1 << 126, 1));
+    assert_eq!(rational::mul(p63, p63).unwrap(), r(1 << 126, 1));
     assert!(Frac::of(p64).mul(Frac::of(p63)).is_none());
-    assert_eq!(p64.checked_mul(p63).unwrap_err(), no_value(TOO_LARGE));
+    assert_eq!(rational::mul(p64, p63).unwrap_err(), no_value(TOO_LARGE));
     for s in ["g", "Qm", "qm", "mi", "ft", "in", "gal", "lb"] {
         power_sweep(s);
     }
@@ -2325,7 +2325,7 @@ fn r3_d3_7_i128_boundaries_against_fraction() {
 #[test]
 fn r3_d3_9_dimension_exponent_and_conversion_pi() {
     let kg = unit3("kg");
-    let at = |e: i32| Unit::new(Dimension::new(e, 0, 0, 0, 0, 0, 0), Rational::ONE, 0).unwrap();
+    let at = |e: i32| Unit::new(Dimension::new(e, 0, 0, 0, 0, 0, 0), Fraction::ONE, 0).unwrap();
     let (top, bottom) = (at(i32::MAX), at(i32::MIN));
     assert_eq!(product(&top, &kg).unwrap_err(), no_value(TOO_LARGE));
     assert_eq!(quotient(&bottom, &kg).unwrap_err(), no_value(TOO_LARGE));
@@ -2366,16 +2366,16 @@ fn deg_pi_cell(deg: &Unit, fdeg: Frac, a: i32, b: i32) {
     let ratio = fa.mul(fb.inv()).unwrap();
     assert_eq!(
         (c.ratio(), c.pi(), c.zero()),
-        (ratio.rational(), a - b, Rational::ZERO)
+        (ratio.rational(), a - b, Fraction::ZERO)
     );
     let exact = 180f64.powi(b - a) * core::f64::consts::PI.powi(a - b);
     let y = convert(1.0_f64, &ua, &ub).unwrap();
     assert!((y - exact).abs() <= 16.0 * f64::EPSILON * exact, "{a} {b}");
     let y = f64::from(convert(1.0_f32, &ua, &ub).unwrap());
     assert!((y - exact).abs() <= 16.0 * f64::from(f32::EPSILON) * exact);
-    let e = convert_exact(Rational::ONE, &ua, &ub);
+    let e = convert_exact(Fraction::ONE, &ua, &ub);
     if a == b {
-        assert_eq!(e.unwrap(), Rational::ONE);
+        assert_eq!(e.unwrap(), Fraction::ONE);
     } else {
         let reason = "the conversion contains a nonzero power of pi";
         assert_eq!(e.unwrap_err(), no_value(reason));
@@ -2398,9 +2398,9 @@ fn r3_d3_10_root_pi_obstruction() {
         .into_iter()
         .chain(open.map(|(p, n, q)| (p, n, Some(q))))
     {
-        let got = root(&dimless(Rational::ONE, pi), n);
+        let got = root(&dimless(Fraction::ONE, pi), n);
         match want {
-            Some(p) => assert_eq!(got.unwrap(), dimless(Rational::ONE, p), "pi {pi} n {n}"),
+            Some(p) => assert_eq!(got.unwrap(), dimless(Fraction::ONE, p), "pi {pi} n {n}"),
             None => assert_eq!(got.unwrap_err(), bad("u", NOT_EXACT), "pi {pi} n {n}"),
         }
     }

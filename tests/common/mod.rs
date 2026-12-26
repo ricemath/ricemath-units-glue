@@ -24,7 +24,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use ricemath_units_glue::algebra::{power, product};
-use ricemath_units_glue::{Conversion, Error, Float, PREFIXES, Rational, UNITS, Unit};
+use ricemath_units_glue::{Conversion, Error, Float, Fraction, PREFIXES, UNITS, Unit};
 
 /// One data row of a fixture file.
 #[derive(Clone, Debug)]
@@ -162,8 +162,9 @@ fn prefix_unit(symbol: &str) -> Unit {
         .iter()
         .find(|p| p.symbol == symbol)
         .unwrap_or_else(|| panic!("not a prefix: {symbol:?}"));
-    let ten = Rational::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
-    ten.and_then(|f| Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, f, 0))
+    let ten = Fraction::new(10, 1).and_then(|t| t.checked_powi(p.exponent));
+    let ten = ten.unwrap_or_else(|| panic!("prefix {symbol}: no exact power of 10"));
+    Unit::new(ricemath_units_glue::Dimension::DIMENSIONLESS, ten, 0)
         .unwrap_or_else(|e| panic!("prefix {symbol}: {e:?}"))
 }
 
@@ -203,12 +204,28 @@ pub(crate) fn unit_text(u: &Unit) -> String {
         .iter()
         .map(ToString::to_string)
         .collect();
-    format!("{};{};{};{}", d.join(","), u.factor(), u.pi(), u.offset())
+    format!(
+        "{};{};{};{}",
+        d.join(","),
+        fraction_text(u.factor()),
+        u.pi(),
+        fraction_text(u.offset())
+    )
 }
 
 /// The text of a conversion: `num/den;pi;znum/zden`.
 pub(crate) fn conversion_text(c: &Conversion) -> String {
-    format!("{};{};{}", c.ratio(), c.pi(), c.zero())
+    format!(
+        "{};{};{}",
+        fraction_text(c.ratio()),
+        c.pi(),
+        fraction_text(c.zero())
+    )
+}
+
+/// The fraction as `p/q`, also for an integer: the form of the fixtures.
+pub(crate) fn fraction_text(f: Fraction) -> String {
+    format!("{}/{}", f.numer(), f.denom())
 }
 
 /// The result of a function under test.

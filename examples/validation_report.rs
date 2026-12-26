@@ -8,10 +8,10 @@ mod fixtures {
     use std::path::PathBuf;
 
     use ricemath_units_glue::{
-        Argument, Dimension, Error, Float, PREFIXES, Rational, Role, UNITS, Unit, arguments,
-        check_argument, conversion, convert, convert_exact, convert_slice, convert_text, converter,
-        factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit, power,
-        product, quotient, root, symbol_of,
+        Argument, Conversion, Dimension, Error, Float, Fraction, PREFIXES, Role, UNITS, Unit,
+        arguments, check_argument, conversion, convert, convert_exact, convert_slice, convert_text,
+        converter, factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit,
+        power, product, quotient, root, symbol_of,
     };
 
     fn split_n<const N: usize>(s: &str, sep: char) -> Result<[&str; N], String> {
@@ -76,9 +76,10 @@ mod fixtures {
                     .iter()
                     .find(|p| p.symbol == p_sym)
                     .ok_or_else(|| format!("not a prefix: {p_sym:?}"))?;
-                let factor = Rational::new(10, 1)
+                let factor = Fraction::new(10, 1)
                     .and_then(|t| t.checked_powi(p.exponent))
-                    .and_then(|f| Unit::new(Dimension::DIMENSIONLESS, f, 0))
+                    .ok_or_else(|| format!("prefix {p_sym}: no exact power of 10"))?;
+                let factor = Unit::new(Dimension::DIMENSIONLESS, factor, 0)
                     .map_err(|e| format!("prefix {p_sym}: {e:?}"))?;
                 base = product(&factor, &base).map_err(|e| format!("{spec}: {e:?}"))?;
             }
@@ -88,6 +89,11 @@ mod fixtures {
         Ok(out)
     }
 
+    fn conversion_text(c: &Conversion) -> String {
+        let pq = |f: Fraction| format!("{}/{}", f.numer(), f.denom());
+        format!("{};{};{}", pq(c.ratio()), c.pi(), pq(c.zero()))
+    }
+
     fn unit_text(u: &Unit) -> String {
         let d: Vec<String> = u
             .dimension()
@@ -95,7 +101,14 @@ mod fixtures {
             .iter()
             .map(ToString::to_string)
             .collect();
-        format!("{};{};{};{}", d.join(","), u.factor(), u.pi(), u.offset())
+        let pq = |f: Fraction| format!("{}/{}", f.numer(), f.denom());
+        format!(
+            "{};{};{};{}",
+            d.join(","),
+            pq(u.factor()),
+            u.pi(),
+            pq(u.offset())
+        )
     }
 
     fn within(err: f64, bound: f64) -> bool {
@@ -261,12 +274,13 @@ mod fixtures {
         let (n, d) = value
             .split_once('/')
             .ok_or_else(|| format!("bad {value:?}"))?;
-        let r = Rational::new(
+        let r = ricemath_units_glue::rational::new(
             n.parse().map_err(|e| format!("{n:?}: {e}"))?,
             d.parse().map_err(|e| format!("{d:?}: {e}"))?,
         )
         .map_err(|e| format!("{value:?}: {e:?}"))?;
-        Ok(convert_exact(r, &unit_of(from)?, &unit_of(to)?).map(|x| x.to_string()))
+        Ok(convert_exact(r, &unit_of(from)?, &unit_of(to)?)
+            .map(|x| format!("{}/{}", x.numer(), x.denom())))
     }
 
     fn format_base_row(s: &str) -> Result<Result<String, Error>, String> {
@@ -308,8 +322,7 @@ mod fixtures {
             float_entry::<f32>("factor_value")?,
             replay_exact("conversion", |s| {
                 let [a, b] = split_n(s, ',')?;
-                Ok(conversion(&unit_of(a)?, &unit_of(b)?)
-                    .map(|c| format!("{};{};{}", c.ratio(), c.pi(), c.zero())))
+                Ok(conversion(&unit_of(a)?, &unit_of(b)?).map(|c| conversion_text(&c)))
             })?,
             float_entry::<f64>("converter")?,
             float_entry::<f32>("converter")?,
@@ -355,8 +368,7 @@ mod fixtures {
             replay_exact("check_argument", |s| {
                 let [a0, a1, a2, a3, a4] = split_n(s, ',')?;
                 let arg = find_argument(a0, a1, a2, a3).map_err(|e| format!("{s:?}: {e:?}"))?;
-                Ok(check_argument(arg, &unit_of(a4)?)
-                    .map(|c| format!("{};{};{}", c.ratio(), c.pi(), c.zero())))
+                Ok(check_argument(arg, &unit_of(a4)?).map(|c| conversion_text(&c)))
             })?,
         ];
         Ok(format!("[\n{}\n]\n", entries.join(",\n")))

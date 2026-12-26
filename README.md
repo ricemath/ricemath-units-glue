@@ -379,7 +379,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-1000/1
+1000
 ```
 
 - **Method:** It looks for the whole symbol in the unit table first, and then tries each prefix before a table symbol.
@@ -545,10 +545,10 @@ pub fn convert_exact(
 - **Example:**
 
 ```rust
-use ricemath_units_glue::{Error, Rational, convert_exact, find_unit};
+use ricemath_units_glue::{Error, Fraction, convert_exact, find_unit};
 let foot = find_unit("ft")?;
 let metre = find_unit("m")?;
-let one = Rational::from_int(1)?;
+let one = Fraction::from_int(1);
 println!("{}", convert_exact(one, &foot, &metre)?);
 Ok::<(), Error>(())
 ```
@@ -784,7 +784,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-5/9 32/1 0
+5/9 32 0
 ```
 
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
@@ -1012,7 +1012,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-5/9 32/1
+5/9 32
 ```
 
 - **Method:** It calls `conversion` from your unit to the unit of the argument.

@@ -5,7 +5,7 @@
 //! units (route S); the `f64` value follows the method of `crate::algebra::factor_value`.
 
 use crate::dimension::Dimension;
-use crate::rational::Rational;
+use crate::raw::Rational;
 use crate::table::{Kind, Prefix, UnitDef};
 use crate::unit::Unit;
 

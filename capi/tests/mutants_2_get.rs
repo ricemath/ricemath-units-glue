@@ -52,7 +52,7 @@ fn split_integer_boundaries_match_core_exact_conversion() {
         i128::MAX,
     ];
     for n in cases {
-        let expected = g::Rational::new(n, 1)
+        let expected = g::rational::new(n, 1)
             .and_then(|scalar| g::convert_exact(scalar, &core_unit, &core_unit));
         let input = c::RmUnitsglueRational {
             num: c::RmUnitsglueI128 {

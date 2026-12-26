@@ -47,6 +47,7 @@
 
 mod error;
 mod float;
+mod raw;
 
 pub mod dimension;
 pub mod generated;
@@ -69,7 +70,14 @@ pub use error::Error;
 pub use float::{Float, MAX_PI_POWER};
 pub use generated::signatures::ARGUMENTS;
 pub use generated::units::{PREFIXES, UNITS};
-pub use rational::Rational;
+pub use rational::Fraction;
+
+/// The old name of [`Fraction`], kept so that a type name in user code still builds.
+#[deprecated(
+    since = "0.2.0",
+    note = "use `Fraction`, the shared type of ricemath-core"
+)]
+pub type Rational = Fraction;
 pub use table::{Argument, Kind, Prefix, Role, UnitDef};
 pub use unit::{Conversion, MAX_UNIT_PI, Unit};
 

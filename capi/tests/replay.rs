@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use ricemath_units_glue::algebra::{power, product};
 use ricemath_units_glue::{
-    self as g, Argument, Conversion, Dimension, Error, Float, PREFIXES, Prefix, Rational, Role,
+    self as g, Argument, Conversion, Dimension, Error, Float, Fraction, PREFIXES, Prefix, Role,
     UNITS, Unit, factor_value,
 };
 use ricemath_units_glue_capi::*;
@@ -69,7 +69,7 @@ fn table_unit(symbol: &str) -> Unit {
 
 fn prefix_unit(symbol: &str) -> Unit {
     let p = PREFIXES.iter().find(|p| p.symbol == symbol).unwrap();
-    let ten = Rational::new(10, 1)
+    let ten = Fraction::new(10, 1)
         .and_then(|t| t.checked_powi(p.exponent))
         .unwrap();
     Unit::new(Dimension::DIMENSIONLESS, ten, 0).unwrap()
@@ -406,13 +406,13 @@ fn vuu<V: Fl>(
     exec(core(v, &ua, &ub), ffi!(c(v, &raw const ca, &raw const cb))).with(&[&ua, &ub])
 }
 
-fn rational_of(s: &str) -> Rational {
+fn rational_of(s: &str) -> Fraction {
     let (n, d) = s.split_once('/').unwrap();
-    Rational::new(n.parse().unwrap(), d.parse().unwrap()).unwrap()
+    Fraction::new(n.parse().unwrap(), d.parse().unwrap()).unwrap()
 }
 
 fn euu<V: Fl>(
-    core: impl Fn(Rational, &Unit, &Unit) -> Result<Rational, Error>,
+    core: impl Fn(Fraction, &Unit, &Unit) -> Result<Fraction, Error>,
     c: unsafe extern "C" fn(
         *const RmUnitsglueRational,
         Pu<V>,

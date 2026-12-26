@@ -8,7 +8,7 @@ These are test inputs. Run the body in a Rust function returning `Result`, as in
 
 ```rust
 use ricemath_units_glue::{
-    Rational, convert, convert_exact, convert_slice, converter, find_unit,
+    Fraction, convert, convert_exact, convert_slice, converter, find_unit,
 };
 use std::io::{self, Write};
 let metres = find_unit("m")?;
@@ -19,8 +19,8 @@ assert_eq!(distance.to_bits(), reusable.apply(1000.0)?.to_bits());
 let mut readings = [0.0_f64, 1000.0]; // m
 convert_slice(&mut readings, &metres, &kilometres)?;
 assert_eq!(readings, [0.0, 1.0]);
-let exact = convert_exact(Rational::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
-assert_eq!(exact, Rational::from_int(760)?);
+let exact = convert_exact(Fraction::ONE, &find_unit("atm")?, &find_unit("torr")?)?;
+assert_eq!(exact, Fraction::from_int(760));
 writeln!(
     io::stdout().lock(),
     "{distance} km; {readings:?} km; {exact} torr"

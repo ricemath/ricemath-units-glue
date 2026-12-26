@@ -3,7 +3,7 @@ mod common;
 
 use common::Out;
 use ricemath_units_glue::signature::{arguments, check_argument, find_argument};
-use ricemath_units_glue::{ARGUMENTS, Argument, Error, Rational, Role};
+use ricemath_units_glue::{ARGUMENTS, Argument, Error, Fraction, Role};
 
 fn role(argument: &Argument) -> &'static str {
     match argument.role {
@@ -102,9 +102,9 @@ fn argument_runs_cover_the_table() {
 fn stated_units_have_identity_maps() {
     for row in &ARGUMENTS {
         let c = check_argument(row, &row.unit).unwrap();
-        assert_eq!(c.ratio(), Rational::ONE);
+        assert_eq!(c.ratio(), Fraction::ONE);
         assert_eq!(c.pi(), 0);
-        assert_eq!(c.zero(), Rational::ZERO);
+        assert_eq!(c.zero(), Fraction::ZERO);
     }
 }
 

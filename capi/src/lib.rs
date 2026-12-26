@@ -5,7 +5,8 @@
 use core::ffi::{CStr, c_char};
 use ricemath_units_glue as g;
 use ricemath_units_glue::{
-    Argument, Conversion, Dimension, Error, Prefix, Rational, Role, Unit, algebra, factor_value,
+    Argument, Conversion, Dimension, Error, Fraction, Prefix, Role, Unit, algebra, factor_value,
+    rational,
 };
 
 #[cfg(feature = "std")]
@@ -267,7 +268,7 @@ impl<V: Val> RmUnitsglueUnitOf<V> {
         if s.offset_num.get() != 0 {
             return Err(Error::InvalidInput { name, reason: AFFINE });
         }
-        let factor = Rational::new(s.factor_num.get(), s.factor_den.get())?;
+        let factor = rational::new(s.factor_num.get(), s.factor_den.get())?;
         let [e0, e1, e2, e3, e4, e5, e6] = s.exponents;
         Unit::new(Dimension::new(e0, e1, e2, e3, e4, e5, e6), factor, s.pi)
     }
@@ -308,8 +309,8 @@ pub struct RmUnitsglueRational {
     pub den: RmUnitsglueI128,
 }
 #[rustfmt::skip]
-impl From<Rational> for RmUnitsglueRational {
-    fn from(r: Rational) -> Self {
+impl From<Fraction> for RmUnitsglueRational {
+    fn from(r: Fraction) -> Self {
         Self { num: RmUnitsglueI128::new(r.numer()), den: RmUnitsglueI128::new(r.denom()) }
     }
 }
@@ -413,7 +414,7 @@ rd! {
     // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
     <V: Val> *const RmUnitsglueArgumentOf<V> => Unit, |self, n| RmUnitsglueUnitOf::<V>::get(unsafe { &(*self).unit }, n);
     // SAFETY: the pointer is not null (checked by `run`); the caller passes a valid struct.
-    <> *const RmUnitsglueRational => Rational, |self, _n| { let r = unsafe { self.read() }; Rational::new(r.num.get(), r.den.get()) };
+    <> *const RmUnitsglueRational => Fraction, |self, _n| { let r = unsafe { self.read() }; rational::new(r.num.get(), r.den.get()) };
     // SAFETY: the pointer is not null (checked by `run`); the caller passes 7 integers.
     <> *const [i32; 7] => Dimension, |self, _n| { let [a, b, c, d, e, f, g] = unsafe { self.read() }; Ok(Dimension::new(a, b, c, d, e, f, g)) };
 }
@@ -875,8 +876,8 @@ mod tests {
         });
         twin!(convert_exact, f, rm_unitsglue_convert_exact, rm_unitsglue_convert_exact_f32, {
             let (km, m, s) = (uw::<V>("km"), uw::<V>("m"), uw::<V>("s"));
-            let (r, i) = (RmUnitsglueRational::from(Rational::new(3, 2).unwrap()), RmUnitsglueRational::from(Rational::from_int(0).unwrap()));
-            let exp = g::convert_exact(Rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into();
+            let (r, i) = (RmUnitsglueRational::from(rational::new(3, 2).unwrap()), RmUnitsglueRational::from(rational::from_int(0).unwrap()));
+            let exp = g::convert_exact(rational::new(3, 2).unwrap(), &cu("km"), &cu("m")).unwrap().into();
             probe(call!(f(&raw const r, &raw const km, &raw const m)), call!(f(&raw const r, &raw const m, &raw const s)), (i, exp), 3, (6, "", ""));
         });
         twin!(format_base, f, rm_unitsglue_format_base, rm_unitsglue_format_base_f32, {
