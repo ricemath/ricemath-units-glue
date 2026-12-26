@@ -2,11 +2,7 @@
 
 Each language test reads the C header `capi/include/ricemath_unitsglue.h`. Each C function needs a call in
 the language, or a line in this table with the language, the function and a reason.
-<<<<<<< HEAD
-Swift calls all functions of the header, so they have no line here.
-=======
-Kotlin and PHP have a line for each bulk function, because bulk calls are offered in Rust, C and Python only.
->>>>>>> origin/dev-001
+Kotlin and PHP have a line for each bulk function, because bulk calls are offered in Rust, C and Python only. Swift calls all functions of the header, so they have no line here.
 
 | Language | C function | Reason |
 |---|---|---|
