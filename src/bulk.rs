@@ -472,7 +472,9 @@ pub fn call_batch_stats(
     first_row: u64,
     stats: &mut [Option<BulkStatistics<'_, '_>>],
 ) -> Result<(), StatsCallError> {
-    run_stats::<f64>(function, inputs, outputs, row_status, rows, first_row, stats)
+    run_stats::<f64>(
+        function, inputs, outputs, row_status, rows, first_row, stats,
+    )
 }
 
 /// Run a function of [`BULK_FUNCTIONS`] on many rows, in `f32`, and fill statistics of the results.
@@ -514,7 +516,9 @@ pub fn call_batch_stats_f32(
     first_row: u64,
     stats: &mut [Option<BulkStatistics<'_, '_>>],
 ) -> Result<(), StatsCallError> {
-    run_stats::<f32>(function, inputs, outputs, row_status, rows, first_row, stats)
+    run_stats::<f32>(
+        function, inputs, outputs, row_status, rows, first_row, stats,
+    )
 }
 
 /// Merge the statistics of `other` into `into`, for example the parts of four threads.
