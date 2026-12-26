@@ -133,6 +133,30 @@ of the inputs. A failed row is counted and left out. A percentile from a histogr
 two bin edges. With a NULL `stats` the result bits are those of `rm_unitsglue_call_batch`. The result
 column can be NULL when only the statistics are wanted.
 
+## Statistics in the same call (R, MATLAB and Fortran)
+
+These three languages take the statistics as optional or named arguments of the present bulk call.
+The library does the counting in the same pass, never a loop of the language. The statistics
+describe the results of the formula, not the uncertainty of the inputs. A failed row is counted and
+left out of the mean, the limits and the histogram. With no such argument the call is the same as
+before. Groups are not offered in these languages (use the C or Python call for them).
+
+- R: `call_batch(name, inputs, summary = TRUE, limits = c(...), histogram = c(low, high, bins),
+  first_row = 0)`. The list has `statistics`, one `unitsglue_statistics` for each result column, with
+  the named fields `count`, `failed`, `mean`, `std_dev`, `min_row`, `min_value`, `max_row`,
+  `max_value`, `limit_counts` and `histogram`. Join two with `merge_statistics(a, b)`.
+- MATLAB and Octave: `[results, status, statistics] = ricemath_unitsglue_call_batch(name, in1, ...,
+  'Summary', true, 'Limits', [a b], 'Histogram', [low high bins], 'FirstRow', k)`. The third output is a
+  cell with one struct for each result, with the same field names. Join two with
+  `ricemath_unitsglue_merge_statistics(a, b)`.
+- Fortran: the optional arguments `stats` (a `rm_statistics`), `summary`, `limits`, `histogram` and
+  `first_row` of `rm_bulk_convert`, `rm_bulk_convert_u` (also `stats_std`) and `rm_bulk_factor_value`.
+  The fields of `rm_statistics` have the same names; join two with `rm_stats_merge(into, other)`.
+
+The counts, the smallest and the largest result with their rows of a merge agree with one call over
+the joined input; the last bits of the mean and the standard deviation can differ. Sources: Welford
+(1962) and Chan, Golub and LeVeque (1983), as for the C call above (locator missing, read none).
+
 ## Threads
 
 Cut the rows into parts and run each part on its own thread. Join the results: they equal one
