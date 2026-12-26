@@ -16,14 +16,13 @@ def split_last_expression(tree):
     return None
 
 
-class _CellRunner(code.InteractiveInterpreter):
-    """Run compiled code in a namespace; a failing cell raises to the caller instead of printing."""
-
-    def showtraceback(self, *_args: object, **_kwargs: object) -> None:
-        exc_type, exc, tb = sys.exc_info()
-        if exc is None:
-            raise RuntimeError("no error to re-raise")
-        raise exc.with_traceback(tb)
+def _run_or_raise(interpreter, compiled):
+    """Run compiled code; a failing cell raises RuntimeError with its traceback text."""
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        interpreter.runcode(compiled)
+    if err.getvalue():
+        raise RuntimeError(err.getvalue().strip())
 
 
 def run_cell(lines, namespace):
@@ -35,15 +34,18 @@ def run_cell(lines, namespace):
     tree = ast.parse(source)
     last = split_last_expression(tree)
     out = io.StringIO()
-    runner = _CellRunner(namespace)
+    interpreter = code.InteractiveInterpreter(namespace)
     shown: list[object] = []
     old_hook = sys.displayhook
     sys.displayhook = shown.append
     try:
         with contextlib.redirect_stdout(out):
-            runner.runcode(compile(tree, "<cell>", "exec"))
+            _run_or_raise(interpreter, compile(tree, "<cell>", "exec"))
             if last is not None:
-                runner.runcode(compile(ast.Interactive(body=[last]), "<cell>", "single"))
+                _run_or_raise(
+                    interpreter,
+                    compile(ast.Interactive(body=[last]), "<cell>", "single"),
+                )
     finally:
         sys.displayhook = old_hook
     value = shown[-1] if shown else None
