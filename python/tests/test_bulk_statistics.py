@@ -2,6 +2,7 @@
 """Given bulk calls with statistics, verify them against a second pass over stored results."""
 
 import math
+import runpy
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -148,10 +149,12 @@ def test_bad_options() -> None:
         glue.call_array("convert", _inputs(VALUES), histogram=(0.0, 1.0, 0))
 
 
-def test_guide_example_runs() -> None:
+def test_guide_example_runs(tmp_path: Path) -> None:
     """Given the guide, when its Python statistics example runs, then its asserts hold."""
     guide = Path(__file__).resolve().parents[2] / "docs/guide/bulk-data.md"
     text = guide.read_text(encoding="utf-8")
     block = text.split("## Statistics in the same call (Python)")[1].split("```python\n")[1]
     code = block.split("```")[0]
-    exec(compile(code, "bulk-data.md", "exec"), {})  # noqa: S102
+    script = tmp_path / "guide_example.py"
+    script.write_text(code, encoding="utf-8")
+    runpy.run_path(str(script))
