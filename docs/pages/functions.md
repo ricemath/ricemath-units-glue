@@ -348,7 +348,7 @@ These Rust functions run a bulk call and give statistics of the results in the s
 - **It fails when:** the call is wrong (as `call_batch`), a group number is too large, or the list of group numbers is too short. Nothing is written then.
 - **Method:** each row is calculated as in `call_batch`; each good result is added to the statistics by the update of Welford; a failed row is only counted.
 - **More detail:** call it for each chunk of a large file with the right `first_row`, and the same statistics objects continue over the chunks. It does not allocate; an absent result column is not stored.
-- **How it fits:** `call_batch_stats_f32` is the `f32` form. `merge_statistics` joins the statistics of separate threads.
+- **How it fits:** `call_batch_stats_f32` is the `f32` form. `merge_statistics` joins the statistics of separate threads. In Python, `call_array` and `call_batch` give the same statistics with keywords (`summary`, `limits`, `histogram`, `groups`, `values`, `first_row`, `stats`) and a `merge` method; Sources: see the Sources line of `call_batch_stats`.
 
 ### `call_batch_stats_f32`
 **In plain words:** The same as `call_batch_stats` for `f32` columns.

@@ -288,3 +288,5 @@ The C statistics functions are for C callers only. C# has no method for them yet
 - `rm_unitsglue_summary_max`
 - `rm_unitsglue_call_batch_stats`
 - `rm_unitsglue_stats_merge`
+- `rm_unitsglue_convert_table`
+- `rm_unitsglue_convert_table_f32`
