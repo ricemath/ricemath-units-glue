@@ -33,7 +33,7 @@ program bulk_stats
   sd = sqrt(sum((good(1:n) - m)**2) / real(n - 1, c_double))
   if (s%count /= n .or. s%failed /= 10 - n) call fail("counts")
   if (abs(s%mean - m) > 1.0e-12_c_double .or. abs(s%std_dev - sd) > 1.0e-12_c_double) call fail("mean, std_dev")
-  if (s%min_value /= minval(good(1:n)) .or. s%max_value /= maxval(good(1:n))) call fail("min, max")
+  if (.not. same(s%min_value, minval(good(1:n))) .or. .not. same(s%max_value, maxval(good(1:n)))) call fail("min, max")
   if (s%min_row /= 9 .or. s%max_row /= 4) call fail("rows of min and max")
   if (s%limit(1)%below /= count(good(1:n) < 2.0_c_double) .or. &
       s%limit(2)%at_or_above /= count(good(1:n) >= 8.0_c_double)) call fail("limits")
@@ -52,7 +52,7 @@ program bulk_stats
   c = rm_bulk_convert(v, z, z, rw, stw, w, summary=.true., limits=[3.0_c_double])
   if (rm_stats_merge(a, b) /= 0) call fail("merge")
   if (a%count /= w%count .or. a%failed /= w%failed .or. a%min_row /= w%min_row .or. a%max_row /= w%max_row &
-      .or. a%min_value /= w%min_value .or. a%max_value /= w%max_value) call fail("merged fields")
+      .or. .not. same(a%min_value, w%min_value) .or. .not. same(a%max_value, w%max_value)) call fail("merged fields")
   if (abs(a%mean - w%mean) > 1.0e-12_c_double .or. abs(a%std_dev - w%std_dev) > 1.0e-12_c_double) call fail("merged mean")
   if (any(a%limit(1:1)%below /= w%limit(1:1)%below) .or. any(a%limit(1:1)%at_or_above /= w%limit(1:1)%at_or_above)) &
     call fail("merged limits")
@@ -64,7 +64,7 @@ program bulk_stats
     call fail("empty input")
   one = 5.0_c_double
   c = rm_bulk_convert(one, z, z, r1, s1, o, summary=.true.)
-  if (o%count /= 1 .or. o%mean /= 5.0_c_double .or. o%min_row /= 0 .or. o%has_std_dev .or. .not. o%has_mean) &
+  if (o%count /= 1 .or. .not. same(o%mean, 5.0_c_double) .or. o%min_row /= 0 .or. o%has_std_dev .or. .not. o%has_mean) &
     call fail("one element")
   one = ieee_value(one(1), ieee_quiet_nan)
   c = rm_bulk_convert(one, z, z, r1, s1, plain, summary=.true.)
@@ -76,6 +76,10 @@ program bulk_stats
   if (failures > 0) error stop 1
 
 contains
+  logical function same(x, y)
+    real(c_double), intent(in) :: x, y
+    same = transfer(x, 0_c_int64_t) == transfer(y, 0_c_int64_t)
+  end function
   subroutine fail(msg)
     character(len=*), intent(in) :: msg
     failures = failures + 1
