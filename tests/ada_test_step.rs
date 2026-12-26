@@ -108,7 +108,7 @@ fn good_build_runs_the_test_runner() {
     let obj = dir.join("obj");
     fs::create_dir_all(obj.join("tests")).expect("obj folder");
     fs::copy(dir.join("test_runner"), obj.join("tests/test_runner")).expect("copy runner");
-    let Some((code, text)) = run_step(&dir, &obj) else { return; };
+    let Some((code, text)) = run_step(&dir, &obj) else { return };
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("RUNNER-RAN"), "{text}");
 }
