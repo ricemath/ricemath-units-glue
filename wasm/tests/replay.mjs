@@ -342,5 +342,5 @@ try {
 } finally {
   WebAssembly.instantiate = instantiate;
 }
-console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 17 named adapters, both precisions`);
+console.log(`wasm replay: ${lines.length} fixture rows with equal bits; all 18 named adapters, both precisions`);
 console.log('wasm fresh O/X, status/error retention and signed record boundaries: both precisions passed');
