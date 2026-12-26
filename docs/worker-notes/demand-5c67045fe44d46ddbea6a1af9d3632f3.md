@@ -1,1 +1,2 @@
 - plan: read AGENTS.md, src/whole_task.rs; add C (capi), wasm, python convert_table + tests + docs. Check git log first.
+- C design: capi export per row via g::convert_table 1-row slices; new abi kinds vals/vals_out/texts; Rd impls

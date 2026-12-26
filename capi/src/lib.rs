@@ -356,6 +356,22 @@ impl From<&Prefix> for RmUnitsgluePrefix {
     }
 }
 
+/// The counts of one table conversion.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUnitsglueTableSummary {
+    /// The number of rows that were converted.
+    pub converted: usize,
+    /// The number of rows with an error.
+    pub failed: usize,
+    /// The index of the first row with an error (0 when `has_first_failed` is 0).
+    pub first_failed: usize,
+    /// 1 when `first_failed` is set, else 0.
+    pub has_first_failed: i32,
+    /// The exponents of the dimension of the target unit.
+    pub dimension: [i32; 7],
+}
+
 /// An argument row of the signature table (role 0 is input, 1 is output).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -403,6 +419,13 @@ macro_rules! pass {
     })* };
 }
 pass!(f64, f32, i32, usize);
+macro_rules! rd_ptr {
+    ($($t:ty),*) => { $(#[rustfmt::skip] impl Rd for *const $t {
+        type O = Self; fn miss(&self) -> bool { self.is_null() }
+        fn rd(self, _: &'static str) -> Result<Self, Error> { Ok(self) }
+    })* };
+}
+rd_ptr!(f64, f32, usize, *const u8);
 macro_rules! rd {
     ($(<$($g:ident: $b:ident)?> $t:ty => $o:ty, |$s:ident, $n:ident| $e:expr;)*) => {$(
         #[rustfmt::skip]
@@ -454,6 +477,8 @@ macro_rules! abi {
     ($v:ty; arg_out) => { *mut RmUnitsglueArgumentOf<$v> };
     ($v:ty; val) => { $v };
     ($v:ty; val_out) => { *mut $v };
+    ($v:ty; vals) => { *const $v };
+    ($v:ty; vals_out) => { *mut $v };
     ($v:ty; meas_out) => { *mut crate::uncertain::RmMeasuredOf<$v> };
     ($v:ty; $($t:tt)*) => { $($t)* };
 }
@@ -518,6 +543,45 @@ export!("The unit of a unit expression.", rm_unitsglue_parse_unit, rm_unitsglue_
 export!("Converts `value` between two unit expressions.", rm_unitsglue_convert_text, rm_unitsglue_convert_text_f32,
     (value: [val], from: [*const u8], from_len: [usize], to: [*const u8], to_len: [usize], out: [val_out]),
     { put(out, g::convert_text(value, txt(from, from_len)?, txt(to, to_len)?)?) });
+export!("Converts a table of values, each with its own unit text, to one unit `to`; `row_status[i]` is 0 or the error kind of row i, and `out[i]` is NaN for a bad row.",
+    rm_unitsglue_convert_table, rm_unitsglue_convert_table_f32,
+    (values: [vals], rows: [usize], from_units: [*const *const u8], from_lens: [*const usize],
+     to: [*const u8], to_len: [usize], out: [vals_out], row_status: [*mut i32],
+     summary: [*mut RmUnitsglueTableSummary]),
+    {
+        let target = g::parse_unit(txt(to, to_len)?)?;
+        let mut sum = RmUnitsglueTableSummary {
+            converted: 0, failed: 0, first_failed: 0, has_first_failed: 0,
+            dimension: target.dimension().exponents,
+        };
+        // SAFETY: `run` checked that the pointers are not null; the caller passes `rows` entries each.
+        let (vs, us, ls, os, ss) = unsafe { (
+            core::slice::from_raw_parts(values, rows),
+            core::slice::from_raw_parts(from_units, rows),
+            core::slice::from_raw_parts(from_lens, rows),
+            core::slice::from_raw_parts_mut(out, rows),
+            core::slice::from_raw_parts_mut(row_status, rows),
+        ) };
+        for (i, ((v, u), l)) in vs.iter().zip(us).zip(ls).enumerate() {
+            if u.is_null() {
+                return Err(Error::InvalidInput { name: "from_units", reason: NULL_TEXT });
+            }
+            let text = txt(*u, *l)?;
+            let (mut o, mut e) = ([V::NAN], [None]);
+            let r = g::convert_table(&[*v], &[text], txt(to, to_len)?, &mut o, &mut e)?;
+            if let (Some(po), Some(ps)) = (os.get_mut(i), ss.get_mut(i)) {
+                *po = o.first().copied().unwrap_or(V::NAN);
+                *ps = e.first().copied().flatten().map_or(0, |x| error_code(&x, &[]));
+            }
+            sum.converted += r.converted;
+            sum.failed += r.failed;
+            if r.failed > 0 && sum.has_first_failed == 0 {
+                sum.first_failed = i;
+                sum.has_first_failed = 1;
+            }
+        }
+        put(summary, sum);
+    });
 export!("Copies the argument rows of a function into `buf`; `count` is the row count; `buf_cap` must hold them all.",
 rm_unitsglue_arguments, rm_unitsglue_arguments_f32,
 (krate: [*const u8], krate_len: [usize], function: [*const u8], function_len: [usize],
