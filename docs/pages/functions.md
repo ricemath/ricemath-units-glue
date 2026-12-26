@@ -8,7 +8,7 @@ This library changes a number from one [unit of measurement](https://en.wikipedi
 
 For R, see the [R page](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md): it now has `convert_exact`, `arguments`, `find_argument` and `check_argument`, each with its units, errors and an example with its real output. The C library rejects degC and degF as unit objects, so use `convert_text` for them in R.
 
-Bulk call: one call for a whole column, in Rust, C, Python, R (`call_batch`), MATLAB (`ricemath_unitsglue_call_batch`) and Fortran (`rm_bulk_convert`, `rm_bulk_convert_u`, `rm_bulk_factor_value`); see [the bulk guide](../guide/bulk-data.md). Go, Java, C# and JavaScript have no bulk call yet.
+Bulk call: one call for a whole column, in Rust, C, Python, R (`call_batch`), MATLAB (`ricemath_unitsglue_call_batch`) Fortran (`rm_bulk_convert`, `rm_bulk_convert_u`, `rm_bulk_factor_value`), Go (`CallBatch`), Java (`callBatch`) and C# (`CallBatch`); see [the bulk guide](../guide/bulk-data.md). JavaScript has no bulk call yet.
 
 **What you can do with it:**
 

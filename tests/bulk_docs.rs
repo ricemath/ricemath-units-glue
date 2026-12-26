@@ -62,7 +62,7 @@ fn facts_match_the_code() {
     let facts = text("docs/bulk-facts.json");
     let count = BULK_FUNCTIONS.len();
     assert!(facts.contains(&format!("\"bulk_functions\": {count},")));
-    for language in ["Rust", "C", "Python", "R", "MATLAB", "Fortran"] {
+    for language in ["Rust", "C", "Python", "R", "MATLAB", "Fortran", "Go", "Java", "C#"] {
         assert!(facts.contains(&format!("\"{language}\"")), "{language}");
     }
     assert!(check(&root()).0);

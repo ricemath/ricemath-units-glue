@@ -142,10 +142,41 @@ a column of a wrong length). A bad row is NaN with its code in the `status` arra
 c = rm_bulk_convert(value, [1.0_c_double], [2.0_c_double], result, status)
 ```
 
+## Go
+
+`CallBatch(function, inputs, outputs, status)` takes slices of `float64`. Go is a native port, so the loop is
+inside the library: user code makes one public call. A failed row is NaN with its code in `status`; a column
+of length 1 is used for every row. A call with a wrong shape returns a `*BulkError` with the code of the C call.
+
+```go
+id := unitsglue.BulkFind("convert")
+err := unitsglue.CallBatch(uint32(id), [][]float64{values, {ft}, {m}}, [][]float64{out}, status)
+```
+
+## Java
+
+`UnitsGlue.callBatch(id, inputs, outputs, status)` takes `double[][]` and an `int[]` and makes one call of the C
+library. It returns 0 or a negative code of the C call (for example -4). A bad row is NaN with its code in `status`.
+
+```java
+int id = UnitsGlue.bulkFind("convert");
+UnitsGlue.callBatch(id, new double[][]{values, {ft}, {m}}, new double[][]{out}, status);
+```
+
+## C#
+
+`UnitsGlue.CallBatch(id, inputs, outputs, status)` takes `double[][]` and an `int[]` and makes one call of the C
+library. It returns 0 or a negative code of the C call. A bad row is NaN with its code in `status`.
+
+```csharp
+var id = (uint)UnitsGlue.BulkFind("convert");
+UnitsGlue.CallBatch(id, [values, [ft], [m]], [output], status);
+```
+
 ## C and Python
 
 In C, call `rm_unitsglue_call_batch` with the function id, the number of rows, arrays of input
 and output pointers and the status array; see [the C guide](../c-api.md). In Python, use
 `call_batch` for the buffer protocol (for example `array.array`) and `call_array(name, inputs)`
 for lists and NumPy arrays; `call_array` needs the `numpy` extra. See
-[the Python page](../../python/README.md). Go, Java, C# and JavaScript have no bulk call yet.
+[the Python page](../../python/README.md). JavaScript has no bulk call yet.
