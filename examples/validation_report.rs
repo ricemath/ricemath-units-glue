@@ -8,10 +8,10 @@ mod fixtures {
     use std::path::PathBuf;
 
     use ricemath_units_glue::{
-        Argument, Dimension, Error, Float, Fraction, PREFIXES, Role, UNITS, Unit, arguments,
-        check_argument, conversion, convert, convert_exact, convert_slice, convert_text, converter,
-        factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit, power,
-        product, quotient, root, symbol_of,
+        Argument, Conversion, Dimension, Error, Float, Fraction, PREFIXES, Role, UNITS, Unit,
+        arguments, check_argument, conversion, convert, convert_exact, convert_slice, convert_text,
+        converter, factor_value, find_argument, find_prefix, find_unit, format_base, parse_unit,
+        power, product, quotient, root, symbol_of,
     };
 
     fn split_n<const N: usize>(s: &str, sep: char) -> Result<[&str; N], String> {
@@ -87,6 +87,11 @@ mod fixtures {
             out = product(&out, &part).map_err(|e| format!("{spec}: {e:?}"))?;
         }
         Ok(out)
+    }
+
+    fn conversion_text(c: &Conversion) -> String {
+        let pq = |f: Fraction| format!("{}/{}", f.numer(), f.denom());
+        format!("{};{};{}", pq(c.ratio()), c.pi(), pq(c.zero()))
     }
 
     fn unit_text(u: &Unit) -> String {
@@ -316,16 +321,7 @@ mod fixtures {
             float_entry::<f32>("factor_value")?,
             replay_exact("conversion", |s| {
                 let [a, b] = split_n(s, ',')?;
-                Ok(conversion(&unit_of(a)?, &unit_of(b)?).map(|c| {
-                    format!(
-                        "{}/{};{};{}/{}",
-                        c.ratio().numer(),
-                        c.ratio().denom(),
-                        c.pi(),
-                        c.zero().numer(),
-                        c.zero().denom()
-                    )
-                }))
+                Ok(conversion(&unit_of(a)?, &unit_of(b)?).map(|c| conversion_text(&c)))
             })?,
             float_entry::<f64>("converter")?,
             float_entry::<f32>("converter")?,
@@ -371,16 +367,7 @@ mod fixtures {
             replay_exact("check_argument", |s| {
                 let [a0, a1, a2, a3, a4] = split_n(s, ',')?;
                 let arg = find_argument(a0, a1, a2, a3).map_err(|e| format!("{s:?}: {e:?}"))?;
-                Ok(check_argument(arg, &unit_of(a4)?).map(|c| {
-                    format!(
-                        "{}/{};{};{}/{}",
-                        c.ratio().numer(),
-                        c.ratio().denom(),
-                        c.pi(),
-                        c.zero().numer(),
-                        c.zero().denom()
-                    )
-                }))
+                Ok(check_argument(arg, &unit_of(a4)?).map(|c| conversion_text(&c)))
             })?,
         ];
         Ok(format!("[\n{}\n]\n", entries.join(",\n")))
