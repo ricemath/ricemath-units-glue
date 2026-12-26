@@ -111,7 +111,7 @@ class ColumnStatistics:
         self._summary = _Summary() if summary else None
         if self._summary is not None:
             _init(self._summary)
-        values = [float(x) for x in cast("list[float]", limits or [])]
+        values = [*cast("list[float]", limits or [])]
         if len(values) > MAX_LIMITS:
             message = f"at most {MAX_LIMITS} limits"
             raise ValueError(message)
@@ -119,14 +119,13 @@ class ColumnStatistics:
         self._nlimits = len(values)
         self._edges: tuple[float, float, int] | None = None
         self._counts = (ct.c_uint64 * 1)()
-        self._below_above = [0, 0]
         if histogram is not None:
             low, high, bins = cast("tuple[float, float, int]", histogram)
-            if not 1 <= int(bins) <= MAX_BINS:
+            if not 1 <= bins <= MAX_BINS:
                 message = f"the histogram has 1 to {MAX_BINS} bins"
                 raise ValueError(message)
-            self._edges = (float(low), float(high), int(bins))
-            self._counts = (ct.c_uint64 * int(bins))()
+            self._edges = (low, high, bins)
+            self._counts = (ct.c_uint64 * bins)()
         self._ids: ct.Array[ct.c_uint32] | None = None
         self._summaries: ct.Array[_Summary] | None = None
         self._ngroups = 0
@@ -137,7 +136,7 @@ class ColumnStatistics:
 
     def set_groups(self, groups: object) -> None:
         """Set the group number of each row of the whole file (a buffer of `uint32`)."""
-        ids = [int(g) for g in cast("list[int]", [*cast("Any", groups)])]
+        ids = [*cast("list[int]", groups)]
         if any(g < 0 for g in ids):
             message = "a group number is not negative"
             raise ValueError(message)

@@ -5,21 +5,20 @@ import math
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
-import pyrmathunitsglue as glue
+import pyrmathunitsglue
 import pytest
 
-np = pytest.importorskip("numpy")
+glue: Any = pyrmathunitsglue
+np: Any = pytest.importorskip("numpy")
 VALUES = [1.0, 4.0, math.nan, 2.5, 9.0, math.nan, 7.0, 3.0, 8.0, 0.5]
 ZERO = [0.0]
 
 
-def _inputs(values: list[float]) -> list[object]:
+def _inputs(values: list[float]) -> list[Any]:
     return [np.array(values), np.array(ZERO), np.array(ZERO)]
 
-
-def _good(values: list[float]) -> list[float]:
-    return [v for v in values if not math.isnan(v)]
 
 
 def test_summary_equals_second_pass() -> None:

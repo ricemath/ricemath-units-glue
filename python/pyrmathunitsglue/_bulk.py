@@ -278,5 +278,4 @@ def with_statistics(plain: Any) -> Any:
         return plain(function, inputs, outputs, status)
 
     call.__doc__ = call_batch.__doc__
-    call.__name__ = "call_batch"
     return call
