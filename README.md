@@ -379,7 +379,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-1000/1
+1000
 ```
 
 - **Method:** It looks for the whole symbol in the unit table first, and then tries each prefix before a table symbol.
@@ -784,7 +784,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-5/9 32/1 0
+5/9 32 0
 ```
 
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
@@ -1012,7 +1012,7 @@ Ok::<(), Error>(())
 Printed result:
 
 ```text
-5/9 32/1
+5/9 32
 ```
 
 - **Method:** It calls `conversion` from your unit to the unit of the argument.

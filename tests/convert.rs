@@ -3,7 +3,7 @@ mod common;
 
 use common::Out;
 use ricemath_units_glue::convert::{convert, convert_exact};
-use ricemath_units_glue::{Error, Float, Fraction};
+use ricemath_units_glue::{Error, Float, Fraction, rational};
 
 const LINEAR_PAIRS: [(&str, &str); 4] = [("m", "ft"), ("psi", "Pa"), ("BTU_IT", "J"), ("gal", "L")];
 const VALUES: [f64; 4] = [0.1, 1.0, 1234.5678, -2.5];
