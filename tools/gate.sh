@@ -596,6 +596,9 @@ bash tools/kotlin_gate.sh
 step "Swift: required tool swift, XCTest coverage, replay, errors and threads, example and page"
 bash tools/swift_gate.sh
 
+step "Visual Basic: required dotnet tool, offline restore, warning-free build, tests and example, page"
+bash tools/vb_gate.sh
+
 step "PHP: required tool php 8.2 with ffi, generated declarations, php -l, coverage, replay, errors, loader and page tests"
 bash tools/php_gate.sh
 
