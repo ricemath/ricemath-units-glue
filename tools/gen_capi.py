@@ -64,6 +64,8 @@ def declare(rust: str, name: str, ctx: tuple[str, set[str]]) -> str:
         if inner_arr:
             elem = declare(inner_arr.group(1), "", ctx)
             out = f"{const}{elem} (*{name})[{inner_arr.group(2)}]"
+        elif inner.startswith("*"):
+            out = f"{declare(inner, '', ctx)}{const}*{name}"
         else:
             out = f"{const}{declare(inner, '', ctx)} *{name}"
     elif arr:

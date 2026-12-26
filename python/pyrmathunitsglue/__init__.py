@@ -4,6 +4,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from dataclasses import dataclass as _dataclass
     from enum import IntEnum as _IntEnum
     from typing import overload as _overload
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
         "Prefix",
         "PrefixNotAllowedError",
         "Rational",
+        "TableResult",
         "Unit",
         "UnitSyntaxError",
         "UnitsGlueError",
@@ -49,6 +51,7 @@ if TYPE_CHECKING:
         "convert_exact",
         "convert_exact_f32",
         "convert_f32",
+        "convert_table",
         "convert_text",
         "convert_text_f32",
         "factor_value",
@@ -277,6 +280,22 @@ if TYPE_CHECKING:
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
 
+    @_dataclass(frozen=True, slots=True)
+    class TableResult:
+        """The result of `convert_table`: values, row errors (None or an exception), counts."""
+
+        values: tuple[float, ...]
+        errors: tuple[Exception | None, ...]
+        converted: int
+        failed: int
+        first_failed: int | None
+
+    def convert_table(
+        *, values: Sequence[float], from_units: Sequence[str], to_unit: str
+    ) -> TableResult:
+        """Convert a table of values, each with its own unit text, to one unit (see README)."""
+        ...
+
     def bulk_shape(name: str) -> tuple[int, int, int]:
         """Return the id, the number of inputs and the number of results of a bulk function."""
         ...
@@ -369,7 +388,10 @@ else:
         _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
         _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
     from ._bulk import call_array, with_statistics
+    from ._table import TableResult, convert_table
 
     _exports["call_batch"] = with_statistics(_exports["call_batch"])
     _exports["call_array"] = call_array
+    _exports["convert_table"] = convert_table
+    _exports["TableResult"] = TableResult
     globals().update(_exports, __all__=sorted(_exports))

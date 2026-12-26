@@ -518,6 +518,7 @@ node wasm/tests/check-types.mjs
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs
 node wasm/tests/bulk.mjs target/wasm/units-glue.wasm
+node wasm/tests/table.mjs target/wasm/units-glue.wasm
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > target/wasm/measured_results.tsv
 node wasm/tests/measured.mjs target/wasm/units-glue.wasm target/wasm/measured_results.tsv
 node --test wasm/tests/readme.mjs

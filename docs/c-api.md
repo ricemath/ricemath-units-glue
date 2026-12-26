@@ -105,6 +105,7 @@ Names start with `rm_unitsglue_`, followed by the function name in snake case. E
 | [`rm_unitsglue_convert`](#convert-rm_unitsglue_convert) | Changes a number from one unit to another unit of the same kind. |
 | [`rm_unitsglue_convert_exact`](#convert_exact-rm_unitsglue_convert_exact) | Changes a number from one unit to another with no rounding error. |
 | [`rm_unitsglue_convert_text`](#convert_text-rm_unitsglue_convert_text) | Changes a number from one unit text to another. |
+| [`rm_unitsglue_convert_table`](#convert_table-rm_unitsglue_convert_table) | Changes a table of values, each with its own unit text, to one unit. |
 | [`rm_unitsglue_factor_value`](#factor_value-rm_unitsglue_factor_value) | Gives you the number that you multiply by to change a unit to its SI unit. |
 | [`rm_unitsglue_conversion`](#conversion-rm_unitsglue_conversion) | Tells you the exact rule to change one unit to another. |
 | [`rm_unitsglue_format_base`](#format_base-rm_unitsglue_format_base) | Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. |
@@ -374,6 +375,40 @@ kilo 3
 ```
 
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
+
+### `convert_table` (`rm_unitsglue_convert_table`)
+
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. A bad row does not stop the table. This call takes plain numbers; a caller with measured inputs uses `convert_text_u`, one call for each value.
+- **Call:** `int32_t rm_unitsglue_convert_table(const double *values, size_t rows, const uint8_t *const *from_units, const size_t *from_lens, const uint8_t *to, size_t to_len, double *out, int32_t *row_status, RmUnitsglueTableSummary *summary, RmUnitsglueErrorDetail *detail);` The twin `rm_unitsglue_convert_table_f32` has the same call with `float` values.
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  | --- | --- | --- | --- | --- |
+  | `values` | `const double *` | the unit of its row text | The values. | Not null; `rows` entries. |
+  | `rows` | `size_t` | rows | The number of rows. | 0 is correct. |
+  | `from_units` | `const uint8_t *const *` | none | One pointer to UTF-8 unit text for each row. | Not null; no null entry. |
+  | `from_lens` | `const size_t *` | bytes | The length of each row text. | Not null; `rows` entries. |
+  | `to` | `const uint8_t *` | none | UTF-8 bytes of the target unit text. | Not null. |
+  | `to_len` | `size_t` | bytes | Length of `to`. | None. |
+
+- **Result:** `out` (`double *`, `rows` entries): the values in the unit `to`; a bad row has NaN. `row_status` (`int32_t *`, `rows` entries): 0, or the error kind of the row. `summary`: `converted`, `failed`, `first_failed` with the flag `has_first_failed`, and `dimension` (7 exponents of the unit `to`).
+- **Errors:** Returns a status code that is not 0 when a pointer is null (the code names its position), `to` is not a valid unit, or a text is not UTF-8. Then no output changes. A bad row (a value that is not finite, a bad unit text, other dimension) has its status in `row_status` and the call returns 0.
+- **Example:**
+
+```c
+    double values[2] = {12.0, 3.0};
+    const uint8_t *units[2] = {(const uint8_t *)"in", (const uint8_t *)"ft"};
+    size_t lens[2] = {2, 2};
+    double out[2];
+    int32_t status[2];
+    RmUnitsglueTableSummary summary;
+    rm_unitsglue_convert_table(values, 2, units, lens, (const uint8_t *)"m", 1, out, status, &summary, NULL);
+    printf("%g %g %zu\n", out[0], out[1], summary.converted);
+```
+
+```text
+0.3048 0.9144 2
+```
 
 ### `convert_text` (`rm_unitsglue_convert_text`)
 

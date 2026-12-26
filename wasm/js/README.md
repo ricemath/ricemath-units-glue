@@ -85,6 +85,7 @@ Each member is on `m.f64` and on `m.f32`. The member `call(name, args)` calls a 
 | [`convert`](#convert) | Changes a number from one unit to another unit of the same kind. |
 | [`convertExact`](#convertexact) | Changes a number from one unit to another with no rounding error. |
 | [`convertText`](#converttext) | Changes a number from one unit text to another. |
+| [`convertTable`](#converttable) | Changes a table of values, each with its own unit text, to one unit. |
 | [`factorValue`](#factorvalue) | Gives you the number that you multiply by to change a unit to its SI unit. |
 | [`conversion`](#conversion) | Tells you the exact rule to change one unit to another. |
 | [`formatBase`](#formatbase) | Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. |
@@ -329,6 +330,20 @@ console.log(`${r.num}/${r.den}`);
 ```
 
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
+
+### `convertTable`
+
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call. It takes plain numbers; a caller with measured inputs uses `convertText` with `{ value, stdDev }`, one call for each value.
+- **Call:** `m.f64.convertTable({ values, fromUnits, toUnit })` gives `{ values, errors, converted, failed, firstFailed, dimension }`. `f32` has the same call.
+- **Inputs:** `values`: numbers. `fromUnits`: one unit text for each value. `toUnit`: unit text.
+- **Result:** `values` has NaN for a bad row. `errors` has `null` for a good row and the status code for a bad row. `firstFailed` is `null` when no row failed. `dimension` has the 7 exponents of `toUnit`.
+- **It fails when:** `fromUnits` has another length than `values` (`UnitsGlueError` that names `fromUnits`), or `toUnit` is not a valid unit.
+- **Example:**
+
+```js
+const r = m.f64.convertTable({ values: [12, 3, 250], fromUnits: ['in', 'ft', 'cm'], toUnit: 'm' });
+console.log(r.values, r.converted, r.firstFailed);
+```
 
 ### `convertText`
 

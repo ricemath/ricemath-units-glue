@@ -57,6 +57,22 @@ export interface Functions {
   arguments(krate: string, functionName: string, variant: string): readonly Argument[];
   findArgument(krate: string, functionName: string, variant: string, name: string): Argument;
   checkArgument(argument: Argument, unit: Unit): Conversion;
+  convertTable(input: TableInput): TableResult;
+}
+/** The inputs of `convertTable`: `values[i]` is in the unit text `fromUnits[i]`. */
+export interface TableInput {
+  readonly values: ArrayLike<number>;
+  readonly fromUnits: readonly string[];
+  readonly toUnit: string;
+}
+/** The result of `convertTable`; a bad row has NaN in `values` and its status code in `errors`. */
+export interface TableResult {
+  readonly values: readonly number[];
+  readonly errors: ReadonlyArray<number | null>;
+  readonly converted: number;
+  readonly failed: number;
+  readonly firstFailed: number | null;
+  readonly dimension: readonly number[];
 }
 /** A column: a Float64Array, or a number for one value used for each row. */
 export type Column = Float64Array | number;
