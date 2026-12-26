@@ -282,7 +282,7 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// use ricemath_units_glue::{conversion, find_unit, Fraction};
 /// let map = conversion(&find_unit("degF").unwrap(), &find_unit("degC").unwrap()).unwrap();
 /// assert_eq!(map.ratio(), Fraction::new(5, 9).unwrap());
-/// assert_eq!(map.zero(), Fraction::from_int(32).unwrap());
+/// assert_eq!(map.zero(), Fraction::from_int(32));
 /// ```
 ///
 /// # How it fits
