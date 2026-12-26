@@ -1,0 +1,26 @@
+# The works that the functions of this crate cite. One table for each work. See README.md.
+
+[bipm2019]
+kind = "report"
+authors = ["Bureau International des Poids et Mesures"]
+title = "The International System of Units (SI Brochure)"
+year = 2019
+edition = "9th edition"
+publisher = "BIPM"
+checked = "no"
+
+[thompson2008]
+kind = "report"
+authors = ["Thompson, A.", "Taylor, B. N."]
+title = "Guide for the Use of the International System of Units (SI), NIST Special Publication 811"
+year = 2008
+publisher = "National Institute of Standards and Technology"
+checked = "no"
+
+[jcgm2008]
+kind = "report"
+authors = ["Joint Committee for Guides in Metrology"]
+title = "Evaluation of measurement data: Guide to the expression of uncertainty in measurement, JCGM 100:2008"
+year = 2008
+publisher = "BIPM"
+checked = "no"

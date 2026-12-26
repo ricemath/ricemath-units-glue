@@ -60,6 +60,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; let d = Dimension::new(0, 1, 0, 0, 0, 0, 0); assert_eq!(d, Dimension::LENGTH);
     /// # See also
     /// [`Self::is_dimensionless`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensionnew`.
     #[must_use]
     pub const fn new(m: i32, l: i32, t: i32, i: i32, theta: i32, n: i32, j: i32) -> Self {
         Self {
@@ -75,6 +78,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; assert!(Dimension::DIMENSIONLESS.is_dimensionless());
     /// # See also
     /// [`Self::new`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensionis_dimensionless`.
     #[must_use]
     pub const fn is_dimensionless(self) -> bool {
         let [a, b, c, d, e, f, g] = self.exponents;
@@ -116,6 +122,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.mul(Dimension::LENGTH).unwrap(), Dimension::AREA);
     /// # See also
     /// [`Self::div`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensionmul`.
     pub const fn mul(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Add)
     }
@@ -132,6 +141,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.div(Dimension::TIME).unwrap(), Dimension::SPEED);
     /// # See also
     /// [`Self::mul`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensiondiv`.
     pub const fn div(self, other: Self) -> Result<Self, Error> {
         self.apply(other, Op::Sub)
     }
@@ -148,6 +160,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; assert_eq!(Dimension::LENGTH.powi(2).unwrap(), Dimension::AREA);
     /// # See also
     /// [`Self::pow_ratio`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensionpowi`.
     pub const fn powi(self, p: i32) -> Result<Self, Error> {
         self.pow_ratio(p, 1)
     }
@@ -168,6 +183,9 @@ impl Dimension {
     ///     use ricemath_units_glue::*; assert_eq!(Dimension::AREA.pow_ratio(1, 2).unwrap(), Dimension::LENGTH);
     /// # See also
     /// [`Self::powi`].
+    /// # References
+    ///
+    /// - Method: `docs/methods/dimension.md#dimensionpow_ratio`.
     pub const fn pow_ratio(self, p: i32, q: i32) -> Result<Self, Error> {
         if q == 0 {
             return Err(invalid("q", "must not be 0"));

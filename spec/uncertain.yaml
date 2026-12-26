@@ -13,6 +13,7 @@ formula: "value: as convert; std_dev: std_dev * |ratio|, ratio rounded once to T
 range_note: "std_dev negative, infinite or NaN: InvalidInput std_dev; a converted std_dev that is not finite: InvalidInput std_dev; other errors as convert"
 citations:
   - source: "Propagation of uncertainty for a linear map y = a x + b: sd(y) = |a| sd(x); as commonly known; no source text was read"
+    work: jcgm2008
     locator: "missing"
     read: none
 validation:

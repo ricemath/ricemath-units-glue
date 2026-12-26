@@ -203,6 +203,9 @@ python3 -I tools/check_pages.py
 step "bulk table: citations and coverage (standard-library check)"
 python3 -I tools/check_bulk.py
 
+step "bibliography register: entries, methods and generated files (standard-library check)"
+python3 -I tools/bibliography.py --check
+
 step "public function rustdoc sections (standard-library check)"
 python3 -I tools/lint/check_fn_docs.py
 

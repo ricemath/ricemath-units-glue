@@ -13,6 +13,7 @@ formula: "design point G5 (PLAN.md) and the module doc: exact symbol first; then
 range_note: "every table symbol (58), the 25 prefix symbols with prefixable units, the hard symbols (min, cd, Pa, mmHg, kg, dam, µm and um, kat, Gy), PrefixNotAllowed (kft, mkg, kdegC, kh, mdeg), UnknownUnit (empty, xyz, Km, mmm, µ alone, da alone), NoValue never (every prefixed factor fits in i128)"
 citations:
   - source: "SI Brochure (BIPM), the SI prefixes (ronna, quetta, ronto, quecto included) and the rule that a prefix is not used with the kilogram; as commonly known; no source text was read"
+    work: bipm2019
     locator: "missing"
     read: none
 validation:

@@ -42,7 +42,7 @@ def listed(root: pathlib.Path) -> set[str]:
     """Return the names in docs/missing-citations.txt."""
     path = root / "docs" / "missing-citations.txt"
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-    return {x.strip() for x in lines if x.strip() and not x.startswith("#")}
+    return {x.split("\t")[0].strip() for x in lines if x.strip() and not x.startswith("#")}
 
 
 def fits(params: str, result: str | None) -> bool:

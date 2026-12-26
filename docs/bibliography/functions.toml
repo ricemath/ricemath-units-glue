@@ -1,0 +1,173 @@
+# One table for each public function. See README.md.
+
+["product"]
+kind = "derived"
+method = "docs/methods/algebra.md#product"
+
+["quotient"]
+kind = "derived"
+method = "docs/methods/algebra.md#quotient"
+
+["power"]
+kind = "derived"
+method = "docs/methods/algebra.md#power"
+
+["root"]
+kind = "derived"
+method = "docs/methods/algebra.md#root"
+
+["factor_value"]
+kind = "algorithm"
+method = "docs/methods/algebra.md#factor_value"
+
+["conversion"]
+kind = "published"
+method = "docs/methods/algebra.md#conversion"
+refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+note = "the zero points of the temperature scales are given as commonly known; no source text was read"
+
+["Converter::*"]
+kind = "definition"
+method = "docs/methods/batch.md#converterratio"
+
+["Converter::apply"]
+kind = "derived"
+method = "docs/methods/batch.md#converterapply"
+
+["converter"]
+kind = "algorithm"
+method = "docs/methods/batch.md#converter"
+refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+
+["convert_slice"]
+kind = "same-as"
+of = "converter"
+
+["convert"]
+kind = "published"
+method = "docs/methods/convert.md#convert"
+refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+
+["convert_exact"]
+kind = "published"
+method = "docs/methods/convert.md#convert_exact"
+refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+
+["Dimension::new"]
+kind = "definition"
+method = "docs/methods/dimension.md#dimensionnew"
+
+["Dimension::is_dimensionless"]
+kind = "definition"
+method = "docs/methods/dimension.md#dimensionis_dimensionless"
+
+["Dimension::mul"]
+kind = "derived"
+method = "docs/methods/dimension.md#dimensionmul"
+
+["Dimension::div"]
+kind = "derived"
+method = "docs/methods/dimension.md#dimensiondiv"
+
+["Dimension::powi"]
+kind = "derived"
+method = "docs/methods/dimension.md#dimensionpowi"
+
+["Dimension::pow_ratio"]
+kind = "derived"
+method = "docs/methods/dimension.md#dimensionpow_ratio"
+
+["format_base"]
+kind = "definition"
+method = "docs/methods/format.md#format_base"
+
+["symbol_of"]
+kind = "published"
+method = "docs/methods/format.md#symbol_of"
+refs = [{ work = "bipm2019", locator = "missing", read = "none", role = "constants" }]
+
+["find_unit"]
+kind = "published"
+method = "docs/methods/lookup.md#find_unit"
+refs = [
+  { work = "bipm2019", locator = "missing", read = "none", role = "constants" },
+  { work = "thompson2008", locator = "missing", read = "none", role = "constants" },
+]
+
+["find_prefix"]
+kind = "published"
+method = "docs/methods/lookup.md#find_prefix"
+refs = [{ work = "bipm2019", locator = "missing", read = "none", role = "constants" }]
+
+["parse_unit"]
+kind = "definition"
+method = "docs/methods/parse.md#parse_unit"
+
+["convert_text"]
+kind = "same-as"
+of = "convert"
+
+["new"]
+kind = "definition"
+method = "docs/methods/rational.md#rationalnew"
+
+["from_int"]
+kind = "definition"
+method = "docs/methods/rational.md#rationalfrom_int"
+
+["mul"]
+kind = "definition"
+method = "docs/methods/rational.md#rationalmul"
+
+["recip"]
+kind = "definition"
+method = "docs/methods/rational.md#rationalrecip"
+
+["div"]
+kind = "derived"
+method = "docs/methods/rational.md#rationaldiv"
+
+["sub"]
+kind = "derived"
+method = "docs/methods/rational.md#rationalsub"
+
+["powi"]
+kind = "derived"
+method = "docs/methods/rational.md#rationalpowi"
+
+["arguments"]
+kind = "definition"
+method = "docs/methods/signature.md#arguments"
+
+["find_argument"]
+kind = "definition"
+method = "docs/methods/signature.md#find_argument"
+
+["check_argument"]
+kind = "same-as"
+of = "conversion"
+
+["Converter::apply_u"]
+kind = "published"
+method = "docs/methods/uncertain.md#converterapply_u"
+refs = [{ work = "jcgm2008", locator = "missing", read = "none", role = "formula" }]
+
+["convert_u"]
+kind = "same-as"
+of = "Converter::apply_u"
+
+["convert_text_u"]
+kind = "same-as"
+of = "convert_u"
+
+["Unit::new"]
+kind = "definition"
+method = "docs/methods/unit.md#unitnew"
+
+["Unit::*"]
+kind = "definition"
+method = "docs/methods/unit.md#unitdimension"
+
+["Conversion::*"]
+kind = "definition"
+method = "docs/methods/unit.md#conversionratio"

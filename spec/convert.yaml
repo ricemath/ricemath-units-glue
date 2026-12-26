@@ -13,6 +13,7 @@ formula: "design point G6 (PLAN.md): c = conversion(from, to); r = c.ratio() rou
 range_note: "fixtures: 32 linear pairs and 11 temperature pairs (absolute scales K, degC, degF, degR and the differences); values 0, 1, -2.5, 0.1, 1234.5678, tiny, huge, overflow (NoValue), NaN and inf (InvalidInput value); the zero points (32 degF, 273.15 K) give exact 0; a ratio below the normal range of f32 (NoValue); DimensionMismatch; convert_exact 16 rows"
 citations:
   - source: "NIST Special Publication 811 (the temperature scales and the conversion factors); as commonly known; no source text was read"
+    work: thompson2008
     locator: "missing"
     read: none
 validation:
