@@ -3,7 +3,7 @@
 //! a bad size field is an error; four threads merge to the result of one call.
 #![cfg(test)]
 
-use core::ptr::{null, null_mut};
+use core::ptr::{from_mut, from_ref, null_mut};
 use ricemath_units_glue::UNITS;
 use ricemath_units_glue::bulk::{BULK_FUNCTIONS, LimitCount, RunningSummary, call_batch};
 use ricemath_units_glue_capi::{
@@ -89,32 +89,56 @@ impl Parts {
     }
 }
 
-/// One call of the second function on `rows` rows that start at row `first` of the file.
-fn call(first: usize, rows: usize, stats: &mut RmUnitsglueStats, out: Option<&mut [f64]>) -> i32 {
-    let (v, f, t) = (values(rows, first), [unit("ft")], [unit("m")]);
-    let mut ins = [v.as_ptr(), f.as_ptr(), t.as_ptr()];
+fn count(s: &RmUnitsglueSummary) -> u64 {
+    // SAFETY: a reference is a valid summary made by init.
+    unsafe { rm_unitsglue_summary_count(from_ref(s)) }
+}
+
+fn failed(s: &RmUnitsglueSummary) -> u64 {
+    // SAFETY: a reference is a valid summary made by init.
+    unsafe { rm_unitsglue_summary_failed(from_ref(s)) }
+}
+
+fn merge(into: &mut RmUnitsglueStats, other: &RmUnitsglueStats) -> i32 {
+    // SAFETY: both references are valid structures.
+    unsafe { rm_unitsglue_stats_merge(from_mut(into), from_ref(other)) }
+}
+
+fn min_code(s: &RmUnitsglueSummary) -> i32 {
+    let (mut r, mut v) = (0_u64, 0.0);
+    // SAFETY: a valid summary and writable outputs.
+    unsafe { rm_unitsglue_summary_min(from_ref(s), &raw mut r, &raw mut v) }
+}
+
+/// The present function (`None`) or the second function with a structure (`Some`).
+fn run(
+    values: &[f64],
+    first: usize,
+    stats: Option<&mut RmUnitsglueStats>,
+    out: Option<&mut [f64]>,
+    status: &mut [i32],
+) -> i32 {
+    let rows = values.len();
+    let (f, t) = ([unit("ft")], [unit("m")]);
+    let mut ins = [values.as_ptr(), f.as_ptr(), t.as_ptr()];
     let lens = [rows, 1, 1];
-    let mut st = vec![0_i32; rows];
     let mut cols = [out.map_or(null_mut(), <[f64]>::as_mut_ptr)];
-    let mut list = [&raw mut *stats];
-    let outputs = if cols[0].is_null() {
-        null_mut()
-    } else {
-        cols.as_mut_ptr()
-    };
+    let outputs = if cols[0].is_null() { null_mut() } else { cols.as_mut_ptr() };
+    let mut list = [stats.map_or(null_mut(), from_mut)];
+    let first = u64::try_from(first).unwrap();
+    let list_ptr = if list[0].is_null() { null_mut() } else { list.as_mut_ptr() };
     // SAFETY: every pointer is valid for the counts that the call states.
     unsafe {
         rm_unitsglue_call_batch_stats(
-            0,
-            rows,
-            u64::try_from(first).unwrap(),
-            ins.as_mut_ptr(),
-            lens.as_ptr(),
-            outputs,
-            st.as_mut_ptr(),
-            list.as_mut_ptr(),
+            0, rows, first, ins.as_mut_ptr(), lens.as_ptr(), outputs, status.as_mut_ptr(), list_ptr,
         )
     }
+}
+
+/// One call on `rows` rows that start at row `first` of the file.
+fn call(first: usize, rows: usize, stats: &mut RmUnitsglueStats, out: Option<&mut [f64]>) -> i32 {
+    let mut st = vec![0_i32; rows];
+    run(&values(rows, first), first, Some(stats), out, &mut st)
 }
 
 fn second_pass(results: &[f64], first: u64) -> RunningSummary {
@@ -128,39 +152,31 @@ fn second_pass(results: &[f64], first: u64) -> RunningSummary {
 fn mean(s: &RmUnitsglueSummary) -> f64 {
     let mut x = 0.0;
     // SAFETY: valid summary and writable output.
-    assert_eq!(unsafe { rm_unitsglue_summary_mean(s, &raw mut x) }, 0);
+    assert_eq!(unsafe { rm_unitsglue_summary_mean(from_ref(s), &raw mut x) }, 0);
     x
 }
 
 fn extreme(s: &RmUnitsglueSummary, max: bool) -> (u64, f64) {
     let (mut r, mut v) = (0_u64, 0.0);
-    // SAFETY: valid summary and writable outputs.
-    let code = unsafe {
-        if max {
-            rm_unitsglue_summary_max(s, &raw mut r, &raw mut v)
-        } else {
-            rm_unitsglue_summary_min(s, &raw mut r, &raw mut v)
-        }
+    // SAFETY: a valid summary and writable outputs.
+    let code = if max {
+        unsafe { rm_unitsglue_summary_max(from_ref(s), &raw mut r, &raw mut v) }
+    } else {
+        unsafe { rm_unitsglue_summary_min(from_ref(s), &raw mut r, &raw mut v) }
     };
     assert_eq!(code, 0);
     (r, v)
 }
 
 fn same(c: &RmUnitsglueSummary, rust: &RunningSummary) {
-    // SAFETY: valid summary.
-    let (n, bad) = unsafe {
-        (
-            rm_unitsglue_summary_count(c),
-            rm_unitsglue_summary_failed(c),
-        )
-    };
+    let (n, bad) = (count(c), failed(c));
     assert_eq!((n, bad), (rust.count(), rust.failed()));
     assert_eq!(extreme(c, false), rust.min().unwrap());
     assert_eq!(extreme(c, true), rust.max().unwrap());
     assert_eq!(mean(c).to_bits(), rust.mean().unwrap().to_bits());
     let mut sd = 0.0;
     // SAFETY: valid summary and writable output.
-    assert_eq!(unsafe { rm_unitsglue_summary_std_dev(c, &raw mut sd) }, 0);
+    assert_eq!(unsafe { rm_unitsglue_summary_std_dev(from_ref(c), &raw mut sd) }, 0);
     assert_eq!(sd.to_bits(), rust.std_dev().unwrap().to_bits());
 }
 
@@ -191,7 +207,9 @@ fn c_limits_histogram_and_groups() {
     assert_eq!(call(0, ROWS, &mut stats, Some(&mut out)), 0);
     for (k, limit) in [0.0, 10.0].into_iter().enumerate() {
         let mut want = LimitCount::new(limit);
-        out.iter().for_each(|v| want.push(*v));
+        for v in &out {
+            want.push(*v);
+        }
         let got = p.limits.get(k).unwrap();
         assert_eq!((got.below, got.at_or_above), (want.below, want.at_or_above));
     }
@@ -203,7 +221,7 @@ fn c_limits_histogram_and_groups() {
             below += 1;
         } else if *v >= HIGH {
             above += 1;
-        } else if let Some(c) = counts.get_mut((((*v - LOW) / width) as usize).min(BINS - 1)) {
+        } else if let Some(c) = counts.get_mut(bin_of(*v - LOW, width)) {
             *c += 1;
         }
     }
@@ -217,7 +235,9 @@ fn c_limits_histogram_and_groups() {
             .map(|(i, v)| (u64::try_from(i).unwrap(), *v))
             .collect();
         let mut want = RunningSummary::new();
-        rows.iter().for_each(|(r, v)| want.push(*r, *v));
+        for (r, v) in &rows {
+            want.push(*r, *v);
+        }
         same(p.groups.get(g).unwrap(), &want);
     }
 }
@@ -288,7 +308,7 @@ fn c_size_field_is_checked() {
         assert_eq!(call(0, ROWS, &mut stats, Some(&mut out)), -6, "size {bad}");
         assert!(out.iter().all(|v| v.to_bits() == 7.0_f64.to_bits()));
         assert_eq!(
-            unsafe { rm_unitsglue_summary_count(&raw const p.summary) },
+            count(&raw const p.summary),
             0
         );
         assert_eq!(p.counts, [0; BINS]);
@@ -318,7 +338,7 @@ fn c_merge_of_four_threads() {
     let (head, tail) = stats.split_first_mut().unwrap();
     for other in tail.iter() {
         // SAFETY: both structures are valid.
-        assert_eq!(unsafe { rm_unitsglue_stats_merge(head, other) }, 0);
+        assert_eq!(merge(head, other), 0);
     }
     let first = parts.first().unwrap();
     assert_eq!(first.counts, whole.counts);
@@ -329,13 +349,7 @@ fn c_merge_of_four_threads() {
     for (a, b) in first.limits.iter().zip(whole.limits.iter()) {
         assert_eq!((a.below, a.at_or_above), (b.below, b.at_or_above));
     }
-    // SAFETY: valid summaries.
-    let counts = |p: &Parts| unsafe {
-        (
-            rm_unitsglue_summary_count(&p.summary),
-            rm_unitsglue_summary_failed(&p.summary),
-        )
-    };
+    let counts = |p: &Parts| (count(&p.summary), failed(&p.summary));
     assert_eq!(counts(first), counts(&whole));
     assert_eq!(extreme(&first.summary, true), extreme(&whole.summary, true));
     assert_eq!(
@@ -351,7 +365,7 @@ fn c_merge_of_four_threads() {
     let mut os = other.stats();
     os.hist_high = 41.0;
     // SAFETY: both structures are valid.
-    assert_eq!(unsafe { rm_unitsglue_stats_merge(head, &os) }, -7);
+    assert_eq!(merge(head, &os), -7);
 }
 
 #[test]
@@ -378,8 +392,7 @@ fn c_empty_results_and_absent_column() {
     let mut p = Parts::new(ids());
     let mut st = p.stats();
     assert_eq!(call(0, 0, &mut st, None), 0);
-    // SAFETY: valid summary.
-    assert_eq!(unsafe { rm_unitsglue_summary_count(&p.summary) }, 0);
+    assert_eq!(count(&p.summary), 0);
     let (mut x, mut r) = (0.0, 0_u64);
     // SAFETY: valid summary and writable outputs.
     assert_eq!(
@@ -405,35 +418,26 @@ fn c_empty_results_and_absent_column() {
         )
     };
     assert_eq!(code, 0);
-    // SAFETY: valid summary.
     assert_eq!(
-        unsafe {
-            (
-                rm_unitsglue_summary_count(&p.summary),
-                rm_unitsglue_summary_failed(&p.summary),
-            )
-        },
+        (count(&p.summary), failed(&p.summary)),
         (0, 5)
     );
     // An absent column with real rows: the count is right and no output is needed.
     let mut q = Parts::new(ids());
     let mut qs = q.stats();
     assert_eq!(call(0, ROWS, &mut qs, None), 0);
-    // SAFETY: valid summary.
-    let (n, bad) = unsafe {
-        (
-            rm_unitsglue_summary_count(&q.summary),
-            rm_unitsglue_summary_failed(&q.summary),
-        )
-    };
+    let (n, bad) = (count(&q.summary), failed(&q.summary));
     assert_eq!(n + bad, ROWS as u64);
     assert!(bad > 0);
     // A group number that is too large is an error and nothing is recorded.
     let mut g = Parts::new(vec![9; ROWS]);
     let mut gs = g.stats();
     assert_eq!(call(0, ROWS, &mut gs, None), -7);
-    // SAFETY: valid summary.
-    assert_eq!(unsafe { rm_unitsglue_summary_count(&g.summary) }, 0);
+    assert_eq!(count(&g.summary), 0);
     assert_eq!(g.counts, [0; BINS]);
     let _ = (null::<u8>(), BULK_FUNCTIONS.len());
+}
+
+fn bin_of(offset: f64, width: f64) -> usize {
+    (0..BINS).rev().find(|k| offset >= f64::from(u32::try_from(*k).unwrap()) * width).unwrap_or(0)
 }
