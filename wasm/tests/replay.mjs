@@ -67,6 +67,8 @@ const row = value => [value.role, ...unit(value.unit), ...lp(value.krate), ...lp
 const scalar = value => [value];
 const prefix = value => [value.exponent, ...lp(value.symbol), ...text(value.name)];
 const rows = values => [values.length, ...values.flatMap(row)];
+const table = v => [v.converted, v.failed, v.firstFailed === null ? 0 : 1, v.firstFailed ?? 0,
+  ...v.dimension, ...v.values, ...v.errors.map(c => c ?? 0)];
 
 // Given either precision, every named adapter agrees bit for bit with raw dispatch.
 function namedAdapters(f) {
@@ -96,6 +98,8 @@ function namedAdapters(f) {
       [...lp(argument.krate), ...lp(argument.function), ...lp(argument.variant), ...text(argument.name)], row],
     ['checkArgument', 'check_argument', [argument, argument.unit],
       [...unit(argument.unit), ...unit(argument.unit)], conversion],
+    ['convertTable', 'convert_table', [{values: [68, 1, 2, 300], fromUnits: ['degF', 'kg', 'xyz', 'K'], toUnit: 'K'}],
+      [4, 68, 1, 2, 300, ...lp('K'), ...lp('degF'), ...lp('kg'), ...lp('xyz'), ...lp('K')], table],
   ];
   assert.deepEqual(cases.map(c => c[0]).sort(), Object.keys(f).filter(k => k !== 'call').sort());
   assert.deepEqual(cases.map(c => c[1]).sort(), [...m.functionNames].sort());

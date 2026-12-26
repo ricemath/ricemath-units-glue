@@ -245,11 +245,49 @@ impl Run {
         Ok(())
     }
 }
+/// The arguments of the table call (function 17): rows, values, `to`, then the row texts.
+fn table_args(values: &[f64], from: &[&str], to: &str) -> (u32, Vec<f64>) {
+    let mut a = vec![f64::from(u32::try_from(values.len()).unwrap_or(0))];
+    a.extend_from_slice(values);
+    put_lp(&mut a, to);
+    for t in from {
+        put_lp(&mut a, t);
+    }
+    (17, a)
+}
+impl Run {
+    /// The two worked examples of `convert_table`, for both float types.
+    fn tables(&mut self) -> Result<(), String> {
+        let one = (&[12.0, 3.0, 250.0][..], &["in", "ft", "cm"][..], "m");
+        let two = (
+            &[68.0, 1.0, 2.0, 300.0][..],
+            &["degF", "kg", "xyz", "K"][..],
+            "K",
+        );
+        for kind in ["f64", "f32"] {
+            for (v, f, t) in [one, two] {
+                let case = self
+                    .lines
+                    .iter()
+                    .filter(|l| l.starts_with(&format!("R\t{kind}\t")))
+                    .count()
+                    + 1;
+                if kind == "f32" {
+                    self.row::<f32>(kind, case, table_args(v, f, t), "-")?;
+                } else {
+                    self.row::<f64>(kind, case, table_args(v, f, t), "-")?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
 fn main() -> Result<(), String> {
     let mut run = Run { lines: Vec::new() };
     run.file(EXACT, "exact")?;
     run.file(F64, "f64")?;
     run.file(F32, "f32")?;
+    run.tables()?;
     let mut out = io::BufWriter::new(io::stdout().lock());
     for l in &run.lines {
         writeln!(out, "{l}").map_err(|e| e.to_string())?;

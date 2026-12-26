@@ -3,3 +3,4 @@
 - C export + header done, committed. next: capi tests, wasm name table, python
 - wasm Rust call 17 convert_table done (measured renumbered 18,19). next: wasm test, JS wrapper+d.ts, capi tests, python
 - wasm JS+d.ts+tests/table.mjs done+gate line. next: capi tests, python, docs
+- wasm replay/fixture example updated, passing. next: capi tests (Rust), python, docs, other languages
