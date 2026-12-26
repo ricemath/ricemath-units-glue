@@ -6,7 +6,8 @@ use std::fs;
 use std::path::PathBuf;
 
 fn workflow() -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/release-ci.yml");
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/release-ci.yml");
     fs::read_to_string(path).expect("read release-ci.yml")
 }
 
@@ -27,7 +28,10 @@ fn each_job_tests_the_unpacked_package() {
     let text = workflow();
     for name in ["native", "musl", "emulated"] {
         let body = job(&text, name);
-        assert!(body.contains("cargo package --no-verify --allow-dirty --locked"), "{name}: no package step");
+        assert!(
+            body.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: no package step"
+        );
         assert!(body.contains("tar -xzf"), "{name}: package not unpacked");
         assert!(body.contains("unpacked"), "{name}: no unpacked folder");
     }
@@ -39,7 +43,10 @@ fn each_job_tests_the_unpacked_package() {
 fn native_and_alpine_check_for_exactly_one_crate_file() {
     let text = workflow();
     for name in ["native", "musl"] {
-        assert!(job(&text, name).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&text, name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
 }
 
@@ -54,7 +61,16 @@ fn the_cross_config_has_the_qemu_runner_for_two_targets() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/cross.toml");
     let cfg = fs::read_to_string(path).expect("read cross.toml");
     for target in ["s390x-unknown-linux-gnu", "powerpc64le-unknown-linux-gnu"] {
-        let at = cfg.find(&format!("[target.{target}]")).expect("target table");
-        assert!(cfg[at..].lines().nth(1).unwrap_or("").contains("runner = \"native\""), "{target}");
+        let at = cfg
+            .find(&format!("[target.{target}]"))
+            .expect("target table");
+        assert!(
+            cfg[at..]
+                .lines()
+                .nth(1)
+                .unwrap_or("")
+                .contains("runner = \"native\""),
+            "{target}"
+        );
     }
 }
