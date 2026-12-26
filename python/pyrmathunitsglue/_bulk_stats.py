@@ -200,7 +200,7 @@ class ColumnStatistics:
     def merge(self, other: "ColumnStatistics") -> None:
         """Join the statistics of `other` into this object. Raises `ValueError` if they differ."""
         code = _library().rm_unitsglue_stats_merge(
-            ct.byref(self._struct), ct.byref(other._struct)  # noqa: SLF001
+            ct.byref(self._struct), ct.byref(other._struct)
         )
         if code != 0:
             raise ValueError(_BAD.get(code, "statistics cannot be merged"))
@@ -240,7 +240,7 @@ def run_with_statistics(
     out_ptrs = (ct.c_void_p * max(n_out, 1))(
         *(ct.addressof(a) for a, _, _ in outputs) if outputs else ()
     )
-    stat_ptrs = (ct.c_void_p * max(n_out, 1))(*(ct.addressof(s._struct) for s in stats))  # noqa: SLF001
+    stat_ptrs = (ct.c_void_p * max(n_out, 1))(*(ct.addressof(s._struct) for s in stats))
     code = lib.rm_unitsglue_call_batch_stats(
         identifier,
         rows,

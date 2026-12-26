@@ -67,7 +67,7 @@ def _column(
     return array_type.from_buffer(view), length, True
 
 
-def call_batch(  # noqa: PLR0913
+def call_batch(
     function: str | int,
     inputs: object,
     outputs: object,
@@ -196,7 +196,7 @@ def _call_with_statistics(
     return statistics
 
 
-def call_array(  # noqa: PLR0913
+def call_array(
     name: str,
     inputs: object,
     *,
@@ -269,10 +269,10 @@ _plain_signature(bulk_shape, "name")
 _plain_signature(call_batch, "function", "inputs", "outputs", "status")
 
 
-def with_statistics(plain: Any) -> Any:  # noqa: ANN401
+def with_statistics(plain: Any) -> Any:
     """Return a `call_batch` that takes the statistics keywords; the plain one runs without them."""
 
-    def call(function: str | int, inputs: object, outputs: object, status: object, **kw: Any) -> Any:  # noqa: ANN401
+    def call(function: str | int, inputs: object, outputs: object, status: object, **kw: Any) -> Any:
         if kw:
             return call_batch(function, inputs, outputs, status, **kw)
         return plain(function, inputs, outputs, status)

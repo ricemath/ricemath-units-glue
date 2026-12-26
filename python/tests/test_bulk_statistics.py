@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given bulk calls with statistics, verify them against a second pass over stored results."""
 
@@ -124,7 +123,7 @@ def test_merge_of_four_threads() -> None:
     assert got.mean == pytest.approx(whole.mean)
     assert got.std_dev == pytest.approx(whole.std_dev)
     other_shape = glue.call_array("convert", _inputs(rows), limits=[1.0])[2][0]
-    with pytest.raises(ValueError, match="merged"):
+    with pytest.raises(ValueError, match="wrong"):
         parts[0].merge(other_shape)
 
 
