@@ -1,4 +1,4 @@
-//! Tests of the Ada AUnit step in `tools/gate.sh`: the step is cut out of the script and run in bash
+//! Tests of the Ada `AUnit` step in `tools/gate.sh`: the step is cut out of the script and run in bash
 //! with stub `gprbuild`, `gprls` and `test_runner` programs, so no Ada toolchain is needed.
 
 use std::fs;
