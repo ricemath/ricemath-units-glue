@@ -454,18 +454,17 @@ fn c_summary_merge_joins_two_summaries() {
         unsafe { from_mut(c).cast::<RunningSummary>().write(*rust) };
     }
     // SAFETY: both pointers are valid summaries.
-    assert_eq!(
-        unsafe { rm_unitsglue_summary_merge(from_mut(&mut a), from_ref(&b)) },
-        0
-    );
+    assert_eq!(merge_summary(from_mut(&mut a), &b), 0);
     assert_eq!((count(&a), failed(&a)), (whole.count(), whole.failed()));
     assert_eq!(extreme(&a, true), whole.max().unwrap());
     assert_eq!(extreme(&a, false), whole.min().unwrap());
     whole.reset();
     assert_eq!(whole.count(), 0);
     // SAFETY: a null pointer is refused.
-    assert_eq!(
-        unsafe { rm_unitsglue_summary_merge(null_mut(), from_ref(&b)) },
-        -5
-    );
+    assert_eq!(merge_summary(null_mut(), &b), -5);
+}
+
+fn merge_summary(into: *mut RmUnitsglueSummary, other: &RmUnitsglueSummary) -> i32 {
+    // SAFETY: `into` is a valid summary or null (refused); `other` is a valid summary.
+    unsafe { rm_unitsglue_summary_merge(into, from_ref(other)) }
 }
