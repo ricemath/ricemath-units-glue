@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the checked copy of the shared number crate against its SNAPSHOT file.
 
 Usage: python3 -I tools/check_core_snapshot.py [folder]

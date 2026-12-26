@@ -1,9 +1,10 @@
 //! The fraction of this crate is the shared `num_core::Fraction`, and the limit cases of this
 //! library stay as they were.
 
-use ricemath_units_glue::{Error, Fraction, Rational, convert_exact, find_unit, rational};
+use num_core::Fraction as CoreFraction;
+use ricemath_units_glue::{Error, Fraction, convert_exact, find_unit, rational};
 
-fn takes_core(f: num_core::Fraction) -> (i128, i128) {
+fn takes_core(f: CoreFraction) -> (i128, i128) {
     (f.numer(), f.denom())
 }
 
@@ -79,7 +80,7 @@ fn zero_and_overflow_keep_the_errors_of_this_library() -> Result<(), Error> {
 #[expect(deprecated, reason = "the test names the old type on purpose")]
 fn the_old_name_is_a_deprecated_alias() {
     // Given user code that names `Rational`, when it builds, then it builds (with a warning).
-    let x: Rational = Fraction::ONE;
+    let x: ricemath_units_glue::Rational = Fraction::ONE;
     let y: rational::Rational = x;
     assert_eq!(y, Fraction::ONE);
 }
