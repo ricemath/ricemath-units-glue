@@ -18,7 +18,10 @@ import sys
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODULES = "algebra,batch,convert,dimension,format,lookup,parse,rational,signature,uncertain,unit,whole_task"
+MODULES = (
+    "algebra,batch,convert,dimension,format,lookup,parse,rational,signature,uncertain,unit,"
+    "whole_task"
+)
 KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constants", "same-as"}
 READS = {"direct": 2, "via": 1, "none": 0}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
