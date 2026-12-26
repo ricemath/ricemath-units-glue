@@ -51,3 +51,7 @@
        01 TEXT-OUT.
           05 TXT-PTR               USAGE POINTER.
           05 TXT-LEN               USAGE BINARY-DOUBLE UNSIGNED.
+      *> rm_measured_out (16 bytes): result of the calls with the ending _u.
+       01 MEASURED-OUT.
+          05 MEAS-VALUE            USAGE COMP-2.
+          05 MEAS-STD-DEV          USAGE COMP-2.
