@@ -7,16 +7,39 @@ use std::process::Command;
 
 const SONAME: &str = "libricemath_units_glue_capi.so";
 
-/// The shared library sits in the target profile folder, one level above the test executable's `deps`.
+/// The shared library that cargo built next to this test: the newest file of that name under the
+/// `target` folder above the test executable.
 fn shared_library() -> PathBuf {
     let exe = std::env::current_exe().expect("test executable path");
-    let profile = exe
-        .parent()
-        .and_then(|deps| deps.parent())
-        .expect("target profile folder");
-    let path = profile.join(SONAME);
-    assert!(path.is_file(), "missing shared library {}", path.display());
-    path
+    let target = exe
+        .ancestors()
+        .find(|p| p.file_name().is_some_and(|n| n == "target"))
+        .expect("target folder above the test executable");
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    collect(target, &mut found);
+    found
+        .into_iter()
+        .max_by_key(|(time, _)| *time)
+        .map(|(_, path)| path)
+        .expect("built shared library")
+}
+
+fn collect(dir: &std::path::Path, found: &mut Vec<(std::time::SystemTime, PathBuf)>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect(&path, found);
+        } else if path.file_name().is_some_and(|n| n == SONAME) {
+            let time = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            found.push((time, path));
+        }
+    }
 }
 
 fn run(cmd: &mut Command) -> String {
@@ -48,7 +71,8 @@ fn program_linked_by_full_path_records_only_short_name() {
     let src = dir.join("main.c");
     std::fs::write(&src, "int main(void) { return 0; }\n").expect("write source");
     let bin = dir.join("linked-by-path");
-    run(Command::new("cc").arg(&src).arg(&lib).arg("-o").arg(&bin));
+    // --no-as-needed keeps the library in NEEDED even though the program calls none of its functions.
+    run(Command::new("cc").arg(&src).arg("-Wl,--no-as-needed").arg(&lib).arg("-o").arg(&bin));
     let needed: Vec<String> = run(Command::new("readelf").arg("-d").arg(&bin))
         .lines()
         .filter(|l| l.contains("(NEEDED)"))
