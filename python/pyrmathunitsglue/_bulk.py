@@ -276,7 +276,7 @@ def with_statistics(plain: Callable[..., object]) -> Callable[..., object]:
         function: str | int, inputs: object, outputs: object, status: object, **kw: object
     ) -> object:
         if kw:
-            return call_batch(function, inputs, outputs, status, **kw)
+            return call_batch(function, inputs, outputs, status, **cast("dict[str, Any]", kw))
         return plain(function, inputs, outputs, status)
 
     call.__doc__ = call_batch.__doc__
