@@ -26,7 +26,6 @@ def _xml_nodes(text: bytes) -> set[str]:
     """Parse repository XML and collect the names of its node elements."""
     nodes = set()
     parser = ParserCreate(namespace_separator=" ")
-    parser.namespace_prefixes = True
 
     def start(name: str, attributes: dict[str, str]) -> None:
         if name.rsplit(" ", 1)[-1] == "node":
@@ -41,7 +40,9 @@ def _xml_nodes(text: bytes) -> set[str]:
                 )
             )
 
-    parser.StartElementHandler = start
+    # Expat consumes these options and callbacks while parsing.
+    for name, value in (("namespace_prefixes", True), ("StartElementHandler", start)):
+        setattr(parser, name, value)
     final = True
     parser.Parse(text, final)
     return nodes

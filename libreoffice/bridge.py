@@ -255,7 +255,7 @@ def _exact(cell: object, name: str) -> int:
 
 
 def _unit_row(u: Unit) -> list[object]:
-    cells = [float(e) for e in u.exponents] + [float(u.pi)]
+    cells: list[object] = [float(e) for e in u.exponents] + [float(u.pi)]
     return (
         cells
         + [str(_int(x)) for x in (u.factor_num, u.factor_den, u.offset_num, u.offset_den)]
@@ -563,7 +563,7 @@ def call(method: str, *args: object) -> object:
 
 
 def _invoke(method: str, args: tuple[object, ...]) -> object:
-    fn = _DISPATCH.get(method or "")
+    fn = _DISPATCH.get(method)
     if fn is None:
         kind = "UNKNOWN_FUNCTION"
         raise Failure(kind, method)

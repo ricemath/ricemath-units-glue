@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import cast
 from xml.sax.saxutils import quoteattr
 
 HERE = Path(__file__).absolute().parent
@@ -106,7 +107,7 @@ def cell(row: int, col: int, value: object) -> str:
             '<table:table-cell office:value-type="string"><text:p>'
             f"{value.replace('&', '&amp;')}</text:p></table:table-cell>"
         )
-    return f'<table:table-cell office:value-type="float" office:value="{float(value)!r}"/>'
+    return f'<table:table-cell office:value-type="float" office:value="{float(cast("float", value))!r}"/>'
 
 
 def fods(
@@ -122,17 +123,17 @@ def fods(
         + "".join(cell(0, i, v) for i, v in enumerate(unit_cells))
         + "</table:table-row>"
     ]
-    rows.append(
-        "<table:table-row>"
-        + pad
-        + "".join(cell(1, i, v) for i, v in enumerate(arg_cells))
-        + "</table:table-row>"
-    )
-    rows.append(
-        "<table:table-row>"
-        + pad
-        + "".join(cell(2, i, v) for i, v in enumerate((1, 0, 0, 0, 0, 0, 0)))
-        + "</table:table-row>"
+    rows.extend(
+        (
+            "<table:table-row>"
+            + pad
+            + "".join(cell(1, i, v) for i, v in enumerate(arg_cells))
+            + "</table:table-row>",
+            "<table:table-row>"
+            + pad
+            + "".join(cell(2, i, v) for i, v in enumerate((1, 0, 0, 0, 0, 0, 0)))
+            + "</table:table-row>",
+        )
     )
     for method, formulas, _py, row, col in case_list:
         inner = PREFIX + method.upper() + "(" + ";".join(formulas) + ")"
@@ -188,7 +189,7 @@ async def _run_process(args: list[str]) -> subprocess.CompletedProcess[str]:
     encoding = locale.getpreferredencoding(do_setlocale=False)
     return subprocess.CompletedProcess(
         args,
-        process.returncode,
+        await process.wait(),
         stdout.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
         stderr.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
     )

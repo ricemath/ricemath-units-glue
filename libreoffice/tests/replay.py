@@ -76,7 +76,7 @@ def check(row: dict[str, str]) -> str | None:
     return _check_value(row, result)
 
 
-def _check_value(row: dict[str, str], result: object) -> str | None:
+def _check_value(row: dict[str, str], result: float | str) -> str | None:
     if isinstance(result, str):
         return f"got {result}"
     o, scale, k = float(row["o"]), float(row["scale"]), float(row["k"])
