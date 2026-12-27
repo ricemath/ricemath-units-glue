@@ -34,7 +34,10 @@ func TestBulkBadRowIsMarked(t *testing.T) {
 		t.Fatalf("unit status %d %d", fromStatus, toStatus)
 	}
 	for _, i := range []int{0, 2} {
-		want, _ := Convert(values[i], from, to)
+		want, err := Convert(values[i], from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if math.Float64bits(want) != math.Float64bits(out[i]) {
 			t.Fatalf("row %d", i)
 		}
@@ -103,7 +106,10 @@ func TestBulkOtherFunctions(t *testing.T) {
 	if fromStatus != StatusOK || toStatus != StatusOK {
 		t.Fatalf("unit status %d %d", fromStatus, toStatus)
 	}
-	want, _ := ConvertU(Measured[float64]{Value: 1, StdDev: 0.5}, from, to)
+	want, err := ConvertU(Measured[float64]{Value: 1, StdDev: 0.5}, from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if v[0] != want.Value || s[0] != want.StdDev || status[0] != 0 {
 		t.Fatal("convert_u")
 	}
