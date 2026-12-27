@@ -247,6 +247,9 @@ python3 -I tools/check_python_version.py
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "NOTICE: the licence texts of the compiled-in crates are current (standard-library check)"
+python3 -I tools/third_party_notices.py --check
+
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
@@ -707,7 +710,24 @@ step "Python: wheel build (maturin, pyo3), install and replay"
 require_tool maturin
 rm -rf target/wheels target/wheel-venv target/wheel-run
 gate_root="$PWD"
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 (cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
+python3 -I - "$gate_root/target/wheels" "$gate_root" <<'PY_WHEEL_LICENCE'
+import sys, zipfile
+from pathlib import Path
+import glob
+wheel = glob.glob(sys.argv[1] + "/*.whl")
+assert len(wheel) == 1, wheel
+root = Path(sys.argv[2])
+with zipfile.ZipFile(wheel[0]) as z:
+    names = z.namelist()
+    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        hits = [n for n in names if n.endswith("/" + name) or n == name]
+        assert len(hits) == 1, f"wheel has {hits} for {name}"
+        if z.read(hits[0]) != (root / name).read_bytes():
+            raise SystemExit(f"wheel {name} differs from the root file")
+PY_WHEEL_LICENCE
+rm -f python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
 shopt -s nullglob
 wheels=(target/wheels/*.whl)
 shopt -u nullglob
@@ -728,6 +748,19 @@ mkdir -p target/wheel-run
     "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py" "$gate_root/python/tests/test_threads_four.py"
 )
+
+step "Licence files: the npm package and the C archive carry NOTICE (standard-library check)"
+python3 -I - <<'PY_COPIES'
+import json
+from pathlib import Path
+root = Path(".")
+npm = json.loads((root / "wasm/js/package.json").read_text(encoding="utf-8"))["files"]
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    assert name in npm, f"wasm/js/package.json files lacks {name}"
+for script in ("wasm/build-npm.sh", ".github/workflows/c-release.yml"):
+    text = (root / script).read_text(encoding="utf-8")
+    assert "NOTICE" in text, f"{script} does not copy NOTICE"
+PY_COPIES
 
 step "Python: keep.rs matches the C header, free-threaded check, source package"
 python3 -I tools/gen_keep.py --check
