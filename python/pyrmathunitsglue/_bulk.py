@@ -73,14 +73,7 @@ def call_batch(
     inputs: object,
     outputs: object,
     status: object,
-    *,
-    summary: bool = False,
-    limits: object = None,
-    histogram: object = None,
-    groups: object = None,
-    values: bool = True,
-    first_row: int = 0,
-    stats: object = None,
+    **options: object,
 ) -> tuple[Any, ...] | None:
     """Run a bulk function on many rows with one call; the interpreter lock is released.
 
@@ -106,6 +99,13 @@ def call_batch(
     The statistics cite Welford (1962), doi:10.1080/00401706.1962.10490022, and Chan, Golub and
     LeVeque (1983), doi:10.1080/00031305.1983.10483115 (locator missing, read none).
     """
+    summary = options.get("summary", False)
+    limits = options.get("limits")
+    histogram = options.get("histogram")
+    groups = options.get("groups")
+    values = options.get("values", True)
+    first_row = cast("int", options.get("first_row", 0))
+    stats = options.get("stats")
     library = _library()
     if isinstance(function, str):
         identifier, n_in, n_out = bulk_shape(function)
@@ -156,11 +156,10 @@ def _call_with_statistics(
     ins: list[object],
     stored: tuple[object, object],
     options: dict[str, object],
-    run: tuple[bool, int, object],
+    run: tuple[object, int, object],
 ) -> tuple[Any, ...]:
     """Call `call_batch` with statistics (the library does all the counting)."""
-    from . import _bulk_stats
-
+    _bulk_stats = importlib.import_module("._bulk_stats", __package__)
     identifier, n_in, n_out = shape
     values, first_row, previous = run
     if len(ins) != n_in:
@@ -200,14 +199,7 @@ def _call_with_statistics(
 def call_array(
     name: str,
     inputs: object,
-    *,
-    summary: bool = False,
-    limits: object = None,
-    histogram: object = None,
-    groups: object = None,
-    values: bool = True,
-    first_row: int = 0,
-    stats: object = None,
+    **options: object,
 ) -> tuple[Any, ...]:
     """Run a bulk function on lists, NumPy arrays or pandas columns.
 
@@ -227,6 +219,13 @@ def call_array(
     (`convert`, `convert_u`, `factor_value`); the sources of each are in the `# References` of
     its Rust doc and in `spec/convert.yaml`, `spec/uncertain.yaml` and `spec/algebra.yaml`.
     """
+    summary = options.get("summary", False)
+    limits = options.get("limits")
+    histogram = options.get("histogram")
+    groups = options.get("groups")
+    values = options.get("values", True)
+    first_row = cast("int", options.get("first_row", 0))
+    stats = options.get("stats")
     try:
         numpy = importlib.import_module("numpy")
     except ImportError as error:
@@ -267,6 +266,28 @@ def _plain_signature(function: object, *names: str) -> None:
 
 
 _plain_signature(bulk_shape, "name")
+
+
+def _keyword_signature(function: object, *names: str) -> None:
+    """Show the named positional parameters and the statistics keywords, as before `**options`."""
+    keywords = {
+        "summary": False,
+        "limits": None,
+        "histogram": None,
+        "groups": None,
+        "values": True,
+        "first_row": 0,
+        "stats": None,
+    }
+    parameters = [inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD) for n in names]
+    parameters += [
+        inspect.Parameter(k, inspect.Parameter.KEYWORD_ONLY, default=d) for k, d in keywords.items()
+    ]
+    vars(function)["__signature__"] = inspect.Signature(parameters)
+
+
+_keyword_signature(call_batch, "function", "inputs", "outputs", "status")
+_keyword_signature(call_array, "name", "inputs")
 
 
 def with_statistics(plain: Callable[..., object]) -> Callable[..., object]:

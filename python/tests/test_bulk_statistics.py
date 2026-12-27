@@ -22,7 +22,6 @@ def _inputs(values: list[float]) -> list[Any]:
     return [np.array(values), np.array(ZERO), np.array(ZERO)]
 
 
-
 def test_summary_equals_second_pass() -> None:
     """Given failed rows, when summary=True, then it equals a second pass and failures count."""
     (results,), status, (stats,) = glue.call_array("convert", _inputs(VALUES), summary=True)
@@ -35,7 +34,10 @@ def test_summary_equals_second_pass() -> None:
     assert view.maximum[1] == max(good)
     out, codes = array("d", [0.0] * len(VALUES)), array("i", [0] * len(VALUES))
     (batch,) = glue.call_batch(
-        "convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [out], codes,
+        "convert",
+        [array("d", VALUES), array("d", ZERO), array("d", ZERO)],
+        [out],
+        codes,
         summary=True,
     )
     assert batch.summary == view
@@ -60,9 +62,10 @@ def test_plain_call_unchanged() -> None:
     again, _ = glue.call_array("convert", _inputs(VALUES), summary=True)[:2]
     assert plain[0].tobytes() == again[0].tobytes()
     o, c = array("d", [0.0] * 10), array("i", [0] * 10)
-    assert glue.call_batch(
-        "convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [o], c
-    ) is None
+    assert (
+        glue.call_batch("convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [o], c)
+        is None
+    )
     assert o.tobytes() == plain[0].tobytes()
     assert list(c) == list(codes)
 
@@ -114,9 +117,9 @@ def test_merge_of_four_threads() -> None:
         chunk = rows[start : start + 8] if start < 24 else rows[start:]
         return cast(
             "ColumnStatistics",
-            glue.call_array(
-                "convert", _inputs(chunk), summary=True, first_row=start, values=False
-            )[2][0],
+            glue.call_array("convert", _inputs(chunk), summary=True, first_row=start, values=False)[
+                2
+            ][0],
         )
 
     with ThreadPoolExecutor(4) as pool:
