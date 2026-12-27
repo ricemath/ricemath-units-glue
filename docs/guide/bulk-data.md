@@ -157,6 +157,29 @@ The counts, the smallest and the largest result with their rows of a merge agree
 the joined input; the last bits of the mean and the standard deviation can differ. Sources: Welford
 (1962) and Chan, Golub and LeVeque (1983), as for the C call above (locator missing, read none).
 
+## Statistics in the same call (C#, JavaScript, Go and Java)
+
+These four languages give the same statistics of each result column: `count`, `failed`, `mean`, a
+sample standard deviation, and the smallest and the largest result with their rows in the whole file.
+A failed row is counted and left out of the rest; a field that does not exist is NaN. The library
+does the counting and the merge, never a loop of the language. The present bulk call does not change.
+
+- C#: the optional parameters `statistics` (a `BulkStatistics`) and `firstRow` of
+  `UnitsGlue.CallBatch`. Read with `statistics.Column(i)` (a `ColumnStatistics` record); join two with
+  `BulkStatistics.Merge(a, b)`.
+- JavaScript (wasm): an options object as the last argument, `{ statistics: true, firstRow }`.
+  The result has `statistics.columns.<result name>` with the named fields; pass `statistics` of an
+  earlier result to continue over chunks. Join two with `bulk.mergeStatistics(a, b)`.
+- Go: a second function, `CallBatchStats(function, inputs, outputs, status, stats, firstRow)`, with
+  `NewBulkStats(columns)`; read with `stats.Column(i)` (a `ColumnStats` struct); join two with
+  `MergeBulkStats(a, b)`. `CallBatch` does not change.
+- Java: a second method, `UnitsGlue.callBatchStats(function, inputs, outputs, status, statistics,
+  firstRow)`, with `new BulkStatistics(columns)`; read with `statistics.column(i)`; join two with
+  `BulkStatistics.merge(a, b)` or `UnitsGlue.statsMerge(into, other)`. `callBatch` does not change.
+
+These four languages give the summary only: the limits, the histogram and the groups of the C call are
+not in this release for them.
+
 ## Threads
 
 Cut the rows into parts and run each part on its own thread. Join the results: they equal one

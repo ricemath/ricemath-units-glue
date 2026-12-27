@@ -101,6 +101,14 @@ Use `degC` and `degF` alone for absolute temperatures; use `delta_degC` and
 `delta_degF` for differences in compounds. `K` and `degR` are linear units.
 The signature API checks stated argument units; it does not run the named function.
 
+## Bulk statistics
+
+`CallBatchStats(function, inputs, outputs, status, stats, firstRow)` runs `CallBatch` and fills a
+`*BulkStats` (made with `NewBulkStats(columns)`) in the same pass. `stats.Column(i)` gives a
+`ColumnStats` with `Count`, `Failed`, `Mean`, `StdDev`, `Min`, `MinRow`, `Max` and `MaxRow`; a field that
+does not exist is NaN. `MergeBulkStats(a, b)` joins two parts. A `stats` with a wrong column count gives
+code -7 and writes nothing. `CallBatch` does not change.
+
 ## Errors
 
 Use `errors.Is(err, unitsglue.ErrNoValue)` to classify an error, including a
