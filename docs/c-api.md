@@ -18,7 +18,7 @@ The C library is in this repository. It is in no package registry. Build it from
 cargo build --release -p ricemath-units-glue-capi
 ```
 
-The build makes `target/release/libricemath_units_glue_capi.a` (static) and `libricemath_units_glue_capi.so` (shared). The header is `capi/include/ricemath_unitsglue.h`. Use it with C99 or later. The import line is:
+The build makes `target/release/libricemath_units_glue_capi.a` (static) and `libricemath_units_glue_capi.so` (shared). The headers are in `capi/include/`: `ricemath_unitsglue.h` and `ricemath_unitsglue_uncertain.h`. Use it with C99 or later. The import line is:
 
 ```c
 #include "ricemath_unitsglue.h"
@@ -737,6 +737,11 @@ The library was compared with results that were made with exact fractions and wi
 
 Prebuilt archives are on [the releases page](https://github.com/ricemath/ricemath-units-glue/releases).
 Each archive has the header, the shared library, the static library and the license files.
+
+The archive holds every public header of `capi/include/`: `ricemath_unitsglue.h` (the plain calls) and
+`ricemath_unitsglue_uncertain.h` (the calls of a value with its standard deviation; it includes the plain header).
+The release workflow copies each `capi/include/*.h` and checks the archive list against that folder. Each header
+compiles alone and all together in C99 and C++11 before the archive is made.
 
 The archive name is `ricemath-units-glue-capi-<version>-<target>.tar.gz`.
 On Windows the archive name ends in `.zip`.
