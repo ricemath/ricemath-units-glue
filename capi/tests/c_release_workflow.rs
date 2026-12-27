@@ -190,7 +190,11 @@ fn public_headers() -> Result<Vec<String>, String> {
 fn missing_headers(listing: &str, headers: &[String]) -> Vec<String> {
     headers
         .iter()
-        .filter(|h| !listing.lines().any(|l| l.ends_with(&format!("include/{h}"))))
+        .filter(|h| {
+            !listing
+                .lines()
+                .any(|l| l.ends_with(&format!("include/{h}")))
+        })
         .cloned()
         .collect()
 }
