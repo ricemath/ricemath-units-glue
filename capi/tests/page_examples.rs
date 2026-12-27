@@ -45,7 +45,15 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
             }
         })
         .unwrap_or_else(|| root().join("target"));
-    let archive = target_dir.join("release/libricemath_units_glue_capi.a");
+    let name = format!("{}ricemath_units_glue_capi.a", std::env::consts::DLL_PREFIX);
+    let release = std::env::current_exe()?
+        .ancestors()
+        .find(|path| path.file_name().is_some_and(|part| part == "release"))
+        .map(Path::to_path_buf);
+    let archive = release
+        .map(|path| path.join(&name))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| target_dir.join("release").join(&name));
     if !archive.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
         let status = Command::new(cargo)

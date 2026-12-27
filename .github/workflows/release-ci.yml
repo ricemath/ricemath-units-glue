@@ -64,7 +64,6 @@ jobs:
       - name: Test the other crates of the workspace
         run: cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test replay --test uncertain --test mutants_1_detail_fault --test mutants_2_get --test mutants_3_get --test mutants_4_get --test mutants_6_get
       - name: Build the C library
-        if: hashFiles('capi/tests/smoke.c') != ''
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
       - name: Test all C library tests
         run: cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --config "patch.crates-io.ricemath-core.path=\"$GITHUB_WORKSPACE/vendor/generated/num-core\""

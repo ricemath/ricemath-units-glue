@@ -1447,11 +1447,21 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
     // Given the 17 ordinary and _f32 entry points, ten error kinds, i128 limits and a missing
     // library, when the controlled Python checker runs over the built C library, then it passes.
     let exe = std::env::current_exe().unwrap();
-    let release = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/release");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map(std::path::PathBuf::from)
+        .map(|path| if path.is_absolute() { path } else { root.join(path) })
+        .unwrap_or_else(|| root.join("target"));
+    let release = target_dir.join("release");
+    let library_name = format!(
+        "{}ricemath_units_glue_capi.{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_EXTENSION
+    );
     let lib = exe
         .ancestors()
         .chain(release.ancestors().take(1))
-        .map(|d| d.join("libricemath_units_glue_capi.so"))
+        .map(|d| d.join(&library_name))
         .find(|p| p.exists())
         .expect("the built C library is next to the test target directory");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../python");
