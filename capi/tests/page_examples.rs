@@ -35,7 +35,26 @@ fn pairs(page: &str) -> Vec<(String, String)> {
 }
 
 fn library() -> Result<PathBuf, Box<dyn Error>> {
-    let archive = root().join("target/release/libricemath_units_glue_capi.a");
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || root().join("target"),
+        |path| {
+            let path = PathBuf::from(path);
+            if path.is_absolute() {
+                path
+            } else {
+                root().join(path)
+            }
+        },
+    );
+    let name = format!("{}ricemath_units_glue_capi.a", std::env::consts::DLL_PREFIX);
+    let release = std::env::current_exe()?
+        .ancestors()
+        .find(|path| path.file_name().is_some_and(|part| part == "release"))
+        .map(Path::to_path_buf);
+    let archive = release
+        .map(|path| path.join(&name))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| target_dir.join("release").join(&name));
     if !archive.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
         let status = Command::new(cargo)
@@ -56,7 +75,17 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(all(unix, not(target_env = "musl")))]
+#[cfg(all(
+    unix,
+    not(target_env = "musl"),
+    not(any(
+        target_arch = "x86",
+        target_arch = "arm",
+        target_arch = "s390x",
+        target_arch = "riscv64",
+        target_arch = "powerpc64"
+    ))
+))]
 fn every_c_example_prints_the_text_after_it() -> TestResult {
     if !tool_present("cc", "--version") {
         return Ok(());

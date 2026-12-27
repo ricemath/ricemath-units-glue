@@ -6,10 +6,11 @@ import runpy
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pyrmathunitsglue
 import pytest
+from pyrmathunitsglue._bulk_stats import ColumnStatistics
 
 glue: Any = pyrmathunitsglue
 np: Any = pytest.importorskip("numpy")
@@ -19,7 +20,6 @@ ZERO = [0.0]
 
 def _inputs(values: list[float]) -> list[Any]:
     return [np.array(values), np.array(ZERO), np.array(ZERO)]
-
 
 
 def test_summary_equals_second_pass() -> None:
@@ -34,7 +34,10 @@ def test_summary_equals_second_pass() -> None:
     assert view.maximum[1] == max(good)
     out, codes = array("d", [0.0] * len(VALUES)), array("i", [0] * len(VALUES))
     (batch,) = glue.call_batch(
-        "convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [out], codes,
+        "convert",
+        [array("d", VALUES), array("d", ZERO), array("d", ZERO)],
+        [out],
+        codes,
         summary=True,
     )
     assert batch.summary == view
@@ -59,9 +62,10 @@ def test_plain_call_unchanged() -> None:
     again, _ = glue.call_array("convert", _inputs(VALUES), summary=True)[:2]
     assert plain[0].tobytes() == again[0].tobytes()
     o, c = array("d", [0.0] * 10), array("i", [0] * 10)
-    assert glue.call_batch(
-        "convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [o], c
-    ) is None
+    assert (
+        glue.call_batch("convert", [array("d", VALUES), array("d", ZERO), array("d", ZERO)], [o], c)
+        is None
+    )
     assert o.tobytes() == plain[0].tobytes()
     assert list(c) == list(codes)
 
@@ -109,11 +113,14 @@ def test_merge_of_four_threads() -> None:
     whole = glue.call_array("convert", _inputs(rows), summary=True)[2][0].summary
     starts = [0, 8, 16, 24]
 
-    def part(start: int) -> Any:
+    def part(start: int) -> ColumnStatistics:
         chunk = rows[start : start + 8] if start < 24 else rows[start:]
-        return glue.call_array(
-            "convert", _inputs(chunk), summary=True, first_row=start, values=False
-        )[2][0]
+        return cast(
+            "ColumnStatistics",
+            glue.call_array("convert", _inputs(chunk), summary=True, first_row=start, values=False)[
+                2
+            ][0],
+        )
 
     with ThreadPoolExecutor(4) as pool:
         parts = list(pool.map(part, starts))
@@ -121,6 +128,8 @@ def test_merge_of_four_threads() -> None:
         parts[0].merge(other)
     got = parts[0].summary
     assert got is not None
+    assert got.minimum is not None
+    assert got.maximum is not None
     assert (got.count, got.failed) == (whole.count, whole.failed)
     assert got.minimum[1] == whole.minimum[1]
     assert got.maximum[1] == whole.maximum[1]

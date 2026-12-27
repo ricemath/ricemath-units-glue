@@ -260,6 +260,89 @@ public final class UnitsGlue {
         }
     }
 
+    /** Run a bulk function like {@link #callBatch} and fill statistics of the results in the same pass.
+     * The library calculates the statistics. A failed row is counted and left out of the mean and the limits.
+     * @param function the id of the function (see {@link #bulkFind})
+     * @param inputs one array for each input of the function
+     * @param outputs one array of {@code status.length} values for each result
+     * @param status receives the status code of each row
+     * @param statistics the statistics, one column for each result; it continues over chunks
+     * @param firstRow the number of the first row of this call in the whole file
+     * @return 0, or a negative code of the C call (the codes of {@link #callBatch}, -6 or -7 for a bad statistics part)
+     */
+    @NativeExport("rm_unitsglue_call_batch_stats")
+    public static int callBatchStats(int function, double[][] inputs, double[][] outputs, int[] status,
+            BulkStatistics statistics, long firstRow) {
+        try (Arena arena = Arena.ofConfined()) {
+            long rows = status.length;
+            MemorySegment in = arena.allocate(8L * Math.max(1, inputs.length), 8);
+            MemorySegment lens = arena.allocate(8L * Math.max(1, inputs.length), 8);
+            for (int i = 0; i < inputs.length; i++) {
+                MemorySegment column = arena.allocate(8L * Math.max(1, inputs[i].length), 8);
+                MemorySegment.copy(inputs[i], 0, column, ValueLayout.JAVA_DOUBLE, 0, inputs[i].length);
+                in.setAtIndex(ValueLayout.ADDRESS, i, column);
+                lens.setAtIndex(ValueLayout.JAVA_LONG, i, inputs[i].length);
+            }
+            MemorySegment out = arena.allocate(8L * Math.max(1, outputs.length), 8);
+            MemorySegment[] results = new MemorySegment[outputs.length];
+            for (int i = 0; i < outputs.length; i++) {
+                results[i] = arena.allocate(8L * Math.max(1, rows), 8);
+                out.setAtIndex(ValueLayout.ADDRESS, i, results[i]);
+            }
+            MemorySegment codes = arena.allocate(4L * Math.max(1, rows), 4);
+            int count = statistics.columns();
+            MemorySegment pointers = arena.allocate(8L * Math.max(1, count), 8);
+            MemorySegment[] summaries = new MemorySegment[count];
+            for (int i = 0; i < count; i++) {
+                summaries[i] = BulkStatistics.load(arena, statistics.words(i));
+                MemorySegment block = arena.allocate(112, 8);
+                block.set(ValueLayout.JAVA_LONG, 0, 112);
+                block.set(ValueLayout.ADDRESS, 8, summaries[i]);
+                pointers.setAtIndex(ValueLayout.ADDRESS, i, block);
+            }
+            int code = (int) Native.invoke("call_batch_stats", ValueLayout.JAVA_INT, function, rows, firstRow, in, lens, out,
+                    codes, pointers);
+            if (code == 0) {
+                for (int i = 0; i < outputs.length; i++) {
+                    MemorySegment.copy(results[i], ValueLayout.JAVA_DOUBLE, 0, outputs[i], 0, (int) rows);
+                }
+                MemorySegment.copy(codes, ValueLayout.JAVA_INT, 0, status, 0, (int) rows);
+                for (int i = 0; i < count; i++) {
+                    long[] words = statistics.words(i);
+                    MemorySegment.copy(summaries[i], ValueLayout.JAVA_LONG, 0, words, 0, words.length);
+                }
+            }
+            return code;
+        }
+    }
+
+    /** Merge the statistics {@code other} into {@code into} with the C library.
+     * @param into the statistics that receive the merge
+     * @param other the statistics to add, with the same column count
+     * @return 0, or a negative code of the C call
+     */
+    @NativeExport("rm_unitsglue_stats_merge")
+    public static int statsMerge(BulkStatistics into, BulkStatistics other) {
+        if (into.columns() != other.columns()) throw new IllegalArgumentException("different column counts");
+        int result = 0;
+        try (Arena arena = Arena.ofConfined()) {
+            for (int i = 0; i < into.columns(); i++) {
+                MemorySegment a = BulkStatistics.load(arena, into.words(i));
+                MemorySegment b = BulkStatistics.load(arena, other.words(i));
+                MemorySegment sa = arena.allocate(112, 8);
+                MemorySegment sb = arena.allocate(112, 8);
+                sa.set(ValueLayout.JAVA_LONG, 0, 112);
+                sa.set(ValueLayout.ADDRESS, 8, a);
+                sb.set(ValueLayout.JAVA_LONG, 0, 112);
+                sb.set(ValueLayout.ADDRESS, 8, b);
+                int code = (int) Native.invoke("stats_merge", ValueLayout.JAVA_INT, sa, sb);
+                if (code != 0) result = code;
+                else MemorySegment.copy(a, ValueLayout.JAVA_LONG, 0, into.words(i), 0, 10);
+            }
+        }
+        return result;
+    }
+
     /** Find the id of a bulk function from its name.
      * @param name the name of the plain function
      * @return the id, or -1 when the name is not in the table

@@ -133,6 +133,53 @@ of the inputs. A failed row is counted and left out. A percentile from a histogr
 two bin edges. With a NULL `stats` the result bits are those of `rm_unitsglue_call_batch`. The result
 column can be NULL when only the statistics are wanted.
 
+## Statistics in the same call (R, MATLAB and Fortran)
+
+These three languages take the statistics as optional or named arguments of the present bulk call.
+The library does the counting in the same pass, never a loop of the language. The statistics
+describe the results of the formula, not the uncertainty of the inputs. A failed row is counted and
+left out of the mean, the limits and the histogram. With no such argument the call is the same as
+before. Groups are not offered in these languages (use the C or Python call for them).
+
+- R: `call_batch(name, inputs, summary = TRUE, limits = c(...), histogram = c(low, high, bins),
+  first_row = 0)`. The list has `statistics`, one `unitsglue_statistics` for each result column, with
+  the named fields `count`, `failed`, `mean`, `std_dev`, `min_row`, `min_value`, `max_row`,
+  `max_value`, `limit_counts` and `histogram`. Join two with `merge_statistics(a, b)`.
+- MATLAB and Octave: `[results, status, statistics] = ricemath_unitsglue_call_batch(name, in1, ...,
+  'Summary', true, 'Limits', [a b], 'Histogram', [low high bins], 'FirstRow', k)`. The third output is a
+  cell with one struct for each result, with the same field names. Join two with
+  `ricemath_unitsglue_merge_statistics(a, b)`.
+- Fortran: the optional arguments `stats` (a `rm_statistics`), `summary`, `limits`, `histogram` and
+  `first_row` of `rm_bulk_convert`, `rm_bulk_convert_u` (also `stats_std`) and `rm_bulk_factor_value`.
+  The fields of `rm_statistics` have the same names; join two with `rm_stats_merge(into, other)`.
+
+The counts, the smallest and the largest result with their rows of a merge agree with one call over
+the joined input; the last bits of the mean and the standard deviation can differ. Sources: Welford
+(1962) and Chan, Golub and LeVeque (1983), as for the C call above (locator missing, read none).
+
+## Statistics in the same call (C#, JavaScript, Go and Java)
+
+These four languages give the same statistics of each result column: `count`, `failed`, `mean`, a
+sample standard deviation, and the smallest and the largest result with their rows in the whole file.
+A failed row is counted and left out of the rest; a field that does not exist is NaN. The library
+does the counting and the merge, never a loop of the language. The present bulk call does not change.
+
+- C#: the optional parameters `statistics` (a `BulkStatistics`) and `firstRow` of
+  `UnitsGlue.CallBatch`. Read with `statistics.Column(i)` (a `ColumnStatistics` record); join two with
+  `BulkStatistics.Merge(a, b)`.
+- JavaScript (wasm): an options object as the last argument, `{ statistics: true, firstRow }`.
+  The result has `statistics.columns.<result name>` with the named fields; pass `statistics` of an
+  earlier result to continue over chunks. Join two with `bulk.mergeStatistics(a, b)`.
+- Go: a second function, `CallBatchStats(function, inputs, outputs, status, stats, firstRow)`, with
+  `NewBulkStats(columns)`; read with `stats.Column(i)` (a `ColumnStats` struct); join two with
+  `MergeBulkStats(a, b)`. `CallBatch` does not change.
+- Java: a second method, `UnitsGlue.callBatchStats(function, inputs, outputs, status, statistics,
+  firstRow)`, with `new BulkStatistics(columns)`; read with `statistics.column(i)`; join two with
+  `BulkStatistics.merge(a, b)` or `UnitsGlue.statsMerge(into, other)`. `callBatch` does not change.
+
+These four languages give the summary only: the limits, the histogram and the groups of the C call are
+not in this release for them.
+
 ## Threads
 
 Cut the rows into parts and run each part on its own thread. Join the results: they equal one

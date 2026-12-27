@@ -79,17 +79,42 @@ export type Column = Float64Array | number;
 /** The results of a bulk call: a column for each result, and a status code for each row. */
 export interface BulkResult {
   readonly status: Int32Array;
-  readonly [name: string]: Float64Array | Int32Array;
+  /** Present when the options asked for statistics. */
+  readonly statistics?: BulkStatistics;
+  readonly [name: string]: Float64Array | Int32Array | BulkStatistics | undefined;
+}
+/** The statistics of one result column. A failed row is counted in `failed` and left out of the rest; a field that does not exist is NaN (a row is 0). */
+export interface ColumnStatistics {
+  readonly count: number;
+  readonly failed: number;
+  readonly mean: number;
+  readonly stdDev: number;
+  readonly minRow: number;
+  readonly min: number;
+  readonly maxRow: number;
+  readonly max: number;
+}
+/** The statistics of a bulk call, a named object for each result column. Pass it as `statistics` of a later call to continue over chunks. */
+export interface BulkStatistics {
+  readonly handle: number;
+  readonly columns: { readonly [name: string]: ColumnStatistics };
+}
+/** The options of a bulk call (the last argument). `statistics` is `true` or the statistics of an earlier chunk; `firstRow` is the number of the first row of this call in the whole file. */
+export interface BulkOptions {
+  readonly statistics?: boolean | BulkStatistics;
+  readonly firstRow?: number;
 }
 /** One module call for a whole column; a bad row has NaN results and a status that is not 0. */
 export interface Bulk {
-  call(name: string, ...columns: Column[]): BulkResult;
+  call(name: string, ...columns: Array<Column | BulkOptions>): BulkResult;
+  /** Merge two statistics (the parts of two workers) into new statistics; the module does the merge. */
+  mergeStatistics(a: BulkStatistics, b: BulkStatistics): BulkStatistics;
   /** The index of a unit symbol in the unit table, as a bulk call takes a unit. */
   unitIndex(symbol: string): number;
   /** Columns: value, from, to (a unit is its index in the unit table). */
-  convert(value: Column, from: Column, to: Column): BulkResult;
-  convertU(value: Column, stdDev: Column, from: Column, to: Column): BulkResult;
-  factorValue(unit: Column): BulkResult;
+  convert(value: Column, from: Column, to: Column, options?: BulkOptions): BulkResult;
+  convertU(value: Column, stdDev: Column, from: Column, to: Column, options?: BulkOptions): BulkResult;
+  factorValue(unit: Column, options?: BulkOptions): BulkResult;
 }
 export interface Loaded {
   readonly bulk: Bulk;

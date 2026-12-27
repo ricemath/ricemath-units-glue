@@ -14,3 +14,7 @@ __pycache__/
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
 swift/.build/
+# Copied into python/ by the wheel build; never committed.
+/python/LICENSE-MIT
+/python/LICENSE-APACHE
+/python/NOTICE

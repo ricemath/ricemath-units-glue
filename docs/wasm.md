@@ -299,6 +299,13 @@ missing functions, prints at most 20 differences, and checks `convertText`, `fac
 `formatBase` against raw calls in both precisions. Success: `wasm replay: 3662 fixture rows with equal bits`.
 Both scripts use Node's standard library and each takes less than a minute.
 
+## Bulk statistics
+
+The last argument of a bulk call may be an options object: `{ statistics: true, firstRow: 0 }`. The result
+then has `statistics.columns.<name>` with `count`, `failed`, `mean`, `stdDev`, `min`, `minRow`, `max` and
+`maxRow` for each result column; a field that does not exist is NaN. Pass the `statistics` of an earlier
+result to continue over chunks. `bulk.mergeStatistics(a, b)` joins two parts in the module.
+
 ## Example
 
 The example prints five member results from lookup, parsing, formatting, algebra and conversion,

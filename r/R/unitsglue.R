@@ -306,10 +306,21 @@ bulk_shape <- function(name) {
 #' unit table, written as a real number. A column of length 1 is used for every row.
 #' @param name The name of a bulk function.
 #' @param inputs A list of numeric vectors (or data frame columns), one for each input.
+#' @param summary `TRUE` to get the count, the mean, the standard deviation, the smallest and the
+#'   largest result of each result column, made by the library in the same pass.
+#' @param limits A numeric vector (at most 16): for each limit, the results below it and at or above it.
+#' @param histogram `c(low, high, bins)` (1 to 512 bins): a histogram with counts below and above.
+#' @param first_row The number of the first row of this call in the whole file (for the row numbers
+#'   of the smallest and the largest result when the file is read in chunks).
 #' @return A list with `results` (a list of numeric vectors) and `status` (integer codes).
-#'   A failed row is NA in each result and its code is in `status`.
+#'   A failed row is NA in each result and its code is in `status`. When a statistics argument
+#'   is given, the list also has `statistics`: one `unitsglue_statistics` for each result column,
+#'   with named fields; join two of them with `merge_statistics`. The statistics describe the
+#'   results of the formula, not the uncertainty of the inputs; a failed row is counted and left
+#'   out of the mean, the limits and the histogram.
 #' @export
-call_batch <- function(name, inputs) {
+call_batch <- function(name, inputs, summary = FALSE, limits = NULL, histogram = NULL,
+                       first_row = 0) {
   shape <- bulk_shape(name)
   inputs <- lapply(unname(as.list(inputs)), number_arg)
   if (length(inputs) != shape$inputs) {
@@ -321,11 +332,69 @@ call_batch <- function(name, inputs) {
   if (any(long != rows)) {
     stop("a column has a wrong length", call. = FALSE)
   }
-  res <- check_result(.Call(C_call_batch, shape$id, inputs, as.double(rows)))
+  wanted <- isTRUE(summary) || !is.null(limits) || !is.null(histogram)
+  stats <- NULL
+  if (wanted) {
+    request <- list(summary = isTRUE(summary),
+                    limits = if (is.null(limits)) NULL else as.double(limits),
+                    histogram = if (is.null(histogram)) NULL else as.double(histogram))
+    res <- check_result(.Call(C_call_batch_stats, shape$id, inputs, as.double(rows),
+                              as.double(first_row), request))
+    stats <- lapply(res[[3L]], new_statistics)
+  } else {
+    res <- check_result(.Call(C_call_batch, shape$id, inputs, as.double(rows)))
+  }
   status <- res[[2L]]
   results <- lapply(res[[1L]], function(x) {
     x[status != 0L] <- NA_real_
     x
   })
-  list(results = results, status = status)
+  out <- list(results = results, status = status)
+  if (wanted) {
+    out$statistics <- stats
+  }
+  out
+}
+
+#' The named fields of the statistics of one result column.
+#' @noRd
+new_statistics <- function(col) {
+  view <- col$view
+  fields <- list(state = col$state, limits = col$limits, counts = col$counts, edges = col$edges,
+                 view = view)
+  if (!is.null(view)) {
+    fields$count <- view[1L]
+    fields$failed <- view[2L]
+    fields$mean <- view[3L]
+    fields$std_dev <- view[4L]
+    fields$min_row <- view[5L]
+    fields$min_value <- view[6L]
+    fields$max_row <- view[7L]
+    fields$max_value <- view[8L]
+  }
+  if (!is.null(col$limits)) {
+    n <- length(col$limits) %/% 3L
+    fields$limit_counts <- data.frame(limit = col$limits[seq_len(n)],
+                                      below = col$limits[n + seq_len(n)],
+                                      at_or_above = col$limits[2L * n + seq_len(n)])
+  }
+  if (!is.null(col$counts)) {
+    fields$histogram <- list(counts = col$counts, below = col$edges[3L], above = col$edges[4L])
+  }
+  structure(fields, class = "unitsglue_statistics")
+}
+
+#' Join the statistics of two parts (for example two threads or two chunks of a file).
+#'
+#' Both must have the same limits and the same histogram. The counts, the smallest and the largest
+#' result agree with one call over the joined input; the last bits of the mean and the standard
+#' deviation can differ.
+#' @param a,b Two `unitsglue_statistics` of the same result column, from `call_batch`.
+#' @return A `unitsglue_statistics`.
+#' @export
+merge_statistics <- function(a, b) {
+  if (!inherits(a, "unitsglue_statistics") || !inherits(b, "unitsglue_statistics")) {
+    stop("the arguments are not statistics: use call_batch", call. = FALSE)
+  }
+  new_statistics(check_result(.Call(C_stats_merge, unclass(a), unclass(b))))
 }

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the worked examples of `convert_table`, check counts, errors and bits against `convert_text`."""
+"""Given the worked examples of `convert_table`, check them against `convert_text`."""
 
 import math
 import struct
@@ -15,9 +15,7 @@ def _bits(x: float) -> int:
 
 def test_first_example() -> None:
     """Given 12 in, 3 ft, 250 cm, when converted to m, then 3 rows pass and none fails."""
-    r = glue.convert_table(
-        values=[12, 3, 250], from_units=["in", "ft", "cm"], to_unit="m"
-    )
+    r = glue.convert_table(values=[12, 3, 250], from_units=["in", "ft", "cm"], to_unit="m")
     for got, want in zip(r.values, [0.3048, 0.9144, 2.5], strict=True):
         assert got == pytest.approx(want, rel=1e-9)
     assert (r.converted, r.failed, r.first_failed) == (3, 0, None)
@@ -31,7 +29,8 @@ def test_second_example() -> None:
     )
     assert r.values[0] == pytest.approx(293.15, rel=1e-9)
     assert r.values[3] == pytest.approx(300.0, rel=1e-9)
-    assert math.isnan(r.values[1]) and math.isnan(r.values[2])
+    assert math.isnan(r.values[1])
+    assert math.isnan(r.values[2])
     assert isinstance(r.errors[1], glue.DimensionMismatchError)
     assert isinstance(r.errors[2], glue.UnknownUnitError)
     assert (r.converted, r.failed, r.first_failed) == (2, 2, 1)
@@ -57,9 +56,7 @@ def test_invalid_input_names_the_argument() -> None:
 
 def test_not_finite_and_empty() -> None:
     """Given NaN and infinity, then each row fails and nothing panics; 0 rows is correct."""
-    r = glue.convert_table(
-        values=[math.nan, math.inf], from_units=["m", "m"], to_unit="ft"
-    )
+    r = glue.convert_table(values=[math.nan, math.inf], from_units=["m", "m"], to_unit="ft")
     assert (r.converted, r.failed, r.first_failed) == (0, 2, 0)
     assert all(isinstance(e, glue.InvalidInputError) for e in r.errors)
     e = glue.convert_table(values=[], from_units=[], to_unit="m")

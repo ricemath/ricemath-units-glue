@@ -76,7 +76,7 @@ ricemath:unitsglue:dimension_mismatch
 
 Each function is a call of the form `ricemath.unitsglue.<name>(...)`. Some functions in the Rust library are not in MATLAB and Octave.
 
-The bulk call `ricemath_unitsglue_call_batch(name, in1, ...)` runs one function on a whole array with one call of the C library; a bad row is NaN and its code is in the status.
+The bulk call `ricemath_unitsglue_call_batch(name, in1, ...)` runs one function on a whole array with one call of the C library; a bad row is NaN and its code is in the status. The name-value arguments `'Summary'`, `'Limits'`, `'Histogram'` and `'FirstRow'` add statistics of the results as a third output (made by the library in the same pass); join two with `ricemath_unitsglue_merge_statistics(a, b)`. See the guide `docs/guide/bulk-data.md`.
 
 Not in this language: convert_slice, converter
 
@@ -596,14 +596,6 @@ Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ri
 ## Help
 
 Ask questions and report problems on the [issues page](https://github.com/ricemath/ricemath-units-glue/issues).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 These notes are for people who work on the binding.
@@ -702,3 +694,10 @@ foot base: m
 32 degF in degC (single): 0
 root error: status=513 kind_name=invalid_input position=1 field=n reason=must be 1 or greater
 ```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

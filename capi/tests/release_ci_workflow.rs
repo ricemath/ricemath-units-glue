@@ -6,10 +6,91 @@
 use std::fs;
 use std::path::PathBuf;
 
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+}
+
 fn workflow() -> String {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.github/workflows/release-ci.yml");
-    fs::read_to_string(path).expect("read release-ci.yml")
+    fs::read_to_string(root().join(".github/workflows/release-ci.yml"))
+        .expect("read release-ci.yml")
+}
+
+fn check_c_test_coverage(text: &str) -> Result<(), String> {
+    for name in ["native", "musl", "emulated"] {
+        let body = job(text, name);
+        let runs_all = if name == "emulated" {
+            body.contains("cross test --release --locked --target ${{ matrix.target }} -p \"$LIB_CAPI_PACKAGE\"")
+        } else {
+            body.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+        };
+        if !runs_all {
+            return Err(format!("{name}: does not run all C package test targets"));
+        }
+        let command = body
+            .lines()
+            .find(|line| {
+                if name == "emulated" {
+                    line.contains("cross test --release --locked --target")
+                } else {
+                    line.contains("cargo test --release --locked -p")
+                }
+            })
+            .ok_or_else(|| format!("{name}: C package test command is not a standalone step"))?;
+        if command.contains("--test ") {
+            return Err(format!(
+                "{name}: C package test command filters test targets"
+            ));
+        }
+    }
+
+    let exceptions = text
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("LIB_CAPI_TEST_EXCEPTIONS: '")
+                .and_then(|value| value.strip_suffix('\''))
+        })
+        .ok_or("missing C test exception list")?;
+    let mut exception_names = Vec::new();
+    for exception in exceptions.split(';') {
+        let (file, reason) = exception
+            .trim()
+            .split_once(": ")
+            .ok_or("C test exception needs a file and reason")?;
+        if file.is_empty() || reason.is_empty() {
+            return Err("C test exception needs a file and reason".into());
+        }
+        exception_names.push(file);
+    }
+
+    let test_dir = root().join("capi/tests");
+    for entry in fs::read_dir(test_dir).map_err(|error| error.to_string())? {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let path = entry.path();
+        if path.extension().is_some_and(|extension| extension == "rs") {
+            let file = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .ok_or("non-UTF8 C test filename")?;
+            for name in ["native", "musl", "emulated"] {
+                let body = job(text, name);
+                let command = if name == "emulated" {
+                    "cross test --release --locked --target ${{ matrix.target }} -p \"$LIB_CAPI_PACKAGE\""
+                } else {
+                    "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\""
+                };
+                if !body.contains(command) && !exception_names.contains(&file) {
+                    return Err(format!("{file}: no {name} C test job or exception"));
+                }
+            }
+        }
+    }
+    for file in exception_names {
+        if !root().join("capi/tests").join(file).is_file() {
+            return Err(format!("exception names missing C test {file}"));
+        }
+    }
+    Ok(())
 }
 
 fn job<'a>(text: &'a str, name: &str) -> &'a str {
@@ -74,4 +155,19 @@ fn the_cross_config_has_the_qemu_runner_for_two_targets() {
             "{target}"
         );
     }
+}
+
+#[test]
+fn every_c_test_file_is_covered_by_each_platform_job() {
+    let text = workflow();
+    check_c_test_coverage(&text).unwrap();
+
+    // Removing the C package test commands recreates the old workflow gap.
+    let old = text
+        .replace("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"", "")
+        .replace(
+            "cross test --release --locked --target ${{ matrix.target }} -p \"$LIB_CAPI_PACKAGE\"",
+            "",
+        );
+    assert!(check_c_test_coverage(&old).is_err());
 }

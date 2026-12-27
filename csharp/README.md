@@ -266,17 +266,9 @@ exact fractions, error details and atomic slice conversion.
 See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md) for what is new in each release.
 
 More: [C# source and tests](https://github.com/ricemath/ricemath-units-glue/tree/main/csharp).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## C functions with no C# method
 
-The C statistics functions are for C callers only. C# has no method for them. The two table functions give a record of several results; the single functions that they join are in this language. The other functions are not bound for a technical reason: they work on a state that a C caller owns.
+The C statistics functions have no method of the same name. C# reaches them through the optional `statistics` parameter of `UnitsGlue.CallBatch` and the class `BulkStatistics` (`Column`, `Merge`). The two table functions give a record of several results; the single functions that they join are in this language. The other functions are not bound for a technical reason: they work on a state that a C caller owns.
 
 
 
@@ -292,3 +284,10 @@ The C statistics functions are for C callers only. C# has no method for them. Th
 - `rm_unitsglue_stats_merge`
 - `rm_unitsglue_convert_table`
 - `rm_unitsglue_convert_table_f32`
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

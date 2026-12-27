@@ -28,10 +28,16 @@ func TestBulkBadRowIsMarked(t *testing.T) {
 	if status[0] != 0 || status[1] != StatusInvalidInput || status[2] != 0 || !math.IsNaN(out[1]) {
 		t.Fatalf("status %v out %v", status, out)
 	}
-	from, _ := bulkUnit(ft)
-	to, _ := bulkUnit(m)
+	from, fromStatus := bulkUnit(ft)
+	to, toStatus := bulkUnit(m)
+	if fromStatus != StatusOK || toStatus != StatusOK {
+		t.Fatalf("unit status %d %d", fromStatus, toStatus)
+	}
 	for _, i := range []int{0, 2} {
-		want, _ := Convert(values[i], from, to)
+		want, err := Convert(values[i], from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if math.Float64bits(want) != math.Float64bits(out[i]) {
 			t.Fatalf("row %d", i)
 		}
@@ -95,9 +101,15 @@ func TestBulkOtherFunctions(t *testing.T) {
 	if err := CallBatch(1, [][]float64{{1, 1}, {0.5}, {ft}, {m}}, [][]float64{v, s}, status); err != nil {
 		t.Fatal(err)
 	}
-	from, _ := bulkUnit(ft)
-	to, _ := bulkUnit(m)
-	want, _ := ConvertU(Measured[float64]{Value: 1, StdDev: 0.5}, from, to)
+	from, fromStatus := bulkUnit(ft)
+	to, toStatus := bulkUnit(m)
+	if fromStatus != StatusOK || toStatus != StatusOK {
+		t.Fatalf("unit status %d %d", fromStatus, toStatus)
+	}
+	want, err := ConvertU(Measured[float64]{Value: 1, StdDev: 0.5}, from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if v[0] != want.Value || s[0] != want.StdDev || status[0] != 0 {
 		t.Fatal("convert_u")
 	}
@@ -110,5 +122,108 @@ func TestBulkOtherFunctions(t *testing.T) {
 	}
 	if BulkFind("convert_u") != 1 || BulkFind("none") != -1 {
 		t.Fatal("find")
+	}
+}
+
+func statsNear(a, b float64) bool { return math.Abs(a-b) <= 1e-9*math.Max(1, math.Abs(b)) }
+
+func statsRun(t *testing.T, values []float64, ft, m float64, st *BulkStats, first uint64) (out []float64, status []int32) {
+	t.Helper()
+	out, status = make([]float64, len(values)), make([]int32, len(values))
+	if err := CallBatchStats(0, [][]float64{values, {ft}, {m}}, [][]float64{out}, status, st, first); err != nil {
+		t.Fatal(err)
+	}
+	return out, status
+}
+
+// checkPlainFields compares the named fields with a plain pass over the good results.
+func checkPlainFields(t *testing.T, c ColumnStats, out, plain []float64, status []int32) {
+	t.Helper()
+	var sum, lo, hi float64
+	lo, hi = math.Inf(1), math.Inf(-1)
+	good := 0
+	for i := range out {
+		if math.Float64bits(out[i]) != math.Float64bits(plain[i]) && status[i] == 0 {
+			t.Fatalf("row %d changed", i)
+		}
+		if status[i] != 0 {
+			continue
+		}
+		good++
+		sum += out[i]
+		lo, hi = math.Min(lo, out[i]), math.Max(hi, out[i])
+	}
+	mean := sum / float64(good)
+	var sq float64
+	for i := range out {
+		if status[i] == 0 {
+			sq += (out[i] - mean) * (out[i] - mean)
+		}
+	}
+	if c.Count != uint64(good) || c.Failed != 1 || !statsNear(c.Mean, mean) || !statsNear(c.StdDev, math.Sqrt(sq/float64(good-1))) {
+		t.Fatalf("fields %+v", c)
+	}
+	if c.Min != lo || c.Max != hi || out[c.MinRow] != lo || out[c.MaxRow] != hi {
+		t.Fatalf("extremes %+v", c)
+	}
+}
+
+// Given a column with one bad row, when CallBatchStats runs, then the named fields equal a plain
+// sum of the results, the results equal CallBatch, and merge equals the joined input.
+func TestBulkStatsNamedFieldsAndMerge(t *testing.T) {
+	ft, m := bulkIndex(t, "ft"), bulkIndex(t, "m")
+	n := 1000
+	values := make([]float64, n)
+	for i := range values {
+		values[i] = float64(i%37)*0.25 + float64(i)*0.001
+	}
+	values[7] = math.NaN()
+	st := NewBulkStats(1)
+	out, status := statsRun(t, values, ft, m, st, 0)
+	plain, plainStatus := make([]float64, n), make([]int32, n)
+	if err := CallBatch(0, [][]float64{values, {ft}, {m}}, [][]float64{plain}, plainStatus); err != nil {
+		t.Fatal(err)
+	}
+	c := st.Column(0)
+	checkPlainFields(t, c, out, plain, status)
+	a, b := NewBulkStats(1), NewBulkStats(1)
+	statsRun(t, values[:400], ft, m, a, 0)
+	statsRun(t, values[400:], ft, m, b, 400)
+	g := MergeBulkStats(a, b).Column(0)
+	if g.Count != c.Count || g.Failed != c.Failed || !statsNear(g.Mean, c.Mean) || !statsNear(g.StdDev, c.StdDev) || g.MinRow != c.MinRow || g.MaxRow != c.MaxRow {
+		t.Fatalf("merge %+v want %+v", g, c)
+	}
+	chunk := NewBulkStats(1)
+	statsRun(t, values[:400], ft, m, chunk, 0)
+	statsRun(t, values[400:], ft, m, chunk, 400)
+	if h := chunk.Column(0); h.Count != c.Count || !statsNear(h.Mean, c.Mean) {
+		t.Fatalf("chunks %+v", h)
+	}
+}
+
+// Given an empty input or one element, then the fields are the edge case of the Rust result;
+// a wrong column count is code -7 and writes nothing.
+func TestBulkStatsEdgeCases(t *testing.T) {
+	ft, m := bulkIndex(t, "ft"), bulkIndex(t, "m")
+	e := NewBulkStats(1)
+	statsRun(t, nil, ft, m, e, 0)
+	c := e.Column(0)
+	if c.Count != 0 || c.Failed != 0 || !math.IsNaN(c.Mean) || !math.IsNaN(c.StdDev) || !math.IsNaN(c.Min) || !math.IsNaN(c.Max) {
+		t.Fatalf("empty %+v", c)
+	}
+	one := NewBulkStats(1)
+	out, _ := statsRun(t, []float64{2}, ft, m, one, 0)
+	d := one.Column(0)
+	if d.Count != 1 || d.Mean != out[0] || !math.IsNaN(d.StdDev) || d.Min != d.Max {
+		t.Fatalf("one %+v", d)
+	}
+	if got := MergeBulkStats(e, one).Column(0); got.Count != 1 || got.Mean != d.Mean {
+		t.Fatalf("merge with empty %+v", got)
+	}
+	out2, status2 := []float64{-1}, []int32{-1}
+	err := CallBatchStats(0, [][]float64{{1}, {ft}, {m}}, [][]float64{out2}, status2, NewBulkStats(2), 0)
+	var be *BulkError
+	if !errors.As(err, &be) || be.Code != -7 || out2[0] != -1 || status2[0] != -1 {
+		t.Fatalf("column count: %v", err)
 	}
 }

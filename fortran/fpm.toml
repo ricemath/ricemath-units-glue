@@ -29,6 +29,11 @@ name = "bulk"
 source-dir = "test"
 main = "bulk.f90"
 
+[[test]]
+name = "bulk_stats"
+source-dir = "test"
+main = "bulk_stats.f90"
+
 [[example]]
 name = "example"
 source-dir = "example"

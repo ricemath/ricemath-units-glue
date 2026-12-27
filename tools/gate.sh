@@ -247,6 +247,9 @@ python3 -I tools/check_python_version.py
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "NOTICE: the licence texts of the compiled-in crates are current (standard-library check)"
+python3 -I tools/third_party_notices.py --check
+
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
@@ -365,6 +368,8 @@ rm -rf "$alone"
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing. Build files go to target/ada.
 ada_obj="$PWD/target/ada"
 ada_skip() { printf 'SKIPPED: %s\n' "$1"; }
+# AUnit is found through the GNAT project path; the system folder holds its project file.
+export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
 # gnatcheck is installed in a folder that is not on the default PATH; put it first when it exists.
 if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
   export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
@@ -403,7 +408,9 @@ if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_units_glue.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" --level=2 --report=fail -j2
 else ada_skip gnatprove; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -s -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj" >/dev/null 2>&1; then
+# Only the tool check may skip. A broken test project or source must fail here, with the compiler message.
+if command -v gprbuild >/dev/null 2>&1; then
+  gprls -P aunit >/dev/null 2>&1 || fail "AUnit is not installed or not on GPR_PROJECT_PATH (gprls -P aunit failed); the Ada tests cannot run"
   gprbuild -q -P ada/tests/ricemath_units_glue_tests.gpr "-XRICEMATH_ADA_OBJ=$ada_obj"
   "$ada_obj/tests/test_runner"
 else ada_skip "gprbuild with AUnit"; fi
@@ -703,7 +710,10 @@ step "Python: wheel build (maturin, pyo3), install and replay"
 require_tool maturin
 rm -rf target/wheels target/wheel-venv target/wheel-run
 gate_root="$PWD"
+bash tools/python/stage_licences.sh
 (cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
+python3 -I tools/python/check_wheel_licences.py "$gate_root/target/wheels"
+rm -f python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
 shopt -s nullglob
 wheels=(target/wheels/*.whl)
 shopt -u nullglob
@@ -724,6 +734,19 @@ mkdir -p target/wheel-run
     "$gate_root/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider \
     "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py" "$gate_root/python/tests/test_threads_four.py"
 )
+
+step "Licence files: the npm package and the C archive carry NOTICE (standard-library check)"
+python3 -I - <<'PY_COPIES'
+import json
+from pathlib import Path
+root = Path(".")
+npm = json.loads((root / "wasm/js/package.json").read_text(encoding="utf-8"))["files"]
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    assert name in npm, f"wasm/js/package.json files lacks {name}"
+for script in ("wasm/build-npm.sh", ".github/workflows/c-release.yml"):
+    text = (root / script).read_text(encoding="utf-8")
+    assert "NOTICE" in text, f"{script} does not copy NOTICE"
+PY_COPIES
 
 step "Python: keep.rs matches the C header, free-threaded check, source package"
 python3 -I tools/gen_keep.py --check

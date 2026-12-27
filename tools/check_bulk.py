@@ -57,7 +57,7 @@ LANGUAGE_MARKS = (
     ("C", "capi/src/lib.rs", "rm_unitsglue_call_batch"),
     ("Python", "python/pyrmathunitsglue/_bulk.py", "def call_batch("),
     ("R", "r/R/unitsglue.R", "call_batch <- function("),
-    ("MATLAB", "matlab/src/ricemath_unitsglue_call_batch.m", "function [results, status]"),
+    ("MATLAB", "matlab/src/ricemath_unitsglue_call_batch.m", "function [results, status"),
     ("Fortran", "fortran/src/ricemath_units_glue.f90", "function rm_bulk_convert("),
     ("Go", "go/bulk.go", "func CallBatch("),
     ("Java", JAVA_FILE, "public static int callBatch("),
