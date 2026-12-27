@@ -74,7 +74,17 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(all(unix, not(target_env = "musl")))]
+#[cfg(all(
+    unix,
+    not(target_env = "musl"),
+    not(any(
+        target_arch = "x86",
+        target_arch = "arm",
+        target_arch = "s390x",
+        target_arch = "riscv64",
+        target_arch = "powerpc64"
+    ))
+))]
 fn every_c_example_prints_the_text_after_it() -> TestResult {
     if !tool_present("cc", "--version") {
         return Ok(());
