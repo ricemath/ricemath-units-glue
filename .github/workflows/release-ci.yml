@@ -19,7 +19,7 @@ env:
   LIB_PYTHON_PACKAGE: pyrmathunitsglue
   LIB_REPLAY_EXAMPLE: fixture_results
   # Test target exceptions: page_examples.rs has no test function on Windows or musl (cfg in source).
-  LIB_CAPI_TEST_EXCEPTIONS: 'page_examples.rs: no C example test on Windows or musl; native Unix runs it'
+  LIB_CAPI_TEST_EXCEPTIONS: 'page_examples.rs: no C example test on Windows or musl, native Unix runs it'
   # Official Rust image on Alpine (Rust 1.100.1, edition 2024 capable); the digest is the multi-architecture index.
   LIB_MUSL_IMAGE: 'rust:1.100.1-alpine@sha256:68c96a48cf7f805dc474b7f73379b03b79753d9894bf35d2fbdfa5c59b06e8b0'
   CARGO_TERM_COLOR: never
