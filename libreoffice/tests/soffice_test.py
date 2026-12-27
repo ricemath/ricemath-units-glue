@@ -182,8 +182,8 @@ async def _run_process(args: list[str]) -> subprocess.CompletedProcess[str]:
     done, _pending = await asyncio.wait((capture,), timeout=300)
     if not done:
         process.kill()
-        await capture
-        raise subprocess.TimeoutExpired(args, 300)
+        stdout, stderr = await capture
+        raise subprocess.TimeoutExpired(args, 300, output=stdout, stderr=stderr)
     stdout, stderr = capture.result()
     encoding = locale.getpreferredencoding(do_setlocale=False)
     return subprocess.CompletedProcess(

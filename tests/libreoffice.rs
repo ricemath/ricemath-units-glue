@@ -190,6 +190,7 @@ import asyncio
 import runpy
 import sys
 from xml.parsers.expat import ExpatError
+from unittest.mock import patch
 
 files = runpy.run_path('libreoffice/tests/files_check.py')
 nodes = files['_xml_nodes']
@@ -221,6 +222,22 @@ async def check_process():
     assert result.returncode == 7
     assert result.stdout == 'out\n'
     assert result.stderr == 'err\n'
+
+    async def timeout_wait(tasks, timeout):
+        assert timeout == 300
+        return set(), set(tasks)
+
+    with patch.object(asyncio, 'wait', side_effect=timeout_wait):
+        try:
+            await helpers['_run_process']([
+                sys.executable, '-c', 'import time; time.sleep(30)',
+            ])
+        except helpers['subprocess'].TimeoutExpired as error:
+            assert error.timeout == 300
+            assert isinstance(error.stdout, bytes)
+            assert isinstance(error.stderr, bytes)
+        else:
+            raise AssertionError('timeout was not reported')
 
 asyncio.run(check_process())
 "#,
