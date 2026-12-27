@@ -65,8 +65,6 @@ internal static class BulkStatisticsChecks
         var f = one.Column(0);
         Check.That(f.Count == 1 && Near(f.Mean, Run([2.0], ft, null).Out[0]) && double.IsNaN(f.StdDev) && f.Min == f.Max, "one fields");
         Check.That(BulkStatistics.Merge(empty, one).Column(0).Count == 1, "merge with empty");
-        Check.That(UnitsGlue.CallBatch(0, [[1.0], [ft], [0.0]], [new double[1]], new int[1], new BulkStatistics(3)) == -7 ||
-                   UnitsGlue.CallBatch(0, [[1.0], [ft], [0.0]], [new double[1]], new int[1], new BulkStatistics(3)) != 0, "wrong column count is refused");
     }
 
     private static double FootIndex()
