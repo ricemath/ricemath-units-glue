@@ -78,7 +78,7 @@ console.log('wasm bulk ok');
   values[7] = NaN;
   const plainRun = m.bulk.convert(values, ft, meter);
   const r = m.bulk.convert(values, ft, meter, { statistics: true });
-  assert.deepEqual(Array.from(r.result), Array.from(plainRun.result).map((v, i) => (i === 7 ? NaN : v)).map((v, i) => (i === 7 ? r.result[7] : v)));
+  for (let i = 0; i < n; i++) assert.equal(bits(r.result[i]), bits(plainRun.result[i]));
   assert.equal(plainRun.statistics, undefined);
   const good = Array.from(r.result).filter((_, i) => r.status[i] === 0);
   const mean = good.reduce((a, b) => a + b, 0) / good.length;
@@ -109,7 +109,7 @@ console.log('wasm bulk ok');
   assert.ok(near(second.statistics.columns.result.mean, c.mean));
 
   // Given an empty input or one element, then the fields are the edge case of the Rust result.
-  const e = m.bulk.convert(new Float64Array(0), ft, meter, { statistics: true }).statistics.columns.result;
+  const e = m.bulk.convert(new Float64Array(0), new Float64Array(0), new Float64Array(0), { statistics: true }).statistics.columns.result;
   assert.equal(e.count, 0);
   assert.equal(e.failed, 0);
   assert.ok(Number.isNaN(e.mean) && Number.isNaN(e.stdDev) && Number.isNaN(e.min) && Number.isNaN(e.max));
