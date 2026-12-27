@@ -8,31 +8,21 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const SONAME: &str = "libricemath_units_glue_capi.so";
 
-/// The value, or the test fails with `what` when there is none.
-fn must<T: Default, E: core::fmt::Debug>(r: Result<T, E>, what: &str) -> T {
-    assert!(r.is_ok(), "{what}: {:?}", r.as_ref().err());
-    r.unwrap_or_default()
-}
-
-/// The value, or the test fails with `what` when there is none.
-fn some<T: Default>(o: Option<T>, what: &str) -> T {
-    assert!(o.is_some(), "{what}");
-    o.unwrap_or_default()
-}
-
 /// The shared library that cargo built for this test: the newest file of that name under the
 /// `target` folder above the test executable.
-fn shared_library() -> PathBuf {
-    let exe = must(std::env::current_exe(), "test executable path");
-    let target = some(
-        exe.ancestors()
-            .find(|p| p.file_name().is_some_and(|n| n == "target")),
-        "target folder above the test executable",
-    );
+fn shared_library() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("test executable path: {e}"))?;
+    let target = exe
+        .ancestors()
+        .find(|p| p.file_name().is_some_and(|n| n == "target"))
+        .ok_or("no target folder above the test executable")?;
     let mut found: Vec<(SystemTime, PathBuf)> = Vec::new();
     collect(target, &mut found);
-    let newest = found.into_iter().max_by_key(|(time, _)| *time);
-    some(newest, "built shared library").1
+    found
+        .into_iter()
+        .max_by_key(|(time, _)| *time)
+        .map(|(_, path)| path)
+        .ok_or_else(|| format!("no built {SONAME} under {}", target.display()))
 }
 
 fn collect(dir: &Path, found: &mut Vec<(SystemTime, PathBuf)>) {
@@ -53,37 +43,46 @@ fn collect(dir: &Path, found: &mut Vec<(SystemTime, PathBuf)>) {
     }
 }
 
-fn run(cmd: &mut Command) -> String {
-    let out = must(cmd.output(), "run tool");
-    assert!(out.status.success(), "tool failed: {cmd:?}");
-    must(String::from_utf8(out.stdout), "utf-8 output")
+/// The standard output of a tool that must succeed.
+fn run(cmd: &mut Command) -> Result<String, String> {
+    let out = cmd
+        .output()
+        .map_err(|e| format!("cannot run {cmd:?}: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("tool failed: {cmd:?}"));
+    }
+    String::from_utf8(out.stdout).map_err(|e| format!("utf-8 output: {e}"))
 }
 
 /// The `Library soname:` entry of `readelf -d`, without the brackets.
-fn soname_of(file: &Path) -> String {
-    let text = run(Command::new("readelf").arg("-d").arg(file));
-    let entry = text
-        .lines()
+fn soname_of(file: &Path) -> Result<String, String> {
+    let text = run(Command::new("readelf").arg("-d").arg(file))?;
+    text.lines()
         .find_map(|l| l.split("Library soname: [").nth(1))
-        .and_then(|rest| rest.split(']').next());
-    some(entry, "SONAME entry").to_string()
+        .and_then(|rest| rest.split(']').next())
+        .map(str::to_string)
+        .ok_or_else(|| format!("no SONAME entry in {}", file.display()))
 }
 
 #[test]
-fn library_has_short_soname() {
-    assert_eq!(soname_of(&shared_library()), SONAME);
+fn library_has_short_soname() -> Result<(), String> {
+    let lib = shared_library()?;
+    let name = soname_of(&lib)?;
+    if name == SONAME {
+        Ok(())
+    } else {
+        Err(format!("SONAME is {name}, want {SONAME}"))
+    }
 }
 
 #[test]
-fn program_linked_by_full_path_records_only_short_name() {
-    let lib = shared_library();
+fn program_linked_by_full_path_records_only_short_name() -> Result<(), String> {
+    let lib = shared_library()?;
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("soname-linux");
-    must(std::fs::create_dir_all(&dir), "create folder");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("create folder: {e}"))?;
     let src = dir.join("main.c");
-    must(
-        std::fs::write(&src, "int main(void) { return 0; }\n"),
-        "write source",
-    );
+    std::fs::write(&src, "int main(void) { return 0; }\n")
+        .map_err(|e| format!("write source: {e}"))?;
     let bin = dir.join("linked-by-path");
     // --no-as-needed keeps the library in NEEDED even though the program calls none of its functions.
     run(Command::new("cc")
@@ -91,16 +90,19 @@ fn program_linked_by_full_path_records_only_short_name() {
         .arg("-Wl,--no-as-needed")
         .arg(&lib)
         .arg("-o")
-        .arg(&bin));
-    let needed: Vec<String> = run(Command::new("readelf").arg("-d").arg(&bin))
+        .arg(&bin))?;
+    let listing = run(Command::new("readelf").arg("-d").arg(&bin))?;
+    let needed: Vec<String> = listing
         .lines()
         .filter(|l| l.contains("(NEEDED)"))
         .filter_map(|l| l.split('[').nth(1).and_then(|r| r.split(']').next()))
         .map(str::to_string)
         .collect();
-    assert!(needed.iter().any(|n| n == SONAME), "NEEDED is {needed:?}");
-    assert!(
-        needed.iter().all(|n| !n.contains('/')),
-        "a NEEDED entry holds a path: {needed:?}"
-    );
+    if !needed.iter().any(|n| n == SONAME) {
+        return Err(format!("NEEDED is {needed:?}"));
+    }
+    if needed.iter().any(|n| n.contains('/')) {
+        return Err(format!("a NEEDED entry holds a path: {needed:?}"));
+    }
+    Ok(())
 }
