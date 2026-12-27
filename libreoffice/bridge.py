@@ -1,6 +1,7 @@
 """Call the C library of capi/ for Calc (ctypes, standard library only).
 
-A Calc exception shows only a number code. A library failure is a text that starts with "#", gives the error kind and names the argument, for example
+A Calc exception shows only a number code. A library failure is a text that starts
+with "#", gives the error kind and names the argument, for example
 "#INVALID_INPUT: value". The library is loaded once.
 """
 

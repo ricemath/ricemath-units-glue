@@ -32,7 +32,8 @@ def _xml_nodes(text: bytes) -> set[str]:
             nodes.add(attributes.get("oor:name", ""))
 
     parser.StartElementHandler = start
-    parser.Parse(text, True)
+    final = True
+    parser.Parse(text, final)
     return nodes
 
 

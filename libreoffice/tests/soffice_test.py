@@ -178,13 +178,14 @@ async def _run_process(args: list[str]) -> subprocess.CompletedProcess[str]:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    try:
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=300)
-    except asyncio.TimeoutError:
+    capture = asyncio.ensure_future(process.communicate())
+    done, _pending = await asyncio.wait((capture,), timeout=300)
+    if not done:
         process.kill()
-        await process.communicate()
-        raise subprocess.TimeoutExpired(args, 300) from None
-    encoding = locale.getpreferredencoding(False)
+        await capture
+        raise subprocess.TimeoutExpired(args, 300)
+    stdout, stderr = capture.result()
+    encoding = locale.getpreferredencoding(do_setlocale=False)
     return subprocess.CompletedProcess(
         args,
         process.returncode,
