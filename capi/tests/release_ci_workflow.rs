@@ -26,6 +26,9 @@ fn check_c_test_coverage(text: &str) -> Result<(), String> {
         if !runs_all {
             return Err(format!("{name}: does not run all C package test targets"));
         }
+        if body.contains("--test ") {
+            return Err(format!("{name}: C package test command filters test targets"));
+        }
     }
 
     let exceptions = text
@@ -57,8 +60,10 @@ fn check_c_test_coverage(text: &str) -> Result<(), String> {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .ok_or("non-UTF8 C test filename")?;
-            if !text.contains("$LIB_CAPI_PACKAGE") && !exception_names.contains(&file) {
-                return Err(format!("{file}: no C test job or exception"));
+            if !exception_names.contains(&file)
+                && !text.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+            {
+                return Err(format!("{file}: no native C test job or exception"));
             }
         }
     }
