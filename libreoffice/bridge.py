@@ -11,11 +11,12 @@ import ctypes
 import importlib
 import json
 import math
-import os
 import platform
 import sys
+from pathlib import Path
+from types import ModuleType
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+_HERE = Path(__file__).absolute().parent
 _SYSTEMS = {"linux": "linux", "windows": "windows", "darwin": "macos"}
 _MACHINES = {"x86_64": "x86_64", "amd64": "x86_64", "arm64": "arm64", "aarch64": "arm64"}
 _FILES = {
@@ -104,10 +105,11 @@ class Detail(ctypes.Structure):
     ]
 
 
-class Failure(Exception):
+class FailureError(Exception):
     """A failure with the kind name and the argument name."""
 
     def __init__(self, kind: str, argument: str) -> None:
+        """Keep the error kind and argument for the cell text."""
         super().__init__(kind, argument)
         self.kind = kind
         self.argument = argument
@@ -116,6 +118,9 @@ class Failure(Exception):
         """Return the cell text."""
         return f"#{self.kind}: {self.argument}" if self.argument else "#" + self.kind
 
+
+# Keep the original exception name available to bridge callers.
+Failure = FailureError
 
 _state: dict = {"lib": None}
 
@@ -130,9 +135,8 @@ def platform_key() -> str:
 def library_path() -> str:
     """Return the path of the library file for this platform, inside the extension folder."""
     key = platform_key()
-    return os.path.join(
-        _HERE, "lib", key, _FILES.get(key.split("-")[0], "libricemath_units_glue_capi.so")
-    )
+    filename = _FILES.get(key.split("-")[0], "libricemath_units_glue_capi.so")
+    return str(_HERE / "lib" / key / filename)
 
 
 def load(path: str | None = None) -> ctypes.CDLL:
@@ -147,7 +151,8 @@ def load(path: str | None = None) -> ctypes.CDLL:
 
 def _i128(n: int, name: str) -> I128:
     if isinstance(n, bool) or not isinstance(n, int) or not _I128_MIN <= n <= _I128_MAX:
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     return I128(n & (2**64 - 1), n >> 64)
 
 
@@ -161,20 +166,23 @@ def _text_of(t: Text) -> str:
 
 def _bytes(value: object, name: str) -> bytes:
     if not isinstance(value, str):
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     return value.encode("utf-8")
 
 
 def _number(value: object, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     return float(value)
 
 
 def _integer(value: object, name: str, low: int = _I32_MIN, high: int = _I32_MAX) -> int:
     n = _number(value, name)
     if math.isnan(n) or n != int(n) or not low <= n <= high:
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     return int(n)
 
 
@@ -184,7 +192,8 @@ def _cells(value: object, name: str) -> list[object]:
         for item in value:
             out.extend(item if isinstance(item, (tuple, list)) else [item])
         return out
-    raise Failure("INVALID_INPUT", name)
+    kind = "INVALID_INPUT"
+    raise Failure(kind, name)
 
 
 def _status(code: int, names: list[str]) -> None:
@@ -210,12 +219,13 @@ def _run(name: str, names: list[str], *args: object) -> None:
 
 
 def _unit_in(value: object, name: str) -> Unit:
-    """A unit from unit text or from a row of 13 cells."""
+    """Read a unit from unit text or from a row of 13 cells."""
     if isinstance(value, str):
         return parse_unit_raw(value, name)
     cells = _cells(value, name)
     if len(cells) != 13:
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     u = Unit()
     for i in range(7):
         u.exponents[i] = _integer(cells[i], name)
@@ -232,10 +242,12 @@ def _exact(cell: object, name: str) -> int:
         text = cell.strip()
         if text.lstrip("-").isdigit():
             return int(text)
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     n = _number(cell, name)
     if n != int(n):
-        raise Failure("INVALID_INPUT", name)
+        kind = "INVALID_INPUT"
+        raise Failure(kind, name)
     return int(n)
 
 
@@ -253,7 +265,7 @@ def _rational_row(r: Rational) -> list[str]:
 
 
 def _conversion_row(c: Conversion) -> list[object]:
-    return _rational_row(c.ratio) + [float(c.pi)] + _rational_row(c.zero)
+    return [*_rational_row(c.ratio), float(c.pi), *_rational_row(c.zero)]
 
 
 def _argument_row(a: Argument) -> list[object]:
@@ -261,7 +273,7 @@ def _argument_row(a: Argument) -> list[object]:
         _text_of(getattr(a, f))
         for f in ("krate", "function", "variant", "name", "stated", "expression")
     ]
-    return head + [float(a.role)] + _unit_row(a.unit)
+    return [*head, float(a.role), *_unit_row(a.unit)]
 
 
 def parse_unit_raw(text: str, name: str = "text") -> Unit:
@@ -362,7 +374,8 @@ def convert_exact(value: object, from_unit: object, to_unit: object) -> tuple[li
     n = ["value", "from", "to"]
     parts = value.split("/") if isinstance(value, str) else []
     if len(parts) != 2:
-        raise Failure("INVALID_INPUT", n[0])
+        kind = "INVALID_INPUT"
+        raise Failure(kind, n[0])
     r = Rational(_i128(_exact(parts[0], n[0]), n[0]), _i128(_exact(parts[1], n[0]), n[0]))
     out = Rational()
     _run(
@@ -380,7 +393,8 @@ def format_base(d: object, buf: int) -> str:
     """Format 7 dimension exponents as SI base units."""
     cells = _cells(d, "d")
     if len(cells) != 7:
-        raise Failure("INVALID_INPUT", "d")
+        kind = "INVALID_INPUT"
+        raise Failure(kind, "d")
     arr = (ctypes.c_int32 * 7)(*[_integer(c, "d") for c in cells])
     size = _integer(buf, "buf", 0, 1 << 20)
     memory = ctypes.create_string_buffer(max(size, 1))
@@ -502,10 +516,11 @@ def check_argument(argument: str, unit: object) -> tuple[list[object], ...]:
     """Check a unit against a stated argument."""
     cells = _cells(argument, "argument")
     if len(cells) != 20:
-        raise Failure("INVALID_INPUT", "argument")
+        kind = "INVALID_INPUT"
+        raise Failure(kind, "argument")
     keep = [_bytes(str(c), "argument") for c in cells[:6]]
     arg = Argument()
-    for field, raw in zip(("krate", "function", "variant", "name", "stated", "expression"), keep):
+    for field, raw in zip(("krate", "function", "variant", "name", "stated", "expression"), keep, strict=False):
         setattr(
             arg, field, Text(ctypes.cast(ctypes.c_char_p(raw), ctypes.c_void_p).value, len(raw))
         )
@@ -525,9 +540,9 @@ def check_argument(argument: str, unit: object) -> tuple[list[object], ...]:
 
 def _table() -> ModuleType:
     """Return the generated function table (next to this file in the extension, else in generated/)."""
-    generated = os.path.join(_HERE, "generated")
-    if os.path.isdir(generated) and generated not in sys.path:
-        sys.path.append(generated)
+    generated = _HERE / "generated"
+    if generated.is_dir() and str(generated) not in sys.path:
+        sys.path.append(str(generated))
     return importlib.import_module("unitsglue_table")
 
 
@@ -537,15 +552,21 @@ def call(method: str, *args: object) -> object:
     Return the value, or the "#..." text of a failure.
     """
     try:
-        fn = _DISPATCH.get(method or "")
-        if fn is None:
-            raise Failure("UNKNOWN_FUNCTION", method)
-        if any(a is None for a in args):
-            names = [p[1] for f in _table().FUNCTIONS if f[1] == method for p in f[3]]
-            raise Failure("INVALID_INPUT", names[[a is None for a in args].index(True)])
-        return fn(*args)
+        return _invoke(method, args)
     except Failure as e:
         return e.text()
+
+
+def _invoke(method: str, args: tuple[object, ...]) -> object:
+    fn = _DISPATCH.get(method or "")
+    if fn is None:
+        kind = "UNKNOWN_FUNCTION"
+        raise Failure(kind, method)
+    if any(a is None for a in args):
+        names = [p[1] for f in _table().FUNCTIONS if f[1] == method for p in f[3]]
+        kind = "INVALID_INPUT"
+        raise Failure(kind, names[[a is None for a in args].index(True)])
+    return fn(*args)
 
 
 _DISPATCH = {

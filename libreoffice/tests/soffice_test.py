@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 import importlib
-import os
 import shutil
 import subprocess
 import sys
@@ -16,9 +15,9 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "generated"))
+HERE = Path(__file__).absolute().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parent / "generated"))
 bridge = importlib.import_module("bridge")
 unitsglue_table = importlib.import_module("unitsglue_table")
 

@@ -6,15 +6,17 @@ Usage: replay.py [LIBRARY]. A row passes when the result agrees at the tolerance
 
 from __future__ import annotations
 
-import os
+import importlib
 import re
+from collections.abc import Iterator
+from pathlib import Path
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "generated"))
-import bridge
+HERE = Path(__file__).absolute().parent
+ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parent / "generated"))
+bridge = importlib.import_module("bridge")
 
 AFFINE = ("degC", "degF")
 EPS = 2.220446049250313e-16
@@ -23,9 +25,9 @@ TINY = 2.2250738585072014e-308
 
 def rows() -> Iterator[dict[str, str]]:
     """Yield the data rows of the fixture file as dictionaries."""
-    path = os.path.join(ROOT, "tests", "fixtures", "values.tsv")
+    path = ROOT / "tests" / "fixtures" / "values.tsv"
     header = None
-    with open(path, encoding="utf-8") as f:
+    with path.open(encoding="utf-8") as f:
         for line in f:
             if line.startswith("#") or not line.strip():
                 continue
@@ -64,8 +66,14 @@ def check(row: dict[str, str]) -> str | None:
             and result.startswith(want)
             and (not name or result.endswith(name))
         ):
-            return None
-        return f"want {error}, got {result!r}"
+            message = None
+        else:
+            message = f"want {error}, got {result!r}"
+        return message
+    return _check_value(row, result)
+
+
+def _check_value(row: dict[str, str], result: object) -> str | None:
     if isinstance(result, str):
         return f"got {result}"
     o, scale, k = float(row["o"]), float(row["scale"]), float(row["k"])
