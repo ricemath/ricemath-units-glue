@@ -312,8 +312,7 @@ fn c_library() -> Option<PathBuf> {
         std::env::consts::DLL_EXTENSION
     );
     let found = text.lines().rev().find_map(|line| {
-        let suffix = format!("{library_name}\"");
-        let end = line.find(&suffix)? + suffix.len();
+        let end = line.find(&library_name)? + library_name.len();
         let start = line.get(..end)?.rfind('"')? + 1;
         let path = PathBuf::from(line.get(start..end)?);
         (path.file_name()?.to_str()? == library_name && path.is_file()).then_some(path)

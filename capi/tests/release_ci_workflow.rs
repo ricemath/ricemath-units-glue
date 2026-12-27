@@ -27,7 +27,9 @@ fn check_c_test_coverage(text: &str) -> Result<(), String> {
             return Err(format!("{name}: does not run all C package test targets"));
         }
         if body.contains("--test ") {
-            return Err(format!("{name}: C package test command filters test targets"));
+            return Err(format!(
+                "{name}: C package test command filters test targets"
+            ));
         }
     }
 

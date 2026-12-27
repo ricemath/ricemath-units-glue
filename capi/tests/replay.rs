@@ -1450,7 +1450,13 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let target_dir = std::env::var_os("CARGO_TARGET_DIR")
         .map(std::path::PathBuf::from)
-        .map(|path| if path.is_absolute() { path } else { root.join(path) })
+        .map(|path| {
+            if path.is_absolute() {
+                path
+            } else {
+                root.join(path)
+            }
+        })
         .unwrap_or_else(|| root.join("target"));
     let release = target_dir.join("release");
     let library_name = format!(
