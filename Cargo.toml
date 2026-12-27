@@ -13,7 +13,7 @@ include = [
     "/src/**", "/benches/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml", "/tools/lint/baseline.txt",
-    "!/tests/ada_test_step.rs", "!/tests/bibliography.rs", "!/tests/bulk_citations.rs", "!/tests/bulk_docs.rs", "!/tests/bulk_stats_languages.rs", "!/tests/bulk_wasm_and_parity.rs", "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/gen_fixtures.rs", "!/tests/kotlin_gate.rs", "!/tests/libreoffice.rs", "!/tests/lint_standard.rs", "!/tests/notebook_first_steps.rs", "!/tests/nuget_workflow.rs", "!/tests/php_gate.rs", "!/tests/readme_for_users.rs", "!/tests/sverif.rs", "!/tests/swift_package.rs", "!/tests/wheel_licences.rs",
+    "!/tests/ada_test_step.rs", "!/tests/bibliography.rs", "!/tests/bulk_citations.rs", "!/tests/bulk_docs.rs", "!/tests/bulk_wasm_and_parity.rs", "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/gen_fixtures.rs", "!/tests/kotlin_gate.rs", "!/tests/libreoffice.rs", "!/tests/lint_standard.rs", "!/tests/notebook_first_steps.rs", "!/tests/nuget_workflow.rs", "!/tests/php_gate.rs", "!/tests/readme_for_users.rs", "!/tests/sverif.rs", "!/tests/swift_package.rs", "!/tests/wheel_licences.rs",
     "!/tests/sverif/**", "!/tests/tool_present/**", "!/tests/c-archives/**", "!/examples/validation_report.rs",
 ]
 
