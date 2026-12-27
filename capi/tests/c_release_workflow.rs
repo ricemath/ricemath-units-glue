@@ -172,3 +172,79 @@ fn page_has_archive_table() -> Result<(), String> {
     assert!(page.contains("/lib64/ld-linux-x86-64.so.2 --help"));
     Ok(())
 }
+
+fn public_headers() -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(root().join("capi/include")).map_err(|e| e.to_string())? {
+        let name = entry.map_err(|e| e.to_string())?.file_name();
+        let name = name.to_string_lossy().to_string();
+        if name.ends_with(".h") {
+            names.push(name);
+        }
+    }
+    names.sort();
+    Ok(names)
+}
+
+/// The headers of capi/include/ that the archive listing does not hold.
+fn missing_headers(listing: &str, headers: &[String]) -> Vec<String> {
+    headers
+        .iter()
+        .filter(|h| !listing.lines().any(|l| l.ends_with(&format!("include/{h}"))))
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn stage_copies_every_public_header() -> Result<(), String> {
+    let text = workflow().map_err(|e| e.to_string())?;
+    assert!(text.contains("cp capi/include/*.h \"$package/include/\""));
+    assert!(!text.contains("cp capi/include/\"$LIB_HEADER\""));
+    assert!(!public_headers()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn test_step_compares_archive_with_headers() -> Result<(), String> {
+    let text = workflow().map_err(|e| e.to_string())?;
+    assert!(text.contains("for h in capi/include/*.h; do"));
+    assert!(text.contains("is not in $f"));
+    // The present check of the named header stays.
+    assert!(text.contains("grep -q \"include/$LIB_HEADER\" listing.txt"));
+    Ok(())
+}
+
+#[test]
+fn every_header_is_in_a_full_listing() -> Result<(), String> {
+    let headers = public_headers()?;
+    let listing: String = headers
+        .iter()
+        .map(|h| format!("ricemath-units-glue-capi-1.0.0-x/include/{h}\n"))
+        .collect();
+    assert!(missing_headers(&listing, &headers).is_empty());
+    Ok(())
+}
+
+#[test]
+fn archive_without_a_header_is_reported() -> Result<(), String> {
+    let headers = public_headers()?;
+    let first = headers.first().ok_or("no public header")?;
+    let listing: String = headers
+        .iter()
+        .skip(1)
+        .map(|h| format!("pkg/include/{h}\n"))
+        .collect();
+    assert_eq!(missing_headers(&listing, &headers), vec![first.clone()]);
+    Ok(())
+}
+
+#[test]
+fn headers_compile_alone_and_together() -> Result<(), String> {
+    let text = workflow().map_err(|e| e.to_string())?;
+    assert!(text.contains("-std=c99 -Wall -Wextra -Werror -pedantic"));
+    assert!(text.contains("c++ -std=c++11 -Wall -Wextra -Werror -pedantic"));
+    assert!(text.contains("alone-$name.c"));
+    assert!(text.contains("all.c") && text.contains("all.cpp"));
+    assert!(text.contains("\"$PACKAGE/lib/$STATIC\""));
+    Ok(())
+}
