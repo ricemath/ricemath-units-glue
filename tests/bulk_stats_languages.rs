@@ -59,7 +59,7 @@ fn rust_reference_rows_have_the_counts_that_each_language_replays() {
     let mut status = vec![0_i32; ROWS];
     let mut sum = RunningSummary::default();
     {
-        let mut stats = [Some(BulkStatistics {
+        let mut requests = [Some(BulkStatistics {
             summary: Some(&mut sum),
             ..Default::default()
         })];
@@ -73,7 +73,7 @@ fn rust_reference_rows_have_the_counts_that_each_language_replays() {
             Some(&mut status),
             ROWS,
             0,
-            &mut stats,
+            &mut requests,
         )
         .unwrap();
     }
