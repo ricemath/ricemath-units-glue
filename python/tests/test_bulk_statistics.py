@@ -109,7 +109,7 @@ def test_merge_of_four_threads() -> None:
     whole = glue.call_array("convert", _inputs(rows), summary=True)[2][0].summary
     starts = [0, 8, 16, 24]
 
-    def part(start: int) -> Any:
+    def part(start: int) -> object:
         chunk = rows[start : start + 8] if start < 24 else rows[start:]
         return glue.call_array(
             "convert", _inputs(chunk), summary=True, first_row=start, values=False

@@ -10,6 +10,7 @@ A bulk call has no formula of its own. Each row uses the plain function of the t
 import ctypes as ct
 import importlib
 import inspect
+from collections.abc import Callable
 from typing import Any, cast
 
 _CALL_ERRORS = {
@@ -157,7 +158,7 @@ def _call_with_statistics(
     options: dict[str, object],
     run: tuple[bool, int, object],
 ) -> tuple[Any, ...]:
-    """The call of `call_batch` with statistics (the library does all the counting)."""
+    """Call `call_batch` with statistics (the library does all the counting)."""
     from . import _bulk_stats
 
     identifier, n_in, n_out = shape
@@ -268,10 +269,12 @@ def _plain_signature(function: object, *names: str) -> None:
 _plain_signature(bulk_shape, "name")
 
 
-def with_statistics(plain: Any) -> Any:
+def with_statistics(plain: Callable[..., object]) -> Callable[..., object]:
     """Return a `call_batch` that takes the statistics keywords; the plain one runs without them."""
 
-    def call(function: str | int, inputs: object, outputs: object, status: object, **kw: Any) -> Any:
+    def call(
+        function: str | int, inputs: object, outputs: object, status: object, **kw: object
+    ) -> object:
         if kw:
             return call_batch(function, inputs, outputs, status, **kw)
         return plain(function, inputs, outputs, status)
