@@ -72,7 +72,12 @@ fn program_linked_by_full_path_records_only_short_name() {
     std::fs::write(&src, "int main(void) { return 0; }\n").expect("write source");
     let bin = dir.join("linked-by-path");
     // --no-as-needed keeps the library in NEEDED even though the program calls none of its functions.
-    run(Command::new("cc").arg(&src).arg("-Wl,--no-as-needed").arg(&lib).arg("-o").arg(&bin));
+    run(Command::new("cc")
+        .arg(&src)
+        .arg("-Wl,--no-as-needed")
+        .arg(&lib)
+        .arg("-o")
+        .arg(&bin));
     let needed: Vec<String> = run(Command::new("readelf").arg("-d").arg(&bin))
         .lines()
         .filter(|l| l.contains("(NEEDED)"))
