@@ -72,8 +72,7 @@ use crate::{Error, Float, Fraction, Unit, rational};
 /// # References
 ///
 /// - Method: `docs/methods/convert.md#convert`.
-/// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
-/// - Gap: the conversion factors and zero points come from NIST SP 811; no source text was read.
+/// - thompson2008 (Thompson, A., 2008): constants, locator Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries); read directly.
 pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
     if !value.is_finite() {
         return Err(invalid("value", "must be finite"));
@@ -116,8 +115,7 @@ pub fn convert<T: Float>(value: T, from: &Unit, to: &Unit) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/convert.md#convert_exact`.
-/// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
-/// - Gap: the conversion factors and zero points come from NIST SP 811; no source text was read.
+/// - thompson2008 (Thompson, A., 2008): constants, locator Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries); read directly.
 pub fn convert_exact(value: Fraction, from: &Unit, to: &Unit) -> Result<Fraction, Error> {
     let c = conversion(from, to)?;
     if c.pi() != 0 {

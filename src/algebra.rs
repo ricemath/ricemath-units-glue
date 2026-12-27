@@ -311,9 +311,8 @@ pub fn factor_value<T: Float>(u: &Unit) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/algebra.md#conversion`.
-/// - thompson2008 (Thompson, A., 2008): constants, locator missing; not read.
-/// - Note: the zero points of the temperature scales are given as commonly known; no source text was read
-/// - Gap: the zero points and factors come from NIST SP 811 and the SI Brochure; no source text was read.
+/// - thompson2008 (Thompson, A., 2008): constants, locator Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries); read directly.
+/// - Note: read in NIST SP 811: the zero points (273.15 K, 459.67 degF) and the degF and degR factors (5/9) agree with the code, no difference found; the other factors of the unit table were not compared with the document in this run
 pub fn conversion(from: &Unit, to: &Unit) -> Result<Conversion, Error> {
     if from.dimension() != to.dimension() {
         return Err(Error::DimensionMismatch {

@@ -23,8 +23,8 @@ method = "docs/methods/algebra.md#factor_value"
 ["conversion"]
 kind = "published"
 method = "docs/methods/algebra.md#conversion"
-refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
-note = "the zero points of the temperature scales are given as commonly known; no source text was read"
+refs = [{ work = "thompson2008", locator = "Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries)", read = "direct", role = "constants" }]
+note = "read in NIST SP 811: the zero points (273.15 K, 459.67 degF) and the degF and degR factors (5/9) agree with the code, no difference found; the other factors of the unit table were not compared with the document in this run"
 
 ["Converter::*"]
 kind = "definition"
@@ -37,7 +37,7 @@ method = "docs/methods/batch.md#converterapply"
 ["converter"]
 kind = "algorithm"
 method = "docs/methods/batch.md#converter"
-refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+refs = [{ work = "thompson2008", locator = "Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries)", read = "direct", role = "constants" }]
 
 ["convert_slice"]
 kind = "same-as"
@@ -46,12 +46,12 @@ of = "converter"
 ["convert"]
 kind = "published"
 method = "docs/methods/convert.md#convert"
-refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+refs = [{ work = "thompson2008", locator = "Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries)", read = "direct", role = "constants" }]
 
 ["convert_exact"]
 kind = "published"
 method = "docs/methods/convert.md#convert_exact"
-refs = [{ work = "thompson2008", locator = "missing", read = "none", role = "constants" }]
+refs = [{ work = "thompson2008", locator = "Sec. 4.2.1.1 (T0 = 273.15 K, printed pp. 5-6); Appendix B.8, printed p. 48 (degree Celsius, degree Fahrenheit, degree Rankine entries)", read = "direct", role = "constants" }]
 
 ["Dimension::new"]
 kind = "definition"

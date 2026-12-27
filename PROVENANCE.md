@@ -31,9 +31,10 @@ These citations give the definitions and their provenance.
 | Source | Recorded read state | Recorded locator | Read |
 |---|---|---|---|
 | SI Brochure (BIPM): SI base and derived units, symbols and prefixes | `none` | `missing` | none |
-| NIST Special Publication 811, Guide for the Use of the International System of Units: non-SI factors and temperature scales | `none` | `missing` | none |
+| NIST Special Publication 811 (2008): temperature zero points and factors (Sec. 4.2.1.1, Appendix B.8 p. 48); read from https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication811e2008.pdf, 2026-12-26, SHA-256 788dd8f0bcb0ec06e40c300690266742532a7e760a93be57764b77ed0ef3482f | `direct` | see `docs/bibliography/functions.toml` | direct |
 | Engineering unit-text conventions: the stated `* / ^` grammar | `none` | `missing` | none |
 | Spec files of ricemath-psychro, ricemath-fluid-friction and ricemath-ht-hx | `direct` (signature generator) | `spec/**/*.yaml` of each crate; commits in `src/generated/signatures.rs` | direct |
 
 The specs in `spec/` give the citations for each function.
 | https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
+| https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication811e2008.pdf | 2026-12-26 | 788dd8f0bcb0ec06e40c300690266742532a7e760a93be57764b77ed0ef3482f | not kept: docs/sources/nist-sp-811-2008.pdf |

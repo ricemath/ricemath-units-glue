@@ -161,7 +161,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the conversion factor, which the library first computes exactly.
 - **More detail:** The result is the value in the new unit. The formula is `(value - zero) * ratio`. The zero point is 0 for units like feet and metres, and 32 for `degF` to `degC`. The library finds the exact ratio and zero point as fractions with [conversion](#conversion), rounds each one time to `f32` or `f64`, and then does two [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) steps. This form gives exactly 0 at the zero point: 32 `degF` is 0 `degC`. A result that is not finite is an error. The name of the rule is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
 - **How it fits:** Get `from` and `to` with [find_unit](#find_unit) or [parse_unit](#parse_unit). For many values with the same two units, use [converter](#converter) or [convert_slice](#convert_slice). For unit text, call [convert_text](#convert_text). For an exact fraction, call [convert_exact](#convert_exact).
-- **Sources:** docs/methods/convert.md#convert; thompson2008 (not read); listed as a gap.
+- **Sources:** docs/methods/convert.md#convert; thompson2008 (read directly).
 
 ### `convert_exact`
 **In plain words:** Changes a number from one unit to another with no rounding error. Use it when you need the exact fraction as the answer.
@@ -171,7 +171,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It subtracts the zero point and multiplies by the exact conversion factor.
 - **More detail:** A [rational number](https://en.wikipedia.org/wiki/Rational_number) is a fraction of two whole numbers, so the answer has no rounding. For example, 1 atm is exactly 760 torr. The formula is `(value - zero) * ratio`, with every step checked so that no number leaves the `i128` range. A unit with a power of pi, such as the degree of angle, is refused, because the result with pi is not a fraction. This holds even when the value is zero.
 - **How it fits:** Use [convert](#convert) when you want a `f32` or `f64` number. Use [conversion](#conversion) to see the ratio and the zero point alone.
-- **Sources:** docs/methods/convert.md#convert_exact; thompson2008 (not read); listed as a gap.
+- **Sources:** docs/methods/convert.md#convert_exact; thompson2008 (read directly).
 
 ### `convert_text`
 **In plain words:** Changes a number from one unit text to another. Use it when both units come as text from a person, for example `"m"` and `"km"`.
@@ -181,7 +181,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It reads both texts with `parse_unit` and then calls `convert`.
 - **More detail:** It is a short way to write two calls. It reads each text with [parse_unit](#parse_unit), then it calls [convert](#convert). The checks run in this order: first the value, then the `from` text, then the `to` text, and then the conversion. A syntax error reports its position in the text that has the error. For example, `convert_text(1000.0, "m", "km")` gives 1.0, with a rounding difference below 1e-12.
 - **How it fits:** Use it for input from a person. Use [convert](#convert) when you already hold the units, and [converter](#converter) for many values.
-- **Sources:** same method as `convert`; listed as a gap.
+- **Sources:** same method as `convert`.
 
 ### `converter`
 **In plain words:** Prepares one conversion that you use many times. Use it when you convert a large amount of numbers between the same two units.
@@ -191,7 +191,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It computes the exact conversion once and rounds the factor and the zero point once.
 - **More detail:** The conversion of a value is `(value - zero) * ratio`. This function finds the ratio and the zero point one time with [conversion](#conversion), and rounds each to the number type `T` one time. You then call `apply` for each number. A converter gives the same bits as [convert](#convert). A ratio with a power of pi gets that power rounded too, and the product must be a finite, normal number. The `Converter` is a small value: two numbers.
 - **How it fits:** Use it for loops where [convert](#convert) would repeat the same work. [convert_slice](#convert_slice) does the loop for you on a list. Read the stored numbers with [ratio](#ratio-method-of-the-converter) and [zero](#zero-method-of-the-converter).
-- **Sources:** docs/methods/batch.md#converter; thompson2008 (not read); listed as a gap.
+- **Sources:** docs/methods/batch.md#converter; thompson2008 (read directly).
 
 ### `ratio` (method of the converter)
 **In plain words:** Gives you the factor of a prepared converter. Use it when you want to show or check the factor.
@@ -229,7 +229,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It checks all numbers and all results first, and then writes the results.
 - **More detail:** The function works in three passes. First it checks that every input is finite. Then it builds the converter and checks every result, without a write. Only then does it write the new values. This is why a list never ends half converted. An empty list still checks that the two units match. The function allocates no memory.
 - **How it fits:** It uses [converter](#converter) inside. For one value, use [convert](#convert). The list type is a mutable slice of `f32` or `f64`.
-- **Sources:** same method as `converter`; listed as a gap.
+- **Sources:** same method as `converter`.
 
 ## Values with a standard deviation
 
@@ -283,7 +283,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It divides the factors of the two units and finds the zero point with exact fractions.
 - **More detail:** The result has three parts: a `ratio` (a fraction), a `zero` (a fraction) and a power of pi. The map is `value_to = (value_from - zero) * ratio * pi^pi`. For `degF` to `degC` the ratio is 5/9 and the zero is 32 (the doc test checks both). For `atm` to `torr` the ratio is exactly 760. The library finds the zero point from the offsets of the two units as fractions. A difference of the powers of pi between -8 and 8 is allowed. Two units that differ in pi and include an affine unit are refused, because the zero point would not be a fraction.
 - **How it fits:** [convert](#convert), [convert_exact](#convert_exact) and [converter](#converter) all start from this rule. [check_argument](#check_argument) calls it for you. [factor_value](#factor_value) shows the scale of a single unit.
-- **Sources:** docs/methods/algebra.md#conversion; thompson2008 (not read); listed as a gap.
+- **Sources:** docs/methods/algebra.md#conversion; thompson2008 (read directly).
 
 ### `format_base`
 **In plain words:** Writes a dimension as text in SI base units, for example `kg*m^-1*s^-2` for pressure. Use it to show a person what a unit is made of.
@@ -335,7 +335,7 @@ A temperature in degrees Fahrenheit needs a zero point (32) and a ratio (5/9) to
 - **Method:** It calls `conversion` from your unit to the unit of the argument.
 - **More detail:** The answer is the [conversion](https://en.wikipedia.org/wiki/Conversion_of_units) rule from your unit to the stated unit of the argument. It is the same exact rule that [conversion](#conversion) gives, so you can apply it to a value yourself or use [convert](#convert). If the dimensions differ, you have the wrong kind of quantity, and the error says so. If your unit is already the stated unit, the ratio is 1 and the zero point is 0.
 - **How it fits:** Get the argument from [find_argument](#find_argument) or [arguments](#arguments). Then convert your value with [convert](#convert).
-- **Sources:** same method as `conversion`; listed as a gap.
+- **Sources:** same method as `conversion`.
 
 ## Statistics of a bulk call
 
