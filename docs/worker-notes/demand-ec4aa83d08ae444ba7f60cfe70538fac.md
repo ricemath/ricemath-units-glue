@@ -1,0 +1,2 @@
+Plan: add stage_licences.sh + check_wheel_licences.py, wire into wheels.yml, test reads workflows (pytest-free: Rust test under tests/).
+- 01:34 explored wheels.yml, gate.sh L709-735; plan stage script, checker, edit workflow, Rust test tests/wheel_licences.rs
