@@ -252,5 +252,5 @@ def run_with_statistics(
         stat_ptrs,
     )
     if code != 0:
-        errors = getattr(importlib.import_module("._bulk", __package__), "_CALL_ERRORS")
+        errors = importlib.import_module("._bulk", __package__).CALL_ERRORS
         raise ValueError(_BAD.get(code) or errors.get(code, "bulk call failed"))

@@ -13,7 +13,7 @@ import inspect
 from collections.abc import Callable
 from typing import Any, cast
 
-_CALL_ERRORS = {
+CALL_ERRORS = {
     -1: "unknown bulk function",
     -2: "wrong number of input columns",
     -3: "wrong number of output columns",
@@ -147,7 +147,7 @@ def call_batch(
         ct.addressof(code_col),
     )
     if code != 0:
-        raise ValueError(_CALL_ERRORS.get(code, "bulk call failed"))
+        raise ValueError(CALL_ERRORS.get(code, "bulk call failed"))
     return None
 
 
