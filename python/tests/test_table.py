@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the worked examples of `convert_table`, check counts, errors and bits against `convert_text`."""
+"""Given the worked examples of `convert_table`, check them against `convert_text`."""
 
 import math
 import struct
@@ -31,7 +31,8 @@ def test_second_example() -> None:
     )
     assert r.values[0] == pytest.approx(293.15, rel=1e-9)
     assert r.values[3] == pytest.approx(300.0, rel=1e-9)
-    assert math.isnan(r.values[1]) and math.isnan(r.values[2])
+    assert math.isnan(r.values[1])
+    assert math.isnan(r.values[2])
     assert isinstance(r.errors[1], glue.DimensionMismatchError)
     assert isinstance(r.errors[2], glue.UnknownUnitError)
     assert (r.converted, r.failed, r.first_failed) == (2, 2, 1)

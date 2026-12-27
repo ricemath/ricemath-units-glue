@@ -39,8 +39,8 @@ def convert_measured(value: _HasMeasure, from_: object, to: object) -> Measured:
     arguments = [
         value.nominal,
         value.std_dev,
-        ct.byref(cast(ct.Structure, _functions.encode(from_, unit._type_))),
-        ct.byref(cast(ct.Structure, _functions.encode(to, unit._type_))),
+        ct.byref(cast("ct.Structure", _functions.encode(from_, unit._type_))),
+        ct.byref(cast("ct.Structure", _functions.encode(to, unit._type_))),
     ]
     return _call("convert_u", arguments, [ct.c_double, ct.c_double, unit, unit])
 

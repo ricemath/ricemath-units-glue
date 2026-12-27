@@ -28,8 +28,11 @@ func TestBulkBadRowIsMarked(t *testing.T) {
 	if status[0] != 0 || status[1] != StatusInvalidInput || status[2] != 0 || !math.IsNaN(out[1]) {
 		t.Fatalf("status %v out %v", status, out)
 	}
-	from, _ := bulkUnit(ft)
-	to, _ := bulkUnit(m)
+	from, fromStatus := bulkUnit(ft)
+	to, toStatus := bulkUnit(m)
+	if fromStatus != StatusOK || toStatus != StatusOK {
+		t.Fatalf("unit status %d %d", fromStatus, toStatus)
+	}
 	for _, i := range []int{0, 2} {
 		want, _ := Convert(values[i], from, to)
 		if math.Float64bits(want) != math.Float64bits(out[i]) {
@@ -95,8 +98,11 @@ func TestBulkOtherFunctions(t *testing.T) {
 	if err := CallBatch(1, [][]float64{{1, 1}, {0.5}, {ft}, {m}}, [][]float64{v, s}, status); err != nil {
 		t.Fatal(err)
 	}
-	from, _ := bulkUnit(ft)
-	to, _ := bulkUnit(m)
+	from, fromStatus := bulkUnit(ft)
+	to, toStatus := bulkUnit(m)
+	if fromStatus != StatusOK || toStatus != StatusOK {
+		t.Fatalf("unit status %d %d", fromStatus, toStatus)
+	}
 	want, _ := ConvertU(Measured[float64]{Value: 1, StdDev: 0.5}, from, to)
 	if v[0] != want.Value || s[0] != want.StdDev || status[0] != 0 {
 		t.Fatal("convert_u")

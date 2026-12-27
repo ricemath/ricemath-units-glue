@@ -6,10 +6,11 @@ import runpy
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pyrmathunitsglue
 import pytest
+from pyrmathunitsglue._bulk_stats import ColumnStatistics
 
 glue: Any = pyrmathunitsglue
 np: Any = pytest.importorskip("numpy")
@@ -109,11 +110,14 @@ def test_merge_of_four_threads() -> None:
     whole = glue.call_array("convert", _inputs(rows), summary=True)[2][0].summary
     starts = [0, 8, 16, 24]
 
-    def part(start: int) -> Any:
+    def part(start: int) -> ColumnStatistics:
         chunk = rows[start : start + 8] if start < 24 else rows[start:]
-        return glue.call_array(
-            "convert", _inputs(chunk), summary=True, first_row=start, values=False
-        )[2][0]
+        return cast(
+            "ColumnStatistics",
+            glue.call_array(
+                "convert", _inputs(chunk), summary=True, first_row=start, values=False
+            )[2][0],
+        )
 
     with ThreadPoolExecutor(4) as pool:
         parts = list(pool.map(part, starts))
@@ -121,6 +125,8 @@ def test_merge_of_four_threads() -> None:
         parts[0].merge(other)
     got = parts[0].summary
     assert got is not None
+    assert got.minimum is not None
+    assert got.maximum is not None
     assert (got.count, got.failed) == (whole.count, whole.failed)
     assert got.minimum[1] == whole.minimum[1]
     assert got.maximum[1] == whole.maximum[1]

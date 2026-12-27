@@ -62,7 +62,8 @@ def convert_table(
     """
     glue: Any = _package()
     if len(from_units) != len(values):
-        raise _invalid("from_units", "must have the length of values")
+        argument, reason = "from_units", "must have the length of values"
+        raise _invalid(argument, reason)
     glue.parse_unit(to_unit)
     out: list[float] = []
     errors: list[Exception | None] = []
