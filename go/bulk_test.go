@@ -127,9 +127,9 @@ func TestBulkOtherFunctions(t *testing.T) {
 
 func statsNear(a, b float64) bool { return math.Abs(a-b) <= 1e-9*math.Max(1, math.Abs(b)) }
 
-func statsRun(t *testing.T, values []float64, ft, m float64, st *BulkStats, first uint64) ([]float64, []int32) {
+func statsRun(t *testing.T, values []float64, ft, m float64, st *BulkStats, first uint64) (out []float64, status []int32) {
 	t.Helper()
-	out, status := make([]float64, len(values)), make([]int32, len(values))
+	out, status = make([]float64, len(values)), make([]int32, len(values))
 	if err := CallBatchStats(0, [][]float64{values, {ft}, {m}}, [][]float64{out}, status, st, first); err != nil {
 		t.Fatal(err)
 	}
