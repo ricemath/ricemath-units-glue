@@ -145,7 +145,11 @@ fn vb_builds_use_compilers_in_gate_sandbox() -> Result<(), String> {
         .args(["-c", &harness])
         .output()
         .map_err(|error| error.to_string())?;
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         "vb/tests/RiceMath.UnitsGlue.Vb.Tests.vbproj\nvb/example/Example.vbproj\n"
