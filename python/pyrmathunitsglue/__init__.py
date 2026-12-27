@@ -305,14 +305,7 @@ if TYPE_CHECKING:
         inputs: object,
         outputs: object,
         status: object,
-        *,
-        summary: bool = False,
-        limits: object = None,
-        histogram: object = None,
-        groups: object = None,
-        values: bool = True,
-        first_row: int = 0,
-        stats: object = None,
+        **options: object,
     ) -> tuple[object, ...] | None:
         """Run a bulk function on many rows with one call (buffer protocol, no GIL).
 
@@ -324,18 +317,12 @@ if TYPE_CHECKING:
     def call_array(
         name: str,
         inputs: object,
-        *,
-        summary: bool = False,
-        limits: object = None,
-        histogram: object = None,
-        groups: object = None,
-        values: bool = True,
-        first_row: int = 0,
-        stats: object = None,
+        **options: object,
     ) -> tuple[object, ...]:
         """Run a bulk function on lists, NumPy arrays or pandas columns (extra: numpy)."""
         ...
 else:
+    import importlib
     from functools import wraps
 
     # The compiled pyo3 module when it is present (the wheel), else the ctypes layer.
@@ -377,9 +364,8 @@ else:
             @wraps(plain)  # type: ignore[arg-type]
             def call(value: object, from_: object, to: object) -> object:
                 if hasattr(value, "nominal") and hasattr(value, "std_dev"):
-                    from . import _measured
-
-                    return getattr(_measured, name)(value, from_, to)
+                    measured = importlib.import_module("._measured", __package__)
+                    return getattr(measured, name)(value, from_, to)
                 return plain(value, from_, to)  # type: ignore[operator]
 
             return call
