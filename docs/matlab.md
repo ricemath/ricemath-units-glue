@@ -76,7 +76,7 @@ ricemath:unitsglue:dimension_mismatch
 
 Each function is a call of the form `ricemath.unitsglue.<name>(...)`. Some functions in the Rust library are not in MATLAB and Octave.
 
-The bulk call `ricemath_unitsglue_call_batch(name, in1, ...)` runs one function on a whole array with one call of the C library; a bad row is NaN and its code is in the status.
+The bulk call `ricemath_unitsglue_call_batch(name, in1, ...)` runs one function on a whole array with one call of the C library; a bad row is NaN and its code is in the status. The name-value arguments `'Summary'`, `'Limits'`, `'Histogram'` and `'FirstRow'` add statistics of the results as a third output (made by the library in the same pass); join two with `ricemath_unitsglue_merge_statistics(a, b)`. See the guide `docs/guide/bulk-data.md`.
 
 Not in this language: convert_slice, converter
 
