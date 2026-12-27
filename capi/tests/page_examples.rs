@@ -35,7 +35,17 @@ fn pairs(page: &str) -> Vec<(String, String)> {
 }
 
 fn library() -> Result<PathBuf, Box<dyn Error>> {
-    let archive = root().join("target/release/libricemath_units_glue_capi.a");
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .map(|path| {
+            if path.is_absolute() {
+                path
+            } else {
+                root().join(path)
+            }
+        })
+        .unwrap_or_else(|| root().join("target"));
+    let archive = target_dir.join("release/libricemath_units_glue_capi.a");
     if !archive.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
         let status = Command::new(cargo)
