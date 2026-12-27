@@ -255,7 +255,8 @@ def _exact(cell: object, name: str) -> int:
 
 
 def _unit_row(u: Unit) -> list[object]:
-    cells: list[object] = [float(e) for e in u.exponents] + [float(u.pi)]
+    cells: list[object] = [float(e) for e in u.exponents]
+    cells.append(float(u.pi))
     return (
         cells
         + [str(_int(x)) for x in (u.factor_num, u.factor_den, u.offset_num, u.offset_den)]
