@@ -18,3 +18,4 @@ Plan: move the gate job in .github/workflows/ci.yml to the shared gate image (di
 - gate run 1 hit my 900s timeout at Kotlin step (exit 124), not a failure; rerunning in background to completion
 - 2026-12-27T20:00:48Z launcher: no commit for 60 s; 1035 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
 - 2026-12-27T20:01:48Z launcher: no commit for 60 s; 1096 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
+- 2026-12-27T20:02:50Z launcher: no commit for 60 s; 1157 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
