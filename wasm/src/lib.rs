@@ -643,7 +643,10 @@ pub extern "C" fn rm_unitsglue_wasm_stats_new(columns: u32) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_unitsglue_wasm_stats_free(handle: u32) {
     STATE.with_borrow_mut(|s| {
-        if let Some(v) = s.stats.get_mut(usize::try_from(handle).unwrap_or(usize::MAX)) {
+        if let Some(v) = s
+            .stats
+            .get_mut(usize::try_from(handle).unwrap_or(usize::MAX))
+        {
             *v = Vec::new();
         }
     });
