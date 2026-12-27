@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- C archives: the release workflow copies every public header of capi/include/ (it was only ricemath_unitsglue.h, so ricemath_unitsglue_uncertain.h was missing). Each header compiles alone and together in C99 and C++11 and links with the static library. capi/tests/c_release_workflow.rs fails when a public header is not in the archive list.
 - Wheels: each wheel job stages LICENSE-MIT, LICENSE-APACHE and NOTICE (tools/python/stage_licences.sh) before `maturin build`, and checks its wheels (tools/python/check_wheel_licences.py) before the upload. tests/wheel_licences.rs reads wheels.yml.
 - NOTICE carries the licence texts of the crates that compiled packages contain (section "Licence texts of the code that compiled packages contain"); libm is MIT only. The gate checks NOTICE with tools/third_party_notices.py --check. Wheels carry LICENSE-MIT, LICENSE-APACHE and NOTICE.
 - Gate: a fault in the Ada test project or sources now fails the gate with the compiler message instead of printing SKIPPED; only a missing gprbuild skips, and a missing AUnit exits 1.
