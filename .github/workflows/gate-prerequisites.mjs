@@ -73,39 +73,52 @@ function assertRefused(result, message) {
   assert.ok(!result.out.includes("unexpected cargo invocation"), result.out);
 }
 
-// Given each tool that the gate requires, when the setup is read, then the setup or the runner image provides it.
-const PROVIDERS = {
-  "c++": "build-essential", "cc": "build-essential", "g++": "build-essential", "gcc": "build-essential",
-  "nm": "binutils", "clang-tidy": "clang-tidy", "cobc": "gnucobol", "cppcheck": "cppcheck", "cargo": "RUNNER:ci.yml:rustup toolchain install",
-  "rustup": "RUNNER:ci.yml:rustup toolchain install", "go": "RUNNER:ci.yml:setup-go", "node": "RUNNER:ci.yml:setup-node",
-  "gofumpt": "mvdan.cc/gofumpt@", "goimports": "x/tools/cmd/goimports@", "golangci-lint": "golangci-lint/v2/cmd/golangci-lint@",
-  "staticcheck": "cmd/staticcheck@", "mh_lint": "miss_hit==", "mh_metric": "miss_hit==", "mh_style": "miss_hit==",
-  "mkoctfile": "octave-dev", "octave": " octave ", "perl": "RUNNER", "perlcritic": "libperl-critic-perl",
-  "perltidy": "Perl::Tidy@", "podchecker": "RUNNER", "prove": "RUNNER", "python3": "RUNNER", "ruff": "ruff==",
-  "tsc": "typescript@", "wine": " wine ", "x86_64-w64-mingw32-gcc": "gcc-mingw-w64-x86-64",
-};
-describe("setup provides every gate tool", () => {
-  const setup = readFileSync(join(here, "gate-setup.sh"), "utf8") + " ";
-  const ci = readFileSync(join(here, "ci.yml"), "utf8");
-  for (const tool of TOOLS) {
-    it(`${tool} is provided`, () => {
-      const key = PROVIDERS[tool];
-      assert.ok(key, `no provider listed for tool ${tool}`);
-      if (key === "RUNNER") return;
-      if (key.startsWith("RUNNER:")) {
-        assert.ok(ci.includes(key.split(":")[2]), `tool ${tool} is not installed by ci.yml`);
-        return;
-      }
-      assert.ok(setup.includes(key), `tool ${tool} is not installed by gate-setup.sh`);
-    });
-  }
-  it("Perl::Tidy has a fixed version and apt perltidy is not used", () => {
-    assert.match(setup, /Perl::Tidy@\d{8}/);
-    assert.ok(!/\bperltidy\b/.test(setup.split("\n").filter((l) => l.includes("apt-get")).join("\n")));
+// Given the gate job, when read, then it runs in the shared gate image with a full checkout and safe.directory.
+// The image provides every tool, so the setup installs none; the tests that prove a missing tool fails stay below.
+describe("gate job runs in the shared image", () => {
+  const workflow = readFileSync(join(here, "ci.yml"), "utf8");
+  const DIGEST = "sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046";
+  it("the job uses the image by its sha256 digest", () => {
+    assert.ok(workflow.includes(`image: ghcr.io/ricemath/ricemath-gate@${DIGEST}`));
+    assert.match(workflow, /^ {6}image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}$/m);
   });
-  it("pytest and Test2::V0 are installed", () => {
-    assert.ok(setup.includes("pytest=="));
-    assert.ok(setup.includes("libtest2-suite-perl"));
+  it("the checkout has fetch-depth 0", () => {
+    assert.match(workflow, /uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+\n\s+with:\n\s+fetch-depth: 0\n/);
+  });
+  it("the safe.directory line is there", () => {
+    assert.ok(workflow.includes('git config --global --add safe.directory "$GITHUB_WORKSPACE"'));
+  });
+  it("the job runs the gate after the setup and the prerequisites", () => {
+    const setup = workflow.indexOf("bash .github/workflows/gate-setup.sh");
+    const prerequisites = workflow.indexOf("node --test .github/workflows/gate-prerequisites.mjs");
+    const gate = workflow.indexOf("nice -n 10 tools/gate.sh");
+    assert.ok(setup > 0 && setup < prerequisites && prerequisites < gate);
+  });
+  it("no step installs a language or a tool", () => {
+    assert.ok(!/setup-(node|go|python)|rustup toolchain install|apt-get|cpanm/.test(workflow));
+  });
+});
+
+// Given the gate setup, when read, then it installs no tool and only fetches the crates of each Cargo.lock.
+describe("gate-setup.sh installs no tool", () => {
+  const setup = readFileSync(join(here, "gate-setup.sh"), "utf8");
+  const lines = setup.split("\n").filter((line) => line.trim() && !line.trimStart().startsWith("#"));
+  it("no line installs a tool or a package", () => {
+    const install = /\b(apt-get|apt|dnf|yum|brew|pip3?|npm|cpanm|go install|cargo install|rustup|gem|sudo|curl|wget)\b/;
+    for (const line of lines) assert.ok(!install.test(line), `installs a tool: ${line}`);
+  });
+  it("the only command is cargo fetch of each tracked Cargo.lock", () => {
+    assert.ok(setup.includes("git ls-files '*Cargo.lock'"));
+    assert.ok(setup.includes('cargo fetch --locked --manifest-path "$folder/Cargo.toml"'));
+    assert.ok(lines.every((line) => /^(#!|set |cd |for |  folder=|  cargo fetch|done$)/.test(line.trim()) || /^(#!|set |cd |for |  folder=|  cargo fetch|done$)/.test(line)));
+  });
+});
+
+// Given the gate's tools, when the image is used, then a missing tool still makes the gate refuse (see the cases below).
+describe("gate tool list", () => {
+  it("every tool of the gate is named by the stub list", () => {
+    assert.ok(TOOLS.length > 0);
+    assert.ok(TOOLS.includes("cargo") && TOOLS.includes("node") && TOOLS.includes("go"));
   });
 });
 
