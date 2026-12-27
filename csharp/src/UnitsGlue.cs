@@ -74,15 +74,22 @@ public static unsafe class UnitsGlue
     // ---- algebra -------------------------------------------------------------
     /// <summary>Run a bulk function on many rows with one call of the C library.
     /// The number of rows is <c>status.Length</c>. An input of length 1 is used for every row.
-    /// A bad row is NaN in each result with its code in <c>status</c>.</summary>
-    /// <returns>0, or a negative code of the C call (-1 unknown function, -2 input count, -3 output count, -4 a column of a wrong length).</returns>
-    public static int CallBatch(uint function, double[][] inputs, double[][] outputs, int[] status)
+    /// A bad row is NaN in each result with its code in <c>status</c>.
+    /// With <paramref name="statistics"/> the same pass fills the statistics of each result column (the
+    /// library calculates them); <paramref name="firstRow"/> is the number of the first row of this call in the whole file.</summary>
+    /// <returns>0, or a negative code of the C call (-1 unknown function, -2 input count, -3 output count, -4 a column of a wrong length, -6 or -7 a bad statistics part).</returns>
+    public static int CallBatch(uint function, double[][] inputs, double[][] outputs, int[] status,
+        BulkStatistics? statistics = null, ulong firstRow = 0)
     {
         var rows = status.Length;
         var inPtr = (double**)NativeMemory.AllocZeroed((nuint)(inputs.Length + 1), (nuint)sizeof(double*));
         var lens = (nuint*)NativeMemory.AllocZeroed((nuint)(inputs.Length + 1), (nuint)sizeof(nuint));
         var outPtr = (double**)NativeMemory.AllocZeroed((nuint)(outputs.Length + 1), (nuint)sizeof(double*));
         var codes = (int*)NativeMemory.AllocZeroed((nuint)(rows + 1), sizeof(int));
+        var statCount = statistics is null ? 0 : statistics.Columns;
+        var statPtr = (NStats**)NativeMemory.AllocZeroed((nuint)(statCount + 1), (nuint)sizeof(NStats*));
+        var statBlocks = (NStats*)NativeMemory.AllocZeroed((nuint)(statCount + 1), (nuint)sizeof(NStats));
+        var summaries = (ulong*)NativeMemory.AllocZeroed((nuint)(statCount + 1), 80);
         try
         {
             for (int i = 0; i < inputs.Length; i++)
@@ -92,11 +99,21 @@ public static unsafe class UnitsGlue
                 lens[i] = (nuint)inputs[i].Length;
             }
             for (int i = 0; i < outputs.Length; i++) outPtr[i] = (double*)NativeMemory.AllocZeroed((nuint)(rows + 1), sizeof(double));
-            var code = Native.CallBatch(function, (nuint)rows, inPtr, lens, outPtr, codes);
+            for (int i = 0; i < statCount; i++)
+            {
+                statistics!.State[i].AsSpan().CopyTo(new Span<ulong>(summaries + i * 10, 10));
+                statBlocks[i].Size = (nuint)sizeof(NStats);
+                statBlocks[i].Summary = summaries + i * 10;
+                statPtr[i] = statBlocks + i;
+            }
+            var code = statistics is null
+                ? Native.CallBatch(function, (nuint)rows, inPtr, lens, outPtr, codes)
+                : Native.CallBatchStats(function, (nuint)rows, firstRow, inPtr, lens, outPtr, codes, statPtr);
             if (code == 0)
             {
                 for (int i = 0; i < outputs.Length; i++) new Span<double>(outPtr[i], rows).CopyTo(outputs[i]);
                 new Span<int>(codes, rows).CopyTo(status);
+                for (int i = 0; i < statCount; i++) new Span<ulong>(summaries + i * 10, 10).CopyTo(statistics!.State[i]);
             }
             return code;
         }
@@ -105,6 +122,7 @@ public static unsafe class UnitsGlue
             for (int i = 0; i < inputs.Length; i++) NativeMemory.Free(inPtr[i]);
             for (int i = 0; i < outputs.Length; i++) NativeMemory.Free(outPtr[i]);
             NativeMemory.Free(inPtr); NativeMemory.Free(lens); NativeMemory.Free(outPtr); NativeMemory.Free(codes);
+            NativeMemory.Free(statPtr); NativeMemory.Free(statBlocks); NativeMemory.Free(summaries);
         }
     }
 
