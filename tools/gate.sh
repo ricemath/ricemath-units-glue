@@ -247,6 +247,9 @@ python3 -I tools/check_python_version.py
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "NOTICE: the licence texts of the compiled-in crates are current (standard-library check)"
+python3 -I tools/third_party_notices.py --check
+
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
