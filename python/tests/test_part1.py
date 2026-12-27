@@ -99,9 +99,28 @@ def test_exports() -> None:
     nodes = {getattr(n, "name", getattr(n, "asname", None)): n for n in ast.walk(tree)}
     for name in glue.__all__:
         node, symbol = nodes[name], getattr(glue, name)
-        if isinstance(node, ast.FunctionDef) and list(inspect.signature(symbol).parameters) != [
-            arg.arg for arg in (*node.args.args, *node.args.kwonlyargs)
-        ]:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        parameters = list(inspect.signature(symbol).parameters.values())
+        names = [arg.arg for arg in (*node.args.args, *node.args.kwonlyargs)]
+        if node.args.kwarg is not None:
+            # The bulk stubs collect options; introspection retains the named public keywords.
+            assert name in {"call_batch", "call_array"}, name
+            keywords = {
+                "summary": False,
+                "limits": None,
+                "histogram": None,
+                "groups": None,
+                "values": True,
+                "first_row": 0,
+                "stats": None,
+            }
+            assert parameters[len(names) :] == [
+                inspect.Parameter(key, inspect.Parameter.KEYWORD_ONLY, default=value)
+                for key, value in keywords.items()
+            ], name
+            names.extend(keywords)
+        if [parameter.name for parameter in parameters] != names:
             pytest.fail(name)
     version = Path("Cargo.toml").read_text().split('version = "', 1)[1].split('"', 1)[0]
     if glue.__version__ != version:
