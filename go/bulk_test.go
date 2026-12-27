@@ -136,22 +136,9 @@ func statsRun(t *testing.T, values []float64, ft, m float64, st *BulkStats, firs
 	return out, status
 }
 
-// Given a column with one bad row, when CallBatchStats runs, then the named fields equal a plain
-// sum of the results, the results equal CallBatch, and merge equals the joined input.
-func TestBulkStatsNamedFieldsAndMerge(t *testing.T) {
-	ft, m := bulkIndex(t, "ft"), bulkIndex(t, "m")
-	n := 1000
-	values := make([]float64, n)
-	for i := range values {
-		values[i] = float64(i%37)*0.25 + float64(i)*0.001
-	}
-	values[7] = math.NaN()
-	st := NewBulkStats(1)
-	out, status := statsRun(t, values, ft, m, st, 0)
-	plain, plainStatus := make([]float64, n), make([]int32, n)
-	if err := CallBatch(0, [][]float64{values, {ft}, {m}}, [][]float64{plain}, plainStatus); err != nil {
-		t.Fatal(err)
-	}
+// checkPlainFields compares the named fields with a plain pass over the good results.
+func checkPlainFields(t *testing.T, c ColumnStats, out, plain []float64, status []int32) {
+	t.Helper()
 	var sum, lo, hi float64
 	lo, hi = math.Inf(1), math.Inf(-1)
 	good := 0
@@ -173,13 +160,32 @@ func TestBulkStatsNamedFieldsAndMerge(t *testing.T) {
 			sq += (out[i] - mean) * (out[i] - mean)
 		}
 	}
-	c := st.Column(0)
 	if c.Count != uint64(good) || c.Failed != 1 || !statsNear(c.Mean, mean) || !statsNear(c.StdDev, math.Sqrt(sq/float64(good-1))) {
 		t.Fatalf("fields %+v", c)
 	}
 	if c.Min != lo || c.Max != hi || out[c.MinRow] != lo || out[c.MaxRow] != hi {
 		t.Fatalf("extremes %+v", c)
 	}
+}
+
+// Given a column with one bad row, when CallBatchStats runs, then the named fields equal a plain
+// sum of the results, the results equal CallBatch, and merge equals the joined input.
+func TestBulkStatsNamedFieldsAndMerge(t *testing.T) {
+	ft, m := bulkIndex(t, "ft"), bulkIndex(t, "m")
+	n := 1000
+	values := make([]float64, n)
+	for i := range values {
+		values[i] = float64(i%37)*0.25 + float64(i)*0.001
+	}
+	values[7] = math.NaN()
+	st := NewBulkStats(1)
+	out, status := statsRun(t, values, ft, m, st, 0)
+	plain, plainStatus := make([]float64, n), make([]int32, n)
+	if err := CallBatch(0, [][]float64{values, {ft}, {m}}, [][]float64{plain}, plainStatus); err != nil {
+		t.Fatal(err)
+	}
+	c := st.Column(0)
+	checkPlainFields(t, c, out, plain, status)
 	a, b := NewBulkStats(1), NewBulkStats(1)
 	statsRun(t, values[:400], ft, m, a, 0)
 	statsRun(t, values[400:], ft, m, b, 400)

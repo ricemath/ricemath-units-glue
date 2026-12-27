@@ -137,12 +137,13 @@ func CallBatchStats(function uint32, inputs, outputs [][]float64, status []int32
 	if err := CallBatch(function, inputs, outputs, status); err != nil {
 		return err
 	}
-	for k := range outputs {
+	for k, col := range outputs {
+		sum := &stats.cols[k]
 		for i, code := range status {
 			if code == StatusOK {
-				stats.cols[k].push(firstRow+uint64(i), outputs[k][i])
+				sum.push(firstRow+uint64(i), col[i])
 			} else {
-				stats.cols[k].failed++
+				sum.failed++
 			}
 		}
 	}
