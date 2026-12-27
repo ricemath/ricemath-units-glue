@@ -1448,16 +1448,17 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
     // library, when the controlled Python checker runs over the built C library, then it passes.
     let exe = std::env::current_exe().unwrap();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-        .map(std::path::PathBuf::from)
-        .map(|path| {
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || root.join("target"),
+        |path| {
+            let path = std::path::PathBuf::from(path);
             if path.is_absolute() {
                 path
             } else {
                 root.join(path)
             }
-        })
-        .map_or_else(|| root.join("target"), |path| path);
+        },
+    );
     let release = target_dir.join("release");
     let library_name = format!(
         "{}ricemath_units_glue_capi.{}",

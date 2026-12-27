@@ -35,16 +35,17 @@ fn pairs(page: &str) -> Vec<(String, String)> {
 }
 
 fn library() -> Result<PathBuf, Box<dyn Error>> {
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .map(|path| {
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || root().join("target"),
+        |path| {
+            let path = PathBuf::from(path);
             if path.is_absolute() {
                 path
             } else {
                 root().join(path)
             }
-        })
-        .map_or_else(|| root().join("target"), |path| path);
+        },
+    );
     let name = format!("{}ricemath_units_glue_capi.a", std::env::consts::DLL_PREFIX);
     let release = std::env::current_exe()?
         .ancestors()
