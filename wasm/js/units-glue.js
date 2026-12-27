@@ -302,5 +302,6 @@ export async function load(source) {
     bulk[member] = (/** @type {Array<Float64Array | number>} */ ...columns) => bulkCall(id, names, columns);
   }
   return Object.freeze({version: text(invoke('version')), exports, functionNames,
-    f64: functions(false), f32: functions(true), bulk: Object.freeze(bulk)});
+    f64: functions(false), f32: functions(true),
+    bulk: /** @type {Loaded['bulk']} */ (/** @type {unknown} */ (Object.freeze(bulk)))});
 }
