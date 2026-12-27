@@ -483,6 +483,7 @@ struct State {
     args: Vec<f64>,
     result: Vec<f64>,
     detail: c::RmUnitsglueErrorDetail,
+    stats: Vec<Vec<g::bulk::RunningSummary>>,
 }
 const ZERO: c::RmUnitsglueErrorDetail = c::RmUnitsglueErrorDetail {
     code: 0,
@@ -497,7 +498,7 @@ const ZERO: c::RmUnitsglueErrorDetail = c::RmUnitsglueErrorDetail {
 };
 std::thread_local! {
     static STATE: RefCell<State> =
-        const { RefCell::new(State { args: Vec::new(), result: Vec::new(), detail: ZERO }) };
+        const { RefCell::new(State { args: Vec::new(), result: Vec::new(), detail: ZERO, stats: Vec::new() }) };
 }
 
 fn addr<T: ?Sized>(p: *const T) -> u32 {
@@ -514,6 +515,7 @@ fn run_with(f: impl FnOnce(&[f64], &mut Vec<f64>) -> Result<(), Fault>) -> i32 {
             args,
             result,
             detail,
+            ..
         } = s;
         *detail = ZERO;
         match f(args, result) {
@@ -618,6 +620,162 @@ pub extern "C" fn rm_unitsglue_wasm_call_f32(function: u32) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_unitsglue_wasm_call_batch(function: u32) -> i32 {
     run_with(|args, result| call_batch(function, args, result))
+}
+/// The number of values that one result column of a statistics read has.
+pub const STATS_FIELDS: usize = 8;
+/// The status of a statistics call with a handle that is not in use.
+const NO_HANDLE: Fault = Fault::BadCall("unknown statistics handle");
+
+/// Makes statistics for `columns` result columns (an empty running summary for each) and returns
+/// the handle, or `u32::MAX` when `columns` is above 16.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_stats_new(columns: u32) -> u32 {
+    STATE.with_borrow_mut(|s| {
+        let n = usize::try_from(columns).unwrap_or(usize::MAX);
+        if n > 16 {
+            return u32::MAX;
+        }
+        s.stats.push(vec![g::bulk::RunningSummary::new(); n]);
+        u32::try_from(s.stats.len() - 1).unwrap_or(u32::MAX)
+    })
+}
+/// Gives the memory of the statistics `handle` back (the handle stays, with no columns).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_stats_free(handle: u32) {
+    STATE.with_borrow_mut(|s| {
+        if let Some(v) = s.stats.get_mut(usize::try_from(handle).unwrap_or(usize::MAX)) {
+            *v = Vec::new();
+        }
+    });
+}
+/// Calls bulk function `function` like `rm_unitsglue_wasm_call_batch` and fills the statistics of
+/// the results in the same call. The argument list starts with the statistics handle and the
+/// number of the first row of this call in the whole file, then the list of `call_batch`. The
+/// result list is the one of `call_batch`. A failed row is counted and left out of the mean, the
+/// minimum and the maximum. Returns the status (0 or 100); on a failure nothing changes.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_call_batch_stats(function: u32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        let State {
+            args,
+            result,
+            detail,
+            stats,
+        } = s;
+        *detail = ZERO;
+        let mut run = || -> Result<(), Fault> {
+            let (head, rest) = args.split_at_checked(2).ok_or(NO_HANDLE)?;
+            let handle = head
+                .first()
+                .and_then(|v| int_of(*v))
+                .and_then(|v| usize::try_from(v).ok())
+                .ok_or(NO_HANDLE)?;
+            let first = head
+                .get(1)
+                .and_then(|v| int_of(*v))
+                .and_then(|v| u64::try_from(v).ok())
+                .ok_or(Fault::BadCall("the first row is not a whole number"))?;
+            let sums = stats.get_mut(handle).ok_or(NO_HANDLE)?;
+            call_batch(function, rest, result)?;
+            let n_out = sums.len();
+            if g::bulk::BULK_FUNCTIONS
+                .iter()
+                .find(|f| f.id == function)
+                .is_none_or(|f| f.outputs.len() != n_out)
+            {
+                result.clear();
+                return Err(Fault::BadCall("the statistics have a wrong column count"));
+            }
+            let rows = result.len() / (n_out + 1);
+            let (columns, codes) = result.split_at(rows * n_out);
+            let mut next = sums.clone();
+            for (sum, column) in next.iter_mut().zip(columns.chunks(rows.max(1))) {
+                for (i, (v, code)) in column.iter().zip(codes).enumerate() {
+                    if *code == 0.0 {
+                        sum.push(first.saturating_add(u64::try_from(i).unwrap_or(0)), *v);
+                    } else {
+                        sum.push_failed();
+                    }
+                }
+            }
+            *sums = next;
+            Ok(())
+        };
+        match run() {
+            Ok(()) => 0,
+            Err(f) => fault_status(detail, f),
+        }
+    })
+}
+/// Merges the statistics `other` into the statistics `into` (the same number of columns), for
+/// example the parts of two workers. Returns 0, or 100 for a bad handle or a different count.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_stats_merge(into: u32, other: u32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        s.detail = ZERO;
+        let a = usize::try_from(into).unwrap_or(usize::MAX);
+        let b = usize::try_from(other).unwrap_or(usize::MAX);
+        let part = match s.stats.get(b) {
+            Some(p) if s.stats.get(a).is_some_and(|x| x.len() == p.len()) => p.clone(),
+            _ => return fault_status(&mut s.detail, NO_HANDLE),
+        };
+        if let Some(target) = s.stats.get_mut(a) {
+            for (t, p) in target.iter_mut().zip(&part) {
+                t.merge(p);
+            }
+        }
+        0
+    })
+}
+/// Reads the statistics `handle` into the result list: for each column eight values (the count
+/// of good rows, the count of failed rows, the mean, the sample standard deviation, the row of the
+/// minimum, the minimum, the row of the maximum, the maximum). A value that does not exist is NaN
+/// (a row is 0). Returns 0 or 100.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_unitsglue_wasm_stats_read(handle: u32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        s.detail = ZERO;
+        let Some(sums) = s.stats.get(usize::try_from(handle).unwrap_or(usize::MAX)) else {
+            return fault_status(&mut s.detail, NO_HANDLE);
+        };
+        s.result.clear();
+        for sum in sums {
+            let (min_row, min) = sum.min().map_or((0.0, f64::NAN), |(r, v)| (u64_f64(r), v));
+            let (max_row, max) = sum.max().map_or((0.0, f64::NAN), |(r, v)| (u64_f64(r), v));
+            s.result.extend([
+                u64_f64(sum.count()),
+                u64_f64(sum.failed()),
+                sum.mean().unwrap_or(f64::NAN),
+                sum.std_dev().unwrap_or(f64::NAN),
+                min_row,
+                min,
+                max_row,
+                max,
+            ]);
+        }
+        0
+    })
+}
+/// A count as `f64`, from its two 32-bit halves (exact up to 2^53).
+fn u64_f64(v: u64) -> f64 {
+    f64::from(u32::try_from(v >> 32).unwrap_or(u32::MAX)) * 4_294_967_296.0
+        + f64::from(u32::try_from(v & 0xFFFF_FFFF).unwrap_or(0))
+}
+/// Writes a fault to the detail and returns its status.
+fn fault_status(detail: &mut c::RmUnitsglueErrorDetail, fault: Fault) -> i32 {
+    match fault {
+        Fault::BadCall(t) => {
+            detail.code = RM_UNITSGLUE_WASM_BAD_CALL;
+            for (d, b) in detail.reason.iter_mut().zip(t.bytes().take(127)) {
+                *d = c_char::from_ne_bytes([b]);
+            }
+            RM_UNITSGLUE_WASM_BAD_CALL
+        }
+        Fault::Core(f) => {
+            *detail = f.detail();
+            detail.code
+        }
+    }
 }
 /// Finds the index in the unit table (the unit of a bulk call) of the symbol whose UTF-8 bytes
 /// are the argument list, one byte for each value; the result list has the one index. Returns 0
