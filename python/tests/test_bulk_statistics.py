@@ -8,9 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, cast
 
-import pytest
-
 import pyrmathunitsglue
+import pytest
 from pyrmathunitsglue._bulk_stats import ColumnStatistics
 
 glue: Any = pyrmathunitsglue
