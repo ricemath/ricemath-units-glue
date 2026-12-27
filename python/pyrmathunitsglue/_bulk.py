@@ -156,7 +156,7 @@ def _call_with_statistics(
     ins: list[object],
     stored: tuple[object, object],
     options: dict[str, object],
-    run: tuple[bool, int, object],
+    run: tuple[object, int, object],
 ) -> tuple[Any, ...]:
     """Call `call_batch` with statistics (the library does all the counting)."""
     _bulk_stats = importlib.import_module("._bulk_stats", __package__)
