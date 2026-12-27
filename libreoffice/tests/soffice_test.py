@@ -15,11 +15,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import cast
 from xml.sax.saxutils import quoteattr
-
-if TYPE_CHECKING:
-    from typing import SupportsFloat
 
 HERE = Path(__file__).absolute().parent
 sys.path.insert(0, str(HERE.parent))
@@ -110,7 +107,7 @@ def cell(row: int, col: int, value: object) -> str:
             '<table:table-cell office:value-type="string"><text:p>'
             f"{value.replace('&', '&amp;')}</text:p></table:table-cell>"
         )
-    number = float(cast("SupportsFloat", value))
+    number = float(cast("int | float", value))
     return f'<table:table-cell office:value-type="float" office:value="{number!r}"/>'
 
 
