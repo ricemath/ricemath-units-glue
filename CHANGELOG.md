@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- C library: the shared library now names itself `libricemath_units_glue_capi.so` (Linux) or `@rpath/libricemath_units_glue_capi.dylib` (macOS), not a folder of the build machine, so a program linked with it starts on another computer; the release workflow checks the name and runs the library from a folder with no build folder.
 - C archives: the release workflow copies every public header of capi/include/ (it was only ricemath_unitsglue.h, so ricemath_unitsglue_uncertain.h was missing). Each header compiles alone and together in C99 and C++11 and links with the static library. capi/tests/c_release_workflow.rs fails when a public header is not in the archive list.
 - Wheels: each wheel job stages LICENSE-MIT, LICENSE-APACHE and NOTICE (tools/python/stage_licences.sh) before `maturin build`, and checks its wheels (tools/python/check_wheel_licences.py) before the upload. tests/wheel_licences.rs reads wheels.yml.
 - NOTICE carries the licence texts of the crates that compiled packages contain (section "Licence texts of the code that compiled packages contain"); libm is MIT only. The gate checks NOTICE with tools/third_party_notices.py --check. Wheels carry LICENSE-MIT, LICENSE-APACHE and NOTICE.
