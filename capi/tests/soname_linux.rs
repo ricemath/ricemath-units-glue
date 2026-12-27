@@ -9,18 +9,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const SONAME: &str = "libricemath_units_glue_capi.so";
 
 /// The value, or the test fails with `what` when there is none.
-fn must<T, E: std::fmt::Debug>(r: Result<T, E>, what: &str) -> T {
-    match r {
-        Ok(v) => v,
-        Err(e) => panic!("{what}: {e:?}"),
-    }
+fn must<T: Default, E: core::fmt::Debug>(r: Result<T, E>, what: &str) -> T {
+    assert!(r.is_ok(), "{what}: {:?}", r.as_ref().err());
+    r.unwrap_or_default()
 }
 
-fn some<T>(o: Option<T>, what: &str) -> T {
-    match o {
-        Some(v) => v,
-        None => panic!("{what}"),
-    }
+/// The value, or the test fails with `what` when there is none.
+fn some<T: Default>(o: Option<T>, what: &str) -> T {
+    assert!(o.is_some(), "{what}");
+    o.unwrap_or_default()
 }
 
 /// The shared library that cargo built for this test: the newest file of that name under the
