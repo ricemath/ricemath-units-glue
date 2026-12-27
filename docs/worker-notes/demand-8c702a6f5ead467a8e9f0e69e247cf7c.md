@@ -13,3 +13,4 @@ Plan: move the gate job in .github/workflows/ci.yml to the shared gate image (di
 - gate running in background (blo7ndpbo); node tests 81/81 pass
 - 2026-12-27T19:55:44Z launcher: no commit for 61 s; 732 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
 - 2026-12-27T19:56:45Z launcher: no commit for 60 s; 792 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
+- 2026-12-27T19:57:46Z launcher: no commit for 60 s; 853 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-8c702a6f5ead467a8e9f0e69e247cf7c.md.
