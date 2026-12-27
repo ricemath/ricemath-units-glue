@@ -4,6 +4,8 @@ Usage: replay.py [LIBRARY]. A row passes when the result agrees at the tolerance
 (route O bound; route X bound plus the distance of x from o) or when the error is the expected one.
 """
 
+from __future__ import annotations
+
 import os
 import re
 import sys
@@ -19,7 +21,7 @@ EPS = 2.220446049250313e-16
 TINY = 2.2250738585072014e-308
 
 
-def rows():
+def rows() -> Iterator[dict[str, str]]:
     """Yield the data rows of the fixture file as dictionaries."""
     path = os.path.join(ROOT, "tests", "fixtures", "values.tsv")
     header = None
@@ -34,12 +36,12 @@ def rows():
                 yield dict(zip(header, cells))
 
 
-def text_of(spec):
+def text_of(spec: str) -> str:
     """Return the unit expression of a fixture spec: items joined by a star, no prefix bar."""
     return "*".join(item.replace("|", "") for item in spec.split(" "))
 
 
-def check(row):
+def check(row: dict[str, str]) -> str | None:
     """Return None when the row passes, else a message."""
     function, units = row["function"], row["units"]
     if function == "factor_value":
@@ -57,7 +59,11 @@ def check(row):
     if error != "-":
         kind, name = re.split(r"[:@]", error)[0], error.partition(":")[2]
         want = "#" + re.sub(r"(?<!^)(?=[A-Z])", "_", kind).upper()
-        if isinstance(result, str) and result.startswith(want) and (not name or result.endswith(name)):
+        if (
+            isinstance(result, str)
+            and result.startswith(want)
+            and (not name or result.endswith(name))
+        ):
             return None
         return f"want {error}, got {result!r}"
     if isinstance(result, str):
@@ -71,7 +77,7 @@ def check(row):
     return None
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     """Replay all rows; print the counts; return the exit code."""
     if argv:
         bridge.load(argv[0])

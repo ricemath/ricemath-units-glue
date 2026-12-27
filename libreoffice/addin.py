@@ -1,5 +1,7 @@
 """The LibreOffice Calc add-in component: each method calls bridge.call with its method name."""
 
+from __future__ import annotations
+
 import importlib
 import os
 import sys
@@ -14,11 +16,13 @@ uno = importlib.import_module("uno")
 XUnitsGlue: Any
 try:
     XUnitsGlue = uno.getClass("com.ricemath.unitsglue.XUnitsGlue")
-except uno.getClass("com.sun.star.uno.RuntimeException"):  # the type is not yet registered while unopkg reads the component
+except uno.getClass(
+    "com.sun.star.uno.RuntimeException"
+):  # the type is not yet registered while unopkg reads the component
     XUnitsGlue = object
 
 
-def _tuples(value):
+def _tuples(value: object) -> object:
     """Return nested lists as nested tuples: Calc reads an array as a tuple of row tuples."""
     return tuple(_tuples(v) for v in value) if isinstance(value, (list, tuple)) else value
 
@@ -26,12 +30,12 @@ def _tuples(value):
 class AddIn(unohelper.Base, XUnitsGlue):
     """The add-in object that Calc creates."""
 
-    def __init__(self, ctx):
+    def __init__(self: object, ctx: object) -> None:
         self.ctx = ctx
 
 
-def _method(name, matrix):
-    def run(self, *args):
+def _method(name: str, matrix: bool) -> Callable[..., object]:
+    def run(self: object, *args: object) -> object:
         result = _tuples(bridge.call(name, *args))
         if matrix and not isinstance(result, tuple):
             return ((result,),)  # an error text in the cell of a function that returns an array
@@ -45,4 +49,8 @@ for _f in unitsglue_table.FUNCTIONS:
     setattr(AddIn, _f[1], _method(_f[1], _f[4] == "matrix"))
 
 g_ImplementationHelper = unohelper.ImplementationHelper()
-g_ImplementationHelper.addImplementation(AddIn, unitsglue_table.IMPLEMENTATION, ("com.sun.star.sheet.AddIn", unitsglue_table.IMPLEMENTATION))
+g_ImplementationHelper.addImplementation(
+    AddIn,
+    unitsglue_table.IMPLEMENTATION,
+    ("com.sun.star.sheet.AddIn", unitsglue_table.IMPLEMENTATION),
+)

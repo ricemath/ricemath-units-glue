@@ -3,6 +3,8 @@
 Usage: files_check.py. Needs no LibreOffice and no library. Exit code 0 when all checks pass.
 """
 
+from __future__ import annotations
+
 import ast
 import importlib
 import json
@@ -21,11 +23,15 @@ build_oxt = importlib.import_module("build_oxt")
 unitsglue_table = importlib.import_module("unitsglue_table")
 
 
-def _xml_problems():
+def _xml_problems() -> list[str]:
     """Return a problem text for each XML file that is not well-formed."""
     problems = []
     description = build_oxt.DESCRIPTION.format(identifier="x", version="1")
-    for name, text in (("addin.xcu", None), ("manifest", build_oxt.MANIFEST), ("description", description)):
+    for name, text in (
+        ("addin.xcu", None),
+        ("manifest", build_oxt.MANIFEST),
+        ("description", description),
+    ):
         try:
             if text is None:
                 xml.dom.minidom.parse(str(GEN / name))
@@ -36,7 +42,7 @@ def _xml_problems():
     return problems
 
 
-def _method_problems(methods):
+def _method_problems(methods: list[str]) -> list[str]:
     """Return a problem text for each IDL method that lacks an xcu node, a table row or a function."""
     problems = []
     xcu = xml.dom.minidom.parse(str(GEN / "addin.xcu"))
@@ -55,20 +61,26 @@ def _method_problems(methods):
     return problems
 
 
-def _coverage_problems():
+def _coverage_problems() -> list[str]:
     """Return a problem text for each function that is neither offered nor listed with a reason."""
     problems = []
     text = (ROOT / "excel" / "generated" / "functions.json").read_text(encoding="utf-8")
     functions = json.loads(text)["functions"]
     offered = {f[0] for f in unitsglue_table.FUNCTIONS} | {s[0] for s in unitsglue_table.SKIPPED}
-    problems.extend(f"function {f['id']} is neither offered nor listed with a reason" for f in functions if f["id"] not in offered)
+    problems.extend(
+        f"function {f['id']} is neither offered nor listed with a reason"
+        for f in functions
+        if f["id"] not in offered
+    )
     if len(functions) != len(offered):
         problems.append("the table has functions that excel/generated/functions.json has not")
-    problems.extend(f"function {s[0]} is skipped with no reason" for s in unitsglue_table.SKIPPED if not s[1])
+    problems.extend(
+        f"function {s[0]} is skipped with no reason" for s in unitsglue_table.SKIPPED if not s[1]
+    )
     return problems
 
 
-def main():
+def main() -> int:
     """Run the checks and return the exit code."""
     idl = (GEN / "XAddIn.idl").read_text(encoding="utf-8")
     methods = re.findall(r"(\w+)\(\s*\[in\]", idl)
