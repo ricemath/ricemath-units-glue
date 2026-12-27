@@ -45,6 +45,8 @@ target/capi/example-shared
 
 These link commands are for Linux. Other platforms use their own shared library suffixes, runtime search paths and system link flags.
 
+The shared library has the name `libricemath_units_glue_capi.so` (Linux) or `@rpath/libricemath_units_glue_capi.dylib` (macOS), not the path of the build folder, so a program finds it through its runtime search path (an rpath or a standard folder), not through the build folder.
+
 ## Quick start
 
 A program that gets a result. Put it in `main` after the `#include` lines `stdint.h`, `stdio.h` and `string.h`:
