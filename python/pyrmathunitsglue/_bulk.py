@@ -192,7 +192,7 @@ def _call_with_statistics(
     else:
         statistics = _bulk_stats.make_statistics(n_out, options)
     _bulk_stats.run_with_statistics(
-        identifier, n_in, n_out, in_cols, out_cols, code_col, rows, first_row, statistics
+        (identifier, n_in, n_out), (in_cols, out_cols, code_col), (rows, first_row), statistics
     )
     return statistics
 

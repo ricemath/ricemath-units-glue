@@ -131,7 +131,7 @@ class ColumnStatistics:
         self._ngroups = 0
         if groups is not None:
             self.set_groups(groups)
-        self._struct = _Stats()
+        self.struct = _Stats()
         self._fill()
 
     def set_groups(self, groups: object) -> None:
@@ -151,11 +151,11 @@ class ColumnStatistics:
         elif count > self._ngroups:
             message = "a group number is beyond the groups of this statistics object"
             raise ValueError(message)
-        if hasattr(self, "_struct"):
+        if hasattr(self, "struct"):
             self._fill()
 
     def _fill(self) -> None:
-        s = self._struct
+        s = self.struct
         fields: dict[str, object] = {"size": ct.sizeof(_Stats), "limit_count": self._nlimits}
         if self._summary is not None:
             fields["summary"] = ct.pointer(self._summary)
@@ -188,7 +188,7 @@ class ColumnStatistics:
         """`(bin counts, rows below the lower edge, rows at the upper edge or above)`."""
         if self._edges is None:
             return None
-        return list(self._counts), self._struct.hist_below, self._struct.hist_above
+        return list(self._counts), self.struct.hist_below, self.struct.hist_above
 
     @property
     def groups(self) -> list[SummaryView]:
@@ -199,9 +199,7 @@ class ColumnStatistics:
 
     def merge(self, other: "ColumnStatistics") -> None:
         """Join the statistics of `other` into this object. Raises `ValueError` if they differ."""
-        code = _library().rm_unitsglue_stats_merge(
-            ct.byref(self._struct), ct.byref(other._struct)
-        )
+        code = _library().rm_unitsglue_stats_merge(ct.byref(self.struct), ct.byref(other.struct))
         if code != 0:
             raise ValueError(_BAD.get(code, "statistics cannot be merged"))
 
@@ -223,24 +221,26 @@ def make_statistics(
 
 
 def run_with_statistics(
-    identifier: int,
-    n_in: int,
-    n_out: int,
-    inputs: list[tuple[ct.Array[Any], int, bool]],
-    outputs: list[tuple[ct.Array[Any], int, bool]] | None,
-    status: tuple[ct.Array[Any], int, bool] | None,
-    rows: int,
-    first_row: int,
+    shape: tuple[int, int, int],
+    columns: tuple[
+        list[tuple[ct.Array[Any], int, bool]],
+        list[tuple[ct.Array[Any], int, bool]] | None,
+        tuple[ct.Array[Any], int, bool] | None,
+    ],
+    window: tuple[int, int],
     stats: tuple[ColumnStatistics, ...],
 ) -> None:
     """Call `rm_unitsglue_call_batch_stats` once (the lock is released by ctypes)."""
+    identifier, n_in, n_out = shape
+    inputs, outputs, status = columns
+    rows, first_row = window
     lib = _library()
     in_ptrs = (ct.c_void_p * max(n_in, 1))(*(ct.addressof(a) for a, _, _ in inputs))
     in_lens = (ct.c_size_t * max(n_in, 1))(*(n for _, n, _ in inputs))
     out_ptrs = (ct.c_void_p * max(n_out, 1))(
         *(ct.addressof(a) for a, _, _ in outputs) if outputs else ()
     )
-    stat_ptrs = (ct.c_void_p * max(n_out, 1))(*(ct.addressof(s._struct) for s in stats))
+    stat_ptrs = (ct.c_void_p * max(n_out, 1))(*(ct.addressof(s.struct) for s in stats))
     code = lib.rm_unitsglue_call_batch_stats(
         identifier,
         rows,
@@ -252,6 +252,5 @@ def run_with_statistics(
         stat_ptrs,
     )
     if code != 0:
-        from ._bulk import _CALL_ERRORS
-
-        raise ValueError(_BAD.get(code) or _CALL_ERRORS.get(code, "bulk call failed"))
+        errors = getattr(importlib.import_module("._bulk", __package__), "_CALL_ERRORS")
+        raise ValueError(_BAD.get(code) or errors.get(code, "bulk call failed"))
