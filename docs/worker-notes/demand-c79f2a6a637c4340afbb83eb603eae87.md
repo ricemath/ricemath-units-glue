@@ -3,3 +3,4 @@ I will add a focused regression test before changing the build configuration.
 I will keep the existing branch and run the affected gate steps, without running the full gate as instructed.
 Traced the failure to C# compilation inside the VB gate; investigating shared compiler filesystem isolation and adding a regression around the build invocation.
 The regression failed as expected on the original build command. The VB gate now disables shared compilation for both projects and their C# project reference; running focused checks next.
+All five focused Rust regressions pass; the original ordinary build also passes locally, so the factory filesystem failure is environment-specific. Checking the complete VB gate and C library suite with shared compilation disabled.
