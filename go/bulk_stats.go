@@ -91,7 +91,7 @@ func pick(a, b extreme, better func(x, y float64) bool) extreme {
 	return a
 }
 
-func (c *summary) merge(o summary) {
+func (c *summary) merge(o *summary) {
 	c.failed += o.failed
 	c.min = pick(c.min, o.min, func(x, y float64) bool { return x < y })
 	c.max = pick(c.max, o.max, func(x, y float64) bool { return x > y })
@@ -119,7 +119,7 @@ func MergeBulkStats(a, b *BulkStats) *BulkStats {
 	}
 	r := &BulkStats{cols: append([]summary(nil), a.cols...)}
 	for i := range r.cols {
-		r.cols[i].merge(b.cols[i])
+		r.cols[i].merge(&b.cols[i])
 	}
 	return r
 }
