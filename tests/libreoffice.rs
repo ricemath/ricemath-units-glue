@@ -153,3 +153,94 @@ fn calc_cells_have_the_expected_values() -> Result<(), String> {
     );
     Ok(())
 }
+
+/// Given the five refactored files, when Ruff checks standard v1, then no finding remains.
+#[test]
+fn bridge_and_test_helpers_have_no_lint_findings() -> Result<(), String> {
+    let output = Command::new("ruff")
+        .args([
+            "check",
+            "--config",
+            "tools/lint/ruff.toml",
+            "libreoffice/bridge.py",
+            "libreoffice/addin.py",
+            "libreoffice/tests/soffice_test.py",
+            "libreoffice/tests/replay.py",
+            "libreoffice/tests/files_check.py",
+        ])
+        .current_dir(root())
+        .output()
+        .map_err(|e| e.to_string())?;
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(())
+}
+
+/// Given helper edge cases, when exercised without Calc, then their observable results agree.
+#[test]
+fn helper_errors_xml_and_process_capture() -> Result<(), String> {
+    run_ok(&[
+        "-c",
+        r#"
+import asyncio
+import runpy
+import sys
+from xml.parsers.expat import ExpatError
+from unittest.mock import patch
+
+files = runpy.run_path('libreoffice/tests/files_check.py')
+nodes = files['_xml_nodes']
+assert nodes(b'<root xmlns:oor="urn:test"><node oor:name="x"/><node/></root>') == {'x', ''}
+for malformed in (b'<root>', b'<unknown:root/>'):
+    try:
+        nodes(malformed)
+    except ExpatError:
+        pass
+    else:
+        raise AssertionError('malformed XML accepted')
+
+helpers = runpy.run_path('libreoffice/tests/soffice_test.py')
+bridge = helpers['bridge']
+assert bridge.call('missing') == '#UNKNOWN_FUNCTION: missing'
+assert bridge.call('convertText', 1, None, 'm') == '#INVALID_INPUT: from'
+assert bridge.call('parseUnit', 1) == '#INVALID_INPUT: text'
+assert bridge.Failure('INVALID_INPUT', 'value').text() == '#INVALID_INPUT: value'
+assert bridge.Failure('NO_VALUE', '').text() == '#NO_VALUE'
+assert helpers['cell'](0, 0, 'a&b').count('a&amp;b') == 1
+assert helpers['same']('1.0000000001', 1.0)
+assert not helpers['same']('text', 1.0)
+
+async def check_process():
+    result = await helpers['_run_process']([
+        sys.executable, '-c',
+        'import sys; print("out"); print("err", file=sys.stderr); sys.exit(7)',
+    ])
+    assert result.returncode == 7
+    assert result.stdout == 'out\n'
+    assert result.stderr == 'err\n'
+
+    async def timeout_wait(tasks, timeout):
+        assert timeout == 300
+        return set(), set(tasks)
+
+    with patch.object(asyncio, 'wait', side_effect=timeout_wait):
+        try:
+            await helpers['_run_process']([
+                sys.executable, '-c', 'import time; time.sleep(30)',
+            ])
+        except helpers['subprocess'].TimeoutExpired as error:
+            assert error.timeout == 300
+            assert isinstance(error.stdout, bytes)
+            assert isinstance(error.stderr, bytes)
+        else:
+            raise AssertionError('timeout was not reported')
+
+asyncio.run(check_process())
+"#,
+    ])
+    .map(|_| ())
+}
