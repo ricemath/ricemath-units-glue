@@ -301,29 +301,35 @@ Input: an encoded C error code. Result: its C kind name as a `String`.
 
 No inputs. Result: the C library version as a `String`.
 
-Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in Rust and C only.
+### `callBatchStats`
 
-Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
+**In plain words:** Converts a whole column and gives a summary of the results, for example the mean, the smallest and the largest value with their rows, the rows below and above limits, a histogram and a summary for each group. The result column need not be stored.
+
+Inputs: as `callBatch`, then a `BulkStatistics` object and the number of the first row. Result: the code of the C call. The statistics are made in the C library; read them with `BulkStatistics.column`.
+
+### `statsMerge`
+
+Inputs: two `BulkStatistics` objects. Result: the code of the C call; the first object holds the merge. `BulkStatistics.merge` gives a new object.
 
 Unavailable: `rm_unitsglue_convert_table` — It gives a record of several results; the single functions that it joins are in this language.
 
 Unavailable: `rm_unitsglue_convert_table_f32` — It gives a record of several results; the single functions that it joins are in this language.
 
-Unavailable: `rm_unitsglue_summary_init` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_init` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_merge` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_merge` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_count` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_count` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_failed` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_failed` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_mean` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_mean` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_std_dev` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_std_dev` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_min` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_min` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
-Unavailable: `rm_unitsglue_summary_max` — bulk statistics are offered in Rust and C only.
+Unavailable: `rm_unitsglue_summary_max` — the statistics are read through the class `BulkStatistics`, not through a method of the same name.
 
 ## Release notes
 

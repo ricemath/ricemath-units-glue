@@ -17,6 +17,15 @@ internal struct Field32 { private byte _b; }
 internal struct Reason128 { private byte _b; }
 
 [StructLayout(LayoutKind.Sequential)]
+internal unsafe struct NStats
+{
+    public nuint Size; public ulong* Summary; public nint Limits; public nuint LimitCount;
+    public nint HistCounts; public nuint HistBins; public double HistLow; public double HistHigh;
+    public ulong HistBelow; public ulong HistAbove; public nint GroupIds; public nuint GroupIdCount;
+    public nint Groups; public nuint GroupCount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct NDetail
 {
     public int Code; public uint Set; public ulong Expected; public ulong Found; public ulong Index;
@@ -117,6 +126,15 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_check_argument")] internal static partial int CheckArgument(in NArgument a, in NUnit u, out NConversion o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_check_argument_f32")] internal static partial int CheckArgument(in NArgumentF32 a, in NUnitF32 u, out NConversion o, out NDetail d);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_call_batch")] internal static partial int CallBatch(uint function, nuint rows, double** inputs, nuint* lens, double** outputs, int* status);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_call_batch_stats")] internal static partial int CallBatchStats(uint function, nuint rows, ulong firstRow, double** inputs, nuint* lens, double** outputs, int* status, NStats** stats);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_init")] internal static partial int SummaryInit(ulong* s);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_merge")] internal static partial int SummaryMerge(ulong* into, ulong* other);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_count")] internal static partial ulong SummaryCount(ulong* s);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_failed")] internal static partial ulong SummaryFailed(ulong* s);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_mean")] internal static partial int SummaryMean(ulong* s, double* o);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_std_dev")] internal static partial int SummaryStdDev(ulong* s, double* o);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_min")] internal static partial int SummaryMin(ulong* s, ulong* row, double* v);
+    [LibraryImport(Lib, EntryPoint = "rm_unitsglue_summary_max")] internal static partial int SummaryMax(ulong* s, ulong* row, double* v);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_bulk_find")] internal static partial int BulkFind(byte[] name, nuint n);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_bulk_shape")] internal static partial int BulkShape(uint function);
     [LibraryImport(Lib, EntryPoint = "rm_unitsglue_error_kind")] internal static partial int ErrorKind(int code);

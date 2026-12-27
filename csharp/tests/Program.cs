@@ -44,6 +44,7 @@ Run("coverage: each header function has a method or a named reason", () =>
 });
 
 Run("bulk column call", BulkChecks.Run);
+Run("bulk call statistics", BulkStatisticsChecks.Run);
 Run("replay of the repository fixtures", () => Replay.Run(args[0]));
 Run("replay of the measured rows", MeasuredReplay.Run);
 Run("measured edge cases", MeasuredReplay.Edges);

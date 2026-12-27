@@ -69,3 +69,54 @@ const plain = (x) => m.f64.convert(x, m.f64.findUnit('ft'), m.f64.findUnit('m'))
   assert.throws(() => m.bulk.unitIndex('no such unit'), UnitsGlueError);
 }
 console.log('wasm bulk ok');
+
+// Given a column with one bad row, when the options object asks for statistics, then the named fields
+// equal a plain sum of the results (the module calculates them), and the results do not change.
+{
+  const n = 1000;
+  const values = Float64Array.from({ length: n }, (_, i) => (i % 37) * 0.25 + i * 0.001);
+  values[7] = NaN;
+  const plainRun = m.bulk.convert(values, ft, meter);
+  const r = m.bulk.convert(values, ft, meter, { statistics: true });
+  for (let i = 0; i < n; i++) assert.equal(bits(r.result[i]), bits(plainRun.result[i]));
+  assert.equal(plainRun.statistics, undefined);
+  const good = Array.from(r.result).filter((_, i) => r.status[i] === 0);
+  const mean = good.reduce((a, b) => a + b, 0) / good.length;
+  const sd = Math.sqrt(good.reduce((a, b) => a + (b - mean) ** 2, 0) / (good.length - 1));
+  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  const c = r.statistics.columns.result;
+  assert.equal(c.count, good.length);
+  assert.equal(c.failed, 1);
+  assert.ok(near(c.mean, mean) && near(c.stdDev, sd));
+  assert.equal(c.min, Math.min(...good));
+  assert.equal(c.max, Math.max(...good));
+  assert.equal(r.result[c.minRow], c.min);
+  assert.equal(r.result[c.maxRow], c.max);
+
+  // Given two halves, when mergeStatistics runs, then it equals the statistics of the joined input.
+  const a = m.bulk.convert(values.slice(0, 400), ft, meter, { statistics: true, firstRow: 0 });
+  const b = m.bulk.convert(values.slice(400), ft, meter, { statistics: true, firstRow: 400 });
+  const merged = m.bulk.mergeStatistics(a.statistics, b.statistics).columns.result;
+  assert.equal(merged.count, c.count);
+  assert.equal(merged.failed, c.failed);
+  assert.ok(near(merged.mean, c.mean) && near(merged.stdDev, c.stdDev));
+  assert.equal(merged.minRow, c.minRow);
+  assert.equal(merged.maxRow, c.maxRow);
+  // Chunks into one statistics object give the same result.
+  const first = m.bulk.convert(values.slice(0, 400), ft, meter, { statistics: true });
+  const second = m.bulk.convert(values.slice(400), ft, meter, { statistics: first.statistics, firstRow: 400 });
+  assert.equal(second.statistics.columns.result.count, c.count);
+  assert.ok(near(second.statistics.columns.result.mean, c.mean));
+
+  // Given an empty input or one element, then the fields are the edge case of the Rust result.
+  const e = m.bulk.convert(new Float64Array(0), new Float64Array(0), new Float64Array(0), { statistics: true }).statistics.columns.result;
+  assert.equal(e.count, 0);
+  assert.equal(e.failed, 0);
+  assert.ok(Number.isNaN(e.mean) && Number.isNaN(e.stdDev) && Number.isNaN(e.min) && Number.isNaN(e.max));
+  const one = m.bulk.convert(Float64Array.of(2), ft, meter, { statistics: true });
+  const o = one.statistics.columns.result;
+  assert.equal(o.count, 1);
+  assert.equal(o.mean, one.result[0]);
+  assert.ok(Number.isNaN(o.stdDev));
+  assert.equal(o.min, o.max);
+}
