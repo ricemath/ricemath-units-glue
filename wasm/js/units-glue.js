@@ -251,21 +251,50 @@ export async function load(source) {
     return /** @type {Functions} */ (/** @type {unknown} */ (Object.freeze(members)));
   };
   /**
+   * Read the statistics of a handle into named fields, one object for each result column.
+   * @param {number} handle @param {readonly string[]} names
+   */
+  const statsRead = (handle, names) => {
+    const status = invoke('stats_read', [handle]);
+    if (status !== STATUS.OK) throw new UnitsGlueError(status, text(invoke('status_name', [status])), '', text(invoke('error_ptr') + 80, 128));
+    const v = new Float64Array(memory.buffer, invoke('result_ptr'), invoke('result_len')).slice();
+    /** @type {Record<string, object>} */
+    const columns = {};
+    names.forEach((name, i) => {
+      const k = i * 8;
+      columns[name] = Object.freeze({count: v[k], failed: v[k + 1], mean: v[k + 2], stdDev: v[k + 3],
+        minRow: v[k + 4], min: v[k + 5], maxRow: v[k + 6], max: v[k + 7]});
+    });
+    return Object.freeze({handle, columns: Object.freeze(columns)});
+  };
+  /**
    * One call of the module for a whole column. A column is a Float64Array (or a number: one value
-   * for each row); the rows are the longest column; a unit is its index in the unit table.
-   * @param {number} id @param {readonly string[]} names @param {ReadonlyArray<Float64Array | number>} columns
+   * for each row); the rows are the longest column; a unit is its index in the unit table. A last
+   * argument that is a plain object is the options: `{statistics: true | statistics, firstRow}`.
+   * @param {number} id @param {readonly string[]} names @param {ReadonlyArray<Float64Array | number | object>} columns
    */
   const bulkCall = (id, names, columns) => {
-    const cols = columns.map(c => typeof c === 'number' ? Float64Array.of(c) : c);
+    const last = columns[columns.length - 1];
+    const hasOptions = typeof last === 'object' && last !== null && !(last instanceof Float64Array);
+    const options = /** @type {{statistics?: any, firstRow?: number}} */ (hasOptions ? last : {});
+    const cols = (hasOptions ? columns.slice(0, -1) : columns).map(c => typeof c === 'number' ? Float64Array.of(c) : c);
     if (!cols.every(c => c instanceof Float64Array)) bad('expected Float64Array columns');
-    const total = cols.reduce((n, c) => n + c.length, cols.length);
+    const wantStats = options.statistics !== undefined && options.statistics !== false;
+    let handle = -1;
+    if (wantStats) {
+      handle = options.statistics === true ? invoke('stats_new', [names.length]) : options.statistics.handle;
+      if (handle < 0 || handle === 0xFFFFFFFF) bad('statistics could not be made');
+    }
+    const head = wantStats ? 2 : 0;
+    const total = cols.reduce((n, c) => n + c.length, cols.length) + head;
     if (total > 16777216) bad('more than 16777216 values');
     const ptr = invoke('args', [total]);
     const view = new Float64Array(memory.buffer, ptr, total);
-    view.set(cols.map(c => c.length));
-    let at = cols.length;
+    if (wantStats) view.set([handle, options.firstRow ?? 0]);
+    view.set(cols.map(c => c.length), head);
+    let at = head + cols.length;
     for (const c of cols) { view.set(c, at); at += c.length; }
-    const status = invoke('call_batch', [id]);
+    const status = invoke(wantStats ? 'call_batch_stats' : 'call_batch', [id]);
     if (status !== STATUS.OK) {
       const detail = invoke('error_ptr');
       throw new UnitsGlueError(status, text(invoke('status_name', [status])), '', text(detail + 80, 128));
@@ -273,10 +302,11 @@ export async function load(source) {
     const rows = Math.max(0, ...cols.map(c => c.length));
     const resultPtr = invoke('result_ptr'), resultLen = invoke('result_len');
     const out = new Float64Array(memory.buffer, resultPtr, resultLen);
-    /** @type {Record<string, Float64Array | Int32Array>} */
+    /** @type {Record<string, Float64Array | Int32Array | object>} */
     const result = {};
     names.forEach((name, i) => { result[name] = out.slice(i * rows, (i + 1) * rows); });
     result.status = Int32Array.from(out.subarray(names.length * rows, (names.length + 1) * rows));
+    if (wantStats) result.statistics = statsRead(handle, names);
     return Object.freeze(result);
   };
   /** @type {Record<string, Function>} */
@@ -297,6 +327,20 @@ export async function load(source) {
     }
     const result = invoke('result_ptr');
     return /** @type {number} */ (new Float64Array(memory.buffer, result, 1)[0]);
+  };
+  /**
+   * Merge two statistics of a bulk call (the parts of two workers) into new statistics. The merge is
+   * done in the module; the arguments do not change.
+   * @param {{handle: number, columns: Record<string, object>}} a @param {{handle: number, columns: Record<string, object>}} b
+   */
+  bulk.mergeStatistics = (a, b) => {
+    const names = Object.keys(a.columns);
+    const handle = invoke('stats_new', [names.length]);
+    for (const part of [a, b]) {
+      const status = invoke('stats_merge', [handle, part.handle]);
+      if (status !== STATUS.OK) throw new UnitsGlueError(status, text(invoke('status_name', [status])), '', text(invoke('error_ptr') + 80, 128));
+    }
+    return statsRead(handle, names);
   };
   for (const [member, , id, names] of BULK) {
     bulk[member] = (/** @type {Array<Float64Array | number>} */ ...columns) => bulkCall(id, names, columns);
