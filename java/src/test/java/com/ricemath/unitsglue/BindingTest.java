@@ -178,6 +178,64 @@ public final class BindingTest {
         System.out.println("Java bulk: passed");
     }
 
+    private static boolean near(double a, double b) {
+        return Math.abs(a - b) <= 1e-9 * Math.max(1.0, Math.abs(b));
+    }
+
+    private static int[] statsCall(double[] values, int ft, int m, BulkStatistics stats, long first, double[] out) {
+        int[] status = new int[values.length];
+        int code = stats == null
+                ? UnitsGlue.callBatch(0, new double[][]{values, {ft}, {m}}, new double[][]{out}, status)
+                : UnitsGlue.callBatchStats(0, new double[][]{values, {ft}, {m}}, new double[][]{out}, status, stats, first);
+        check(code == 0, "stats call code " + code);
+        return status;
+    }
+
+    private static void statistics() {
+        // Given a column with one bad row, when callBatchStats runs, then the named fields equal a plain sum.
+        int ft = unitIndex("ft"), m = unitIndex("m"), n = 1000;
+        double[] values = new double[n], out = new double[n], plain = new double[n];
+        for (int i = 0; i < n; i++) values[i] = (i % 37) * 0.25 + i * 0.001;
+        values[7] = Double.NaN;
+        BulkStatistics stats = new BulkStatistics(1);
+        int[] status = statsCall(values, ft, m, stats, 0, out);
+        statsCall(values, ft, m, null, 0, plain);
+        check(java.util.Arrays.equals(out, plain), "results do not change with statistics");
+        double sum = 0, min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
+        int good = 0;
+        for (int i = 0; i < n; i++) {
+            if (status[i] != 0) continue;
+            good++;
+            sum += out[i];
+            min = Math.min(min, out[i]);
+            max = Math.max(max, out[i]);
+        }
+        double mean = sum / good, sq = 0;
+        for (int i = 0; i < n; i++) if (status[i] == 0) sq += (out[i] - mean) * (out[i] - mean);
+        BulkStatistics.Column c = stats.column(0);
+        check(c.count() == good && c.failed() == 1, "count and failed");
+        check(near(c.mean(), mean) && near(c.stdDev(), Math.sqrt(sq / (good - 1))), "mean and std dev");
+        check(c.min() == min && c.max() == max && out[(int) c.minRow()] == min && out[(int) c.maxRow()] == max, "extremes");
+        // Given two halves, when merged, then the merge equals the joined input; the C merge agrees.
+        BulkStatistics a = new BulkStatistics(1), b = new BulkStatistics(1);
+        statsCall(java.util.Arrays.copyOfRange(values, 0, 400), ft, m, a, 0, new double[400]);
+        statsCall(java.util.Arrays.copyOfRange(values, 400, n), ft, m, b, 400, new double[n - 400]);
+        BulkStatistics.Column merged = BulkStatistics.merge(a, b).column(0);
+        check(merged.count() == c.count() && merged.failed() == c.failed() && near(merged.mean(), c.mean())
+                && near(merged.stdDev(), c.stdDev()) && merged.minRow() == c.minRow() && merged.maxRow() == c.maxRow(), "merge");
+        check(UnitsGlue.statsMerge(a, b) == 0 && a.column(0).count() == c.count() && near(a.column(0).mean(), c.mean()), "statsMerge");
+        // Given an empty input or one element, then the fields are the edge case of the C library.
+        BulkStatistics empty = new BulkStatistics(1), one = new BulkStatistics(1);
+        statsCall(new double[0], ft, m, empty, 0, new double[0]);
+        BulkStatistics.Column e = empty.column(0);
+        check(e.count() == 0 && e.failed() == 0 && Double.isNaN(e.mean()) && Double.isNaN(e.stdDev()) && Double.isNaN(e.min()), "empty");
+        double[] one1 = new double[1];
+        statsCall(new double[]{2.0}, ft, m, one, 0, one1);
+        BulkStatistics.Column f = one.column(0);
+        check(f.count() == 1 && near(f.mean(), one1[0]) && Double.isNaN(f.stdDev()) && f.min() == f.max(), "one element");
+        System.out.println("Java bulk statistics: passed");
+    }
+
     private static int unitIndex(String symbol) {
         // The metre is row 0 of the unit table; find the row whose conversion to metres equals the plain call.
         double want = UnitsGlue.convert(1.0, UnitsGlue.findUnit(symbol), UnitsGlue.findUnit("m"));
@@ -202,6 +260,7 @@ public final class BindingTest {
         singlePrecisionRecords();
         threads();
         bulk();
+        statistics();
         check(System.nanoTime() - start < 60_000_000_000L, "Binding checks exceeded one minute");
         System.out.println("Java binding checks passed");
     }
