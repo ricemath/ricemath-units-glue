@@ -710,23 +710,9 @@ step "Python: wheel build (maturin, pyo3), install and replay"
 require_tool maturin
 rm -rf target/wheels target/wheel-venv target/wheel-run
 gate_root="$PWD"
-cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+bash tools/python/stage_licences.sh
 (cd python && CARGO_TARGET_DIR="$gate_root/target/pyo3" maturin build --release --offline --locked --out "$gate_root/target/wheels")
-python3 -I - "$gate_root/target/wheels" "$gate_root" <<'PY_WHEEL_LICENCE'
-import sys, zipfile
-from pathlib import Path
-import glob
-wheel = glob.glob(sys.argv[1] + "/*.whl")
-assert len(wheel) == 1, wheel
-root = Path(sys.argv[2])
-with zipfile.ZipFile(wheel[0]) as z:
-    names = z.namelist()
-    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        hits = [n for n in names if n.endswith("/" + name) or n == name]
-        assert len(hits) == 1, f"wheel has {hits} for {name}"
-        if z.read(hits[0]) != (root / name).read_bytes():
-            raise SystemExit(f"wheel {name} differs from the root file")
-PY_WHEEL_LICENCE
+python3 -I tools/python/check_wheel_licences.py "$gate_root/target/wheels"
 rm -f python/LICENSE-MIT python/LICENSE-APACHE python/NOTICE
 shopt -s nullglob
 wheels=(target/wheels/*.whl)
