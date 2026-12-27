@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- NOTICE carries the licence texts of the crates that compiled packages contain (section "Licence texts of the code that compiled packages contain"); libm is MIT only. The gate checks NOTICE with tools/third_party_notices.py --check. Wheels carry LICENSE-MIT, LICENSE-APACHE and NOTICE.
 - Gate: a fault in the Ada test project or sources now fails the gate with the compiler message instead of printing SKIPPED; only a missing gprbuild skips, and a missing AUnit exits 1.
 - `convert_table` in C (`rm_unitsglue_convert_table`), WebAssembly (`convertTable`, call number 17; the measured calls are now numbers 18 and 19) and Python (`convert_table`).
 

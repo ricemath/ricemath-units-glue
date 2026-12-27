@@ -749,6 +749,19 @@ mkdir -p target/wheel-run
     "$gate_root/python/pyo3/tests/wheel" "$gate_root/python/tests/test_replay.py" "$gate_root/python/tests/test_threads_four.py"
 )
 
+step "Licence files: the npm package and the C archive carry NOTICE (standard-library check)"
+python3 -I - <<'PY_COPIES'
+import json
+from pathlib import Path
+root = Path(".")
+npm = json.loads((root / "wasm/js/package.json").read_text(encoding="utf-8"))["files"]
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    assert name in npm, f"wasm/js/package.json files lacks {name}"
+for script in ("wasm/build-npm.sh", ".github/workflows/c-release.yml"):
+    text = (root / script).read_text(encoding="utf-8")
+    assert "NOTICE" in text, f"{script} does not copy NOTICE"
+PY_COPIES
+
 step "Python: keep.rs matches the C header, free-threaded check, source package"
 python3 -I tools/gen_keep.py --check
 cargo check --offline --locked $J "${pyo3_cargo[@]}" --no-default-features --features free-threaded
