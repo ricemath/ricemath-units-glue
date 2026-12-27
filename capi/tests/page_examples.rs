@@ -44,7 +44,7 @@ fn library() -> Result<PathBuf, Box<dyn Error>> {
                 root().join(path)
             }
         })
-        .unwrap_or_else(|| root().join("target"));
+        .map_or_else(|| root().join("target"), |path| path);
     let name = format!("{}ricemath_units_glue_capi.a", std::env::consts::DLL_PREFIX);
     let release = std::env::current_exe()?
         .ancestors()

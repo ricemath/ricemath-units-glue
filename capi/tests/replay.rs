@@ -1457,7 +1457,7 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
                 root.join(path)
             }
         })
-        .unwrap_or_else(|| root.join("target"));
+        .map_or_else(|| root.join("target"), |path| path);
     let release = target_dir.join("release");
     let library_name = format!(
         "{}ricemath_units_glue_capi.{}",

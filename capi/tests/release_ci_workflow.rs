@@ -72,10 +72,16 @@ fn check_c_test_coverage(text: &str) -> Result<(), String> {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .ok_or("non-UTF8 C test filename")?;
-            if !exception_names.contains(&file)
-                && !text.contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
-            {
-                return Err(format!("{file}: no native C test job or exception"));
+            for name in ["native", "musl", "emulated"] {
+                let body = job(text, name);
+                let command = if name == "emulated" {
+                    "cross test --release --locked --target ${{ matrix.target }} -p \"$LIB_CAPI_PACKAGE\""
+                } else {
+                    "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\""
+                };
+                if !body.contains(command) && !exception_names.contains(&file) {
+                    return Err(format!("{file}: no {name} C test job or exception"));
+                }
             }
         }
     }
