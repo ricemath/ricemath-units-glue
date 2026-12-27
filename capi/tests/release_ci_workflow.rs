@@ -26,7 +26,17 @@ fn check_c_test_coverage(text: &str) -> Result<(), String> {
         if !runs_all {
             return Err(format!("{name}: does not run all C package test targets"));
         }
-        if body.contains("--test ") {
+        let command = body
+            .lines()
+            .find(|line| {
+                if name == "emulated" {
+                    line.contains("cross test --release --locked --target")
+                } else {
+                    line.contains("cargo test --release --locked -p")
+                }
+            })
+            .ok_or_else(|| format!("{name}: C package test command is not a standalone step"))?;
+        if command.contains("--test ") {
             return Err(format!(
                 "{name}: C package test command filters test targets"
             ));
