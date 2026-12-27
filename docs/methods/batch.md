@@ -22,7 +22,7 @@ Builds a `Converter` for the pair `from`, `to`.
 
 Steps in the code: `conversion(from, to)`; the ratio fraction rounded to the float type; for `pi != 0` multiply by `pi^pi` and refuse a ratio that is not finite or below the smallest normal number; round the zero point. Any rounding failure is `NoValue`. Errors of `conversion` pass through.
 
-Source: as for `conversion`; NIST SP 811 was not read; the function is listed as a gap.
+Source: as for `conversion`.
 
 ## convert_slice
 

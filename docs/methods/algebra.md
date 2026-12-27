@@ -58,4 +58,4 @@ Equation: `ratio = f_from / f_to`; `pi = p_from - p_to`; `zero = (o_to f_to) / f
 
 Steps in the code: the dimensions must be equal (`DimensionMismatch`); `rational::div` for the ratio; a nonzero `pi` with an affine unit gives `NoValue` (the zero point is not rational); the zero point from `rational::mul`, `rational::div` and `rational::sub`.
 
-Source: the factors and the temperature zero points come from NIST SP 811 and the SI Brochure. Neither text was read; the function is listed as a gap.
+Source: NIST SP 811 (2008), Sec. 4.2.1.1 and Appendix B.8 (printed p. 48), read directly: T0 = 273.15 K, t/ºC = (t/ºF − 32)/1.8, T/K = (t/ºF + 459.67)/1.8, T/K = (T/ºR)/1.8. The zero points and the temperature factors of the code agree. The other factors were not compared in this run.

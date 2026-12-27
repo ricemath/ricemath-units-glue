@@ -292,7 +292,6 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 /// # References
 ///
 /// - Same method as `convert`.
-/// - Gap: same method as convert; NIST SP 811 was not read.
 pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error> {
     if !value.is_finite() {
         return Err(invalid("value", "must be finite"));
