@@ -39,7 +39,8 @@ class AddIn(unohelper.Base, XUnitsGlue):
 
 
 def _method(name: str, matrix: object) -> Callable[..., object]:
-    def run(_self: object, *args: object) -> object:
+    def run(self: AddIn, *args: object) -> object:
+        del self
         result = _tuples(bridge.call(name, *args))
         if matrix and not isinstance(result, tuple):
             return ((result,),)  # an error text in the cell of a function that returns an array

@@ -25,11 +25,21 @@ unitsglue_table = importlib.import_module("unitsglue_table")
 def _xml_nodes(text: bytes) -> set[str]:
     """Parse repository XML and collect the names of its node elements."""
     nodes = set()
-    parser = ParserCreate()
+    parser = ParserCreate(namespace_separator=" ")
+    parser.namespace_prefixes = True
 
     def start(name: str, attributes: dict[str, str]) -> None:
-        if name == "node":
-            nodes.add(attributes.get("oor:name", ""))
+        if name.rsplit(" ", 1)[-1] == "node":
+            nodes.add(
+                next(
+                    (
+                        value
+                        for key, value in attributes.items()
+                        if key.rsplit(" ", 2)[-2:] == ["name", "oor"]
+                    ),
+                    "",
+                )
+            )
 
     parser.StartElementHandler = start
     final = True

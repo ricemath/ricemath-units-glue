@@ -194,12 +194,13 @@ from xml.parsers.expat import ExpatError
 files = runpy.run_path('libreoffice/tests/files_check.py')
 nodes = files['_xml_nodes']
 assert nodes(b'<root xmlns:oor="urn:test"><node oor:name="x"/><node/></root>') == {'x', ''}
-try:
-    nodes(b'<root>')
-except ExpatError:
-    pass
-else:
-    raise AssertionError('incomplete XML accepted')
+for malformed in (b'<root>', b'<unknown:root/>'):
+    try:
+        nodes(malformed)
+    except ExpatError:
+        pass
+    else:
+        raise AssertionError('malformed XML accepted')
 
 helpers = runpy.run_path('libreoffice/tests/soffice_test.py')
 bridge = helpers['bridge']
