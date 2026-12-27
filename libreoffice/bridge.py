@@ -1,7 +1,6 @@
-"""Calls of the C library of capi/ for the LibreOffice Calc functions (ctypes, standard library only).
+"""Call the C library of capi/ for Calc (ctypes, standard library only).
 
-A Calc add-in cannot raise a readable error: an exception shows only a number code. So a failure of the
-library is a text that starts with "#", gives the error kind and names the argument, for example
+A Calc exception shows only a number code. A library failure is a text that starts with "#", gives the error kind and names the argument, for example
 "#INVALID_INPUT: value". The library is loaded once.
 """
 
@@ -14,7 +13,10 @@ import math
 import platform
 import sys
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 _HERE = Path(__file__).absolute().parent
 _SYSTEMS = {"linux": "linux", "windows": "windows", "darwin": "macos"}
@@ -512,7 +514,7 @@ def find_argument(krate: str, function: str, variant: str, name: str) -> tuple[l
     return (_argument_row(out),)
 
 
-def check_argument(argument: str, unit: object) -> tuple[list[object], ...]:
+def check_argument(argument: object, unit: object) -> tuple[list[object], ...]:
     """Check a unit against a stated argument."""
     cells = _cells(argument, "argument")
     if len(cells) != 20:
@@ -520,7 +522,9 @@ def check_argument(argument: str, unit: object) -> tuple[list[object], ...]:
         raise Failure(kind, "argument")
     keep = [_bytes(str(c), "argument") for c in cells[:6]]
     arg = Argument()
-    for field, raw in zip(("krate", "function", "variant", "name", "stated", "expression"), keep, strict=False):
+    fields = ("krate", "function", "variant", "name", "stated", "expression")
+    for i, field in enumerate(fields):
+        raw = keep[i]
         setattr(
             arg, field, Text(ctypes.cast(ctypes.c_char_p(raw), ctypes.c_void_p).value, len(raw))
         )
@@ -539,7 +543,7 @@ def check_argument(argument: str, unit: object) -> tuple[list[object], ...]:
 
 
 def _table() -> ModuleType:
-    """Return the generated function table (next to this file in the extension, else in generated/)."""
+    """Return the generated function table, next to this file or in generated/."""
     generated = _HERE / "generated"
     if generated.is_dir() and str(generated) not in sys.path:
         sys.path.append(str(generated))

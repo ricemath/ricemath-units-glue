@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 import unohelper
 
@@ -31,11 +33,12 @@ def _tuples(value: object) -> object:
 class AddIn(unohelper.Base, XUnitsGlue):
     """The add-in object that Calc creates."""
 
-    def __init__(self: object, ctx: object) -> None:
+    def __init__(self, ctx: object) -> None:
+        """Store the component context supplied by LibreOffice."""
         self.ctx = ctx
 
 
-def _method(name: str, matrix: bool) -> Callable[..., object]:
+def _method(name: str, matrix: object) -> Callable[..., object]:
     def run(_self: object, *args: object) -> object:
         result = _tuples(bridge.call(name, *args))
         if matrix and not isinstance(result, tuple):

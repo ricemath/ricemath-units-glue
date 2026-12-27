@@ -1,13 +1,15 @@
 """Test with LibreOffice: install the .oxt in a temporary profile, convert a generated .fods to csv.
 
-Usage: soffice_test.py EXTENSION.oxt. Prints "LibreOffice test not run: soffice is not installed" and
+Usage: soffice_test.py EXTENSION.oxt. Prints the missing-soffice message and
 exits 0 when soffice or unopkg is not on PATH.
 """
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import importlib
+import locale
 import shutil
 import subprocess
 import sys
@@ -35,7 +37,7 @@ ARG_ROW = "[.$C$2:.$V$2]"
 def cases() -> tuple[
     list[tuple[str, list[str], list[object], int, int]], tuple[object, ...], tuple[object, ...]
 ]:
-    """Return (method, formula arguments, python arguments, row, column): one case or more for each function."""
+    """Return cases (method, formula arguments, Python arguments, row, column) and data."""
     unit_text = "m/s"
     unit_row = bridge.call("parseUnit", unit_text)[0]
     arg = bridge.call("findArgument", "ricemath-psychro", "calc_from_rel_hum", "si", "pressure")
@@ -97,9 +99,13 @@ def cases() -> tuple[
 
 
 def cell(row: int, col: int, value: object) -> str:
-    """Return a data cell."""
+    """Return a data cell; row and col retain the caller coordinate interface."""
+    del row, col
     if isinstance(value, str):
-        return f'<table:table-cell office:value-type="string"><text:p>{value.replace("&", "&amp;")}</text:p></table:table-cell>'
+        return (
+            '<table:table-cell office:value-type="string"><text:p>'
+            f"{value.replace('&', '&amp;')}</text:p></table:table-cell>"
+        )
     return f'<table:table-cell office:value-type="float" office:value="{float(value)!r}"/>'
 
 
@@ -108,7 +114,7 @@ def fods(
     unit_cells: tuple[object, ...],
     arg_cells: tuple[object, ...],
 ) -> str:
-    """Return the flat file text: row 1 and 2 hold data in columns C on, the formulas are in column A."""
+    """Return flat file text with data in columns C onward and formulas in column A."""
     pad = "<table:table-cell/><table:table-cell/>"
     rows = [
         "<table:table-row>"
@@ -133,13 +139,15 @@ def fods(
         scalar = isinstance(bridge.call(method, *_py), (str, float))
         formula = "of:=" + inner if scalar else f"of:=INDEX({inner};{row + 1};{col + 1})"
         rows.append(
-            f"<table:table-row><table:table-cell table:formula={quoteattr(formula)}/></table:table-row>"
+            "<table:table-row><table:table-cell "
+            f"table:formula={quoteattr(formula)}/></table:table-row>"
         )
     body = "".join(rows)
     return (
         f'<?xml version="1.0" encoding="UTF-8"?>\n<office:document {NS} office:version="1.2" '
         'office:mimetype="application/vnd.oasis.opendocument.spreadsheet"><office:body><office:spreadsheet>'
-        f'<table:table table:name="Sheet1">{body}</table:table></office:spreadsheet></office:body></office:document>\n'
+        f'<table:table table:name="Sheet1">{body}</table:table>'
+        "</office:spreadsheet></office:body></office:document>\n"
     )
 
 
@@ -163,53 +171,71 @@ def same(actual: str, want: object) -> bool:
     return actual == str(want)
 
 
+async def _run_process(args: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run the resolved office tool with captured text and the existing timeout."""
+    process = await asyncio.create_subprocess_exec(
+        *args,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=300)
+    except asyncio.TimeoutError:
+        process.kill()
+        await process.communicate()
+        raise subprocess.TimeoutExpired(args, 300) from None
+    encoding = locale.getpreferredencoding(False)
+    return subprocess.CompletedProcess(
+        args,
+        process.returncode,
+        stdout.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
+        stderr.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
+    )
+
+
 def main(argv: list[str]) -> int:
     """Run the test; return the exit code."""
     soffice, unopkg = shutil.which("soffice"), shutil.which("unopkg")
     if soffice is None or unopkg is None:
         print("LibreOffice test not run: soffice is not installed")
         return 0
-    oxt = os.path.abspath(argv[0])
+    oxt = str(Path(argv[0]).absolute())
     if len(argv) > 1:
         bridge.load(argv[1])
     with tempfile.TemporaryDirectory() as tmp:
-        profile = "-env:UserInstallation=file://" + os.path.join(tmp, "profile")
-        run = subprocess.run(
-            [unopkg, "add", "-f", "-s", profile, oxt],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            check=False,
+        profile = "-env:UserInstallation=file://" + str(Path(tmp) / "profile")
+        run = asyncio.run(
+            _run_process(
+                [unopkg, "add", "-f", "-s", profile, oxt],
+            )
         )
         if run.returncode != 0:
             print("unopkg failed:", run.stdout, run.stderr)
             return 1
         case_list, unit_cells, arg_cells = cases()
-        path = os.path.join(tmp, "cells.fods")
-        with open(path, "w", encoding="utf-8") as f:
+        path = Path(tmp) / "cells.fods"
+        with path.open("w", encoding="utf-8") as f:
             f.write(fods(case_list, unit_cells, arg_cells))
-        run = subprocess.run(
-            [
-                soffice,
-                "--headless",
-                "--norestore",
-                profile,
-                "--convert-to",
-                "csv",
-                "--outdir",
-                tmp,
-                path,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            check=False,
+        run = asyncio.run(
+            _run_process(
+                [
+                    soffice,
+                    "--headless",
+                    "--norestore",
+                    profile,
+                    "--convert-to",
+                    "csv",
+                    "--outdir",
+                    tmp,
+                    str(path),
+                ],
+            )
         )
-        out = os.path.join(tmp, "cells.csv")
-        if run.returncode != 0 or not Path(out).exists():
+        out = Path(tmp) / "cells.csv"
+        if run.returncode != 0 or not out.exists():
             print("soffice failed:", run.stdout, run.stderr)
             return 1
-        with open(out, encoding="utf-8", newline="") as f:
+        with out.open(encoding="utf-8", newline="") as f:
             lines = list(csv.reader(f))
     offset = 3
     bad = 0

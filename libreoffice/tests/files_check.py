@@ -1,4 +1,4 @@
-"""Check the files of the extension: XML well-formed, each IDL method has a Python method and an xcu node.
+"""Check XML syntax and each IDL method against the Python methods and xcu nodes.
 
 Usage: files_check.py. Needs no LibreOffice and no library. Exit code 0 when all checks pass.
 """
@@ -10,9 +10,8 @@ import importlib
 import json
 import re
 import sys
-import xml.dom.minidom
 from pathlib import Path
-from xml.parsers.expat import ExpatError
+from xml.parsers.expat import ExpatError, ParserCreate
 
 SRC = Path(__file__).resolve().parent.parent
 ROOT = SRC.parent
@@ -21,6 +20,20 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(GEN))
 build_oxt = importlib.import_module("build_oxt")
 unitsglue_table = importlib.import_module("unitsglue_table")
+
+
+def _xml_nodes(text: bytes) -> set[str]:
+    """Parse repository XML and collect the names of its node elements."""
+    nodes = set()
+    parser = ParserCreate()
+
+    def start(name: str, attributes: dict[str, str]) -> None:
+        if name == "node":
+            nodes.add(attributes.get("oor:name", ""))
+
+    parser.StartElementHandler = start
+    parser.Parse(text, True)
+    return nodes
 
 
 def _xml_problems() -> list[str]:
@@ -34,19 +47,18 @@ def _xml_problems() -> list[str]:
     ):
         try:
             if text is None:
-                xml.dom.minidom.parse(str(GEN / name))
+                _xml_nodes((GEN / name).read_bytes())
             else:
-                xml.dom.minidom.parseString(text.encode())
+                _xml_nodes(text.encode())
         except (ExpatError, OSError) as e:
             problems.append(f"{name} is not well-formed: {e}")
     return problems
 
 
 def _method_problems(methods: list[str]) -> list[str]:
-    """Return a problem text for each IDL method that lacks an xcu node, a table row or a function."""
+    """Report IDL methods that lack an xcu node, table row or function."""
     problems = []
-    xcu = xml.dom.minidom.parse(str(GEN / "addin.xcu"))
-    nodes = {n.getAttribute("oor:name") for n in xcu.getElementsByTagName("node")}
+    nodes = _xml_nodes((GEN / "addin.xcu").read_bytes())
     tree = ast.parse((SRC / "bridge.py").read_text(encoding="utf-8"), feature_version=(3, 8))
     defs = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     table = {f[1] for f in unitsglue_table.FUNCTIONS}

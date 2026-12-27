@@ -1,6 +1,6 @@
 """Replay the f64 fixture rows through bridge.py: plain Python, no LibreOffice.
 
-Usage: replay.py [LIBRARY]. A row passes when the result agrees at the tolerance of the other bindings
+Usage: replay.py [LIBRARY]. A row passes at the tolerance of the other bindings
 (route O bound; route X bound plus the distance of x from o) or when the error is the expected one.
 """
 
@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import importlib
 import re
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 import sys
 
 HERE = Path(__file__).absolute().parent
@@ -35,7 +38,7 @@ def rows() -> Iterator[dict[str, str]]:
             if header is None:
                 header = cells
             else:
-                yield dict(zip(header, cells))
+                yield {header[i]: cell for i, cell in enumerate(cells[: len(header)])}
 
 
 def text_of(spec: str) -> str:
