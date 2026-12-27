@@ -12,7 +12,8 @@ LIB="$PWD/target/release/libricemath_units_glue_capi.so"
 mkdir -p target/vb/nosrc
 for project in vb/tests/RiceMath.UnitsGlue.Vb.Tests.vbproj vb/example/Example.vbproj; do
   dotnet restore "$project" -p:ArtifactsPath="$PWD/target/vb" -p:RestoreSources="$PWD/target/vb/nosrc"
-  dotnet build "$project" -c Release --no-restore -p:ArtifactsPath="$PWD/target/vb" -warnaserror
+  # Keep both the C# and VB compilers in this process's filesystem sandbox.
+  dotnet build "$project" -c Release --no-restore -p:ArtifactsPath="$PWD/target/vb" -p:UseSharedCompilation=false -warnaserror
 done
 
 RICEMATH_UNITS_GLUE_LIB="$LIB" dotnet target/vb/bin/RiceMath.UnitsGlue.Vb.Tests/release/RiceMath.UnitsGlue.Vb.Tests.dll target/java/fixture_results.tsv "$PWD"

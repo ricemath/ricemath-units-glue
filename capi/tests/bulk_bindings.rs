@@ -306,11 +306,16 @@ fn c_library() -> Option<PathBuf> {
         .output()
         .ok()?;
     let text = String::from_utf8_lossy(&built.stdout).into_owned();
+    let library_name = format!(
+        "{}ricemath_units_glue_capi.{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_EXTENSION
+    );
     let found = text.lines().rev().find_map(|line| {
-        let end = line.find(".so\"")? + 3;
+        let end = line.find(&library_name)? + library_name.len();
         let start = line.get(..end)?.rfind('"')? + 1;
         let path = PathBuf::from(line.get(start..end)?);
-        (path.file_name()? == "libricemath_units_glue_capi.so" && path.is_file()).then_some(path)
+        (path.file_name()?.to_str()? == library_name && path.is_file()).then_some(path)
     });
     if found.is_none() {
         skip("the C library did not build");
