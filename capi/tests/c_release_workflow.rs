@@ -173,12 +173,17 @@ fn page_has_archive_table() -> Result<(), String> {
     Ok(())
 }
 
+use core::fmt::Write as _;
+
 fn public_headers() -> Result<Vec<String>, String> {
     let mut names = Vec::new();
     for entry in fs::read_dir(root().join("capi/include")).map_err(|e| e.to_string())? {
         let name = entry.map_err(|e| e.to_string())?.file_name();
         let name = name.to_string_lossy().to_string();
-        if name.ends_with(".h") {
+        let is_header = std::path::Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("h"));
+        if is_header {
             names.push(name);
         }
     }
@@ -204,7 +209,9 @@ fn stage_copies_every_public_header() -> Result<(), String> {
     let text = workflow().map_err(|e| e.to_string())?;
     assert!(text.contains("cp capi/include/*.h \"$package/include/\""));
     assert!(!text.contains("cp capi/include/\"$LIB_HEADER\""));
-    assert!(!public_headers()?.is_empty());
+    if public_headers()?.is_empty() {
+        return Err("no public header in capi/include/".to_string());
+    }
     Ok(())
 }
 
@@ -221,11 +228,11 @@ fn test_step_compares_archive_with_headers() -> Result<(), String> {
 #[test]
 fn every_header_is_in_a_full_listing() -> Result<(), String> {
     let headers = public_headers()?;
-    let listing: String = headers
-        .iter()
-        .map(|h| format!("ricemath-units-glue-capi-1.0.0-x/include/{h}\n"))
-        .collect();
-    assert!(missing_headers(&listing, &headers).is_empty());
+    let mut listing = String::new();
+    for h in &headers {
+        let _ = writeln!(listing, "ricemath-units-glue-capi-1.0.0-x/include/{h}");
+    }
+    assert_eq!(missing_headers(&listing, &headers), Vec::<String>::new());
     Ok(())
 }
 
@@ -233,11 +240,10 @@ fn every_header_is_in_a_full_listing() -> Result<(), String> {
 fn archive_without_a_header_is_reported() -> Result<(), String> {
     let headers = public_headers()?;
     let first = headers.first().ok_or("no public header")?;
-    let listing: String = headers
-        .iter()
-        .skip(1)
-        .map(|h| format!("pkg/include/{h}\n"))
-        .collect();
+    let mut listing = String::new();
+    for h in headers.iter().skip(1) {
+        let _ = writeln!(listing, "pkg/include/{h}");
+    }
     assert_eq!(missing_headers(&listing, &headers), vec![first.clone()]);
     Ok(())
 }
