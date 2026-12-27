@@ -72,7 +72,7 @@ func BulkStatus(err error) int32 {
 }
 
 // bulkUnit returns the unit at an index of the unit table, given as a real number.
-func bulkUnit(index float64) (*Unit, int32) {
+func bulkUnit(index float64) (unit *Unit, status int32) {
 	if index >= 0 && index < float64(len(lookupUnits)) && index == math.Trunc(index) {
 		return &lookupUnits[int(index)].Unit, StatusOK
 	}
@@ -134,7 +134,7 @@ func CallBatch(function uint32, inputs, outputs [][]float64, status []int32) err
 	return nil
 }
 
-func bulkRow(id uint32, v [4]float64) ([2]float64, int32) {
+func bulkRow(id uint32, v [4]float64) (out [2]float64, status int32) {
 	switch id {
 	case 0:
 		if !isFinite(v[0]) {
