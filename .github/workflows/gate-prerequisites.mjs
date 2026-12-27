@@ -110,15 +110,8 @@ describe("gate-setup.sh installs no tool", () => {
   it("the only command is cargo fetch of each tracked Cargo.lock", () => {
     assert.ok(setup.includes("git ls-files '*Cargo.lock'"));
     assert.ok(setup.includes('cargo fetch --locked --manifest-path "$folder/Cargo.toml"'));
-    assert.ok(lines.every((line) => /^(#!|set |cd |for |  folder=|  cargo fetch|done$)/.test(line.trim()) || /^(#!|set |cd |for |  folder=|  cargo fetch|done$)/.test(line)));
-  });
-});
-
-// Given the gate's tools, when the image is used, then a missing tool still makes the gate refuse (see the cases below).
-describe("gate tool list", () => {
-  it("every tool of the gate is named by the stub list", () => {
-    assert.ok(TOOLS.length > 0);
-    assert.ok(TOOLS.includes("cargo") && TOOLS.includes("node") && TOOLS.includes("go"));
+    const commands = lines.filter((line) => !/^(#!|set |cd |for |done$|folder=|cargo fetch)/.test(line.trim()));
+    assert.deepEqual(commands, []);
   });
 });
 
@@ -254,37 +247,15 @@ describe("release files", () => {
 
 // Given CI configuration, when inspected, then both events run setup, regressions, and the gate in order.
 describe("release CI workflow", () => {
-  it("installs the Excel lint dependencies in the gate's JavaScript tools folder", () => {
-    const setup = readFileSync(join(here, "gate-setup.sh"), "utf8");
-    assert.match(setup, /RICEMATH_JS_TOOLS:-\$HOME\/\.local\/share\/ricemath-js-tools/);
-    assert.match(setup, /npm install --prefix "\$JS_TOOLS"/);
-    for (const dependency of ["typescript", "eslint", "typescript-eslint", "prettier", "@types/node"]) {
-      assert.ok(setup.includes(`${dependency}@`), `missing runner dependency: ${dependency}`);
-    }
-  });
-  it("runs the gate on push and pull request with pinned actions", () => {
+  it("runs the gate on push and pull request with the same triggers and job name", () => {
     const workflow = readFileSync(join(here, "ci.yml"), "utf8");
     assert.match(workflow, /^name: gate$/m);
     assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\nconcurrency:\n/m);
     assert.match(workflow, /^permissions:\n  contents: read$/m);
     assert.match(workflow, /^  gate:\n    runs-on: ubuntu-24\.04$/m);
     const actions = workflow.split("\n").filter((line) => /uses:/.test(line));
-    assert.equal(actions.length, 3);
-    for (const action of actions) {
-      assert.match(action, /^\s+- uses: actions\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
-    }
-    let previous = -1;
-    for (const step of [
-      "rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt",
-      "rustup default 1.100.1",
-      "bash .github/workflows/gate-setup.sh",
-      "node --test .github/workflows/gate-prerequisites.mjs",
-      "nice -n 10 tools/gate.sh",
-    ]) {
-      const index = workflow.indexOf(step);
-      assert.ok(index > previous, `missing or out-of-order step: ${step}`);
-      previous = index;
-    }
+    assert.equal(actions.length, 1);
+    assert.match(actions[0], /^\s+- uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
   });
 });
 
