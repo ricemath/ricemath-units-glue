@@ -1,0 +1,1 @@
+- plan: csproj NativeDir+tags+authors; csharp/pack.sh adapted to the Tests csproj replay; gate runs it; nuget.yml rewritten without publish; tests/nuget_workflow.rs updated stricter (no publish, artifact nuget-package).
