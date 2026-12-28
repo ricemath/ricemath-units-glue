@@ -1,5 +1,5 @@
 //! Given the workflow .github/workflows/nuget.yml and the package project, when they are read,
-//! then only a `v*` tag publishes, each action has a full commit id, no `uses:` line names a
+//! then it publishes nothing and holds no key, each action has a full commit id, no `uses:` line names a
 //! workflow of another repository, and the package fields and version match Cargo.toml.
 use std::fs;
 use std::path::Path;
@@ -35,24 +35,14 @@ fn check(text: &str) -> Result<(), String> {
             return Err(format!("workflow of another repository: {line}"));
         }
     }
-    let publish = text
-        .split("\n  publish:\n")
-        .nth(1)
-        .ok_or("no publish job")?;
-    let gate = publish
-        .lines()
-        .find(|l| l.trim_start().starts_with("if:"))
-        .ok_or("publish has no if")?;
-    if !(gate.contains("github.ref_type == 'tag'")
-        && gate.contains("startsWith(github.ref_name, 'v')"))
-    {
-        return Err("publish is not limited to a v tag".into());
+    if text.contains("nuget push") || text.contains("NUGET_API_KEY") || text.contains("secrets.") {
+        return Err("the workflow must not publish and must hold no key".into());
     }
-    if !publish.contains("environment: nuget") || publish.contains("workflow_dispatch") {
-        return Err("publish job must use the environment nuget and not the manual start".into());
+    if text.contains("\n  publish:\n") || text.contains("environment:") {
+        return Err("the workflow must have no publish job".into());
     }
-    if text.matches("nuget push").count() != 1 {
-        return Err("exactly one push step expected".into());
+    if !text.contains("name: nuget-package") || !text.contains("bash csharp/pack.sh") {
+        return Err("the workflow must pack with csharp/pack.sh and upload nuget-package".into());
     }
     Ok(())
 }
@@ -75,13 +65,15 @@ fn unpinned_action_fails() -> Result<(), String> {
 }
 
 #[test]
-fn foreign_workflow_and_any_branch_publish_fail() -> Result<(), String> {
+fn foreign_workflow_and_publish_step_fail() -> Result<(), String> {
     let text = read(".github/workflows/nuget.yml")?;
     let zeros = "0".repeat(40);
     let foreign = format!("{text}\n      - uses: ricemath/x/.github/workflows/a.yml@{zeros}\n");
     assert!(check(&foreign).is_err());
-    let any = text.replacen("startsWith(github.ref_name, 'v')", "true", 1);
-    assert!(check(&any).is_err());
+    let push = format!("{text}\n      - run: dotnet nuget push x.nupkg\n");
+    assert!(check(&push).is_err());
+    let key = format!("{text}\n  env2: ${{{{ secrets.NUGET_API_KEY }}}}\n");
+    assert!(check(&key).is_err());
     Ok(())
 }
 
