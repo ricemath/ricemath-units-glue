@@ -588,6 +588,7 @@ PY
 dotnet restore csharp/tests/RiceMath.UnitsGlue.Tests.csproj --artifacts-path target/csharp-pkg-test --packages target/csharp-pkg-test/packages --source "$PWD/target/csharp-pkg" -p:ReplayPackageVersion="$CS_VERSION"
 dotnet build csharp/tests/RiceMath.UnitsGlue.Tests.csproj --no-restore --artifacts-path target/csharp-pkg-test -warnaserror -p:ReplayPackageVersion="$CS_VERSION"
 env -u RICEMATH_UNITS_GLUE_LIB dotnet target/csharp-pkg-test/bin/RiceMath.UnitsGlue.Tests/debug/RiceMath.UnitsGlue.Tests.dll target/csharp/fixture_results.tsv "$PWD"
+bash csharp/pack.sh
 test "$(git ls-files csharp | grep -c -E '(^|/)(obj|bin)/' || true)" = 0
 
 step "Java: required JDK tools, release 22 compilation, native replay and warning-free documentation"
