@@ -19,7 +19,7 @@ This crate has these features:
 - It has no unsafe code.
 - It has `f32` and `f64` forms.
 - It gives the same bits on every platform.
-- Its only dependency is `libm`.
+- It depends on `libm` for elementary floating-point functions and `ricemath-core` for shared fractions, uncertainty types and bulk statistics.
 
 Ada 2022: see the [Ada user guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/ada.md) for the native port.
 
