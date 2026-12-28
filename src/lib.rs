@@ -19,7 +19,9 @@
 //! and `f64`, and a unit is a run-time value. Every factor is exact (`i128` rational numbers);
 //! a float result has a stated bound. It is `no_std` without the default feature `std`. It
 //! allocates nothing. The one float function that is not IEEE arithmetic (`ldexp`) goes
-//! through `libm`, so results are the same bits on every platform.
+//! through `libm`, so results are the same bits on every platform. The crate depends on `libm`
+//! for elementary floating-point functions and on `ricemath-core` for shared fractions,
+//! uncertainty types and bulk statistics.
 //!
 //! ```
 //! use ricemath_units_glue::{product, quotient, power, root, factor_value, conversion,
