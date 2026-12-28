@@ -22,7 +22,7 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <!-- NativeDir: a folder that holds <rid>/native/<file> for each platform. csharp/pack.sh and nuget.yml set it. -->
-    <None Include="$(NativeDir)/**/*" Condition="'$(NativeDir)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(NativeDir)/**/*" Condition="'$(NativeDir)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- NativeRuntimes: a folder that holds runtimes/<rid>/native/<file>. The workflow and the gate set it. -->
     <None Include="$(NativeRuntimes)/runtimes/**/*" Condition="'$(NativeRuntimes)' != ''" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
