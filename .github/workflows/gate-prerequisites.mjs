@@ -77,7 +77,7 @@ function assertRefused(result, message) {
 // The image provides every tool, so the setup installs none; the tests that prove a missing tool fails stay below.
 describe("gate job runs in the shared image", () => {
   const workflow = readFileSync(join(here, "ci.yml"), "utf8");
-  const DIGEST = "sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046";
+  const DIGEST = "sha256:ad930e5e98f76171649eafdd00cad7a1fdb547d96f7a3e5f65a85d20c2404bc9";
   it("the job uses the image by its sha256 digest", () => {
     assert.ok(workflow.includes(`image: ghcr.io/ricemath/ricemath-gate@${DIGEST}`));
     assert.match(workflow, /^ {6}image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[0-9a-f]{64}$/m);
