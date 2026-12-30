@@ -2,6 +2,8 @@
 //! lines, pages updated, and the bulk call on a column with a bad row.
 //! The guide examples run in `tests/doc_examples.rs` (tests `bulk_guide_*`).
 
+mod joined;
+
 use ricemath_units_glue::bulk::{BULK_FUNCTIONS, call_batch};
 use ricemath_units_glue::{UNITS, convert, find_unit};
 use std::fs;
@@ -13,7 +15,7 @@ fn root() -> PathBuf {
 }
 
 fn text(rel: &str) -> String {
-    fs::read_to_string(root().join(rel)).unwrap()
+    joined::read(rel)
 }
 
 fn check(dir: &Path) -> (bool, String) {
@@ -55,7 +57,7 @@ fn changed_facts(name: &str, from: &str, to: &str) -> PathBuf {
     ] {
         let target = dir.join(rel);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
-        fs::copy(root().join(rel), target).unwrap();
+        fs::write(target, joined::read(rel)).unwrap();
     }
     let facts = text("docs/bulk-facts.json");
     assert!(facts.contains(from), "{from}");
@@ -225,13 +227,12 @@ mod statistics_languages {
     //! signature, and the documents name the statistics call of the seven languages.
 
     use ricemath_units_glue::bulk::{BulkStatistics, RunningSummary, call_batch_stats};
-    use std::fs;
     use std::path::PathBuf;
 
     const ROWS: usize = 1000;
 
     fn text(rel: &str) -> String {
-        fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel)).unwrap()
+        crate::joined::read(rel)
     }
 
     fn exists(rel: &str) -> bool {

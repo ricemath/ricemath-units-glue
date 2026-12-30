@@ -1,6 +1,8 @@
 //! Criteria 'missing citation', 'function not in table' (the gate check on a temporary tree)
 //! and 'rustdoc references' (the docs of the bulk calls in src/bulk.rs).
 
+mod joined;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -27,9 +29,9 @@ fn tree(name: &str) -> PathBuf {
         dir.join("spec/bulk/bulk.yaml"),
     )
     .unwrap();
-    fs::copy(
-        root().join("docs/missing-citations.txt"),
+    fs::write(
         dir.join("docs/missing-citations.txt"),
+        joined::read("docs/missing-citations.txt"),
     )
     .unwrap();
     for rel in [
@@ -45,7 +47,7 @@ fn tree(name: &str) -> PathBuf {
     ] {
         let to = dir.join(rel);
         fs::create_dir_all(to.parent().unwrap()).unwrap();
-        fs::copy(root().join(rel), to).unwrap();
+        fs::write(to, joined::read(rel)).unwrap();
     }
     dir
 }

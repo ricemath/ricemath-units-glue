@@ -225,8 +225,25 @@ mod tests {
         assert!(
             !include_str!("float.rs").contains(concat!("clippy::", "cast_possible_truncation"))
         );
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn narrowing_has_no_baseline_line() {
+        // The baseline is a joined file: its text comes from the tool at run time. A package has no tool.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        if !root.join("tools/parts.py").is_file() {
+            return;
+        }
+        let shown = std::process::Command::new("python3")
+            .args(["-I", "tools/parts.py", "--show", "tools/lint/baseline.txt"])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(shown.status.success());
         assert!(
-            !include_str!("../tools/lint/baseline.txt")
+            !core::str::from_utf8(&shown.stdout)
+                .unwrap()
                 .lines()
                 .any(|line| line.starts_with("src/float.rs "))
         );

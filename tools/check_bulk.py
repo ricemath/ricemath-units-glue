@@ -9,6 +9,7 @@ table. (c) The rustdoc of call_batch has a References part.
 """
 
 import argparse
+import importlib.util
 import json
 import pathlib
 import re
@@ -38,10 +39,21 @@ def cited(root: pathlib.Path) -> set[str]:
     return found
 
 
+def joined_text(root: pathlib.Path, rel: str) -> str:
+    """Return a file; a joined file that is not there is joined from its folder NAME.d/."""
+    path = root / rel
+    here = pathlib.Path(__file__).resolve().parent
+    if path.is_file() or root != here.parent or rel not in JOINED:
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+    spec = importlib.util.spec_from_file_location("parts", here / "parts.py")
+    parts = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(parts)  # type: ignore[union-attr]
+    return parts.joined(parts.here(), parts.text_of)[rel]
+
+
 def listed(root: pathlib.Path) -> set[str]:
     """Return the names in docs/missing-citations.txt."""
-    path = root / "docs" / "missing-citations.txt"
-    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    lines = joined_text(root, "docs/missing-citations.txt").splitlines()
     return {x.split("\t")[0].strip() for x in lines if x.strip() and not x.startswith("#")}
 
 
@@ -65,13 +77,13 @@ LANGUAGE_MARKS = (
     ("JavaScript", "wasm/src/lib.rs", "pub fn call_batch("),
 )
 TIMING_KEYS = {"function", "rows", "loop_ns_per_row", "bulk_ns_per_row"}
+JOINED = ("CHANGELOG.md", "docs/missing-citations.txt")
 PAGES_WITH_BULK = ("README.md", "CHANGELOG.md", "python/README.md", "docs/c-api.md")
 
 
 def read(root: pathlib.Path, rel: str) -> str:
     """Return the text of a file of the tree, or an empty text when it is missing."""
-    path = root / rel
-    return path.read_text(encoding="utf-8") if path.is_file() else ""
+    return joined_text(root, rel)
 
 
 def check_facts(root: pathlib.Path, names: list[str]) -> list[str]:

@@ -12,6 +12,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | ricemath-psychro, ricemath-fluid-friction, ricemath-ht-hx spec files | commits in `src/generated/signatures.rs` | MIT OR Apache-2.0 (same holder) | yes | the stated argument names and units (read only) |
 | SI Brochure (BIPM); NIST SP 811 | - | - | not read | the exact definitions as commonly known (`read: none`) |
 | pint, astropy.units, sympy.physics.units, uom | - | BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT OR Apache-2.0 | not read | units libraries: not read, not run, not ported |
+<!-- parts -->
 
 Values: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (Python 3.14.4, the oracle environment of the owner);
 PyYAML 6.0.3 (system Python 3.14.4). The generators call these packages for values. Their source code was

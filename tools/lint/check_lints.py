@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import importlib.util
 import json
 import os
 import re
@@ -278,13 +279,23 @@ def source_counts(root: Path, faults: list[str]) -> dict[str, int]:
     return counts
 
 
+def baseline_text(root: Path) -> str:
+    """Return the baseline: the file, or else the join of tools/lint/baseline.d/."""
+    path = root / "tools/lint/baseline.txt"
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("parts", root / "tools/parts.py")
+    parts = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(parts)  # type: ignore[union-attr]
+    return parts.joined(parts.here(), parts.text_of)["tools/lint/baseline.txt"]
+
+
 def check_counts(root: Path) -> list[str]:
     """Require exact agreement between suppression counts and the baseline."""
     faults = []
     counts = source_counts(root, faults)
     baseline = {}
-    text = (root / "tools/lint/baseline.txt").read_text(encoding="utf-8")
-    for line in significant(text):
+    for line in significant(baseline_text(root)):
         name, count = line.split()
         if name in baseline or int(count) <= 0:
             faults.append("check_lints: tools/lint/baseline.txt: duplicate or nonpositive entry")
@@ -337,6 +348,7 @@ def self_test() -> list[str]:
         shutil.copytree(
             ROOT, root, ignore=shutil.ignore_patterns(*SKIP, "__pycache__", ".ruff_cache")
         )
+        (root / "tools/lint/baseline.txt").write_text(baseline_text(root), encoding="utf-8")
         faults = check(root)
         if faults:
             return faults
@@ -397,7 +409,7 @@ def main() -> int:
         print("\n".join(faults))
         return 1
     total = sum(
-        int(line.split()[1]) for line in significant((ROOT / "tools/lint/baseline.txt").read_text())
+        int(line.split()[1]) for line in significant(baseline_text(ROOT))
     )
     print(f"lint standard v1: ok, {total} baseline exceptions")
     return 0

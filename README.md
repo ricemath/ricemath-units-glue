@@ -4,9 +4,8 @@
 
 Numbers in engineering have units: metres, feet, pounds, pascals, degrees. A mistake with a unit can ruin a result. This library helps you to avoid that mistake.
 
-<!-- bibliography:start -->Sources: 43 of 50 public functions in the register modules are complete, 7 are listed as gaps; see [the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).<!-- bibliography:end -->
+The [bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md) names the source of each function.
 
-<!-- bibliography:start -->Sources: 38 of 52 public functions in the register modules are complete, 14 are listed as gaps; see [the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).<!-- bibliography:end -->
 It knows many units and how they relate to each other. You give it a number and two units, and it gives you the number in the second unit.
 It also refuses a conversion that makes no sense, for example feet into kilograms.
 Programmers use it in their own tools, for example in a calculator for roof frames or for air conditioning.

@@ -47,6 +47,9 @@ python3 -c 'import pytest' >/dev/null 2>&1 || fail "required Python module pytes
 cargo fmt --version >/dev/null 2>&1 || fail "required tool rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required tool clippy is not installed"
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -159,7 +162,7 @@ import tempfile
 from pathlib import Path
 
 # Paths outside src/, benches/, tests/ and examples/ that the Cargo.toml include list adds for a test or build.
-EXTRA = ("tools/lint/baseline.txt",)
+EXTRA = ()
 ALLOWED = {
     "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
     "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff", *EXTRA,
@@ -264,10 +267,6 @@ python3 -I tools/third_party_notices.py --check
 
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
-
-step "user pages: functions.md and every page with the user-page line (standard-library check)"
-python3 -I tools/check_pages.py --self-test
-python3 -I tools/check_pages.py
 
 step "bulk table: citations and coverage (standard-library check)"
 python3 -I tools/check_bulk.py
@@ -885,4 +884,12 @@ cp -R r/. "$r_work/src/"
 RICEMATH_CAPI_INCLUDE="$PWD/capi/include" RICEMATH_CAPI_LIB="$PWD/target/release" R CMD INSTALL --no-docs -l "$r_work/lib" "$r_work/src" > "$r_work/install.log" 2>&1 || { cat "$r_work/install.log"; fail "R package build failed"; }
 cargo run --offline --locked $J --quiet -p ricemath-units-glue-wasm --example measured_results > "$r_work/measured_results.tsv"
 (cd r/tests && RICEMATH_MEASURED="$r_work/measured_results.tsv" RICEMATH_FIXTURES="$PWD/../../tests/fixtures" R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathunitsglue); test_dir("testthat", reporter = "summary", stop_on_failure = TRUE)')
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
+step "user pages: functions.md and every page with the user-page line (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 printf '\nGATE GREEN\n'
