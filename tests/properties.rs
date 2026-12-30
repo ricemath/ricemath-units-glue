@@ -146,7 +146,12 @@ fn the_exact_conversion_agrees_with_the_float_one() {
         let n = random.below(1_000_000) + 1;
         let whole = Fraction::new(i128::from(n), 1).unwrap();
         assert!(convert_exact(whole, &u("ft"), &u("m")).is_ok());
-        close("ft", convert(f64::from(n), &u("ft"), &u("m")).unwrap(), f64::from(n) * 0.3048, ROUND_TRIP * 2.0);
+        close(
+            "ft",
+            convert(f64::from(n), &u("ft"), &u("m")).unwrap(),
+            f64::from(n) * 0.3048,
+            ROUND_TRIP * 2.0,
+        );
     }
 }
 

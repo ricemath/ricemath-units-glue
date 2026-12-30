@@ -125,11 +125,11 @@ fn conversions() {
     sweeps! {
         convert(a = 310.7) => convert(a, &u("ft"), &u("m"));
         convert_affine(a = 98.6) => convert(a, &u("degF"), &u("degC"));
-        convert_f32(a = 3.5) => convert(a as f32, &u("ft"), &u("m")).map(f64::from);
+        convert_f32(a = 3.5) => convert(narrow(a), &u("ft"), &u("m")).map(f64::from);
         convert_text(a = 12.5) => convert_text(a, "mi/h", "m/s");
         convert_slice(a = 1.5, b = 2.5) => {
             let mut v = [a, b];
-            convert_slice(&mut v, &u("ft"), &u("m")).map(|_| v)
+            convert_slice(&mut v, &u("ft"), &u("m")).map(|()| v)
         };
         converter(a = 1.5) => {
             let c = converter::<f64>(&u("degF"), &u("K"))?;
@@ -140,19 +140,19 @@ fn conversions() {
         convert_table(a = 1.5, b = 2.5) => {
             let mut out = [0.0; 2];
             let mut errors = [None; 2];
-            whole_task::convert_table(&[a, b], &["ft", "in"], "m", &mut out, &mut errors).map(|_| out)
+            whole_task::convert_table(&[a, b], &["ft", "in"], "m", &mut out, &mut errors).map(|_summary| out)
         };
         call_batch(a = 1.5, b = 1.0, c = 2.0) => {
             let mut out = [0.0; 1];
             let mut status = [0; 1];
             bulk::call_batch(0, &[&[a], &[b], &[c]], &mut [&mut out], &mut status)
-                .map(|_| (out, status))
+                .map(|()| (out, status))
         };
         call_batch_stats(a = 1.5) => {
             let mut out = [0.0; 1];
             let mut status = [0; 1];
             bulk::call_batch_stats(2, &[&[a]], Some(&mut [&mut out]), Some(&mut status), 1, 0, &mut [None])
-                .map(|_| (out, status))
+                .map(|()| (out, status))
         };
     }
 }
@@ -265,4 +265,9 @@ fn names_and_wrong_lengths() {
             bulk::call_batch(function, &cols, &mut views, &mut status[..len])
         });
     }
+}
+
+/// The nearest `f32` of a number (also NaN and infinity), without a cast.
+fn narrow(x: f64) -> f32 {
+    x.to_string().parse().unwrap()
 }
