@@ -225,6 +225,11 @@ mod tests {
         assert!(
             !include_str!("float.rs").contains(concat!("clippy::", "cast_possible_truncation"))
         );
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn narrowing_has_no_baseline_line() {
         // The baseline is a joined file: its text comes from the tool at run time. A package has no tool.
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         if !root.join("tools/parts.py").is_file() {
@@ -237,7 +242,7 @@ mod tests {
             .unwrap();
         assert!(shown.status.success());
         assert!(
-            !String::from_utf8(shown.stdout)
+            !core::str::from_utf8(&shown.stdout)
                 .unwrap()
                 .lines()
                 .any(|line| line.starts_with("src/float.rs "))
