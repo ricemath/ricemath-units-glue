@@ -50,11 +50,15 @@ fn u(symbol: &str) -> Unit {
     parse_unit(symbol).unwrap()
 }
 
-/// Runs the call; a panic gives the name of the function.
-fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+fn check<R: Debug, E: Debug>(
+    name: &str,
+    a: &[f64],
+    nan_allowed: bool,
+    call: impl FnOnce() -> Result<R, E>,
+) {
     let result = catch_unwind(AssertUnwindSafe(call));
     let result = result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
-    if let Ok(value) = result {
+    if let (Ok(value), false) = (result, nan_allowed) {
         assert!(
             !a.iter().any(|x| x.is_nan()),
             "{name}{a:?}: NaN was accepted"
@@ -64,10 +68,30 @@ fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<
     }
 }
 
+/// Runs the call; a panic gives the name of the function.
+fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+    check(name, a, false, call);
+}
+
+/// Like `run`, for a function whose documentation gives NaN in the row of an input that failed, together with
+/// the error of that row: `convert_table`, `call_batch` and `call_batch_stats`. Used for these only; a panic fails.
+fn run_nan<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+    check(name, a, true, call);
+}
+
 /// Puts each special value in each argument, alone and in two arguments at the same time.
 fn sweep<const N: usize, R: Debug, E: Debug>(
     name: &str,
     good: [f64; N],
+    call: impl Fn([f64; N]) -> Result<R, E>,
+) {
+    sweep_with(name, good, false, call);
+}
+
+fn sweep_with<const N: usize, R: Debug, E: Debug>(
+    name: &str,
+    good: [f64; N],
+    nan_allowed: bool,
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) {
     assert!(call(good).is_ok(), "{name}: the good input fails");
@@ -78,7 +102,7 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
                     let mut a = good;
                     a[j] = y;
                     a[i] = x;
-                    run(name, &a, || call(a));
+                    check(name, &a, nan_allowed, || call(a));
                 }
             }
         }
@@ -88,6 +112,12 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
 macro_rules! sweeps {
     ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {
         $(sweep(stringify!($name), [$($good),+], |[$($a),+]| $call);)+
+    };
+}
+
+macro_rules! sweeps_nan {
+    ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {
+        $(sweep_with(stringify!($name), [$($good),+], true, |[$($a),+]| $call);)+
     };
 }
 
@@ -102,10 +132,12 @@ fn conversions() {
             let mut v = [a, b];
             convert_slice(&mut v, &u("ft"), &u("m")).map(|_| v)
         };
-        converter(a = 1.5, b = 3.5) => {
+        converter(a = 1.5) => {
             let c = converter::<f64>(&u("degF"), &u("K"))?;
-            c.apply(a).map(|x| (x, c.ratio(), c.zero(), b))
+            c.apply(a).map(|x| (x, c.ratio(), c.zero()))
         };
+    }
+    sweeps_nan! {
         convert_table(a = 1.5, b = 2.5) => {
             let mut out = [0.0; 2];
             let mut errors = [None; 2];
@@ -182,7 +214,7 @@ fn names_and_wrong_lengths() {
         let v = vec![1.5; values];
         let from = vec!["ft"; units];
         let mut o = vec![0.0; out_len];
-        run("convert_table", &[], || {
+        run_nan("convert_table", &[], || {
             whole_task::convert_table(&v, &from, "m", &mut o, &mut errors).map(|s| (s.failed, o.len()))
         });
     }
@@ -194,6 +226,6 @@ fn names_and_wrong_lengths() {
         let mut bufs = vec![vec![0.0; 2]; outputs];
         let mut views: Vec<&mut [f64]> = bufs.iter_mut().map(|b| &mut b[..]).collect();
         let len = statuses.min(status.len());
-        run("call_batch", &[], || bulk::call_batch(function, &cols, &mut views, &mut status[..len]));
+        run_nan("call_batch", &[], || bulk::call_batch(function, &cols, &mut views, &mut status[..len]));
     }
 }
