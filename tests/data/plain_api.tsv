@@ -45,6 +45,19 @@ u("degC").is_affine()	true
 u("rad").pi()	0
 u("ft").value()	0.3048
 conversion(&u("ft"), &u("m")).map(|c| (c.ratio(), c.pi(), c.zero()))	Ok((Fraction { num: 381, den: 1250 }, 0, Fraction { num: 0, den: 1 }))
+rational::from_int(-7)	Ok(Fraction { num: -7, den: 1 })
+rational::mul(Fraction::new(7, 3).unwrap(), Fraction::new(-5, 11).unwrap())	Ok(Fraction { num: -35, den: 33 })
+rational::div(Fraction::new(7, 3).unwrap(), Fraction::new(-5, 11).unwrap())	Ok(Fraction { num: -77, den: 15 })
+rational::sub(Fraction::new(7, 3).unwrap(), Fraction::new(5, 11).unwrap())	Ok(Fraction { num: 62, den: 33 })
+rational::recip(Fraction::new(-7, 3).unwrap())	Ok(Fraction { num: -3, den: 7 })
+rational::powi(Fraction::new(7, 3).unwrap(), -3)	Ok(Fraction { num: 27, den: 343 })
+u("N").dimension().is_dimensionless()	false
+u("rad").dimension().is_dimensionless()	true
+u("N").dimension().mul(u("m").dimension())	Ok(Dimension { exponents: [1, 2, -2, 0, 0, 0, 0] })
+u("N").dimension().div(u("m").dimension())	Ok(Dimension { exponents: [1, 0, -2, 0, 0, 0, 0] })
+u("N").dimension().powi(-2)	Ok(Dimension { exponents: [-2, -2, 4, 0, 0, 0, 0] })
+u("m^2").dimension().pow_ratio(1, 2)	Ok(Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] })
+u("m").dimension().pow_ratio(1, 0)	Err(InvalidInput { name: "q", reason: "must not be 0" })
 BULK_FUNCTIONS	[BulkFunction { id: 0, name: "convert", inputs: ["value", "from", "to"], outputs: ["result"] }, BulkFunction { id: 1, name: "convert_u", inputs: ["value", "std_dev", "from", "to"], outputs: ["value", "std_dev"] }, BulkFunction { id: 2, name: "factor_value", inputs: ["unit"], outputs: ["value"] }]
 bulk_run64()	(Ok(()), [310700.0, -0.0453, 0.77], [0, 0, 0])
 bulk_run32()	(Ok(()), [1.0, 1.0], [0, 0])
