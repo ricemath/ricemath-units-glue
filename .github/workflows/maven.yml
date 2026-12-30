@@ -90,12 +90,10 @@ jobs:
           for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
             test -d "java/src/main/resources/native/$p" || { echo "::error::no library for $p"; exit 1; }
           done
-      - name: Select JDK 25 (preinstalled on the runner)
-        run: |
-          home="${JAVA_HOME_25_X64:-}"
-          test -n "$home" || { echo "::error::JDK 25 is not on this runner"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Build the jar, the source jar and the javadoc jar
         run: mvn -B -ntp -f java/pom.xml package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -128,16 +126,10 @@ jobs:
         with:
           name: java-jar
           path: jar
-      - name: Select JDK 25 (preinstalled on the runner)
-        run: |
-          case "$(uname -m)" in
-            x86_64|AMD64) name=JAVA_HOME_25_X64 ;;
-            *) name=JAVA_HOME_25_arm64 ;;
-          esac
-          home="${!name:-}"
-          test -n "$home" || { echo "::error::JDK 25 is not on this runner ($name)"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Replay the fixtures from the jar with no library property and no library path
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
@@ -195,13 +187,11 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/src/main/resources
-      - name: Select JDK 25 (preinstalled on the runner)
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: steps.version.outputs.published == 'no'
-        run: |
-          home="${JAVA_HOME_25_X64:-}"
-          test -n "$home" || { echo "::error::JDK 25 is not on this runner"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and publish to Maven Central
         if: steps.version.outputs.published == 'no'
         run: |
