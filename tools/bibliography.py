@@ -3,7 +3,8 @@
 Reads docs/bibliography/works.toml, docs/bibliography/functions.toml, docs/missing-citations.txt,
 docs/bibliography/first-gaps.txt and docs/methods/<module>.md. Checks them against the public
 functions of src/ and writes works.bib, docs/pages/bibliography.md, the `# References` part of the
-rustdoc of each function, the Sources lines of docs/pages/functions.md and the README line.
+rustdoc of each function and the Sources lines of docs/pages/functions.md. works.bib and
+docs/pages/bibliography.md are not in git: --check writes them and does not compare them.
 Options: --root DIR (default: the repository) and --modules a,b (default: the register modules).
 Python standard library only.
 """
@@ -26,8 +27,6 @@ KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constan
 READS = {"direct": 2, "via": 1, "none": 0}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 WORK_KINDS = {"paper", "book", "standard", "report", "dataset", "web", "code"}
-README_START = "<!-- bibliography:start -->"
-README_END = "<!-- bibliography:end -->"
 DERIVED_MARKS = ("**Derivation.**", "**Definition.**")
 READ_WORDS = {
     "direct": "read directly",
@@ -421,29 +420,26 @@ def rewrite_page(text: str, reg: Register) -> str:
     return "\n".join(result)
 
 
-def readme_text(text: str, reg: Register) -> str:
-    """Return the README with the line of the true counts."""
-    total = len(reg.found)
-    gap = sum(1 for n in reg.found if n in reg.gaps)
-    line = (
-        f"{README_START}Sources: {total - gap} of {total} public functions in the register "
-        f"modules are complete, {gap} are listed as gaps; see "
-        f"[the bibliography](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/bibliography.md).{README_END}"
-    )
-    pattern = re.escape(README_START) + ".*?" + re.escape(README_END) + "\n\n"
-    text = re.sub(pattern, "", text, flags=re.DOTALL)
-    marker = re.search(r"^Numbers in engineering have units.*$", text, flags=re.MULTILINE)
-    at = marker.end() if marker else text.index("\n")
-    return f"{text[:at]}\n\n{line}{text[at:]}"
+def made(reg: Register) -> dict[pathlib.Path, str]:
+    """Compute the files that are not in git: they are written and never compared."""
+    return {
+        reg.root / "docs/bibliography/works.bib": bib_text(reg.works),
+        reg.root / "docs/pages/bibliography.md": page_text(reg),
+    }
+
+
+def put(files: dict[pathlib.Path, str], *, always: bool) -> None:
+    """Write the files that differ; a missing folder is made."""
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if always or not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
 
 
 def outputs(reg: Register) -> dict[pathlib.Path, str]:
-    """Compute every file that --write makes."""
+    """Compute every file in git that --write makes."""
     root = reg.root
-    out = {
-        root / "docs/bibliography/works.bib": bib_text(reg.works),
-        root / "docs/pages/bibliography.md": page_text(reg),
-    }
+    out: dict[pathlib.Path, str] = {}
     wanted: dict[str, dict[int, list[str]]] = {}
     for name, (mod, line) in reg.found.items():
         hit = reg.entry_for(name)
@@ -453,18 +449,15 @@ def outputs(reg: Register) -> dict[pathlib.Path, str]:
     for mod, lines in wanted.items():
         path = root / "src" / f"{mod}.rs"
         out[path] = rewrite_rust(path.read_text(encoding="utf-8"), lines)
-    for rel, make in (
-        ("docs/pages/functions.md", rewrite_page),
-        ("README.md", readme_text),
-    ):
-        path = root / rel
-        if path.is_file():
-            out[path] = make(path.read_text(encoding="utf-8"), reg)
+    path = root / "docs/pages/functions.md"
+    if path.is_file():
+        out[path] = rewrite_page(path.read_text(encoding="utf-8"), reg)
     return out
 
 
 def run_check(reg: Register) -> int:
     """Print the failures of --check and return the exit code."""
+    put(made(reg), always=False)
     errors = [
         *check_coverage(reg),
         *check_entry_names(reg),
@@ -497,10 +490,7 @@ def main(argv: list[str]) -> int:
     reg = Register.load(pathlib.Path(args.root), args.modules.split(","))
     if args.check:
         return run_check(reg)
-    for path, text in outputs(reg).items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if not path.is_file() or path.read_text(encoding="utf-8") != text:
-            path.write_text(text, encoding="utf-8")
+    put(made(reg) | outputs(reg), always=False)
     print("bibliography: written")
     return 0
 
