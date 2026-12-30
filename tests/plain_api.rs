@@ -116,6 +116,7 @@ fn other_calls() -> Vec<(&'static str, String)> {
         bulk_run64();
         bulk_run32();
         table_run();
+        stats_run();
     }
     .to_vec()
 }
@@ -139,6 +140,21 @@ fn bulk_run32() -> (Result<(), bulk::CallError>, [f32; 2], [i32; 2]) {
     let mut out = [0.0; 2];
     let mut status = [0; 2];
     let result = call_batch_f32(2, &[&[0.0, 1.0]], &mut [&mut out], &mut status);
+    (result, out, status)
+}
+
+fn stats_run() -> (Result<(), bulk::StatsCallError>, [f64; 2], [i32; 2]) {
+    let mut out = [0.0; 2];
+    let mut status = [0; 2];
+    let result = bulk::call_batch_stats(
+        2,
+        &[&[0.0, 1.0]],
+        Some(&mut [&mut out]),
+        Some(&mut status),
+        2,
+        0,
+        &mut [None],
+    );
     (result, out, status)
 }
 

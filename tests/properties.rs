@@ -115,9 +115,8 @@ fn the_batch_the_text_and_the_converter_give_the_bits_of_the_plain_call() {
 fn the_exact_conversion_agrees_with_the_float_one() {
     law(7, [(1.0, 1.0e6)], |[x]| {
         let whole = Fraction::new(x as i128, 1).unwrap();
-        let exact = convert_exact(whole, &u("ft"), &u("m")).unwrap();
+        assert!(convert_exact(whole, &u("ft"), &u("m")).is_ok());
         let float = convert(x.trunc(), &u("ft"), &u("m")).unwrap();
-        let _ = exact;
         close("ft", float, x.trunc() * 0.3048, ROUND_TRIP * 2.0);
     });
 }
@@ -134,7 +133,10 @@ fn the_algebra_of_units_has_inverses_and_identities() {
         }
         let k = random.number(1.0, 5.0) as i32;
         assert_eq!(quotient(&product(&a, &b).unwrap(), &b).unwrap(), a);
-        assert_eq!(root(&power(&a, k).unwrap(), k).unwrap(), a);
+        // A power of a unit with a large exact factor may not fit in the integers: that is an error, not a law.
+        if let Ok(raised) = power(&a, k) {
+            assert_eq!(root(&raised, k).unwrap(), a);
+        }
         assert_eq!(product(&a, &b).unwrap(), product(&b, &a).unwrap());
         assert_eq!(power(&a, 1).unwrap(), a);
         let value: f64 = factor_value(&product(&a, &b).unwrap()).unwrap();
