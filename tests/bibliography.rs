@@ -160,7 +160,10 @@ fn generated_files_are_written_and_not_compared() {
     let (ok, text) = run(&dir, "--check");
     assert!(ok, "{text}");
     let bib = fs::read_to_string(dir.join("docs/bibliography/works.bib")).unwrap();
-    assert!(bib.starts_with("% Written by tools/bibliography.py"), "{bib}");
+    assert!(
+        bib.starts_with("% Written by tools/bibliography.py"),
+        "{bib}"
+    );
 }
 
 #[test]
