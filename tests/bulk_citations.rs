@@ -29,7 +29,11 @@ fn tree(name: &str) -> PathBuf {
         dir.join("spec/bulk/bulk.yaml"),
     )
     .unwrap();
-    common::copy("docs/missing-citations.txt", &dir);
+    fs::write(
+        dir.join("docs/missing-citations.txt"),
+        common::read("docs/missing-citations.txt"),
+    )
+    .unwrap();
     for rel in [
         "docs/bulk-facts.json",
         "docs/benchmarks.md",

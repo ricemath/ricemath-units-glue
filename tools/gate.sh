@@ -256,10 +256,6 @@ python3 -I tools/third_party_notices.py --check
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
-step "user pages: functions.md and every page with the user-page line (standard-library check)"
-python3 -I tools/check_pages.py --self-test
-python3 -I tools/check_pages.py
-
 step "bulk table: citations and coverage (standard-library check)"
 python3 -I tools/check_bulk.py
 
@@ -881,4 +877,7 @@ for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
     (. "./$part")
 done
+step "user pages: functions.md and every page with the user-page line (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 printf '\nGATE GREEN\n'
