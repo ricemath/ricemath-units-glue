@@ -21,6 +21,16 @@ impl Random {
     }
 }
 
+impl Random {
+    /// A whole number in `0..n`.
+    fn below(&mut self, n: u32) -> u32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        u32::try_from(self.0 >> 32).unwrap() % n
+    }
+}
+
 /// Runs a law with `N` random numbers in the given limits.
 fn law<const N: usize>(seed: u64, limits: [(f64, f64); N], check: impl Fn([f64; N])) {
     let mut random = Random(seed);
@@ -63,7 +73,12 @@ fn an_affine_conversion_round_trips() {
     law(2, [(10.0, 1000.0)], |[x]| {
         for (a, b) in [("degC", "degF"), ("degC", "K"), ("degF", "K")] {
             let there = convert(x, &u(a), &u(b)).unwrap();
-            close(a, convert(there, &u(b), &u(a)).unwrap(), x, ROUND_TRIP * 4.0);
+            close(
+                a,
+                convert(there, &u(b), &u(a)).unwrap(),
+                x,
+                ROUND_TRIP * 4.0,
+            );
         }
     });
 }
@@ -73,7 +88,12 @@ fn a_linear_conversion_has_the_scale_law() {
     law(3, [(1.0e-3, 1.0e3), (0.5, 50.0)], |[x, k]| {
         for (a, b) in PAIRS {
             let one = convert(x, &u(a), &u(b)).unwrap();
-            close(a, convert(k * x, &u(a), &u(b)).unwrap(), k * one, ROUND_TRIP);
+            close(
+                a,
+                convert(k * x, &u(a), &u(b)).unwrap(),
+                k * one,
+                ROUND_TRIP,
+            );
         }
     });
 }
@@ -92,7 +112,12 @@ fn a_linear_conversion_keeps_the_order() {
 #[test]
 fn the_degree_celsius_to_kelvin_offset_is_the_documented_one() {
     law(5, [(10.0, 1000.0)], |[x]| {
-        close("K", convert(x, &u("degC"), &u("K")).unwrap(), x + 273.15, ROUND_TRIP * 4.0);
+        close(
+            "K",
+            convert(x, &u("degC"), &u("K")).unwrap(),
+            x + 273.15,
+            ROUND_TRIP * 4.0,
+        );
     });
 }
 
@@ -100,7 +125,10 @@ fn the_degree_celsius_to_kelvin_offset_is_the_documented_one() {
 fn the_batch_the_text_and_the_converter_give_the_bits_of_the_plain_call() {
     law(6, [(-1.0e6, 1.0e6), (-1.0e6, 1.0e6)], |[x, y]| {
         let (from, to) = (u("psi"), u("kPa"));
-        let plain = [convert(x, &from, &to).unwrap(), convert(y, &from, &to).unwrap()];
+        let plain = [
+            convert(x, &from, &to).unwrap(),
+            convert(y, &from, &to).unwrap(),
+        ];
         let mut values = [x, y];
         convert_slice(&mut values, &from, &to).unwrap();
         let converter = converter::<f64>(&from, &to).unwrap();
@@ -113,12 +141,13 @@ fn the_batch_the_text_and_the_converter_give_the_bits_of_the_plain_call() {
 
 #[test]
 fn the_exact_conversion_agrees_with_the_float_one() {
-    law(7, [(1.0, 1.0e6)], |[x]| {
-        let whole = Fraction::new(x as i128, 1).unwrap();
+    let mut random = Random(7);
+    for _ in 0..CASES {
+        let n = random.below(1_000_000) + 1;
+        let whole = Fraction::new(i128::from(n), 1).unwrap();
         assert!(convert_exact(whole, &u("ft"), &u("m")).is_ok());
-        let float = convert(x.trunc(), &u("ft"), &u("m")).unwrap();
-        close("ft", float, x.trunc() * 0.3048, ROUND_TRIP * 2.0);
-    });
+        close("ft", convert(f64::from(n), &u("ft"), &u("m")).unwrap(), f64::from(n) * 0.3048, ROUND_TRIP * 2.0);
+    }
 }
 
 #[test]
@@ -126,12 +155,12 @@ fn the_algebra_of_units_has_inverses_and_identities() {
     let names = ["m", "kg", "s", "ft", "psi", "N", "mi/h", "degC", "rad"];
     let mut random = Random(8);
     for _ in 0..CASES {
-        let a = u(names[random.number(0.0, 9.0) as usize]);
-        let b = u(names[random.number(0.0, 9.0) as usize]);
+        let a = u(names[random.below(9) as usize]);
+        let b = u(names[random.below(9) as usize]);
         if a.is_affine() || b.is_affine() {
             continue;
         }
-        let k = random.number(1.0, 5.0) as i32;
+        let k = i32::try_from(random.below(5) + 1).unwrap();
         assert_eq!(quotient(&product(&a, &b).unwrap(), &b).unwrap(), a);
         // A power of a unit with a large exact factor may not fit in the integers: that is an error, not a law.
         if let Ok(raised) = power(&a, k) {
@@ -140,15 +169,25 @@ fn the_algebra_of_units_has_inverses_and_identities() {
         assert_eq!(product(&a, &b).unwrap(), product(&b, &a).unwrap());
         assert_eq!(power(&a, 1).unwrap(), a);
         let value: f64 = factor_value(&product(&a, &b).unwrap()).unwrap();
-        close("factor", value, factor_value::<f64>(&a).unwrap() * factor_value::<f64>(&b).unwrap(), 4.0e-16);
+        close(
+            "factor",
+            value,
+            factor_value::<f64>(&a).unwrap() * factor_value::<f64>(&b).unwrap(),
+            4.0e-16,
+        );
     }
 }
 
 #[test]
 fn a_symbol_parses_back_to_its_unit() {
-    for def in UNITS.iter() {
+    for def in &UNITS {
         let unit = parse_unit(def.symbol).unwrap();
-        assert_eq!(symbol_of(&unit).map(|s| parse_unit(s).unwrap()), Ok(unit), "{}", def.symbol);
+        assert_eq!(
+            symbol_of(&unit).map(|s| parse_unit(s).unwrap()),
+            Ok(unit),
+            "{}",
+            def.symbol
+        );
     }
 }
 

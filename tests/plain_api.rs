@@ -1,21 +1,20 @@
 //! The plain calls and their results do not change: `tests/data/plain_api.tsv` has each call and its result.
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
-//!
-//! // not here: error_kind: C boundary only, the Rust `Error` enum is pinned through its Debug text
-//! // not here: error_kind_name: C boundary only, a text of the `Error` kind
-//! // not here: version: C boundary only, a text of the crate version
-//! // not here: bulk_find: C boundary only, `BULK_FUNCTIONS` is pinned below
-//! // not here: bulk_shape: C boundary only, `BULK_FUNCTIONS` is pinned below
-//! // not here: stats_merge: C boundary only, `merge_statistics` is the Rust function
-//! // not here: summary_init: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_count: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_failed: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_min: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_max: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_mean: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_std_dev: C boundary only, `RunningSummary` of the shared number crate
-//! // not here: summary_merge: C boundary only, `RunningSummary` of the shared number crate
+// not here: error_kind: C boundary only, the Rust `Error` enum is pinned through its Debug text
+// not here: error_kind_name: C boundary only, a text of the `Error` kind
+// not here: version: C boundary only, a text of the crate version
+// not here: bulk_find: C boundary only, `BULK_FUNCTIONS` is pinned below
+// not here: bulk_shape: C boundary only, `BULK_FUNCTIONS` is pinned below
+// not here: stats_merge: C boundary only, `merge_statistics` is the Rust function
+// not here: summary_init: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_count: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_failed: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_min: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_max: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_mean: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_std_dev: C boundary only, `RunningSummary` of the shared number crate
+// not here: summary_merge: C boundary only, `RunningSummary` of the shared number crate
 
 use core::fmt::Debug;
 use ricemath_units_glue::bulk::{BULK_FUNCTIONS, call_batch, call_batch_f32};
@@ -127,12 +126,7 @@ fn bulk_run64() -> (Result<(), bulk::CallError>, [f64; 3], [i32; 3]) {
     let value = [310.7, -45.3, 0.77];
     let from = [1.0, 2.0, 3.0];
     let to = [2.0, 1.0, 3.0];
-    let result = call_batch(
-        0,
-        &[&value, &from, &to],
-        &mut [&mut out],
-        &mut status,
-    );
+    let result = call_batch(0, &[&value, &from, &to], &mut [&mut out], &mut status);
     (result, out, status)
 }
 

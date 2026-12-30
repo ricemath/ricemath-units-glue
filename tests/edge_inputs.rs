@@ -1,28 +1,27 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
-//!
-//! // not here: error_kind: C boundary only, it has no number argument
-//! // not here: error_kind_name: C boundary only, it has no number argument
-//! // not here: version: C boundary only, it has no argument
-//! // not here: bulk_find: C boundary only, its argument is a name
-//! // not here: bulk_shape: C boundary only, its argument is a whole number of the table
-//! // not here: stats_merge: C boundary only, `merge_statistics` has no number argument
-//! // not here: summary_init: C boundary only, it has no argument
-//! // not here: summary_count: C boundary only, it has no number argument
-//! // not here: summary_failed: C boundary only, it has no number argument
-//! // not here: summary_min: C boundary only, it has no number argument
-//! // not here: summary_max: C boundary only, it has no number argument
-//! // not here: summary_mean: C boundary only, it has no number argument
-//! // not here: summary_std_dev: C boundary only, it has no number argument
-//! // not here: summary_merge: C boundary only, it has no number argument
-//! // not here: arguments: names only, see `names_and_wrong_lengths`
-//! // not here: find_argument: names only, see `names_and_wrong_lengths`
-//! // not here: check_argument: no number argument, see `names_and_wrong_lengths`
-//! // not here: find_unit: a name only, see `names_and_wrong_lengths`
-//! // not here: find_prefix: a name only, see `names_and_wrong_lengths`
-//! // not here: parse_unit: a text only, see `names_and_wrong_lengths`
-//! // not here: format_base: a dimension and a buffer, see `names_and_wrong_lengths`
-//! // not here: symbol_of: a unit only, see `names_and_wrong_lengths`
+// not here: error_kind: C boundary only, it has no number argument
+// not here: error_kind_name: C boundary only, it has no number argument
+// not here: version: C boundary only, it has no argument
+// not here: bulk_find: C boundary only, its argument is a name
+// not here: bulk_shape: C boundary only, its argument is a whole number of the table
+// not here: stats_merge: C boundary only, `merge_statistics` has no number argument
+// not here: summary_init: C boundary only, it has no argument
+// not here: summary_count: C boundary only, it has no number argument
+// not here: summary_failed: C boundary only, it has no number argument
+// not here: summary_min: C boundary only, it has no number argument
+// not here: summary_max: C boundary only, it has no number argument
+// not here: summary_mean: C boundary only, it has no number argument
+// not here: summary_std_dev: C boundary only, it has no number argument
+// not here: summary_merge: C boundary only, it has no number argument
+// not here: arguments: names only, see `names_and_wrong_lengths`
+// not here: find_argument: names only, see `names_and_wrong_lengths`
+// not here: check_argument: no number argument, see `names_and_wrong_lengths`
+// not here: find_unit: a name only, see `names_and_wrong_lengths`
+// not here: find_prefix: a name only, see `names_and_wrong_lengths`
+// not here: parse_unit: a text only, see `names_and_wrong_lengths`
+// not here: format_base: a dimension and a buffer, see `names_and_wrong_lengths`
+// not here: symbol_of: a unit only, see `names_and_wrong_lengths`
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
@@ -180,24 +179,51 @@ fn units_and_whole_numbers() {
     }
     let big = Fraction::new(i128::MAX, 1).unwrap();
     let small = Fraction::new(1, i128::MAX).unwrap();
-    for value in [big, small, Fraction::new(-1, 1).unwrap(), Fraction::new(0, 1).unwrap()] {
-        run("convert_exact", &[], || convert_exact(value, &u("ft"), &u("m")));
-        run("convert_exact", &[], || convert_exact(value, &u("degF"), &u("K")));
+    for value in [
+        big,
+        small,
+        Fraction::new(-1, 1).unwrap(),
+        Fraction::new(0, 1).unwrap(),
+    ] {
+        run("convert_exact", &[], || {
+            convert_exact(value, &u("ft"), &u("m"))
+        });
+        run("convert_exact", &[], || {
+            convert_exact(value, &u("degF"), &u("K"))
+        });
     }
 }
 
 #[test]
 fn names_and_wrong_lengths() {
-    for text in ["", " ", "(", ")", "^", "m^", "m^99999999999", "m/", "/", "\u{0}", "é", "m**2", "1e999"] {
+    for text in [
+        "",
+        " ",
+        "(",
+        ")",
+        "^",
+        "m^",
+        "m^99999999999",
+        "m/",
+        "/",
+        "\u{0}",
+        "é",
+        "m**2",
+        "1e999",
+    ] {
         run("parse_unit", &[], || parse_unit(text));
         run("find_unit", &[], || find_unit(text));
         run("find_prefix", &[], || find_prefix(text));
         run("convert_text", &[], || convert_text(1.5_f64, text, "m"));
         run("convert_text", &[], || convert_text(1.5_f64, "m", text));
         run("arguments", &[], || arguments(text, text, text));
-        run("find_argument", &[], || find_argument(text, text, text, text));
+        run("find_argument", &[], || {
+            find_argument(text, text, text, text)
+        });
     }
-    run("check_argument", &[], || check_argument(&ARGUMENTS[0], &u("m")));
+    run("check_argument", &[], || {
+        check_argument(&ARGUMENTS[0], &u("m"))
+    });
     run("symbol_of", &[], || symbol_of(&u("m^2")));
     for size in [0, 1, 3, 64] {
         let mut buffer = vec![0_u8; size];
@@ -215,17 +241,28 @@ fn names_and_wrong_lengths() {
         let from = vec!["ft"; units];
         let mut o = vec![0.0; out_len];
         run_nan("convert_table", &[], || {
-            whole_task::convert_table(&v, &from, "m", &mut o, &mut errors).map(|s| (s.failed, o.len()))
+            whole_task::convert_table(&v, &from, "m", &mut o, &mut errors)
+                .map(|s| (s.failed, o.len()))
         });
     }
-    run("convert_slice", &[], || convert_slice(&mut out[..0], &u("ft"), &u("m")));
+    run("convert_slice", &[], || {
+        convert_slice(&mut out[..0], &u("ft"), &u("m"))
+    });
     let mut status = [0; 2];
-    for (inputs, outputs, statuses, function) in [(1, 1, 1, 0), (3, 1, 1, 0), (3, 1, 2, 0), (3, 2, 2, 9), (3, 0, 2, 0)] {
+    for (inputs, outputs, statuses, function) in [
+        (1, 1, 1, 0),
+        (3, 1, 1, 0),
+        (3, 1, 2, 0),
+        (3, 2, 2, 9),
+        (3, 0, 2, 0),
+    ] {
         let column = [1.5, 2.5];
         let cols: Vec<&[f64]> = vec![&column[..]; inputs];
         let mut bufs = vec![vec![0.0; 2]; outputs];
         let mut views: Vec<&mut [f64]> = bufs.iter_mut().map(|b| &mut b[..]).collect();
         let len = statuses.min(status.len());
-        run_nan("call_batch", &[], || bulk::call_batch(function, &cols, &mut views, &mut status[..len]));
+        run_nan("call_batch", &[], || {
+            bulk::call_batch(function, &cols, &mut views, &mut status[..len])
+        });
     }
 }
