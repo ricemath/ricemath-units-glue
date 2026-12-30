@@ -47,7 +47,10 @@ fn command_lines(text: &str) -> Vec<&str> {
     text.lines()
         .filter(|l| {
             let t = l.trim_start();
-            !(t.starts_with('#') || t.starts_with("- name:") || t.starts_with("name:") || t.starts_with("path:"))
+            !(t.starts_with('#')
+                || t.starts_with("- name:")
+                || t.starts_with("name:")
+                || t.starts_with("path:"))
         })
         .collect()
 }
@@ -57,8 +60,10 @@ fn calls(text: &str, program: &str) -> Option<usize> {
     let mut offset = 0;
     for line in text.lines() {
         let t = line.trim_start();
-        let counted = cmds.iter().any(|c| std::ptr::eq(*c, line));
-        let is_call = t.split(|c: char| c.is_whitespace() || c == '(' || c == '"' || c == '`').any(|w| w == program)
+        let counted = cmds.iter().any(|c| core::ptr::eq(*c, line));
+        let is_call = t
+            .split(|c: char| c.is_whitespace() || c == '(' || c == '"' || c == '`')
+            .any(|w| w == program)
             || (program == "pytest" && t.contains("-m pytest"));
         let is_install = t.contains("install") && !t.contains(&format!("{program}-"));
         if counted && is_call && !is_install {
@@ -99,22 +104,37 @@ fn problems(file: &str, text: &str) -> Vec<String> {
     for (job, body) in jobs(text) {
         if let Some(at) = calls(&body, "cpanm") {
             let before = &body[..at];
-            if !(before.contains("install -y cpanminus") && before.contains("PERL5LIB=") && before.contains("GITHUB_ENV")) {
+            if !(before.contains("install -y cpanminus")
+                && before.contains("PERL5LIB=")
+                && before.contains("GITHUB_ENV"))
+            {
                 found.push(format!("{file}: job {job} calls cpanm and an earlier step does not install it with PERL5LIB"));
             }
         }
         if let Some(at) = calls(&body, "pytest") {
             let before = &body[..at];
-            if !before.lines().any(|l| l.contains("install") && l.contains("pytest")) {
-                found.push(format!("{file}: job {job} calls pytest and an earlier step does not install it"));
+            if !before
+                .lines()
+                .any(|l| l.contains("install") && l.contains("pytest"))
+            {
+                found.push(format!(
+                    "{file}: job {job} calls pytest and an earlier step does not install it"
+                ));
             }
         }
-        let uses_java = ["javac", "java", "mvn"].iter().any(|p| calls(&body, p).is_some());
+        let uses_java = ["javac", "java", "mvn"]
+            .iter()
+            .any(|p| calls(&body, p).is_some());
         if uses_java {
             let setup = body.find("actions/setup-java@");
-            let first = ["javac", "java", "mvn"].iter().filter_map(|p| calls(&body, p)).min();
+            let first = ["javac", "java", "mvn"]
+                .iter()
+                .filter_map(|p| calls(&body, p))
+                .min();
             if setup.is_none() || setup > first {
-                found.push(format!("{file}: job {job} uses java and has no earlier setup-java step"));
+                found.push(format!(
+                    "{file}: job {job} uses java and has no earlier setup-java step"
+                ));
             }
             if body.contains("JAVA_HOME_25") || body.contains("JAVA_HOME*") {
                 found.push(format!("{file}: job {job} looks for a Java on the machine"));
@@ -141,7 +161,8 @@ fn workflows_have_no_missing_program_or_name() {
 
 #[test]
 fn undefined_lib_name_is_named() {
-    let bad = "env:\n  LIB_A: x\njobs:\n  one:\n    steps:\n      - run: echo \"$LIB_A $LIB_MISSING\"\n";
+    let bad =
+        "env:\n  LIB_A: x\njobs:\n  one:\n    steps:\n      - run: echo \"$LIB_A $LIB_MISSING\"\n";
     let found = problems("t.yml", bad);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("LIB_MISSING"));
@@ -158,7 +179,7 @@ fn cpanm_without_install_and_java_without_setup_fail() {
 fn run_text(text: &str, step: &str) -> String {
     let mut lines = text.lines();
     let head = format!("- name: {step}");
-    while let Some(l) = lines.next() {
+    for l in lines.by_ref() {
         if l.trim() == head {
             break;
         }
@@ -185,7 +206,11 @@ fn run_text(text: &str, step: &str) -> String {
 }
 
 fn run_version_step(script: &str, tag: &str) -> bool {
-    let dir = std::env::temp_dir().join(format!("cpan-step-{}-{}", std::process::id(), tag.replace('/', "_")));
+    let dir = std::env::temp_dir().join(format!(
+        "cpan-step-{}-{}",
+        std::process::id(),
+        tag.replace('/', "_")
+    ));
     fs::create_dir_all(dir.join("sub")).expect("make folder");
     fs::write(dir.join("Math-RiceMath-UnitsGlue-v0.2.0.tar.gz"), "").expect("write tarball");
     let env_file = dir.join("env.txt");
