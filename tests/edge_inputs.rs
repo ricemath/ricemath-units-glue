@@ -152,7 +152,7 @@ fn conversions() {
         call_batch_stats(a = 1.5) => {
             let mut out = [0.0; 1];
             let mut status = [0; 1];
-            bulk::call_batch_stats(2, &[&[a]], Some(&mut [&mut out]), Some(&mut status), 1, 0, &mut [])
+            bulk::call_batch_stats(2, &[&[a]], Some(&mut [&mut out]), Some(&mut status), 1, 0, &mut [None])
                 .map(|_| (out, status))
         };
     }
