@@ -101,10 +101,10 @@ fn other_calls() -> Vec<(&'static str, String)> {
         find_prefix("zz");
         parse_unit("kg*m/s^2");
         parse_unit("m^(");
-        arguments("fatigue", "sn_life", "f64");
+        arguments("ricemath-psychro", "calc_from_rel_hum", "ip");
         arguments("no", "no", "no");
-        find_argument("fatigue", "sn_life", "f64", "stress");
-        check_argument(&ARGUMENTS[0], &u("Pa"));
+        find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "pressure");
+        check_argument(&ARGUMENTS[0], &u("K"));
         u("ft").dimension();
         u("ft").factor();
         u("degF").offset();
