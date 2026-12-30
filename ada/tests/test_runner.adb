@@ -39,7 +39,7 @@ procedure Test_Runner is
    procedure Test_Version (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
    begin
-      Check (Version, "0.1.1", "Version equals Cargo.toml");
+      Check (Version, "0.1.2", "Version equals Cargo.toml");
    end Test_Version;
    procedure Test_Texts (T : in out AUnit.Test_Fixtures.Test_Fixture) is
       pragma Unreferenced (T);
