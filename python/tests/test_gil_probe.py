@@ -17,7 +17,7 @@ PROBE = Path(__file__).with_name("gil_probe.py")
 
 async def _run_probe() -> tuple[int | None, str, str]:
     """Run the probe in a fresh process that finds the package as this test does."""
-    env = {**os.environ, "PYTHONPATH": FOLDER}
+    env = os.environ | {"PYTHONPATH": FOLDER}
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         str(PROBE),
