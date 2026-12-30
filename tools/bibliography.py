@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import importlib.util
 import pathlib
 import re
-import subprocess
 import sys
 import tomllib
 
@@ -89,8 +89,10 @@ def shown(root: pathlib.Path, rel: str) -> str:
     path = root / rel
     if path.is_file() or root != ROOT:
         return path.read_text(encoding="utf-8")
-    words = [sys.executable, "-I", str(ROOT / "tools/parts.py"), "--show", rel]
-    return subprocess.run(words, capture_output=True, text=True, check=True, cwd=ROOT).stdout
+    spec = importlib.util.spec_from_file_location("parts", ROOT / "tools/parts.py")
+    parts = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(parts)  # type: ignore[union-attr]
+    return parts.joined(parts.here(), parts.text_of)[rel]
 
 
 def read_lines(root: pathlib.Path, rel: str) -> list[str]:
