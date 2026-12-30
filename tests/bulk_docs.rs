@@ -85,7 +85,7 @@ fn facts_match_the_code() {
     ] {
         assert!(facts.contains(&format!("\"{language}\"")), "{language}");
     }
-    assert!(check(&changed_facts("real", "", "")).0);
+    assert!(check(&root()).0);
 }
 
 #[test]

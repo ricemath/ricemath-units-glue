@@ -67,7 +67,7 @@ fn gate(dir: &Path) -> (bool, String) {
 
 #[test]
 fn the_real_tree_passes() {
-    let (ok, err) = gate(&tree("real"));
+    let (ok, err) = gate(&root());
     assert!(ok, "{err}");
 }
 

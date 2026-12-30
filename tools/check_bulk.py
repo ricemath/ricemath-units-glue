@@ -9,6 +9,7 @@ table. (c) The rustdoc of call_batch has a References part.
 """
 
 import argparse
+import importlib.util
 import json
 import pathlib
 import re
@@ -42,6 +43,13 @@ def listed(root: pathlib.Path) -> set[str]:
     """Return the names in docs/missing-citations.txt."""
     path = root / "docs" / "missing-citations.txt"
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    here = pathlib.Path(__file__).resolve().parent
+    if not path.is_file() and root == here.parent:
+        # A joined file is not in git: join it from docs/missing-citations.d/.
+        spec = importlib.util.spec_from_file_location("parts", here / "parts.py")
+        parts = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(parts)  # type: ignore[union-attr]
+        lines = parts.joined(parts.here(), parts.text_of)["docs/missing-citations.txt"].splitlines()
     return {x.split("\t")[0].strip() for x in lines if x.strip() and not x.startswith("#")}
 
 
