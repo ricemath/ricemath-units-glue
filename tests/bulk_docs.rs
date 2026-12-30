@@ -2,6 +2,8 @@
 //! lines, pages updated, and the bulk call on a column with a bad row.
 //! The guide examples run in `tests/doc_examples.rs` (tests `bulk_guide_*`).
 
+mod common;
+
 use ricemath_units_glue::bulk::{BULK_FUNCTIONS, call_batch};
 use ricemath_units_glue::{UNITS, convert, find_unit};
 use std::fs;
@@ -13,7 +15,7 @@ fn root() -> PathBuf {
 }
 
 fn text(rel: &str) -> String {
-    fs::read_to_string(root().join(rel)).unwrap()
+    common::read(rel)
 }
 
 fn check(dir: &Path) -> (bool, String) {
@@ -55,7 +57,7 @@ fn changed_facts(name: &str, from: &str, to: &str) -> PathBuf {
     ] {
         let target = dir.join(rel);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
-        fs::copy(root().join(rel), target).unwrap();
+        fs::write(target, common::read(rel)).unwrap();
     }
     let facts = text("docs/bulk-facts.json");
     assert!(facts.contains(from), "{from}");
@@ -83,7 +85,7 @@ fn facts_match_the_code() {
     ] {
         assert!(facts.contains(&format!("\"{language}\"")), "{language}");
     }
-    assert!(check(&root()).0);
+    assert!(check(&changed_facts("real", "", "")).0);
 }
 
 #[test]

@@ -15,6 +15,7 @@ import argparse
 import dataclasses
 import pathlib
 import re
+import subprocess
 import sys
 import tomllib
 
@@ -83,11 +84,20 @@ def sections(root: pathlib.Path, mod: str) -> dict[str, str]:
     return out
 
 
-def read_lines(path: pathlib.Path) -> list[str]:
+def shown(root: pathlib.Path, rel: str) -> str:
+    """Return the text of a joined file: the file, or else what tools/parts.py --show gives."""
+    path = root / rel
+    if path.is_file() or root != ROOT:
+        return path.read_text(encoding="utf-8")
+    words = [sys.executable, "-I", str(ROOT / "tools/parts.py"), "--show", rel]
+    return subprocess.run(words, capture_output=True, text=True, check=True, cwd=ROOT).stdout
+
+
+def read_lines(root: pathlib.Path, rel: str) -> list[str]:
     """Return the lines of a list file without comments and blank lines."""
-    if not path.is_file():
+    if root != ROOT and not (root / rel).is_file():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = shown(root, rel).splitlines()
     return [x for x in lines if x.strip() and not x.startswith("#")]
 
 
@@ -105,14 +115,13 @@ class Register:
     @classmethod
     def load(cls, root: pathlib.Path, modules: list[str]) -> Register:
         """Read the files below `root`."""
-        bib = root / "docs" / "bibliography"
-        works = tomllib.loads((bib / "works.toml").read_text(encoding="utf-8"))
-        funcs = tomllib.loads((bib / "functions.toml").read_text(encoding="utf-8"))
+        works = tomllib.loads(shown(root, "docs/bibliography/works.toml"))
+        funcs = tomllib.loads(shown(root, "docs/bibliography/functions.toml"))
         gaps = {}
-        for line in read_lines(root / "docs" / "missing-citations.txt"):
+        for line in read_lines(root, "docs/missing-citations.txt"):
             name, _, reason = line.partition("\t")
             gaps[name.strip()] = reason.strip()
-        first = {x.strip() for x in read_lines(bib / "first-gaps.txt")}
+        first = {x.strip() for x in read_lines(root, "docs/bibliography/first-gaps.txt")}
         return cls(root, works, funcs, gaps, first, scan(root, modules))
 
     def entry_for(self, name: str) -> tuple[str, dict] | None:

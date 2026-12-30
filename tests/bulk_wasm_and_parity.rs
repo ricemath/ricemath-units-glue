@@ -2,12 +2,13 @@
 //! languages list the names as missing, and the documents agree. The JavaScript (wasm) calls
 //! run in `wasm/tests/bulk.mjs` (a step of `tools/gate.sh`) and in the tests of `wasm/src/lib.rs`.
 
+mod common;
+
 use ricemath_units_glue::bulk::BULK_FUNCTIONS;
-use std::fs;
 use std::path::PathBuf;
 
 fn text(rel: &str) -> String {
-    fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel)).unwrap()
+    common::read(rel)
 }
 
 #[test]
