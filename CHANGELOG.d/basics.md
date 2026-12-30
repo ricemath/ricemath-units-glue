@@ -1,0 +1,1 @@
+- Basics: `tools/check_basics.py` checks files, versions, workflows, links, words and the crate file in the gate; the C archives and the crate file have a parts list (SBOM) and a build proof, and the C archives have a pkg-config file; the package files carry the version of the crate.
