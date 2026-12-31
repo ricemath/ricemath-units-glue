@@ -1,0 +1,36 @@
+What units does the humidity calculation expect for its inputs and results?	arguments
+How many input and output columns does the bulk operation take?	bulk_shape
+How do I change a NumPy array of measurements to another unit?	call_array
+How can I process pandas columns of measurements at once?	call_array
+How do I fill output buffers for a whole column without NumPy?	call_batch
+How can I process many rows with one native call and get status codes?	call_batch
+Is my pressure unit compatible with the parameter this function requires?	check_argument
+What rule changes my unit to the expected parameter unit?	check_argument
+What exact scale and zero point relate Fahrenheit and Celsius?	conversion
+What is the affine map between two temperature scales?	conversion
+How many metres are three feet?	convert
+Can I change a measurement between units while checking dimensions?	convert
+How do I change a table of mixed inches and feet into metres?	convert_table
+How can I normalize measurements with different unit labels and keep row errors?	convert_table
+What is 32 Fahrenheit in Celsius using typed unit names?	convert_text
+How many pascals is a pressure typed in psi?	convert_text
+What number multiplies feet to give the SI value?	factor_value
+What is the scale of an inch relative to its SI base unit?	factor_value
+What unit is required for the pressure parameter of the humidity calculation?	find_argument
+What does the metric prefix k stand for?	find_prefix
+What power of ten does the micro prefix mean?	find_prefix
+What is the definition of the symbol ft?	find_unit
+How do I look up a prefixed measurement symbol?	find_unit
+How can I display seven dimension exponents as kg m s?	format_base
+How do I show an SI base expression from dimensions?	format_base
+How do I read kg times m divided by s squared as a unit?	parse_unit
+How can I read a compound unit expression typed by someone?	parse_unit
+What unit describes length squared for area?	power
+How do I build cubed units for volume?	power
+What unit results from force times distance?	product
+How do I multiply two non-affine units?	product
+What unit describes distance over time?	quotient
+How do I divide units to describe a rate?	quotient
+How can I recover a length unit from an exact squared area unit?	root
+How do I get the original unit back from a perfect cube?	root
+Which standard symbol matches this force unit definition?	symbol_of

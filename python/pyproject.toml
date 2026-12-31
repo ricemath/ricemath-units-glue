@@ -51,3 +51,4 @@ bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathunitsglue._native_pyo3"
 python-source = "."
+include = [{ path = "pyrmathunitsglue/assistant.json", format = ["wheel", "sdist"] }]
