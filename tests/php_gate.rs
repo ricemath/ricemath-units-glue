@@ -19,7 +19,7 @@ fn missing_php_stops_the_step() {
     assert!(!out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(
-        text.contains("ERROR: required tool php is not installed"),
+        text.contains("MISSING TOOL: php"),
         "{text}"
     );
 }

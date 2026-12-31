@@ -99,8 +99,8 @@ layout, rows).
 3. Every public function has a spec in `spec/` with the routes O, X and P, all three tested through
    `tests/common/` and the test file of the spec.
 4. `tools/gate.sh` must end with the line `GATE GREEN` before you hand work in. It runs cargo `--offline
-   --locked` and needs only cargo and python3 (standard library); ruff, gcc and node steps print SKIPPED
-   when the tool is missing.
+   --locked` and checks all required programs, Rust targets and language modules before its first step.
+   Missing prerequisites print `MISSING TOOL: name` and fail with exit code 1.
 5. Keep builds small and CPU-limited: `nice -n 10`, `-j 2` (the gate does this). Run no other project's
    tests.
 6. Do not publish, push, or create remote repositories. The owner does the first publish.
@@ -141,7 +141,7 @@ layout, rows).
 | `spec/` | One spec per module |
 | `docs/` | Generated reports (made by rows) |
 
-14. The LibreOffice extension `libreoffice/` (Python over ctypes, no dependency) is made by `tools/gen_libreoffice.py` (never edit `libreoffice/generated/` by hand) and `tools/build_oxt.py`; its rows edit `libreoffice/`, those two tools, `tests/libreoffice.rs` and the LibreOffice steps of `tools/gate.sh`. The Calc test runs only when `soffice` and `unopkg` are installed; the gate then prints `LibreOffice test not run: soffice is not installed`.
+14. The LibreOffice extension `libreoffice/` (Python over ctypes, no dependency) is made by `tools/gen_libreoffice.py` (never edit `libreoffice/generated/` by hand) and `tools/build_oxt.py`; its rows edit `libreoffice/`, those two tools, `tests/libreoffice.rs` and the LibreOffice steps of `tools/gate.sh`. The Calc test requires `soffice` and `unopkg`; a missing program fails the gate with `MISSING TOOL: name`.
 
 ## C library error details
 

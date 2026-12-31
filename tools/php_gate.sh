@@ -2,9 +2,9 @@
 # Gate step "PHP": check the generated declarations, lint each file and run the PHP tests. Run from the repository root.
 set -euo pipefail
 
-command -v php >/dev/null 2>&1 || { echo "ERROR: required tool php is not installed"; exit 1; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php"; exit 1; }
 php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo "ERROR: PHP 8.2 or later is required, found $(php -r 'echo PHP_VERSION;')"; exit 1; }
-php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "ERROR: the PHP extension ffi is not loaded"; exit 1; }
+php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "MISSING TOOL: PHP extension ffi"; exit 1; }
 
 python3 -I tools/gen_php.py --check
 

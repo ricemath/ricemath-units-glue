@@ -136,6 +136,9 @@ fn calc_cells_have_the_expected_values() -> Result<(), String> {
     if !tool_present("python3", "--version") {
         return Ok(());
     }
+    if !tool_present("soffice", "--version") || !tool_present("unopkg", "--version") {
+        return Ok(());
+    }
     let lib = library()?;
     let dir = scratch("calc")?;
     let oxt = dir.join("unitsglue.oxt");
@@ -147,8 +150,7 @@ fn calc_cells_have_the_expected_values() -> Result<(), String> {
     ])?;
     println!("{}", text.trim());
     assert!(
-        text.contains("LibreOffice test ran:")
-            || text.contains("LibreOffice test not run: soffice is not installed"),
+        text.contains("LibreOffice test ran:"),
         "{text}"
     );
     Ok(())

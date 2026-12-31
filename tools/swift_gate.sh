@@ -2,7 +2,7 @@
 # Gate step "Swift": check the tool, run the XCTest tests and the example, compare the page. Run from the repository root.
 set -euo pipefail
 
-command -v swift >/dev/null 2>&1 || { echo "ERROR: required tool swift is not installed"; exit 1; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift"; exit 1; }
 
 NATIVE_DIR="$PWD/target/release"
 [ -f "$NATIVE_DIR/libricemath_units_glue_capi.so" ] || { echo "ERROR: the C library is not built in target/release"; exit 1; }
