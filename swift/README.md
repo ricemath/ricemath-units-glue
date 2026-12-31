@@ -8,7 +8,7 @@ The package calls the C library through a Swift system library target. It needs 
 
 ## Install
 
-Use Swift 6 on Linux (64-bit). The parts for iPhone and Mac are not in this release. The package is not in a package index yet.
+Use Swift 6 on Linux (64-bit). The parts for iPhone and Mac are not in this release.
 Install it from a checkout of this repository ([Swift source folder](https://github.com/ricemath/ricemath-units-glue/tree/main/swift)):
 
 1. Build the C library: `cargo build --release -p ricemath-units-glue-capi`.

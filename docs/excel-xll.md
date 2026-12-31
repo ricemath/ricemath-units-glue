@@ -4,8 +4,7 @@ This page holds the install and technical text of the XLL add-in (an XLL is a na
 
 ## Install
 
-This add-in supports **64-bit Excel for Windows only**. It is not signed and
-is not published. The XLL is never code-signed. There is no signing step or
+This add-in supports **64-bit Excel for Windows only**. The XLL is never code-signed. There is no signing step or
 certificate placeholder in the build.
 
 ## Which route
