@@ -33,6 +33,8 @@ fn tree(name: &str) -> io::Result<Option<Tree>> {
     for language in ["go", "python"] {
         fs::create_dir_all(root.join(language))?;
     }
+    fs::write(root.join("go/api.go"), "package api\n")?;
+    fs::write(root.join("python/api.py"), "# API\n")?;
     Ok(Some(Tree(root)))
 }
 
@@ -150,6 +152,45 @@ fn wrong_filename_and_legacy_file_are_errors() -> io::Result<()> {
         assert!(error.contains("git rm tools/language_gaps.txt"));
         assert!(error.contains("python3 -I tools/check_language_functions.py --write"));
     }
+    Ok(())
+}
+
+#[test]
+fn exceptions_and_missing_functions_keep_strict_diagnostics() -> io::Result<()> {
+    // Given gap files and exception rows, when rules are violated, then the check still rejects them.
+    let Some(tree) = tree("strict")? else {
+        return Ok(());
+    };
+    success(&checker(&tree.0, &["--write"])?);
+    fs::create_dir_all(tree.0.join("docs"))?;
+    let table = tree.0.join("docs/language-coverage.md");
+    fs::write(
+        &table,
+        "| python | alpha | Not representable by this language |\n",
+    )?;
+    let output = checker(&tree.0, &[])?;
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("python: alpha is there: run --write")
+    );
+    let go = tree.0.join("tools/language_gaps/go.txt");
+    let before = fs::read(&go)?;
+    success(&checker(&tree.0, &["--write"])?);
+    assert_eq!(fs::read(&go)?, before);
+    assert_eq!(
+        fs::read_to_string(tree.0.join("tools/language_gaps/python.txt"))?,
+        format!("{HEADER}beta\ngamma\n")
+    );
+    fs::write(&table, "| python | alpha | later |\n")?;
+    let output = checker(&tree.0, &["--write"])?;
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("this is no reason: later"));
+    fs::write(&table, "| python | unknown | Not representable |\n")?;
+    let output = checker(&tree.0, &[])?;
+    assert!(!output.status.success());
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("python: alpha is absent"));
+    assert!(error.contains("python: unknown: the exception is not necessary"));
     Ok(())
 }
 
