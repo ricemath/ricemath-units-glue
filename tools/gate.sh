@@ -737,6 +737,14 @@ if [ -f excel/tools/addin.mjs ]; then
 else
   echo "SKIPPED: excel/tools/addin.mjs is not present"
 fi
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+bad=$(grep -RnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line [@A-Za-z0-9_/-]+(, [@A-Za-z0-9_/-]+)* -- [^[:space:]].*$' || true)
+if [ -n "$bad" ]; then printf '%s\n' "$bad"; exit 1; fi
+require_tool eslint
+require_tool prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed"
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest

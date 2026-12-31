@@ -1,1 +1,2 @@
 - Add tools/lint.sh for changed-language checks and all-language linting in the gate, with isolated selection and failure regression tests.
+- Preserve the Excel ESLint and Prettier gate block alongside the standalone language lint command.
