@@ -21,7 +21,7 @@ plan skip_all => 'repository checkout required'
 
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
-if (!$make) {
+if ( !$make ) {
     print STDERR "MISSING TOOL: make\n";
     exit 1;
 }

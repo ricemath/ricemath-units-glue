@@ -163,7 +163,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     ]
     executable = shutil.which("ruff")
     if executable is None:
-        raise SystemExit("MISSING TOOL: ruff")
+        message = "MISSING TOOL: ruff"
+        raise SystemExit(message)
     return asyncio.run(ruff_diagnostics(root, executable, paths))
 
 

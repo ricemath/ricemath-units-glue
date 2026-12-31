@@ -159,7 +159,7 @@ describe("all missing dependencies are reported", () => {
     for (const name of ["gcc", "dotnet", "gnatprove"]) assertRefused(r, `MISSING TOOL: ${name}`);
     assert.ok(!r.out.includes("== "), r.out);
   });
-  for (const module of ["Test2::V0", "pytest", "numpy", "pandas", "testthat", "codetools", "aunit", "typescript-eslint", "@types/node"]) {
+  for (const module of ["Test2::V0", "pytest", "numpy", "pandas", "testthat", "codetools", "ffi", "aunit", "typescript-eslint", "@types/node"]) {
     it(`missing module ${module} fails`, () => {
       assertRefused(runGate({ missingModules: [module] }), module === "aunit" ? "MISSING TOOL: AUnit" : module);
     });
