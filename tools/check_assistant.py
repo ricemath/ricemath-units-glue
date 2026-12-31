@@ -75,7 +75,7 @@ def build(kind: object, value: object) -> object:
         if {"role", "unit", "krate"} <= value.keys():
             return package.Argument(**{**value, "unit": build(None, value["unit"])})
         if set(value) == {"buffer", "values"}:
-            return array(value["buffer"], value["values"])
+            return array(typing.cast("str", value["buffer"]), value["values"])
         if set(value) == {"bytearray"}:
             return bytearray(value["bytearray"])
         if {"num", "den"} == value.keys():
@@ -94,10 +94,12 @@ def simple(value: object) -> object:
     """Return JSON data, preserving each field of result records and arrays."""
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {f.name: simple(getattr(value, f.name)) for f in dataclasses.fields(value)}
-    if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
-    if hasattr(value, "tolist"):
-        return simple(value.tolist())
+    asdict = getattr(value, "_asdict", None)
+    if callable(asdict):
+        return {k: simple(v) for k, v in asdict().items()}
+    tolist = getattr(value, "tolist", None)
+    if callable(tolist):
+        return simple(tolist())
     if isinstance(value, list | tuple | array):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
