@@ -410,6 +410,31 @@ All numbers use double precision. There is no single-precision function in Excel
 - **Example:** Put `=UNITSGLUE.FIND_ARGUMENT(...)` in `A1`, and `=UNITSGLUE.CHECK_ARGUMENT(A1#,"K")` in another cell.
 - **Method:** It computes the conversion from your unit to the stated unit of the argument.
 
+
+### `BULK_FIND`
+
+- **In plain words:** Finds a bulk function id by its exact name. This is metadata; it does not run a bulk call.
+- **Call:** `=UNITSGLUE.BULK_FIND(name)`
+- **Inputs:** `name` is `convert`, `convert_u` or `factor_value` (case sensitive).
+- **Result:** The numeric id, or -1 when the name is unknown.
+- **Example:** `=UNITSGLUE.BULK_FIND("convert")` returns 0.
+- **Method:** Looks up the name in the bulk ABI table.
+
+### `BULK_SHAPE`
+
+- **In plain words:** Reads the number of input and output columns for a bulk function id.
+- **Call:** `=UNITSGLUE.BULK_SHAPE(functionId)`
+- **Inputs:** `functionId` is an unsigned 32-bit integer, such as the result of `UNITSGLUE.BULK_FIND`.
+- **Result:** Input count plus 256 times output count. An unknown id gives -1.
+- **Errors:** `#NUM!` for a fractional, negative, nonfinite or out-of-range id.
+- **Example:** `=UNITSGLUE.BULK_SHAPE(0)` returns 259 (three inputs and one output).
+- **Method:** Reads column counts from the bulk ABI table.
+
+Bulk execution and table conversion return records with several result columns and per-row status.
+The cell API exposes the individual conversion functions instead. Running summaries require opaque
+blocks or handles with a lifetime tied to the module instance; those are not worksheet values.
+The exact exclusions are listed in [language coverage](language-coverage.md).
+
 ## Errors
 
 A failed function shows a cell error. Hover the pointer over the cell to read the message. It has the error name, the input field when there is one, and the cause.

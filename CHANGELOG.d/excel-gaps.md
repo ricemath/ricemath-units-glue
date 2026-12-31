@@ -1,0 +1,1 @@
+- Excel: add BULK_FIND and BULK_SHAPE cell functions; document the bulk record and opaque summary exclusions and remove the fourteen resolved coverage gaps.
