@@ -96,7 +96,7 @@ def simple(value: object) -> object:
         return {f.name: simple(getattr(value, f.name)) for f in dataclasses.fields(value)}
     asdict = getattr(value, "_asdict", None)
     if callable(asdict):
-        return {k: simple(v) for k, v in asdict().items()}
+        return {k: simple(v) for k, v in typing.cast("dict[str, object]", asdict()).items()}
     tolist = getattr(value, "tolist", None)
     if callable(tolist):
         return simple(tolist())
