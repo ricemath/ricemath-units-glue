@@ -30,6 +30,29 @@ fn repository_text(relative: &str) -> Option<String> {
     }
 }
 
+/// Require a named input, bracketed unit and a nonempty two-ended interval.
+fn input_has_range(input: &str) -> bool {
+    let Some((quantity, range)) = input.split_once(", range ") else {
+        return false;
+    };
+    let Some((name, unit)) = quantity.split_once(" [") else {
+        return false;
+    };
+    if name.trim().is_empty() || !unit.ends_with(']') || unit == "]" {
+        return false;
+    }
+    let range = range.trim_end_matches('.').trim_end_matches(" inclusive");
+    if !(range.starts_with('[') || range.starts_with('('))
+        || !(range.ends_with(']') || range.ends_with(')'))
+    {
+        return false;
+    }
+    let Some((lower, upper)) = range.split_once(',') else {
+        return false;
+    };
+    lower.chars().count() > 1 && upper.trim().chars().count() > 1
+}
+
 /// Check the explicit fields of one proposed function and retain its name in diagnostics.
 fn check_block(name: &str, body: &str) -> Result<(), String> {
     let fail = |reason| Err(format!("{name}: {reason}"));
@@ -47,7 +70,7 @@ fn check_block(name: &str, body: &str) -> Result<(), String> {
     };
     if inputs
         .split(';')
-        .any(|input| !input.contains("range ") || !input.contains('[') || !input.contains(']'))
+        .any(|input| !input_has_range(input.trim()))
     {
         return fail("each input needs a unit and range");
     }
@@ -215,6 +238,10 @@ fn malformed_fields_duplicates_oversized_parts_and_existing_names_fail() {
             check_list(&bad, &BTreeSet::new()).is_err(),
             "accepted missing {field}"
         );
+    }
+    for missing_range in ["range .", "range [, infinity)", "range [0, ]"] {
+        let bad = SAMPLE.replace("range [0, infinity)", missing_range);
+        assert!(check_list(&bad, &BTreeSet::new()).is_err());
     }
     let block = SAMPLE.split_once("\n### ").expect("sample block").1;
     let duplicate = format!("{SAMPLE}\n### {block}");
