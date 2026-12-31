@@ -97,14 +97,14 @@ fn missing_aunit_exits_one_and_names_aunit() {
 }
 
 #[test]
-fn missing_gprbuild_prints_the_skip_line_and_continues() {
-    // Given no gprbuild, when the step runs, then it prints the same SKIPPED line as before and exits 0.
+fn missing_gprbuild_exits_one_and_names_tool() {
+    // Given no gprbuild, when the step runs, then it exits 1 and names the missing tool.
     let dir = bin_dir("nogprbuild", false, false, "");
     let Some((code, text)) = run_step(&dir, &dir.join("obj")) else {
         return;
     };
-    assert_eq!(code, 0, "{text}");
-    assert!(text.contains("SKIPPED: gprbuild with AUnit"), "{text}");
+    assert_eq!(code, 1, "{text}");
+    assert!(text.contains("MISSING TOOL: gprbuild"), "{text}");
 }
 
 #[test]
