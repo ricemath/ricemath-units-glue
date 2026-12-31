@@ -1,0 +1,1 @@
+- Added the worked examples page (docs/pages/examples.md) with three examples: psi to Pa, a temperature with uncertainty, and push work in kJ.
