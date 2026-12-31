@@ -25,6 +25,8 @@ as specified by the number-form list; they are not exact ratios.
 For example, with `double d; float f;` and a null optional error detail:
 
 ```c
+double d;
+float f;
 rm_unitsglue_convert_text(1000.0, (const uint8_t *)"m", 1,
                          (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
 rm_unitsglue_convert_text_f32(1000.0f, (const uint8_t *)"m", 1,
@@ -34,6 +36,11 @@ rm_unitsglue_convert_text_ratio(r, (const uint8_t *)"m", 1,
                                (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
 rm_unitsglue_convert_text_i64(INT64_C(1000), (const uint8_t *)"m", 1,
                              (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
+printf("%.0f %.0f\n", d, (double)f);
+```
+
+```text
+1 1
 ```
 
 `convert` and `convert_text` have ratio and integer forms. Functions with no

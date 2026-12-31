@@ -204,6 +204,15 @@ fn ratios_are_checked_and_errors_preserve_outputs_and_detail() {
             assert_eq!(detail.field[0], core::ffi::c_char::from_ne_bytes(*b"v"));
         }
     }
+}
+
+#[test]
+fn negative_denominators_int32_and_null_pointers() {
+    // Given valid ratios, int32 values and null pointers, when called, then results and errors keep the C rules.
+    let m = unit("m");
+    let mut out = 19.0;
+    // SAFETY: the detail has integer and byte fields only; zero is valid.
+    let mut detail: RmUnitsglueErrorDetail = unsafe { core::mem::zeroed() };
     assert_eq!(
         // SAFETY: each non-null pointer refers to valid input or writable output.
         unsafe {
