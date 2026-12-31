@@ -48,7 +48,7 @@ where the result range includes zero. No function silently clamps a value.
 Later implementations must avoid unnecessary intermediate overflow and document
 rounding for each number form. The examples are mathematical reference values,
 not generated crate fixtures. Integers and fractions printed below are exact;
-nonintegral decimal outputs have 12 significant digits.
+nonterminating decimal outputs have 12 significant digits; terminating decimals are exact.
 
 Every worked value was evaluated using Python `fractions.Fraction` (paper roots
 with `decimal.Decimal` at precision 60), then checked by the different relation
@@ -77,9 +77,9 @@ Result: consumption [L/100 km], range (0, infinity).
 Formula: consumption = K / economy, with K = 112903/480.
 Errors: InvalidInput for nonfinite inputs or the stated range violation; NoValue for an unrepresentable result.
 
-- 20 mile/US gallon -> 11.7607291667 L/100 km; check: one gallon covers 100584/3125 km, so 3.785411784 * 100 / 100584/3125 = 112903/9600 L/100 km.
-- 30 mile/US gallon -> 7.84048611111 L/100 km; check: one gallon covers 150876/3125 km, so 3.785411784 * 100 / 150876/3125 = 112903/14400 L/100 km.
-- 40 mile/US gallon -> 5.88036458333 L/100 km; check: one gallon covers 201168/3125 km, so 3.785411784 * 100 / 201168/3125 = 112903/19200 L/100 km.
+- 20 mile/US gallon -> 11.7607291667 L/100 km; check: one gallon covers 100584/3125 km, so 3.785411784 * 100 / (100584/3125) = 112903/9600 L/100 km.
+- 30 mile/US gallon -> 7.84048611111 L/100 km; check: one gallon covers 150876/3125 km, so 3.785411784 * 100 / (150876/3125) = 112903/14400 L/100 km.
+- 40 mile/US gallon -> 5.88036458333 L/100 km; check: one gallon covers 201168/3125 km, so 3.785411784 * 100 / (201168/3125) = 112903/19200 L/100 km.
 
 Derivation: One US gallon is 3.785411784 L and covers economy * 1.609344 km; scale that fuel to 100 km.
 

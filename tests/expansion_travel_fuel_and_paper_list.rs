@@ -172,7 +172,8 @@ fn proposal_blocks_have_ranges_formulas_examples_and_provenance() {
     let Some(text) = repository_text(PAGE) else {
         return;
     };
-    assert!(check_list(&text, &BTreeSet::new()).is_ok_and(|count| count > 0));
+    let count = check_list(&text, &BTreeSet::new()).expect("proposal blocks must be complete");
+    assert!(count > 0);
 }
 
 #[test]
@@ -224,10 +225,8 @@ fn malformed_fields_duplicates_oversized_parts_and_existing_names_fail() {
     );
     let mut oversized = SAMPLE.to_owned();
     for index in 1..15 {
-        oversized.push_str(&format!(
-            "\n### {}",
-            block.replace("sample_speed", &format!("speed_{index}"))
-        ));
+        oversized.push_str("\n### ");
+        oversized.push_str(&block.replace("sample_speed", &format!("speed_{index}")));
     }
     assert!(
         check_list(&oversized, &BTreeSet::new())
