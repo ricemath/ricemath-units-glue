@@ -18,7 +18,9 @@
 //! It is not a typed quantity system (for that, use the crate `uom`): values are plain `f32`
 //! and `f64`, and a unit is a run-time value. Every factor is exact (`i128` rational numbers);
 //! a float result has a stated bound. It is `no_std` without the default feature `std`. It
-//! allocates nothing. The one float function that is not IEEE arithmetic (`ldexp`) goes
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
+//! It allocates nothing. The one float function that is not IEEE arithmetic (`ldexp`) goes
 //! through `libm`, so results are the same bits on every platform. The crate depends on `libm`
 //! for elementary floating-point functions and on `ricemath-core` for shared fractions,
 //! uncertainty types and bulk statistics.
@@ -49,6 +51,7 @@
 
 mod error;
 mod float;
+mod number;
 mod raw;
 
 pub mod dimension;
@@ -73,6 +76,7 @@ pub use error::Error;
 pub use float::{Float, MAX_PI_POWER};
 pub use generated::signatures::ARGUMENTS;
 pub use generated::units::{PREFIXES, UNITS};
+pub use number::ExactNumber;
 pub use rational::Fraction;
 
 /// The old name of [`Fraction`], kept so that a type name in user code still builds.

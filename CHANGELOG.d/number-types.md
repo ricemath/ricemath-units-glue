@@ -1,0 +1,1 @@
+- Rust: exact input types now accept `i32`, `u32`, `i64`, `u64`, shared `Fraction` values and `(i64, i64)` ratios; integers that `f64` cannot represent exactly are refused instead of rounded.
