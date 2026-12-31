@@ -439,7 +439,7 @@ The tests compare the result of each function with the result of the Rust librar
 
 Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Excel add-ins are new: the Office add-in (this page) and the [XLL add-in](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel-xll.md). You build them from a checkout of the repository. 
+- **Unreleased:** The Excel add-ins are new: the Office add-in (this page) and the [XLL add-in](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel-xll.md). You build them from a checkout of the repository.
 - **0.1.1 and 0.1.0:** No Excel change. These releases are for other languages.
 
 ## Help
