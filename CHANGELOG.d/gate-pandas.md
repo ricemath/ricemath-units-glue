@@ -1,0 +1,1 @@
+- Require only Python modules used by gate steps: pandas is not a prerequisite; cover its absence with the gate preflight regression tests.

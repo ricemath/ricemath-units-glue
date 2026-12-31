@@ -158,7 +158,7 @@ describe("all missing dependencies are reported", () => {
     for (const name of ["gcc", "dotnet", "gnatprove"]) assertRefused(r, `MISSING TOOL: ${name}`);
     assert.ok(!r.out.includes("== "), r.out);
   });
-  for (const module of ["Test2::V0", "pytest", "numpy", "pandas", "testthat", "codetools", "ffi", "aunit", "typescript-eslint", "@types/node"]) {
+  for (const module of ["Test2::V0", "pytest", "numpy", "testthat", "codetools", "ffi", "aunit", "typescript-eslint", "@types/node"]) {
     it(`missing module ${module} fails`, () => {
       assertRefused(runGate({ missingModules: [module] }), module === "aunit" ? "MISSING TOOL: AUnit" : module);
     });
@@ -170,6 +170,12 @@ describe("all missing dependencies are reported", () => {
     const r = runGate({ missing: "gnatcheck", gnatcheckInHome: true });
     assert.ok(!r.out.includes("MISSING TOOL:"), r.out);
     assert.ok(r.out.includes("workflow actions are pinned"), r.out);
+  });
+  it("does not require pandas, which no gate step imports", () => {
+    const r = runGate({ missingModules: ["pandas"] });
+    assert.equal(r.status, 0, r.out);
+    assert.ok(r.out.includes("workflow actions are pinned"), r.out);
+    assert.ok(!r.out.includes("MISSING TOOL:"), r.out);
   });
   it("needs the maturin executable without importing its module or build", () => {
     const prefix = source.slice(0, source.indexOf("\n# A review names"));
