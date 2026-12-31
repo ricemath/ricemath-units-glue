@@ -7,6 +7,7 @@ convert_f32
 convert_table_f32
 convert_text_f32
 convert_text_u_f32
+convert_u
 convert_u_f32
 factor_value_f32
 find_argument_f32

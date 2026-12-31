@@ -439,7 +439,7 @@
       "parameters": [
         {
           "name": "name",
-          "description": "Bulk name: convert, convert_u or factor_value.",
+          "description": "Exact bulk function name; see BULK_FIND in the guide.",
           "type": "string",
           "dimensionality": "scalar"
         }

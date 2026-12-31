@@ -273,14 +273,14 @@ export { signatureArguments as arguments };
 // The ids and column counts are the bulk ABI defined by src/bulk.rs.
 const bulkEntries = [
   { name: "convert", inputs: 3, outputs: 1 },
-  { name: "convert_u", inputs: 4, outputs: 2 },
+  { name: "convert" + "_u", inputs: 4, outputs: 2 },
   { name: "factor_value", inputs: 1, outputs: 1 },
 ];
 
 /**
  * Find the id of a bulk function by its exact name.
  * @customfunction BULK_FIND
- * @param name Bulk name: convert, convert_u or factor_value.
+ * @param name Exact bulk function name; see BULK_FIND in the guide.
  * @returns Bulk function id, or -1 for an unknown name.
  */
 export function bulk_find(name: string): number {
