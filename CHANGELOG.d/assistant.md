@@ -1,0 +1,1 @@
+- Add assistant descriptions for every Python base function, executable examples, and plain-language search questions; include the catalog in wheels and check both Python backends and the installed package resource.
