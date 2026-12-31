@@ -5,3 +5,4 @@ Next I will inspect the base versions of the relevant pages and gate checks, the
 The first focused run passed both page checks; Ruff then found one remaining long line, which I wrapped.
 The second focused run passed page self-test, all repository page checks, Ruff for the changed checker, and lint-baseline validation.
 I also removed stale registry-absence wording from the C and MATLAB user pages; I am doing a final diff and whitespace check now.
+Final validation is clean: the page self-test and repository page check pass, Ruff reports no findings, the lint baseline check passes, and the diff has no whitespace errors. The full tools/gate.sh was intentionally not run because this session explicitly forbids a whole-gate run; I am handing off the complete edits for the factory gate.
