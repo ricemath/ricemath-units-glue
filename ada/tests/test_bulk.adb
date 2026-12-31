@@ -38,6 +38,7 @@ package body Test_Bulk is
       package B is new Ricemath_Units_Glue.Bulk (A); use B;
       package W is new Ricemath_Units_Glue.Whole_Task (A);
       use type Interfaces.Unsigned_64;
+      use type W.Values;
       function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
       function Numbers (S : String) return Values is
          Start : Positive := Ada.Strings.Fixed.Index (S, "[") + 1;
@@ -56,8 +57,8 @@ package body Test_Bulk is
          Input : aliased Values := [310.7, -45.3, 0.77];
          From : aliased Values := [1.0, 2.0, 3.0];
          Target : aliased Values := [2.0, 1.0, 3.0];
-         Output : aliased Values (0 .. 2) := [others => -99.0];
-         Codes_Out : aliased Codes (0 .. 2) := [others => -99];
+         Output : aliased Values := [-99.0, -99.0, -99.0];
+         Codes_Out : aliased Codes := [-99, -99, -99];
          S, Other : aliased Statistics (1, 2, 2);
          Ids : aliased Codes := [0, 1, 0];
          Status : Integer;
@@ -124,7 +125,7 @@ package body Test_Bulk is
             --  Given the stats pin, when factor_value runs, then both result rows equal the pin.
             declare
                Units : aliased Values := [0.0, 1.0];
-               Out_Stats : aliased Values (0 .. 1);
+               Out_Stats : aliased Values := [0.0, 0.0];
             begin
                Call_Batch_Stats (2, 2, [Units'Unchecked_Access], [Out_Stats'Unchecked_Access],
                                  null, 0, [null], Status);
@@ -196,7 +197,7 @@ package body Test_Bulk is
             X : aliased Values := [2.0];
             D : aliased Values := [0.5];
             U : aliased Values := [0.0];
-            Y, DY : aliased Values (0 .. 2);
+            Y, DY : aliased Values := [0.0, 0.0, 0.0];
          begin
             Call_Batch (1, 3, [X'Unchecked_Access, D'Unchecked_Access,
                         U'Unchecked_Access, U'Unchecked_Access],

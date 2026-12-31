@@ -188,6 +188,80 @@ Error: DIMENSION_MISMATCH
 ## Release notes
 Version 0.1.1 provides the native Ada scalar API, parser and argument checks.
 See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
+## Bulk and table functions
+Instantiate `Ricemath_Units_Glue.Bulk (A)` as B and `Ricemath_Units_Glue.Whole_Task (A)` as W. Both use the same Algebra instance A as scalar calls. Arrays and records belong to the caller; no C library is needed.
+
+### `Bulk_Find`
+**In plain words:** Finds the id of convert, convert_u or factor_value.
+Call and example: `Id := B.Bulk_Find ("convert");`
+Parameters, units, limits and errors: Names are case sensitive; an unknown name gives -1. No physical units.
+
+### `Bulk_Shape`
+**In plain words:** Gives the input and output column counts for a bulk function.
+Call and example: `Shape := B.Bulk_Shape (Id);`
+Parameters, units, limits and errors: The value is inputs + 256 * outputs; an unknown id gives -1. No physical units.
+
+### `Call_Batch`
+**In plain words:** Converts many rows in one call, with one status per row.
+Call and example: `B.Call_Batch (Id, Rows, Inputs, Outputs, Row_Status, Code);`
+Parameters, units, limits and errors: Inputs have one broadcast value or Rows values. Unit inputs are zero-based indices in Lookup.Units. Results have the target units. Negative codes are call errors; row codes are 0 success, 1 invalid input, 2 dimension mismatch, 3 no value, 4 bad unit index, 5 other error. Failed rows contain NaN. Call errors leave outputs unchanged.
+
+### `Call_Batch_Stats`
+**In plain words:** Runs bulk rows and collects summaries, limits, histograms and groups.
+Call and example: `B.Call_Batch_Stats (Id, Rows, Inputs, Outputs, Row_Status, First_Row, Stats, Code);`
+Parameters, units, limits and errors: Units are those of Call_Batch. Null output columns and row status omit those results. Each statistics column may be null. First_Row is the absolute zero-based row number. Statistics discriminants give the number of limits, histogram bins and groups; zero omits that part. Group_Ids has one zero-based group per absolute row. Histogram bins include the lower edge and exclude the upper edge. Invalid parts give -7 before any output changes. Statistics describe computed results, not input uncertainty.
+
+### `Summary_Init`
+**In plain words:** Clears counts and values so a summary can be reused.
+Call and example: `B.Summary_Init (S);`
+Parameters, units, limits and errors: No errors; no physical units. A new Summary is already empty.
+
+### `Summary_Count`
+**In plain words:** Counts the successful rows in a summary.
+Call and example: `Count := B.Summary_Count (S);`
+Parameters, units, limits and errors: No errors; the result is a dimensionless row count.
+
+### `Summary_Failed`
+**In plain words:** Counts the failed rows excluded from the other statistics.
+Call and example: `Count := B.Summary_Failed (S);`
+Parameters, units, limits and errors: No errors; the result is a dimensionless row count.
+
+### `Summary_Mean`
+**In plain words:** Gives the mean of successful result values.
+Call and example: `B.Summary_Mean (S, Value, E);`
+Parameters, units, limits and errors: Value has the result units. An empty summary gives No_Value.
+
+### `Summary_Std_Dev`
+**In plain words:** Gives the sample standard deviation of successful results.
+Call and example: `B.Summary_Std_Dev (S, Value, E);`
+Parameters, units, limits and errors: Value has the result units. Fewer than two good rows give No_Value. This is the spread of results, not propagated input uncertainty.
+
+### `Summary_Min`
+**In plain words:** Gives the smallest result and its absolute row number.
+Call and example: `B.Summary_Min (S, Row, Value, E);`
+Parameters, units, limits and errors: Value has the result units; Row is dimensionless and zero based. An empty summary gives No_Value. Updates retain the first tied row; merges choose the smaller tied row number.
+
+### `Summary_Max`
+**In plain words:** Gives the largest result and its absolute row number.
+Call and example: `B.Summary_Max (S, Row, Value, E);`
+Parameters, units, limits and errors: Value has the result units; Row is dimensionless and zero based. An empty summary gives No_Value. Updates retain the first tied row; merges choose the smaller tied row number.
+
+### `Summary_Merge`
+**In plain words:** Joins two independently accumulated summaries.
+Call and example: `B.Summary_Merge (Into, Other);`
+Parameters, units, limits and errors: Both summaries must describe the same result units. There is no error result. Counts and extremes stay exact; final mean and deviation bits may differ from one sequential pass.
+
+### `Stats_Merge`
+**In plain words:** Joins statistics for matching result columns.
+Call and example: `B.Stats_Merge (Into, Other, Code);`
+Parameters, units, limits and errors: Use the same result units, threshold values, histogram edges and group counts. A mismatch gives -7 and leaves Into unchanged; success gives 0.
+
+### `Convert_Table`
+**In plain words:** Converts rows with different unit texts to one target unit.
+Call and example: `W.Convert_Table (Input, From_Units, "m", Output, Row_Errors, Summary, E);`
+Parameters, units, limits and errors: Input values use each From_Units text; Output uses the target unit. Table_Summary holds Converted, Failed, zero-based First_Failed with Has_First_Failed, and target Dims. A bad row has NaN and its error, while other rows continue. Length or target parse errors leave outputs unchanged. Empty tables are valid.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

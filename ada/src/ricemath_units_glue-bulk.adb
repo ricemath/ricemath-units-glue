@@ -66,11 +66,11 @@ package body Ricemath_Units_Glue.Bulk is
       Delta_Mean := V - S.Mean;
       S.Mean := S.Mean + Delta_Mean / Long_Float (S.Count);
       S.M2 := S.M2 + Delta_Mean * (V - S.Mean);
-      if S.Count = 1 or else V < S.Minimum or else (V = S.Minimum and Row < S.Min_Row) then
+      if S.Count = 1 or else V < S.Minimum then
          S.Minimum := V;
          S.Min_Row := Row;
       end if;
-      if S.Count = 1 or else V > S.Maximum or else (V = S.Maximum and Row < S.Max_Row) then
+      if S.Count = 1 or else V > S.Maximum then
          S.Maximum := V;
          S.Max_Row := Row;
       end if;
@@ -91,9 +91,9 @@ package body Ricemath_Units_Glue.Bulk is
          end;
          return;
       end if;
-      Into.Mean := Into.Mean + D * Long_Float (Other.Count) / Long_Float (N);
-      Into.M2 := Into.M2 + Other.M2
-        + D * D * Long_Float (Into.Count) * Long_Float (Other.Count) / Long_Float (N);
+      Into.Mean := Into.Mean + D * (Long_Float (Other.Count) / Long_Float (N));
+      Into.M2 := Into.M2 + (Other.M2
+        + D * D * (Long_Float (Into.Count) * Long_Float (Other.Count) / Long_Float (N)));
       Into.Count := N;
       if Other.Minimum < Into.Minimum
         or else (Other.Minimum = Into.Minimum and Other.Min_Row < Into.Min_Row)
@@ -220,6 +220,13 @@ package body Ricemath_Units_Glue.Bulk is
       M : Measured;
    begin
       Y := [others => Nan];
+      Code := 1;
+      if Id /= 2 and then not F.Is_Finite (X (0)) then
+         return;
+      end if;
+      if Id = 1 and then (not F.Is_Finite (X (1)) or else X (1) < 0.0) then
+         return;
+      end if;
       Code := 4;
       From := Unit_Index (X (if Id = 2 then 0 elsif Id = 1 then 2 else 1));
       if From = 0 then
