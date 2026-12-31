@@ -100,12 +100,12 @@ static int scalar_examples_f32(void)
 /* Whole-column calls use unit-table indices, not repeated text parsing. */
 static int column_examples(void)
 {
-    double values[2] = {1.0, 2.0};
+    const double values[2] = {1.0, 2.0};
     double out[2] = {0.0, 0.0};
-    float values32[2] = {1.0F, 2.0F};
+    const float values32[2] = {1.0F, 2.0F};
     float out32[2] = {0.0F, 0.0F};
     const uint8_t *from[2] = {(const uint8_t *)"m", (const uint8_t *)"m"};
-    size_t lengths[2] = {1, 1};
+    const size_t lengths[2] = {1, 1};
     int32_t status[2] = {0, 0};
     RmUnitsglueTableSummary table = {0};
     RmUnitsglueErrorDetail detail = {0};
@@ -116,7 +116,7 @@ static int column_examples(void)
     RmUnitsglueStats *stats_list[1] = {&stats};
     double indices[2] = {0.0, 0.0};
     const double *inputs[1] = {indices};
-    size_t input_lengths[1] = {2};
+    const size_t input_lengths[1] = {2};
     double *outputs[1] = {out};
     uint64_t row = 0;
     double value = 0.0;
