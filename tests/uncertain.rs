@@ -150,20 +150,21 @@ impl Rng {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
-        let bits = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11;
-        (bits as f64 + 0.5) / (1u64 << 53) as f64
+        let bits = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32;
+        (f64::from(u32::try_from(bits).unwrap()) + 0.5) / 4_294_967_296.0
     }
 
     fn normal(&mut self) -> f64 {
         let (a, b) = (self.next_unit(), self.next_unit());
-        (-2.0 * a.ln()).sqrt() * (2.0 * std::f64::consts::PI * b).cos()
+        (-2.0 * a.ln()).sqrt() * (2.0 * core::f64::consts::PI * b).cos()
     }
 }
 
 /// Monte Carlo: the mean and the spread of simulated conversions match `convert_u`.
 fn monte_carlo(value: f64, sd: f64, from: &str, to: &str) {
     let (f, t) = (unit(from), unit(to));
-    let n = 20_000_usize;
+    let n = 20_000_u32;
+    let nf = f64::from(n);
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     let (mut sum, mut sum_sq) = (0.0_f64, 0.0_f64);
     for _ in 0..n {
@@ -171,17 +172,17 @@ fn monte_carlo(value: f64, sd: f64, from: &str, to: &str) {
         sum += y;
         sum_sq += y * y;
     }
-    let mean = sum / n as f64;
-    let sim_sd = (sum_sq / n as f64 - mean * mean).sqrt();
+    let mean = sum / nf;
+    let sim_sd = (sum_sq / nf - mean * mean).sqrt();
     let r = convert_u(Measured::new(value, sd).unwrap(), &f, &t).unwrap();
     // The standard error of a sample standard deviation is about sd / sqrt(2 n); allow 5 times it.
-    let tol = 5.0 * r.std_dev() / (2.0 * n as f64).sqrt();
+    let tol = 5.0 * r.std_dev() / (2.0 * nf).sqrt();
     assert!(
         (sim_sd - r.std_dev()).abs() <= tol,
         "{from}->{to}: sd {sim_sd} vs {}",
         r.std_dev()
     );
-    let mean_tol = 5.0 * r.std_dev() / (n as f64).sqrt();
+    let mean_tol = 5.0 * r.std_dev() / (nf).sqrt();
     assert!(
         (mean - r.value()).abs() <= mean_tol,
         "{from}->{to}: mean {mean} vs {}",
