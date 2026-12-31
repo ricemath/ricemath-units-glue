@@ -1,6 +1,6 @@
 # WebAssembly module and JavaScript wrapper
 
-The workspace member `wasm/` (crate `ricemath-units-glue-wasm`, not published) builds a WebAssembly
+The workspace member `wasm/` (crate `ricemath-units-glue-wasm`) builds a WebAssembly
 module with a plain C ABI: no import, no wasm-bindgen. It uses the code and the detail struct of
 the C library `capi/` (see `c-api.md`).
 
@@ -33,7 +33,7 @@ The owner installs the Rust target once (this step may need network access):
 rustup target add wasm32-unknown-unknown
 ```
 
-From the repository root, build the unpublished workspace member:
+From the repository root, build the workspace member:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-units-glue-wasm
@@ -72,7 +72,7 @@ see [Example](#example) for the command and checked output. The wrapper also acc
   A larger list gives `bad_call`. Named members encode their arguments into that same list.
 - A panic traps and throws a `WebAssembly.RuntimeError`. Checked input errors instead throw
   `UnitsGlueError`, with `status`, `code`, `input` and `reason` described below.
-- The JavaScript package is private and unpublished. Use the files from this checkout; no registry
+- The JavaScript wrapper can be installed with `npm install @ricemath/units-glue`. For source builds, use the files from this checkout; no registry
   installation is required.
 
 ## Module ABI
