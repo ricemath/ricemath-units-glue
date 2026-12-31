@@ -15,7 +15,7 @@ export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath GOMAXPROCS=2
 OUT=$(mktemp -d) || exit 1
 trap 'rm -rf "$OUT"' EXIT
 COBOL_FORM=-free
-LANGUAGES="capi wasm go ada r java csharp fortran cobol perl matlab excel excel-xll php kotlin swift vb sheets"
+LANGUAGES="capi perl wasm go ada r java csharp fortran cobol matlab excel excel-xll php kotlin swift vb sheets"
 
 # The files with a change: commits unique to this branch and its task branch, and the working tree.
 changed() {
@@ -218,17 +218,36 @@ case "${1-}" in
     "") selected=$(changed | cut -d/ -f1 | sort -u) ;;
     *) selected=$* ;;
 esac
-for language in $LANGUAGES; do
-    [ -d "$language" ] && printf '%s\n' $selected | grep -qx "$language" || continue
-    if [ "${1-}" = --list ]; then echo "$language"; continue; fi
-    # A fresh shell with errexit prevents an early finding from being masked by a later success.
-    if /bin/sh -e "$0" --run "$language" >"$OUT/$language.txt" 2>&1; then
-        :
-    else
-        cat "$OUT/$language.txt"
-        echo "lint: $language has findings"
-        touch "$OUT/red"
-    fi
-    echo "lint: $language is done"
-done
+mode=${1-}
+# Two workers bound CPU use while overlapping independent language checks.
+lint_selected() {
+    index=0
+    for language in $LANGUAGES; do
+        slot=$((index % $2))
+        index=$((index + 1))
+        [ "$slot" -eq "$1" ] || continue
+        [ -d "$language" ] && printf '%s\n' $selected | grep -qx "$language" || continue
+        if [ "$mode" = --list ]; then echo "$language"; continue; fi
+        # A fresh shell with errexit prevents an early finding from being masked by a later success.
+        if /bin/sh -e "$0" --run "$language" >"$OUT/$language.txt" 2>&1; then
+            :
+        else
+            cat "$OUT/$language.txt"
+            echo "lint: $language has findings"
+            touch "$OUT/red"
+        fi
+        echo "lint: $language is done"
+    done
+    return 0
+}
+if [ "$mode" = --list ]; then
+    lint_selected 0 1
+else
+    (lint_selected 0 2) &
+    first=$!
+    (lint_selected 1 2) &
+    second=$!
+    wait "$first"
+    wait "$second"
+fi
 test ! -e "$OUT/red"
