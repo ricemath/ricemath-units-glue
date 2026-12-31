@@ -37,6 +37,10 @@ pub struct UnitDef {
 }
 
 /// One row of the prefix table: the factor is `10^exponent`.
+///
+/// Public fields are not validated against [`crate::PREFIXES`] when a record is constructed.
+/// Any `i32` exponent can be stored; this does not guarantee a representable unit factor.
+/// Use [`crate::find_prefix`] to obtain a supported table entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Prefix {
     /// The symbol (`k`, `da`, `u` and `µ` for micro).

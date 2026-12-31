@@ -565,3 +565,31 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Item units checklist
+
+Each row names one scalar operation. Dimension exponents use kg, m, s, A, K, mol, cd.
+Control names, counts, roles and byte capacities are dimensionless metadata.
+
+| Item | Units and dimension meaning |
+|---|---|
+| `PRODUCT` | Linear units in; unit out with added dimension exponents and multiplied scales. |
+| `QUOTIENT` | Linear units in; unit out with subtracted dimension exponents and divided scales. |
+| `POWER` | Linear unit and dimensionless integer exponent; unit out with scaled exponents. |
+| `ROOT` | Linear unit and positive dimensionless integer degree; exact unit root out. |
+| `FACTOR_VALUE` | Unit in; linear scale to coherent SI base units out, excluding the offset. |
+| `CONVERSION` | Matching source and target dimensions; exact ratio, pi power and source-unit zero out. |
+| `CONVERT` | Value in source units; value in target units out; dimensions must match. |
+| `CONVERT_EXACT` | Exact rational in source units; exact rational in target units out. |
+| `FORMAT_BASE` | Seven dimension exponents in SI order and byte capacity; base-unit text out. |
+| `SYMBOL_OF` | Unit in; first equal table symbol out; text carries no numeric dimension. |
+| `FIND_UNIT` | Case-sensitive symbol in; unit with seven SI dimension exponents out. |
+| `FIND_PREFIX` | Prefix symbol in; symbol, name and dimensionless decimal exponent out. |
+| `PARSE_UNIT` | Unit expression in; unit with dimensions, scale and offset out. |
+| `CONVERT_TEXT` | Value and source/target unit text in; value in target units out. |
+| `ARGUMENTS` | Crate, function and variant names in; stated SI/IP argument-unit metadata out. |
+| `FIND_ARGUMENT` | Signature keys and argument name in; one stated argument-unit record out. |
+| `CHECK_ARGUMENT` | Argument record and caller unit in; exact caller-to-stated-unit map out. |
+| `CONVERT_TEXT_U` | Source value and standard deviation in source units; target value and standard deviation in target units. |
+
+Unit, conversion, prefix and argument records retain the dimensions and units stated above; status codes, errors and version strings are dimensionless metadata.

@@ -59,6 +59,9 @@ pub trait Float:
     #[must_use]
     fn to_f64(self) -> f64;
     /// The integer `m` as a value of the type; exact for `m < 2^MANTISSA_DIGITS`.
+    /// For `m` at or above `2^MANTISSA_DIGITS`, first round to `f64` (ties to even),
+    /// then round that value to the target type. Thus `f32` can undergo two roundings;
+    /// callers requiring exactness must keep `m` below the stated limit.
     #[must_use]
     fn from_mantissa(m: u64) -> Self;
     /// The absolute value.
