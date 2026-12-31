@@ -1,0 +1,32 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+algebra	product	-	-	-	-	-			no real number
+algebra	quotient	-	-	-	-	-			no real number
+algebra	power	-	-	-	-	-			no real number
+algebra	root	-	-	-	-	-			no real number
+algebra	factor_value	yes	native	-	-	-			no real parameter: Unit contains exact definitions and has no input uncertainty to propagate
+algebra	conversion	-	-	-	-	-			no real number
+batch	converter	yes	native	-	-	-			no real parameter
+batch	convert_slice	-	native	-	-	-			no real number
+bulk	status_code	-	-	-	-	-			no real number
+bulk	call_batch	yes	-	-	-	-			f32: existing call_batch_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
+bulk	call_batch_stats	yes	-	-	-	-			f32: existing call_batch_stats_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
+bulk	merge_statistics	-	-	-	-	-			Statistics are structured records; numeric forms apply to their observations, not to merging records
+convert	convert	yes	native	yes	rounded	yes		32.0, &crate::parse_unit("degF").unwrap(), &crate::parse_unit("degC").unwrap()	
+convert	convert_exact	-	-	-	-	-			exact Fraction input and result; integers use Fraction::from_int; floating-point and measured values use convert and convert_u
+format	format_base	-	-	-	-	-			no real number
+format	symbol_of	-	-	-	-	-			no real number
+lookup	find_unit	-	-	-	-	-			no real number
+lookup	find_prefix	-	-	-	-	-			no real number
+parse	parse_unit	-	-	-	-	-			no real number
+parse	convert_text	yes	native	yes	rounded	yes		1000.0_f64, "m", "km"	
+rational	new	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	from_int	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	mul	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	recip	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	div	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	sub	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+rational	powi	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+signature	arguments	-	-	-	-	-			no real number
+signature	find_argument	-	-	-	-	-			no real number
+signature	check_argument	-	-	-	-	-			no real number
+whole_task	convert_table	yes	native	yes	-	-		&[12.0, 3.0, 250.0], &["in", "ft", "cm"], "m", &mut [0.0; 3], &mut [None; 3]	ratio and integer: generated test creates an unused mutable f32 output; native generic f32 and measured forms remain available

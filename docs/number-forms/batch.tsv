@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+converter	yes	native	-	-	-			no real parameter
+convert_slice	-	native	-	-	-			no real number
