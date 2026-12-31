@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+status_code	-	-	-	-	-			no real number
+call_batch	yes	-	-	-	-			?
+call_batch_stats	yes	-	-	-	-			?
+merge_statistics	-	-	-	-	-			no real number

@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+convert	yes	native	yes	rounded	yes		32.0_f64, &unit("degF"), &unit("degC")	
+convert_exact	-	-	-	-	-			no real number
