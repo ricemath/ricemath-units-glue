@@ -431,6 +431,40 @@
         "type": "any",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "BULK_FIND",
+      "name": "BULK_FIND",
+      "description": "Find the id of a bulk function by its exact name.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "Bulk name: convert, convert_u or factor_value.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BULK_SHAPE",
+      "name": "BULK_SHAPE",
+      "description": "Read the packed column counts of a bulk function.",
+      "parameters": [
+        {
+          "name": "functionId",
+          "description": "Bulk function id as an unsigned 32-bit integer.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
     }
   ]
 }

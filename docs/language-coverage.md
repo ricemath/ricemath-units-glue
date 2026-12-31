@@ -55,7 +55,7 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 
 ## Bulk functions that are missing
 
-Ada, Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
+Ada, Perl and COBOL have no bulk call in their present list; each bulk function of the C table is
 listed here as missing for each of them. The statistics names of the bulk call (`call_batch_stats` and
 `stats_merge`) are listed as missing in the same way. They can come later. The other seven languages (R, MATLAB, Go,
 JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and_parity.rs` checks.
@@ -71,17 +71,12 @@ JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and
 | COBOL | convert | missing; can come later |
 | COBOL | convert_u | missing; can come later |
 | COBOL | factor_value | missing; can come later |
-| Excel | convert | missing; can come later |
-| Excel | convert_u | missing; can come later |
-| Excel | factor_value | missing; can come later |
 | Ada | call_batch_stats | missing; can come later |
 | Ada | stats_merge | missing; can come later |
 | Perl | call_batch_stats | missing; can come later |
 | Perl | stats_merge | missing; can come later |
 | COBOL | call_batch_stats | missing; can come later |
 | COBOL | stats_merge | missing; can come later |
-| Excel | call_batch_stats | missing; can come later |
-| Excel | stats_merge | missing; can come later |
 
 ## Functions that a language does not have yet
 
@@ -97,3 +92,15 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| excel | call_batch | It returns a record of result columns and per-row status; the cell API exposes individual conversions, not bulk result records. |
+| excel | call_batch_stats | It returns a record of result columns, per-row status and opaque statistics handles; these are not cell values. |
+| excel | convert_table | It gives a record of several results; the single functions that it joins are in this language. |
+| excel | stats_merge | It requires opaque statistics handles owned by a module instance; a worksheet cell cannot hold a live handle. |
+| excel | summary_count | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_failed | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_init | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_max | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_mean | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_merge | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_min | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
+| excel | summary_std_dev | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
