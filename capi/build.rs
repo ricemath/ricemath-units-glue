@@ -12,5 +12,12 @@ fn main() {
         "linux" => println!("cargo:rustc-cdylib-link-arg=-Wl,-soname,lib{name}.so"),
         _ => {}
     }
+    // The tests compare the host with the target: cargo gives both to the build script only.
+    if let Ok(host) = env::var("HOST") {
+        println!("cargo:rustc-env=RM_BUILD_HOST={host}");
+    }
+    if let Ok(target) = env::var("TARGET") {
+        println!("cargo:rustc-env=RM_BUILD_TARGET={target}");
+    }
     println!("cargo:rerun-if-changed=build.rs");
 }
