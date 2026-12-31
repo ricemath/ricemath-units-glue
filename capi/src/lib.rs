@@ -1630,7 +1630,7 @@ mod tests {
                 assert_eq!((size_of::<$t>(), [$(offset_of!($t, $f)),*]), ($s, [$($o),*]))
             };
         }
-        let align_up = |value: usize, align: usize| (value + align - 1) / align * align;
+        let align_up = |value: usize, align: usize| value.div_ceil(align) * align;
         assert_eq!((size_of::<RmUnitsglueSummary>(), align_of::<RmUnitsglueSummary>()), (80, align_of::<u64>()));
         let ptr = size_of::<usize>();
         let text_size = 2 * ptr;
