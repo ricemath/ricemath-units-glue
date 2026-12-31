@@ -35,32 +35,46 @@ fn check_block(name: &str, body: &str) -> Result<(), String> {
     let fail = |reason| Err(format!("{name}: {reason}"));
     if name.is_empty()
         || !name.starts_with(|c: char| c.is_ascii_lowercase())
-        || !name.chars().all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
+        || !name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
     {
         return fail("expected a snake_case name");
     }
     let inputs = body.lines().find_map(|line| line.strip_prefix("Inputs: "));
-    let Some(inputs) = inputs else { return fail("missing inputs with ranges") };
-    if inputs.split(';').any(|input| {
-        !input.contains("range ") || !input.contains('[') || !input.contains(']')
-    }) {
+    let Some(inputs) = inputs else {
+        return fail("missing inputs with ranges");
+    };
+    if inputs
+        .split(';')
+        .any(|input| !input.contains("range ") || !input.contains('[') || !input.contains(']'))
+    {
         return fail("each input needs a unit and range");
     }
     for field in ["Result: ", "Formula: ", "Errors: "] {
-        if !body.lines().any(|line| line.strip_prefix(field).is_some_and(|v| !v.trim().is_empty())) {
+        if !body.lines().any(|line| {
+            line.strip_prefix(field)
+                .is_some_and(|v| !v.trim().is_empty())
+        }) {
             return fail(&format!("missing {field}"));
         }
     }
-    let worked = body.lines().filter(|line| {
-        line.starts_with("- ") && line.contains(" -> ") && line.contains("; check: ")
-    }).count();
+    let worked = body
+        .lines()
+        .filter(|line| {
+            line.starts_with("- ") && line.contains(" -> ") && line.contains("; check: ")
+        })
+        .count();
     if worked < 3 {
         return fail("fewer than three worked values with second checks");
     }
     if !body.lines().any(|line| {
-        ["Source: ", "Derivation: ", "Definition: "].iter().any(|field| {
-            line.strip_prefix(field).is_some_and(|v| !v.trim().is_empty())
-        })
+        ["Source: ", "Derivation: ", "Definition: "]
+            .iter()
+            .any(|field| {
+                line.strip_prefix(field)
+                    .is_some_and(|v| !v.trim().is_empty())
+            })
     }) {
         return fail("missing source, derivation or definition");
     }
@@ -75,7 +89,9 @@ fn check_list(text: &str, existing: &BTreeSet<String>) -> Result<usize, String> 
     let mut names = BTreeSet::new();
     let mut counts = Vec::new();
     for section in text.split("\n## ").skip(1) {
-        let Some((heading, body)) = section.split_once('\n') else { continue };
+        let Some((heading, body)) = section.split_once('\n') else {
+            continue;
+        };
         if !heading.starts_with("Part ") {
             continue;
         }
@@ -95,7 +111,9 @@ fn check_list(text: &str, existing: &BTreeSet<String>) -> Result<usize, String> 
             count += 1;
         }
         if count == 0 || count > 14 {
-            return Err(format!("{heading}: expected 1 to 14 functions, got {count}"));
+            return Err(format!(
+                "{heading}: expected 1 to 14 functions, got {count}"
+            ));
         }
         counts.push(count);
     }
@@ -107,13 +125,20 @@ fn check_list(text: &str, existing: &BTreeSet<String>) -> Result<usize, String> 
 
 /// Extract public function names, including qualifiers and multiline declarations.
 fn public_names(source: &str) -> BTreeSet<String> {
-    let code = source.lines().map(|line| line.split_once("//").map_or(line, |p| p.0))
-        .collect::<Vec<_>>().join("\n");
+    let code = source
+        .lines()
+        .map(|line| line.split_once("//").map_or(line, |p| p.0))
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut tokens = code.split_whitespace();
     let mut names = BTreeSet::new();
     while let Some(token) = tokens.next() {
-        if token != "pub" { continue; }
-        let next = tokens.by_ref().find(|value| !matches!(*value, "const" | "async" | "unsafe"));
+        if token != "pub" {
+            continue;
+        }
+        let next = tokens
+            .by_ref()
+            .find(|value| !matches!(*value, "const" | "async" | "unsafe"));
         if next == Some("fn") {
             if let Some(name) = tokens.next() {
                 names.insert(name.split(['(', '<']).next().unwrap_or(name).to_owned());
@@ -133,7 +158,9 @@ fn source_names(folder: &Path) -> BTreeSet<String> {
         if kind.is_dir() {
             names.extend(source_names(&path));
         } else if kind.is_file() && path.extension().is_some_and(|ext| ext == "rs") {
-            names.extend(public_names(&std::fs::read_to_string(path).expect("Rust source readable")));
+            names.extend(public_names(
+                &std::fs::read_to_string(path).expect("Rust source readable"),
+            ));
         }
     }
     names
@@ -142,7 +169,9 @@ fn source_names(folder: &Path) -> BTreeSet<String> {
 #[test]
 fn proposal_blocks_have_ranges_formulas_examples_and_provenance() {
     // Given the proposal, when validated, then every block has the required fields.
-    let Some(text) = repository_text(PAGE) else { return };
+    let Some(text) = repository_text(PAGE) else {
+        return;
+    };
     assert!(check_list(&text, &BTreeSet::new()).is_ok_and(|count| count > 0));
 }
 
@@ -151,14 +180,18 @@ fn missing_worked_value_names_the_function() {
     // Given a block missing one example, when checked, then fail with the function name.
     assert_eq!(check_list(SAMPLE, &BTreeSet::new()), Ok(1));
     let bad = SAMPLE.replace("- 30 km, 2 h -> 15 km/h; check: 15 * 2 = 30.\n", "");
-    assert_eq!(check_list(&bad, &BTreeSet::new()),
-        Err("sample_speed: fewer than three worked values with second checks".into()));
+    assert_eq!(
+        check_list(&bad, &BTreeSet::new()),
+        Err("sample_speed: fewer than three worked values with second checks".into())
+    );
 }
 
 #[test]
 fn proposed_names_are_absent_from_existing_public_functions() {
     // Given src/, when compared with proposed names, then none is already public.
-    let Some(text) = repository_text(PAGE) else { return };
+    let Some(text) = repository_text(PAGE) else {
+        return;
+    };
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let names = source_names(&root.join("src"));
     assert!(names.contains("convert_text"));
@@ -169,20 +202,46 @@ fn proposed_names_are_absent_from_existing_public_functions() {
 #[test]
 fn malformed_fields_duplicates_oversized_parts_and_existing_names_fail() {
     // Given malformed proposals, when checked, then reject each independent defect.
-    for field in ["range ", "Formula: ", "Result: ", "Errors: ", "Derivation: "] {
+    for field in [
+        "range ",
+        "Formula: ",
+        "Result: ",
+        "Errors: ",
+        "Derivation: ",
+    ] {
         let bad = SAMPLE.replace(field, "missing ");
-        assert!(check_list(&bad, &BTreeSet::new()).is_err(), "accepted missing {field}");
+        assert!(
+            check_list(&bad, &BTreeSet::new()).is_err(),
+            "accepted missing {field}"
+        );
     }
     let block = SAMPLE.split_once("\n### ").expect("sample block").1;
     let duplicate = format!("{SAMPLE}\n### {block}");
-    assert!(check_list(&duplicate, &BTreeSet::new()).unwrap_err().contains("duplicate"));
+    assert!(
+        check_list(&duplicate, &BTreeSet::new())
+            .unwrap_err()
+            .contains("duplicate")
+    );
     let mut oversized = SAMPLE.to_owned();
     for index in 1..15 {
-        oversized.push_str(&format!("\n### {}", block.replace("sample_speed", &format!("speed_{index}"))));
+        oversized.push_str(&format!(
+            "\n### {}",
+            block.replace("sample_speed", &format!("speed_{index}"))
+        ));
     }
-    assert!(check_list(&oversized, &BTreeSet::new()).unwrap_err().contains("got 15"));
+    assert!(
+        check_list(&oversized, &BTreeSet::new())
+            .unwrap_err()
+            .contains("got 15")
+    );
     let existing = BTreeSet::from(["sample_speed".to_owned()]);
-    assert!(check_list(SAMPLE, &existing).unwrap_err().contains("already a public function"));
-    assert_eq!(public_names("pub const\nfn speed<T>() {}\npub(crate) fn hidden() {}"),
-        BTreeSet::from(["speed".to_owned()]));
+    assert!(
+        check_list(SAMPLE, &existing)
+            .unwrap_err()
+            .contains("already a public function")
+    );
+    assert_eq!(
+        public_names("pub const\nfn speed<T>() {}\npub(crate) fn hidden() {}"),
+        BTreeSet::from(["speed".to_owned()])
+    );
 }
