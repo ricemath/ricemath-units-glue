@@ -25,4 +25,11 @@ pub fn convert_table_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn convert_table_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(convert_table_ratio(&[12_i64, 3_i64, 250_i64], &["in", "ft", "cm"], "m", &mut out_f64, &mut [None; 3], &mut [0.0; 64]), super::super::convert_table(&[12.0, 3.0, 250.0], &["in", "ft", "cm"], "m", &mut out_f64, &mut [None; 3]));
+        let big = convert_table_ratio(&[9_007_199_254_740_993_i64, 3_i64, 250_i64], &["in", "ft", "cm"], "m", &mut out_f64, &mut [None; 3], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("values")));
+    }
 }

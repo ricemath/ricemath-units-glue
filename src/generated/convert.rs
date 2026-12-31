@@ -18,8 +18,8 @@ mod tests {
 
     #[test]
     fn convert_forms() {
-        assert_eq!(convert_ratio(32_i64, &unit("degF"), &unit("degC")), super::super::convert(32.0, &unit("degF"), &unit("degC")));
-        let big = convert_ratio(9_007_199_254_740_993_i64, &unit("degF"), &unit("degC"));
+        assert_eq!(convert_ratio(32_i64, &crate::parse_unit("degF").unwrap(), &crate::parse_unit("degC").unwrap()), super::super::convert(32.0, &crate::parse_unit("degF").unwrap(), &crate::parse_unit("degC").unwrap()));
+        let big = convert_ratio(9_007_199_254_740_993_i64, &crate::parse_unit("degF").unwrap(), &crate::parse_unit("degC").unwrap());
         assert_eq!(big.err(), Some(number::refused("value")));
     }
 }

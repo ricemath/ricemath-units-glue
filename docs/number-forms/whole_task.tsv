@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-convert_table	yes	native	yes	rounded	yes		"&[12.0, 3.0, 250.0], &[""in"", ""ft"", ""cm""], ""m"", &mut [0.0; 3], &mut [None; 3]"	
+convert_table	yes	native	yes	rounded	yes		&[12.0, 3.0, 250.0], &["in", "ft", "cm"], "m", &mut [0.0; 3], &mut [None; 3]	
