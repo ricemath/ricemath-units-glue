@@ -9,12 +9,16 @@ const script = String.raw`
 import copy
 import importlib.resources
 import json
+import os
 import pathlib
 import runpy
 import sys
 import pyrmathunitsglue as package
 
 root = pathlib.Path(sys.argv[1])
+if os.environ.get("ASSISTANT_PYTHON"):
+    assert pathlib.Path(sys.prefix).resolve() in pathlib.Path(package.__file__).resolve().parents
+    assert package.Unit is sys.modules["pyrmathunitsglue._native_pyo3"].Unit
 checker = runpy.run_path(str(root / "tools/check_assistant.py"))
 data = json.loads((root / checker["DATA"]).read_text())
 questions = [line.split("\t") for line in (root / checker["QUESTIONS"]).read_text().splitlines()]
@@ -46,6 +50,18 @@ assert {e["group"] for e in data["functions"] if any(n == e["function"] for _, n
 assert checker["search"](data["functions"], "zzz") == []
 examples = {e["function"]: e["example"]["result"] for e in data["functions"]}
 assert examples["convert_text"] == 0.0
+assert examples["bulk_shape"] == [0, 3, 1]
+assert len(examples["arguments"]) == 10
+assert examples["arguments"][0]["name"] == "t_dry_bulb"
+assert examples["find_argument"]["name"] == "pressure"
+assert examples["find_argument"]["stated"] == "Pa"
+assert examples["check_argument"] == {
+    "ratio": {"num": 1, "den": 1}, "pi": 0, "zero": {"num": 0, "den": 1}}
+assert examples["conversion"] == {
+    "ratio": {"num": 381, "den": 1250}, "pi": 0, "zero": {"num": 0, "den": 1}}
+assert examples["find_unit"]["factor_num"] == 381
+assert examples["find_unit"]["factor_den"] == 1250
+assert examples["parse_unit"]["exponents"] == [1, 1, -2, 0, 0, 0, 0]
 assert examples["product"]["exponents"] == [1, 2, -2, 0, 0, 0, 0]
 assert examples["quotient"]["exponents"] == [0, 1, -1, 0, 0, 0, 0]
 assert examples["power"]["exponents"] == [0, 2, 0, 0, 0, 0, 0]
@@ -60,6 +76,8 @@ assert examples["call_batch"]["outputs"][0] == [2.0, 4.0]
 assert examples["call_array"] == [[[2.0, 4.0]], [0, 0]]
 assert examples["convert_table"]["converted"] == 2
 assert examples["convert_table"]["failed"] == 0
+assert abs(examples["convert_table"]["values"][0] - 0.3048) < 1e-12
+assert abs(examples["convert_table"]["values"][1] - 0.9144) < 1e-12
 resource = importlib.resources.files("pyrmathunitsglue").joinpath("assistant.json")
 assert resource.read_bytes() == (root / checker["DATA"]).read_bytes()
 print(f"assistant resource and regressions: good, {len(functions)} functions")
