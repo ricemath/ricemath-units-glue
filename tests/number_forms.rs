@@ -22,7 +22,7 @@ fn an_integer_that_f64_cannot_hold_is_refused() {
     assert_eq!(7_u32.to_f64(), Some(7.0));
     assert_eq!(
         (1, 3).to_f64(),
-        Fraction::new(1, 3).ok().and_then(ExactNumber::to_f64)
+        Fraction::new(1, 3).and_then(ExactNumber::to_f64)
     );
     assert_eq!((1, 0).to_f64(), None);
 }
@@ -141,7 +141,7 @@ fn refused_inputs_and_conversion_errors_are_preserved() {
 #[test]
 fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
     // Given the assigned lists, when read, then every missing form has a reason and no cell is unknown.
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("tools/gen_number_forms.py").is_file() {
         println!("Number-form list check skipped: tools/ is absent from the packaged crate.");
         return;
@@ -158,7 +158,7 @@ fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
         "whole_task",
     ] {
         let text =
-            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+            fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
         for row in text.lines().skip(1).filter(|row| !row.starts_with('#')) {
             let cells: Vec<_> = row.split('\t').collect();
             assert_eq!(cells.len(), 9, "{module}: {row}");
@@ -168,7 +168,7 @@ fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
             }
         }
     }
-    let output = std::process::Command::new("python3")
+    let output = Command::new("python3")
         .args(["-I", "tools/gen_number_forms.py", "--check"])
         .current_dir(root)
         .output()
@@ -183,7 +183,7 @@ fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
 #[test]
 fn page_reader_excludes_declared_forms_but_keeps_handwritten_suffixes() {
     // Given generated and hand-written forms, when pages are checked, then only generated names are excluded.
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("tools/check_pages.py").is_file() {
         println!("Number-form page check skipped: tools/ is absent from the packaged crate.");
         return;
@@ -193,7 +193,7 @@ fn page_reader_excludes_declared_forms_but_keeps_handwritten_suffixes() {
     assert!(generated.contains("convert_text_ratio"));
     assert!(!generated.contains("manual_ratio"));
     let script = "import runpy; m = runpy.run_path('tools/check_pages.py'); names = m['root_functions']('pub use convert::{convert, convert_ratio, manual_ratio, manual_f32};'); assert names == ['convert', 'manual_ratio', 'manual_f32'], names";
-    let output = std::process::Command::new("python3")
+    let output = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(root)
         .output()
