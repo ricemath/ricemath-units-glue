@@ -2,8 +2,6 @@
 //! The exact input numbers through the public types, and the tool that writes the `_f32` and `_ratio` forms.
 
 mod generated_forms;
-mod tool_present;
-
 use ricemath_units_glue::{
     Error, ExactNumber, Fraction, convert, convert_ratio, convert_text, convert_text_ratio,
     parse_unit,
@@ -42,7 +40,12 @@ fn tool(root: &Path, args: &[&str]) -> (bool, String) {
 #[test]
 fn the_check_finds_a_new_function_and_an_open_cell() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !tool_present::tool_present("python3", "--version") || !here.join("tools").is_dir() {
+    let python_available = Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    if !python_available || !here.join("tools").is_dir() {
+        println!("Number-form generator check skipped: Python or tools/ is absent.");
         return;
     }
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms");
