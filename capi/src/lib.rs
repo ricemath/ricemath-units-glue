@@ -747,12 +747,16 @@ const _: () = assert!(
         && align_of::<g::bulk::RunningSummary>() <= align_of::<RmUnitsglueSummary>()
 );
 
-/// A running summary of results, as a caller-owned opaque block of 80 bytes.
+/// A running summary of results, as caller-owned opaque storage.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RmUnitsglueSummary {
     /// Opaque state: make it with `rm_unitsglue_summary_init` and read it with the summary functions.
+    #[cfg(target_pointer_width = "64")]
     pub state: [u64; 10],
+    /// Opaque state: make it with `rm_unitsglue_summary_init` and read it with the summary functions.
+    #[cfg(target_pointer_width = "32")]
+    pub state: [u64; 7],
 }
 
 /// The counts on each side of one limit. A caller sets limit and starts both counts at 0.
