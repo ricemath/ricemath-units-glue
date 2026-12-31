@@ -53,20 +53,21 @@ jobs:
       - run: cargo fetch --locked
       - name: Test the unpacked package (core crate)
         run: |
-          cargo package --no-verify --allow-dirty --locked --config "patch.crates-io.ricemath-core.path=\"$GITHUB_WORKSPACE/vendor/generated/num-core\""
+          root="$(pwd | tr '\\' '/')"
+          cargo package --no-verify --allow-dirty --locked --config "patch.crates-io.ricemath-core.path='$root/vendor/generated/num-core'"
           crates=(target/package/${LIB_CRATE}-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           pkg_dir="$RUNNER_TEMP/unpacked"
           if [ "$RUNNER_OS" = Windows ]; then pkg_dir="$(cygpath -u "$pkg_dir")"; fi
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
-          (cd "$pkg_dir"/${LIB_CRATE}-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release --config "patch.crates-io.ricemath-core.path=\"$GITHUB_WORKSPACE/vendor/generated/num-core\"")
+          (cd "$pkg_dir"/${LIB_CRATE}-* && CARGO_TARGET_DIR="$root/target/package-test" cargo test --release --config "patch.crates-io.ricemath-core.path='$root/vendor/generated/num-core'")
       - name: Test the other crates of the workspace
         run: cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test replay --test uncertain --test mutants_1_detail_fault --test mutants_2_get --test mutants_3_get --test mutants_4_get --test mutants_6_get
       - name: Build the C library
         run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
       - name: Test all C library tests
-        run: cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --config "patch.crates-io.ricemath-core.path=\"$GITHUB_WORKSPACE/vendor/generated/num-core\""
+        run: root="$(pwd | tr '\\' '/')"; cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --config "patch.crates-io.ricemath-core.path='$root/vendor/generated/num-core'"
       - name: C smoke test on Linux and macOS
         if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
         run: |
