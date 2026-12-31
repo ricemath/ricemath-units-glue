@@ -5,6 +5,7 @@ generic
 package Ricemath_Units_Glue.Whole_Task with
     SPARK_Mode => Off  --  Floating conversions are outside SPARK.
 is
+   use A;
    type Values is array (Natural range <>) of Real;
    type Texts is array (Natural range <>) of Text;
    type Errors is array (Natural range <>) of Error;
