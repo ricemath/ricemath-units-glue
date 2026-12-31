@@ -54,7 +54,6 @@ fn gate_script_runs_every_test() {
     let script = fs::read_to_string(root.join("tools/php_gate.sh")).expect("read script");
     for part in [
         "gen_php.py --check",
-        "php -l",
         "ffi.enable=1",
         "coverage.php",
         "replay.php",
@@ -66,4 +65,6 @@ fn gate_script_runs_every_test() {
     }
     let gate = fs::read_to_string(root.join("tools/gate.sh")).expect("read gate");
     assert!(gate.contains("bash tools/php_gate.sh"));
+    let lint = fs::read_to_string(root.join("tools/lint.sh")).expect("read lint script");
+    assert!(lint.contains("lint_php()") && lint.contains("php -l"));
 }
