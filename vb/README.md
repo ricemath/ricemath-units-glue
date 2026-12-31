@@ -10,7 +10,7 @@ This page is for VB.NET with .NET 10 or newer. VBA in Office is not covered: for
 
 ## Install
 
-The package is not in a package index yet. Use it from a checkout of this repository
+If the package index does not have this version, build it from a checkout of this repository
 ([Visual Basic source folder](https://github.com/ricemath/ricemath-units-glue/tree/main/vb)).
 
 1. Build the C library: `cargo build --release -p ricemath-units-glue-capi`.

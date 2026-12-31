@@ -7,7 +7,7 @@ It knows many units and how they relate to each other. You give it a number and 
 It also refuses a conversion that makes no sense, for example feet into kilograms.
 
 In Excel, you use the library as worksheet functions with the prefix `UNITSGLUE`. For example, type `=UNITSGLUE.CONVERT_TEXT(3,"ft","m")` in a cell. The cell shows 0.9144.
-The add-in is not in a store or a package registry. You build it from a checkout of the repository.
+Build the add-in from a checkout of the repository, as described below.
 
 ## Install
 
@@ -439,7 +439,7 @@ The tests compare the result of each function with the result of the Rust librar
 
 Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The Excel add-ins are new: the Office add-in (this page) and the [XLL add-in](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel-xll.md). You build them from a checkout of the repository. They are in no store and no package registry.
+- **Unreleased:** The Excel add-ins are new: the Office add-in (this page) and the [XLL add-in](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/excel-xll.md). You build them from a checkout of the repository. 
 - **0.1.1 and 0.1.0:** No Excel change. These releases are for other languages.
 
 ## Help

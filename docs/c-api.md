@@ -782,7 +782,7 @@ sha256sum -c SHA256SUMS.txt
 
 ### Unreleased
 
-- This C library has 37 exported functions, caller-owned error details and a checked C99 example. It is in this repository and in no package registry.
+- This C library has 37 exported functions, caller-owned error details and a checked C99 example. Use the C library from this repository.
 - This page has a section for every function.
 
 See the [full release notes](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).

@@ -9,9 +9,13 @@ through source-generated P/Invoke. It has no third-party package.
 
 ## Install
 
-Use the .NET 10 SDK. The package is not on NuGet yet.
+Use the .NET 10 SDK.
 
-Until then, build it from the source. From a copy of this repository, run these steps:
+```sh
+dotnet add package RiceMath.UnitsGlue
+```
+
+If the registry does not have this version, build it from the source. From a copy of this repository, run these steps:
 
 ```sh
 cargo build --release -p ricemath-units-glue-capi
@@ -21,12 +25,6 @@ dotnet add reference csharp/src/RiceMath.UnitsGlue.csproj
 
 Run the `dotnet add reference` step in the folder of your own project. Set the environment variable
 `RICEMATH_UNITS_GLUE_LIB` to the full path of the C library that `cargo build` made in `target/release/`.
-
-When the package is on NuGet, this command installs it:
-
-```sh
-dotnet add package RiceMath.UnitsGlue
-```
 
 The package holds `runtimes/<rid>/native/` for `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`
 and `win-x64`. It has no library for `win-arm64`: the C release workflow does not build that platform.
