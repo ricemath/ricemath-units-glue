@@ -80,6 +80,7 @@ fn check_list(text: &str, existing: &BTreeSet<String>) -> Result<usize, String> 
             continue;
         }
         let mut count = 0;
+        let body = format!("\n{body}");
         for block in body.split("\n### ").skip(1) {
             let Some((name, body)) = block.split_once('\n') else {
                 return Err(format!("{block}: missing function body"));
