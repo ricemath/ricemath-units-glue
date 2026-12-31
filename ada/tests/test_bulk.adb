@@ -223,10 +223,12 @@ package body Test_Bulk is
          begin
             Call_Batch_Stats (0, 3, [X'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
               [null], null, 7, [All_Rows'Unchecked_Access], Status);
+            Assert (Status = 0, "full statistics call");
             Summary_Mean (All_Rows.Total, Full_Mean, E);
             Summary_Std_Dev (All_Rows.Total, Full_Dev, E);
             Call_Batch_Stats (0, 1, [Head'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
               [null], null, 7, [Chunks'Unchecked_Access], Status);
+            Assert (Status = 0, "first chunk call");
             Summary_Std_Dev (Chunks.Total, V, E);
             Assert (E.Kind = No_Value, "one-row deviation");
             Join := Chunks;
@@ -235,7 +237,9 @@ package body Test_Bulk is
             Assert (Status = 0, "chunk call");
             Call_Batch_Stats (0, 2, [Tail'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
               [null], null, 8, [Part'Unchecked_Access], Status);
+            Assert (Status = 0, "merge part call");
             Stats_Merge (Join, Part, Status);
+            Assert (Status = 0, "chunk merge");
             for Item of Summaries'[All_Rows.Total, Chunks.Total, Join.Total] loop
                Assert (Summary_Count (Item) = 3, "chunk count");
                Summary_Mean (Item, V, E); Near (V, Full_Mean);
