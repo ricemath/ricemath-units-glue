@@ -413,6 +413,8 @@ All numbers use double precision. There is no single-precision function in Excel
 
 ### `BULK_FIND`
 
+`UNITSGLUE.BULK_FIND` reads bulk metadata.
+
 - **In plain words:** Finds a bulk function id by its exact name. This is metadata; it does not run a bulk call.
 - **Call:** `=UNITSGLUE.BULK_FIND(name)`
 - **Inputs:** `name` is `convert`, `convert_u` or `factor_value` (case sensitive).
@@ -421,6 +423,8 @@ All numbers use double precision. There is no single-precision function in Excel
 - **Method:** Looks up the name in the bulk ABI table.
 
 ### `BULK_SHAPE`
+
+`UNITSGLUE.BULK_SHAPE` reads bulk column counts.
 
 - **In plain words:** Reads the number of input and output columns for a bulk function id.
 - **Call:** `=UNITSGLUE.BULK_SHAPE(functionId)`
