@@ -56,7 +56,8 @@ def words(value: object) -> list[str]:
 def public(package: ModuleType) -> dict[str, Function]:
     """Return exported plain functions, including the compiled wheel functions."""
     every = {
-        n: f for n, f in vars(package).items()
+        n: f
+        for n, f in vars(package).items()
         if n in package.__all__ and (inspect.isfunction(f) or inspect.isbuiltin(f))
     }
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
@@ -70,16 +71,16 @@ def build(kind: object, value: object) -> object:
         # ctypes operations have no annotations; the documented fields identify records.
         if {"exponents", "factor_num"} <= value.keys():
             return package.Unit(**{**value, "exponents": tuple(value["exponents"])})
-        if {"num", "den"} == value.keys():
-            return package.Rational(**value)
         if {"role", "unit", "krate"} <= value.keys():
             return package.Argument(**{**value, "unit": build(None, value["unit"])})
-        if {"nominal", "std_dev"} == value.keys():
-            return package.Measured(**value)
         if set(value) == {"buffer", "values"}:
             return array(value["buffer"], value["values"])
         if set(value) == {"bytearray"}:
             return bytearray(value["bytearray"])
+        if {"num", "den"} == value.keys():
+            kind = package.Rational
+        elif {"nominal", "std_dev"} == value.keys():
+            kind = package.Measured
         if isinstance(kind, type):
             return kind(**value)
     if isinstance(value, list):
@@ -119,7 +120,11 @@ def run(function: Function, entry: Entry) -> object:
     built = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     result = simple(function(**built))
     if entry["function"] == "call_batch":
-        return {"return": result, "outputs": simple(built["outputs"]), "status": simple(built["status"])}
+        return {
+            "return": result,
+            "outputs": simple(built["outputs"]),
+            "status": simple(built["status"]),
+        }
     return result
 
 
@@ -153,7 +158,9 @@ def check_entry(entry: Entry, functions: dict[str, Function], groups: set[str]) 
         return [f"{name}: {'field ' + ', '.join(wrong) if wrong else 'the package lacks it'}"]
     out = []
     if not 0 < len(entry["summary"]) <= SUMMARY or entry["summary"].startswith("Compute"):
-        out.append(f"{name}: the summary has 1 to {SUMMARY} characters and starts with the quantity")
+        out.append(
+            f"{name}: the summary has 1 to {SUMMARY} characters and starts with the quantity"
+        )
     if len(entry["other_names"]) not in OTHER_NAMES:
         out.append(f"{name}: 2 to 8 other names")
     if entry["group"] not in groups:
@@ -174,7 +181,9 @@ def check(data: Entry, questions: list[list[str]], functions: dict[str, Function
     """Return all faults in the entries and questions."""
     entries = data["functions"]
     names = [e.get("function", "?") for e in entries]
-    out = [] if names == sorted(set(names)) else ["the entries are not sorted, or one is there twice"]
+    out = (
+        [] if names == sorted(set(names)) else ["the entries are not sorted, or one is there twice"]
+    )
     out += [f"{n}: no entry" for n in sorted(functions.keys() - set(names))]
     groups = {g["id"] for g in data["groups"]}
     out += [x for e in entries for x in check_entry(e, functions, groups)]
@@ -217,8 +226,11 @@ def main() -> None:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
         # One entry per line keeps the two copies within the task line limit.
         text = (
-            '{\n "library": ' + json.dumps(data["library"]) + ',\n "groups": '
-            + json.dumps(data["groups"]) + ',\n "functions": [\n '
+            '{\n "library": '
+            + json.dumps(data["library"])
+            + ',\n "groups": '
+            + json.dumps(data["groups"])
+            + ',\n "functions": [\n '
             + ",\n ".join(json.dumps(e, ensure_ascii=False) for e in data["functions"])
             + "\n ]\n}\n"
         )
