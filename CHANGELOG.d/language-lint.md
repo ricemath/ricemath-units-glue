@@ -1,0 +1,1 @@
+- Add tools/lint.sh for changed-language checks and all-language linting in the gate, with isolated selection and failure regression tests.

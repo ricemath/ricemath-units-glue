@@ -50,7 +50,7 @@ fn repository() -> io::Result<Option<Repository>> {
 }
 
 fn run(repo: &Repository, args: &[&str]) -> io::Result<Output> {
-    Command::new("/bin/sh").arg("tools/lint.sh").args(args).current_dir(&repo.0)
+    Command::new("/bin/sh").arg("-x").arg("tools/lint.sh").args(args).current_dir(&repo.0)
         .env("PATH", repo.0.join("bin")).env("HOME", repo.0.join("home"))
         .env_remove("RICEMATH_JS_TOOLS").output()
 }
