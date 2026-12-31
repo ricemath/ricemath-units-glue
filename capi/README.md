@@ -45,4 +45,3 @@ A float overflow is an error; output is written only on success.
 Unavailable: `rm_unitsglue_converter_f32` — C uses scalar conversions or the table API; it has no Rust Converter record.
 
 Unavailable: `rm_unitsglue_convert_slice_f32` — C uses convert_table with caller buffers; it has no Rust Converter record.
-
