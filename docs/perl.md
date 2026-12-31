@@ -762,22 +762,7 @@ Do you have a question, or did you find a fault? Open an [issue](https://github.
 
 ## Technical notes
 
-- The package is pure Perl. It has no compiler step, no shared library and no XS code.
-- The package has copies of the generated unit, prefix and signature tables.
-- A Rational with a zero denominator is not allowed. Exponent size in unit text is at most 99. Nesting is at most 8. Pi powers are at most 4 in a unit and 8 in a conversion.
-- Use `degC` and `degF` alone. Use `delta_degC` and `delta_degF` in compounds. `K` and `degR` are linear. `u` and `µ` both mean micro.
-- The signature table has only units that other ricemath specs state. `find_argument` checks units. It does not run the named function.
-- Run all checks from the repository root with `tools/gate.sh`.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
-## Item units checklist
-
+**Item units checklist**
 Each row names one scalar operation. Dimension exponents use kg, m, s, A, K, mol, cd.
 Control names, counts, roles and byte capacities are dimensionless metadata.
 
@@ -809,3 +794,18 @@ its zero in source units; `UnitDef` is a named unit row; `Prefix` is decimal sca
 input/output rows. `Error` and its subclasses carry dimensionless error metadata, except
 that dimension mismatches carry the two dimension records. `$VERSION` is version text.
 The optional `f32`/`f64` selector changes arithmetic precision, never physical dimensions.
+
+
+- The package is pure Perl. It has no compiler step, no shared library and no XS code.
+- The package has copies of the generated unit, prefix and signature tables.
+- A Rational with a zero denominator is not allowed. Exponent size in unit text is at most 99. Nesting is at most 8. Pi powers are at most 4 in a unit and 8 in a conversion.
+- Use `degC` and `degF` alone. Use `delta_degC` and `delta_degF` in compounds. `K` and `degR` are linear. `u` and `µ` both mean micro.
+- The signature table has only units that other ricemath specs state. `find_argument` checks units. It does not run the named function.
+- Run all checks from the repository root with `tools/gate.sh`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

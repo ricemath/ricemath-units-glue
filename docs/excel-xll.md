@@ -209,7 +209,7 @@ harness. The diagnostic prints the first differing document line and the
 actual harness line. The document path is relative to the repository root.
 The complete gate must exit zero and end with `GATE GREEN`.
 
-## Item units checklist
+**Item units checklist**
 
 Each row names one scalar operation. Dimension exponents use kg, m, s, A, K, mol, cd.
 Control names, counts, roles and byte capacities are dimensionless metadata.
