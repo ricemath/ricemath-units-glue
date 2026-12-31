@@ -120,3 +120,42 @@ fn good_build_runs_the_test_runner() {
     assert_eq!(code, 0, "{text}");
     assert!(text.contains("RUNNER-RAN"), "{text}");
 }
+
+#[test]
+fn startup_reports_all_missing_tools_before_steps() {
+    // Given an empty PATH, when the startup check runs, then it exits 1 and names all missing tools.
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh");
+    if !path.exists() {
+        return;
+    }
+    let gate = fs::read_to_string(path).expect("read gate");
+    let start = gate.find("require_tools() {").expect("startup function");
+    let end = gate
+        .find("\n# A review names")
+        .expect("end of startup check");
+    let dir = bin_dir("startup", false, false, "");
+    let script = format!("set -eu\nJS_TOOLS=\"$PATH\"\n{}", &gate[start..end]);
+    let output = Command::new("/bin/bash")
+        .args(["-c", &script])
+        .env("PATH", &dir)
+        .output()
+        .expect("run startup check");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(1), "{text}");
+    for tool in [
+        "gcc",
+        "maturin",
+        "gnatcheck",
+        "soffice",
+        "unopkg",
+        "python3",
+    ] {
+        assert!(text.contains(&format!("MISSING TOOL: {tool}\n")), "{text}");
+    }
+    assert!(!text.contains("GATE GREEN"), "{text}");
+    assert!(!text.contains("== "), "{text}");
+}
