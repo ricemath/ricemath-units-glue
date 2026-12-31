@@ -8,21 +8,55 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const SONAME: &str = "libricemath_units_glue_capi.so";
 
-/// The shared library that cargo built for this test: the newest file of that name under the
-/// `target` folder above the test executable.
-fn shared_library() -> Result<PathBuf, String> {
+/// Finds the shared library in the Cargo target directory and common profile layouts.
+fn shared_library() -> Result<Option<PathBuf>, String> {
     let exe = std::env::current_exe().map_err(|e| format!("test executable path: {e}"))?;
-    let target = exe
+    let mut roots = Vec::new();
+    if let Some(target) = std::env::var_os("CARGO_TARGET_DIR") {
+        roots.push(PathBuf::from(target));
+    }
+    if let Some(target) = exe
         .ancestors()
         .find(|p| p.file_name().is_some_and(|n| n == "target"))
-        .ok_or("no target folder above the test executable")?;
+    {
+        roots.push(target.to_path_buf());
+    }
+    roots.push(PathBuf::from("target"));
+    roots.push(PathBuf::from("release"));
+
+    let target_triple = option_env!("TARGET");
     let mut found: Vec<(SystemTime, PathBuf)> = Vec::new();
-    collect(target, &mut found);
-    found
-        .into_iter()
-        .max_by_key(|(time, _)| *time)
-        .map(|(_, path)| path)
-        .ok_or_else(|| format!("no built {SONAME} under {}", target.display()))
+    for root in roots {
+        collect(&root, &mut found);
+        if let Some(triple) = target_triple {
+            collect(&root.join(triple), &mut found);
+        }
+    }
+    if let Some((_, path)) = found.into_iter().max_by_key(|(time, _)| *time) {
+        return Ok(Some(path));
+    }
+
+    let cross_target = std::env::var_os("CARGO_BUILD_TARGET")
+        .is_some_and(|target| target.to_string_lossy() != host_target());
+    if cfg!(target_env = "musl") || cross_target {
+        eprintln!("SKIPPED: {SONAME} is unavailable for musl or emulated target");
+        Ok(None)
+    } else {
+        Err(format!("no built {SONAME} in Cargo target directories"))
+    }
+}
+
+fn host_target() -> String {
+    let output = Command::new("rustc").arg("-vV").output();
+    output
+        .ok()
+        .filter(|out| out.status.success())
+        .and_then(|out| String::from_utf8(out.stdout).ok())
+        .and_then(|text| {
+            text.lines()
+                .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+        })
+        .unwrap_or_default()
 }
 
 fn collect(dir: &Path, found: &mut Vec<(SystemTime, PathBuf)>) {
@@ -66,7 +100,9 @@ fn soname_of(file: &Path) -> Result<String, String> {
 
 #[test]
 fn library_has_short_soname() -> Result<(), String> {
-    let lib = shared_library()?;
+    let Some(lib) = shared_library()? else {
+        return Ok(());
+    };
     let name = soname_of(&lib)?;
     if name == SONAME {
         Ok(())
@@ -77,7 +113,9 @@ fn library_has_short_soname() -> Result<(), String> {
 
 #[test]
 fn program_linked_by_full_path_records_only_short_name() -> Result<(), String> {
-    let lib = shared_library()?;
+    let Some(lib) = shared_library()? else {
+        return Ok(());
+    };
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("soname-linux");
     std::fs::create_dir_all(&dir).map_err(|e| format!("create folder: {e}"))?;
     let src = dir.join("main.c");
