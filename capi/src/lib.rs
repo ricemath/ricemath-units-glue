@@ -1686,3 +1686,6 @@ mod tests {
         assert_eq!(v.to_str().unwrap(), ricemath_units_glue::VERSION);
     }
 }
+
+mod number_forms;
+pub use number_forms::*;
