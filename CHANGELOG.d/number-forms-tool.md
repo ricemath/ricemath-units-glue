@@ -1,0 +1,1 @@
+- Added the number-forms generator check to the project gate.
