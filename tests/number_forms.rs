@@ -67,7 +67,8 @@ fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
     // Given the assigned lists, when read, then every missing form has a reason and no cell is unknown.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("tools/gen_number_forms.py").is_file() {
-        return; // Repository metadata is not part of the published crate.
+        println!("Number-form list check skipped: tools/ is absent from the packaged crate.");
+        return;
     }
     for module in [
         "algebra",
@@ -108,6 +109,7 @@ fn page_reader_excludes_declared_forms_but_keeps_handwritten_suffixes() {
     // Given generated and hand-written forms, when pages are checked, then only generated names are excluded.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("tools/check_pages.py").is_file() {
+        println!("Number-form page check skipped: tools/ is absent from the packaged crate.");
         return;
     }
     let generated = generated_forms::names();

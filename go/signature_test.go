@@ -2,6 +2,7 @@ package unitsglue
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -55,7 +56,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	check(t, err == nil, err)
 	form := regexp.MustCompile(`(?m)^pub fn (\w+(?:_f32|_ratio))\b`)
 	for _, path := range paths {
-		source, err := os.ReadFile(path)
+		source, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 		check(t, err == nil, err)
 		for _, match := range form.FindAllStringSubmatch(string(source), -1) {
 			generated[match[1]] = true
