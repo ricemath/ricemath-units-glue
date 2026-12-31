@@ -207,7 +207,7 @@ Call and example: `B.Call_Batch (Id, Rows, Inputs, Outputs, Row_Status, Code);`
 Parameters, units, limits and errors: Inputs have one broadcast value or Rows values. Unit inputs are zero-based indices in Lookup.Units. Results have the target units. Negative codes are call errors; row codes are 0 success, 1 invalid input, 2 dimension mismatch, 3 no value, 4 bad unit index, 5 other error. Failed rows contain NaN. Call errors leave outputs unchanged.
 
 ### `Call_Batch_Stats`
-**In plain words:** Runs bulk rows and collects summaries, limits, histograms and groups.
+**In plain words:** Converts a whole column and gives a summary of the results, for example the mean, the smallest and the largest value with their rows, the rows below and above limits, a histogram and a summary for each group. The result column need not be stored.
 Call and example: `B.Call_Batch_Stats (Id, Rows, Inputs, Outputs, Row_Status, First_Row, Stats, Code);`
 Parameters, units, limits and errors: Units are those of Call_Batch. Null output columns and row status omit those results. Each statistics column may be null. First_Row is the absolute zero-based row number. Statistics discriminants give the number of limits, histogram bins and groups; zero omits that part. Group_Ids has one zero-based group per absolute row. Histogram bins include the lower edge and exclude the upper edge. Invalid parts give -7 before any output changes. Statistics describe computed results, not input uncertainty.
 
@@ -257,7 +257,7 @@ Call and example: `B.Stats_Merge (Into, Other, Code);`
 Parameters, units, limits and errors: Use the same result units, threshold values, histogram edges and group counts. A mismatch gives -7 and leaves Into unchanged; success gives 0.
 
 ### `Convert_Table`
-**In plain words:** Converts rows with different unit texts to one target unit.
+**In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call.
 Call and example: `W.Convert_Table (Input, From_Units, "m", Output, Row_Errors, Summary, E);`
 Parameters, units, limits and errors: Input values use each From_Units text; Output uses the target unit. Table_Summary holds Converted, Failed, zero-based First_Failed with Has_First_Failed, and target Dims. A bad row has NaN and its error, while other rows continue. Length or target parse errors leave outputs unchanged. Empty tables are valid.
 

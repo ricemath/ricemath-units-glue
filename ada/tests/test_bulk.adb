@@ -40,8 +40,9 @@ package body Test_Bulk is
       use type Interfaces.Unsigned_64;
       use type W.Values;
       function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
-      function Numbers (S : String) return Values is
-         Start : Positive := Ada.Strings.Fixed.Index (S, "[") + 1;
+      function Numbers (S : String; Last : Boolean := False) return Values is
+         Start : Positive := Ada.Strings.Fixed.Index
+           (S, "[", Going => (if Last then Ada.Strings.Backward else Ada.Strings.Forward)) + 1;
          Stop : Natural;
          Result : Values (0 .. 2);
       begin
@@ -67,7 +68,7 @@ package body Test_Bulk is
          Row : Row_Number;
          Empty : Summary;
          Want : constant Values := Numbers (Pin ("bulk_run64()"));
-         WT : constant Values := Numbers (Pin ("table_run()"));
+         WT : constant Values := Numbers (Pin ("table_run()"), Last => True);
          Table_Output : W.Values (4 .. 6) := [others => -99.0];
          Table_Errors : W.Errors (2 .. 4);
          TS : W.Table_Summary;
@@ -162,7 +163,7 @@ package body Test_Bulk is
          Assert (Status = 0 and Codes_Out = Codes'[4, 4, 4]
                  and Summary_Count (S.Total) = 0 and Summary_Failed (S.Total) = 3,
                  "failed statistics");
-         Input := [0.0, 1.0, 2.0];
+         Input := [0.0, 1.0, 0.0];
          --  Given chunks and groups, when accumulated and merged, then counts and rows persist.
          Call_Batch_Stats (2, 3, [Input'Unchecked_Access], [null], null, 0,
                            [S'Unchecked_Access], Status);
