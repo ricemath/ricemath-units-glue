@@ -70,7 +70,8 @@ def build(kind: object, value: object) -> object:
     if isinstance(value, dict):
         # ctypes operations have no annotations; the documented fields identify records.
         if {"exponents", "factor_num"} <= value.keys():
-            return package.Unit(**{**value, "exponents": tuple(value["exponents"])})
+            kind = package.Unit
+            value = {**value, "exponents": tuple(value["exponents"])}
         if {"role", "unit", "krate"} <= value.keys():
             return package.Argument(**{**value, "unit": build(None, value["unit"])})
         if set(value) == {"buffer", "values"}:
