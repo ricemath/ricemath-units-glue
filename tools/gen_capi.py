@@ -52,7 +52,7 @@ def fail(msg: str) -> NoReturn:
 def declare(rust: str, name: str, ctx: tuple[str, set[str]]) -> str:
     """Return the C declaration of `name` with the Rust type `rust`; ctx is (float, structs)."""
     flt, structs = ctx
-    t = rust.strip()
+    t = rust.strip().replace("<f64>", "<V>")
     ptr = re.fullmatch(r"\*(const|mut) (.+)", t)
     arr = re.fullmatch(r"\[(.+); (\d+)\]", t)
     rec = re.fullmatch(r"(Rm\w+?)(Of)?(<V>)?", t)
@@ -242,8 +242,8 @@ def number_forms() -> str:
         "fn real(value: RmRatio) -> Result<f64, g::Error> {",
         '    let invalid = || g::Error::InvalidInput { name: "value", reason: "must be a ratio with a nonzero denominator and a whole value that f64 holds" };',
         "    let ratio = g::Fraction::new(i128::from(value.num), i128::from(value.den)).ok_or_else(invalid)?;",
-        "    if ratio.den() == 1 {",
-        "        let size = ratio.num().unsigned_abs();",
+        "    if ratio.denom() == 1 {",
+        "        let size = ratio.numer().unsigned_abs();",
         "        if 128 - size.leading_zeros() > 53 + size.trailing_zeros() {",
         "            return Err(invalid());",
         "        }",

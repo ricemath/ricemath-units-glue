@@ -9,8 +9,13 @@ fn rounded_integer_forms_refuse_loss() {
     // SAFETY: the texts and output are valid; detail is optional.
     unsafe {
         let code = rm_unitsglue_convert_text_i64(
-            9_007_199_254_740_993, b"m".as_ptr(), 1, b"m".as_ptr(), 1,
-            &raw mut out, null_mut(),
+            9_007_199_254_740_993,
+            b"m".as_ptr(),
+            1,
+            b"m".as_ptr(),
+            1,
+            &raw mut out,
+            null_mut(),
         );
         assert_eq!(code & 255, RM_UNITSGLUE_INVALID_INPUT);
     }
