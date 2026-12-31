@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const gateSource = resolve(here, "..", "..", "tools", "gate.sh");
 
 const source = readFileSync(gateSource, "utf8");
-const TOOLS = source.match(/^require_tools \\n([\s\S]*?)(?=\n\n)/m)[1].replaceAll("\\", "").trim().split(/\s+/);
+const TOOLS = source.slice(source.indexOf("\nrequire_tools ") + 1).split("\n\n")[0].replaceAll("\\", "").split(/\s+/).slice(1).filter(Boolean);
 const TARGETS = ["thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const SHEBANG = "#!/bin/bash\n";
 

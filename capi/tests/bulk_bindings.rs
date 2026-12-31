@@ -123,6 +123,7 @@ fn find(name: &[u8]) -> i32 {
 
 /// Print a SKIP reason (the test then returns).
 fn skip(reason: &str) {
+    assert_ne!(std::env::var("RICEMATH_REPO_TESTS").as_deref(), Ok("1"), "{reason}");
     let _ = writeln!(std::io::stderr(), "SKIP: {reason}");
 }
 
@@ -233,6 +234,8 @@ elif mode == "kinds":
         import pandas as pd
         kinds.append(pd.Series)
     except ImportError:
+        if __import__("os").environ.get("RICEMATH_REPO_TESTS") == "1":
+            raise SystemExit("MISSING TOOL: Python module pandas")
         print("NOPANDAS")
     results = []
     for kind in kinds:

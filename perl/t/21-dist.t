@@ -21,7 +21,10 @@ plan skip_all => 'repository checkout required'
 
 my ($make) = grep { -f $_ && -x _ }
     map { File::Spec->catfile( $_, 'make' ) } File::Spec->path;
-plan skip_all => 'make is not available' if !$make;
+if (!$make) {
+    print STDERR "MISSING TOOL: make\n";
+    exit 1;
+}
 $make = File::Spec->rel2abs($make);
 my $root = File::Spec->catdir( $Bin, File::Spec->updir );
 open my $fh, '<', File::Spec->catfile( $root, 'MANIFEST' ) or croak "MANIFEST: $!";

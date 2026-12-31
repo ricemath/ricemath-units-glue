@@ -69,7 +69,7 @@ require_tools \
   jar java javac javadoc kotlinc ld ln make maturin mh_lint mh_metric mh_style mkdir \
   mkoctfile mktemp nm node octave perl perlcritic perltidy php pkg-config podchecker \
   prettier prove python3 R Rscript readlink ruff rustc rustup sed sh soffice sort \
-  staticcheck swift swiftc tar test touch tr tsc uname unopkg wine x86_64-w64-mingw32-gcc
+  staticcheck swift swiftc tar touch tr tsc uname unopkg wine x86_64-w64-mingw32-gcc
 
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
