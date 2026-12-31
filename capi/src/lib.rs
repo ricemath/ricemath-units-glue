@@ -1634,12 +1634,32 @@ mod tests {
                 assert_eq!((size_of::<$t>(), [$(offset_of!($t, $f)),*]), ($s, [$($o),*]))
             };
         }
-        lay!(T: 16, [0, 8], ptr, len);
+        let ptr = size_of::<usize>();
+        let text_size = 2 * ptr;
+        lay!(T: text_size, [0, ptr], ptr, len);
         lay!(RmUnitsglueRational: 32, [0, 16], num, den);
-        lay!(RmUnitsglueConversion: 72, [0, 32, 40], ratio, pi, zero);
-        lay!(RmUnitsgluePrefix: 40, [0, 16, 32], symbol, name, exponent);
-        lay!(A<f64>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
-        lay!(A<f32>: 208, [0, 16, 32, 48, 64, 80, 96, 104], krate, function, variant, name, stated, expression, role, unit);
+        let conversion_zero = if ptr == 8 { 40 } else { 36 };
+        let conversion_size = if ptr == 8 { 72 } else { 68 };
+        lay!(RmUnitsglueConversion: conversion_size, [0, 32, conversion_zero], ratio, pi, zero);
+        let prefix_exponent = 2 * text_size;
+        let prefix_size = if ptr == 8 { 40 } else { 20 };
+        lay!(RmUnitsgluePrefix: prefix_size, [0, text_size, prefix_exponent], symbol, name, exponent);
+        let unit_offset = if ptr == 8 { 104 } else { 52 };
+        let argument_size = if ptr == 8 { 208 } else { 156 };
+        let argument_offsets = if ptr == 8 {
+            [0, 16, 32, 48, 64, 80, 96, 104]
+        } else {
+            [0, 8, 16, 24, 32, 40, 48, 52]
+        };
+        assert_eq!(
+            (size_of::<A<f64>>(), [offset_of!(A<f64>, krate), offset_of!(A<f64>, function), offset_of!(A<f64>, variant), offset_of!(A<f64>, name), offset_of!(A<f64>, stated), offset_of!(A<f64>, expression), offset_of!(A<f64>, role), offset_of!(A<f64>, unit)]),
+            (argument_size, argument_offsets)
+        );
+        assert_eq!(
+            (size_of::<A<f32>>(), [offset_of!(A<f32>, krate), offset_of!(A<f32>, function), offset_of!(A<f32>, variant), offset_of!(A<f32>, name), offset_of!(A<f32>, stated), offset_of!(A<f32>, expression), offset_of!(A<f32>, role), offset_of!(A<f32>, unit)]),
+            (argument_size, argument_offsets)
+        );
+        assert_eq!(offset_of!(A<f64>, unit), unit_offset);
     }
 
     #[test]
