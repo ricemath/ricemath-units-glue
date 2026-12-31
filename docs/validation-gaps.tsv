@@ -1,0 +1,28 @@
+# function	reason
+bulk_find	a name or a table number: exact whole numbers, compared bit for bit in tests/bulk_core.rs
+bulk_shape	a name or a table number: exact whole numbers, compared bit for bit in tests/bulk_core.rs
+call_batch	rows of the plain functions: each row has the bits of the plain call, see tests/bulk_core.rs
+call_batch_stats	counts and sums of the rows of call_batch: see tests/bulk_statistics.rs
+convert_table	per-row results of convert_text: see tests/whole_task.rs
+error_kind	gives a whole number: the kind of an error
+error_kind_name	gives a text: the name of an error kind
+stats_merge	merge of counts and sums: see tests/bulk_statistics.rs
+summary_count	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_failed	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_init	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_max	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_mean	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_merge	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_min	running summary of the shared number crate: see tests/bulk_statistics.rs
+summary_std_dev	running summary of the shared number crate: see tests/bulk_statistics.rs
+version	gives a text: the version of the crate
+apply	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+div	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+from_int	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+is_dimensionless	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+mul	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+new	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+pow_ratio	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+powi	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+recip	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+sub	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
