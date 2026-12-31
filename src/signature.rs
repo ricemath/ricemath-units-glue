@@ -147,4 +147,8 @@ pub fn find_argument(
 /// - Same method as `conversion`.
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
     crate::algebra::conversion(unit, &argument.unit)
-}
+}/// Returned argument records describe the stated SI/IP units of the external spec;
+/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
+/// Returned argument records describe the stated SI/IP units of the external spec;
+/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
+

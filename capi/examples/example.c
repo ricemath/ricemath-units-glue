@@ -50,8 +50,8 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_find_prefix((const uint8_t *)"k", 1, &prefix, &detail))) { return 0; }
     if (!checked(rm_unitsglue_parse_unit((const uint8_t *)"m", 1, &unit, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert_text(1, (const uint8_t *)"m", 1, (const uint8_t *)"m", 1, &value, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_arguments(krate, 15, function, 17, variant, 2, args, 32, &count, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_find_argument(krate, 15, function, 17, variant, 2, name, 8, &arg, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_arguments(krate, 16, function, 17, variant, 2, args, 32, &count, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_find_argument(krate, 16, function, 17, variant, 2, name, 8, &arg, &detail))) { return 0; }
     if (!checked(rm_unitsglue_check_argument(&arg, &arg.unit, &map, &detail))) { return 0; }
     if (!checked(rm_unitsglue_product_f32(&metre32, &metre32, &unit32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_quotient_f32(&metre32, &metre32, &unit32, &detail))) { return 0; }
@@ -66,8 +66,8 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_find_prefix_f32((const uint8_t *)"k", 1, &prefix, &detail))) { return 0; }
     if (!checked(rm_unitsglue_parse_unit_f32((const uint8_t *)"m", 1, &unit32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert_text_f32(1, (const uint8_t *)"m", 1, (const uint8_t *)"m", 1, &value32, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_arguments_f32(krate, 15, function, 17, variant, 2, args32, 32, &count, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_find_argument_f32(krate, 15, function, 17, variant, 2, name, 8, &arg32, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_arguments_f32(krate, 16, function, 17, variant, 2, args32, 32, &count, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_find_argument_f32(krate, 16, function, 17, variant, 2, name, 8, &arg32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_check_argument_f32(&arg32, &arg32.unit, &map, &detail))) { return 0; }
     return rm_unitsglue_version()[0] != '\0';
 }

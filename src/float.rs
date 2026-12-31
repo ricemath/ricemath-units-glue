@@ -22,6 +22,9 @@ mod private {
 ///
 /// ```
 /// assert_eq!(ricemath_units_glue::MAX_PI_POWER, 8);
+/// use ricemath_units_glue::generated::units::{PI_POWERS_F32, PI_POWERS_F64};
+/// assert_eq!(PI_POWERS_F32.len(), 17);
+/// assert_eq!(PI_POWERS_F64.len(), 17);
 /// ```
 pub const MAX_PI_POWER: i32 = 8;
 

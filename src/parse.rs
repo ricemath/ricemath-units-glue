@@ -304,4 +304,10 @@ pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error
 #[rustfmt::skip]
 #[path = "generated/parse.rs"]
 mod forms;
-pub use forms::*;
+pub use forms::*;///
+/// ```
+/// use ricemath_units_glue::*;
+/// assert_eq!(convert_text(32.0_f32, "degF", "degC")?, 0.0_f32);
+/// # Ok::<(), Error>(())
+/// ```
+
