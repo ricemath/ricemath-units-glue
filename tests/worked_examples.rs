@@ -27,7 +27,10 @@ fn psi_to_pascal_result_matches_page() -> Result<(), Error> {
     let Some(page) = page() else { return Ok(()) };
     let pascal = convert_text(150.0_f64, "psi", "Pa")?;
     let line = format!("150 psi = {pascal:.1} Pa\n");
-    assert_eq!(printed(&page, "Convert a line pressure from psi to pascals"), Some(line));
+    assert_eq!(
+        printed(&page, "Convert a line pressure from psi to pascals"),
+        Some(line)
+    );
     Ok(())
 }
 
@@ -55,7 +58,10 @@ fn push_work_result_matches_page() -> Result<(), Error> {
     let kilojoule = find_unit("kJ")?;
     let kilojoules = convert(1000.0_f64, &newton_metre, &kilojoule)?;
     let line = format!("1000 N m = {kilojoules:.3} kJ\n");
-    assert_eq!(printed(&page, "Find the work of a push in kilojoules"), Some(line));
+    assert_eq!(
+        printed(&page, "Find the work of a push in kilojoules"),
+        Some(line)
+    );
     Ok(())
 }
 
@@ -66,5 +72,8 @@ fn a_wrong_printed_number_fails() {
     let wrong = page.replace("150 psi = 1034213.6 Pa", "150 psi = 1034214.6 Pa");
     let pascal = convert_text(150.0_f64, "psi", "Pa").unwrap_or(0.0);
     let line = format!("150 psi = {pascal:.1} Pa\n");
-    assert_ne!(printed(&wrong, "Convert a line pressure from psi to pascals"), Some(line));
+    assert_ne!(
+        printed(&wrong, "Convert a line pressure from psi to pascals"),
+        Some(line)
+    );
 }
