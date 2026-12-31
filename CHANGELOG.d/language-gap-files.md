@@ -1,0 +1,2 @@
+- Store missing C functions in one file per language, preserve untouched files, and reject the old shared list.
+- Test shrinking lists, invalid names, legacy lists, and conflict-free merges between languages.
