@@ -103,6 +103,7 @@ fn empty_language_file_is_removed_and_stays_absent() -> io::Result<()> {
     // Given an existing folder, when a language completes its list, then no empty file remains.
     let Some(tree) = tree("empty")? else { return Ok(()) };
     success(&checker(&tree.0, &["--write"])?);
+    assert!(tree.0.join("tools/language_gaps/go.txt").is_file());
     fs::write(tree.0.join("go/api.go"), "package api\n// Alpha Beta Gamma\n")?;
     success(&checker(&tree.0, &["--write"])?);
     assert!(!tree.0.join("tools/language_gaps/go.txt").exists());
@@ -117,7 +118,6 @@ fn wrong_filename_and_legacy_file_are_errors() -> io::Result<()> {
     // Given an invalid filename or legacy list, when checked or written, then validation rejects it.
     let Some(tree) = tree("invalid")? else { return Ok(()) };
     success(&checker(&tree.0, &["--write"])?);
-    let invalid = tree.0.join("tools/language_gaps/unknown.txt");
     for name in ["unknown.txt", "go.md"] {
         let path = tree.0.join("tools/language_gaps").join(name);
         fs::write(&path, "alpha\n")?;
@@ -128,7 +128,6 @@ fn wrong_filename_and_legacy_file_are_errors() -> io::Result<()> {
         }
         fs::remove_file(path)?;
     }
-    assert!(!invalid.exists());
     fs::write(tree.0.join("tools/language_gaps.txt"), "alpha: go python\n")?;
     for mode in [vec![], vec!["--write"]] {
         let output = checker(&tree.0, &mode)?;

@@ -1,0 +1,24 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+arguments_f32
+check_argument_f32
+conversion_f32
+convert_exact_f32
+convert_f32
+convert_table
+convert_table_f32
+convert_text_f32
+convert_text_u_f32
+convert_u
+convert_u_f32
+factor_value_f32
+find_argument_f32
+find_prefix_f32
+find_unit_f32
+format_base_f32
+parse_unit_f32
+power_f32
+product_f32
+quotient_f32
+root_f32
+summary_merge
+symbol_of_f32
