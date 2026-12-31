@@ -203,3 +203,30 @@ fn gate_runs_all_language_lints_before_green() -> io::Result<()> {
     assert!(parts.is_some() && green.is_some() && parts < green);
     Ok(())
 }
+
+#[test]
+fn other_selected_languages_finish_after_a_finding() -> io::Result<()> {
+    // Given two selected languages and one finding, when lint runs, then both checks finish.
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
+    fake_node(&repo, 0)?;
+    fs::write(
+        repo.0.join("bin/node"),
+        "#!/bin/sh\ncase \"$2\" in wasm/*) exit 1 ;; esac\nexit 0\n",
+    )?;
+    fs::create_dir(repo.0.join("sheets"))?;
+    fs::write(repo.0.join("sheets/check.mjs"), "// test source\n")?;
+    let output = run(&repo, &["wasm", "sheets"])?;
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&output.stdout);
+    for expected in [
+        "lint: wasm has findings",
+        "lint: wasm is done",
+        "lint: sheets is done",
+    ] {
+        assert!(text.contains(expected), "{text}");
+    }
+    assert!(!text.contains("lint: sheets has findings"), "{text}");
+    Ok(())
+}
