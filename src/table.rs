@@ -6,6 +6,14 @@
 use crate::unit::Unit;
 
 /// The group of a unit in the table.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Kind;
+/// let groups = [Kind::SiBase, Kind::SiDerived, Kind::SiAccepted, Kind::Customary, Kind::Temperature];
+/// assert_eq!(groups.len(), 5);
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Kind {
@@ -22,6 +30,14 @@ pub enum Kind {
 }
 
 /// One row of the unit table.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{UnitDef, Unit, Kind};
+/// let row = UnitDef { symbol: "1", name: "one", kind: Kind::SiDerived, prefixable: false, unit: Unit::ONE };
+/// assert!(row.unit.dimension().is_dimensionless());
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UnitDef {
     /// The symbol of the parser (ASCII letters and `_`; case-sensitive).
@@ -41,6 +57,14 @@ pub struct UnitDef {
 /// Public fields are not validated against [`crate::PREFIXES`] when a record is constructed.
 /// Any `i32` exponent can be stored; this does not guarantee a representable unit factor.
 /// Use [`crate::find_prefix`] to obtain a supported table entry.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Prefix;
+/// let prefix = Prefix { symbol: "k", name: "kilo", exponent: 3 };
+/// assert_eq!(prefix.exponent, 3);
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Prefix {
     /// The symbol (`k`, `da`, `u` and `µ` for micro).
@@ -52,6 +76,13 @@ pub struct Prefix {
 }
 
 /// The role of an argument in a function signature.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Role;
+/// assert_ne!(Role::Input, Role::Output);
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role {
     /// An input of the function.
@@ -62,6 +93,15 @@ pub enum Role {
 
 /// One row of the spec-signature table: an argument of a function of another ricemath crate,
 /// with the unit that its spec states.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Argument, Role, Unit};
+/// let row = Argument { krate: "example", function: "identity", variant: "si", role: Role::Input,
+///     name: "ratio", stated: "1", expression: "1", unit: Unit::ONE };
+/// assert!(row.unit.dimension().is_dimensionless());
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Argument {
     /// The package name of the crate (`ricemath-psychro`).

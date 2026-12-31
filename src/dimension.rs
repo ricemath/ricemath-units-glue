@@ -8,12 +8,32 @@
 use crate::error::{Error, invalid, too_large};
 
 /// The number of base units (7).
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::BASE_COUNT, 7);
+/// ```
 pub const BASE_COUNT: usize = 7;
 
 /// The symbols of the SI base units, in the order of the exponents.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::BASE_UNITS, ["kg", "m", "s", "A", "K", "mol", "cd"]);
+/// ```
 pub const BASE_UNITS: [&str; BASE_COUNT] = ["kg", "m", "s", "A", "K", "mol", "cd"];
 
 /// The dimension of a quantity: `kg^e0 m^e1 s^e2 A^e3 K^e4 mol^e5 cd^e6`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Dimension;
+/// let d = Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] };
+/// assert_eq!(d, Dimension::LENGTH);
+/// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Dimension {
     /// The exponents of `kg, m, s, A, K, mol, cd`, in this order.
@@ -22,34 +42,139 @@ pub struct Dimension {
 
 impl Dimension {
     /// The dimension of a pure number (also of the radian and the steradian).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::DIMENSIONLESS.exponents, [0, 0, 0, 0, 0, 0, 0]);
+    /// ```
     pub const DIMENSIONLESS: Self = Self::new(0, 0, 0, 0, 0, 0, 0);
     /// Mass.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::MASS.exponents, [1, 0, 0, 0, 0, 0, 0]);
+    /// ```
     pub const MASS: Self = Self::new(1, 0, 0, 0, 0, 0, 0);
     /// Length.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::LENGTH.exponents, [0, 1, 0, 0, 0, 0, 0]);
+    /// ```
     pub const LENGTH: Self = Self::new(0, 1, 0, 0, 0, 0, 0);
     /// Time.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::TIME.exponents, [0, 0, 1, 0, 0, 0, 0]);
+    /// ```
     pub const TIME: Self = Self::new(0, 0, 1, 0, 0, 0, 0);
     /// Electric current.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::CURRENT.exponents, [0, 0, 0, 1, 0, 0, 0]);
+    /// ```
     pub const CURRENT: Self = Self::new(0, 0, 0, 1, 0, 0, 0);
     /// Thermodynamic temperature (and a temperature difference).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::TEMPERATURE.exponents, [0, 0, 0, 0, 1, 0, 0]);
+    /// ```
     pub const TEMPERATURE: Self = Self::new(0, 0, 0, 0, 1, 0, 0);
     /// Amount of substance.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::AMOUNT.exponents, [0, 0, 0, 0, 0, 1, 0]);
+    /// ```
     pub const AMOUNT: Self = Self::new(0, 0, 0, 0, 0, 1, 0);
     /// Luminous intensity.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::LUMINOUS_INTENSITY.exponents, [0, 0, 0, 0, 0, 0, 1]);
+    /// ```
     pub const LUMINOUS_INTENSITY: Self = Self::new(0, 0, 0, 0, 0, 0, 1);
     /// Area, `m^2`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::AREA.exponents, [0, 2, 0, 0, 0, 0, 0]);
+    /// ```
     pub const AREA: Self = Self::new(0, 2, 0, 0, 0, 0, 0);
     /// Volume, `m^3`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::VOLUME.exponents, [0, 3, 0, 0, 0, 0, 0]);
+    /// ```
     pub const VOLUME: Self = Self::new(0, 3, 0, 0, 0, 0, 0);
     /// Speed, `m s^-1`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::SPEED.exponents, [0, 1, -1, 0, 0, 0, 0]);
+    /// ```
     pub const SPEED: Self = Self::new(0, 1, -1, 0, 0, 0, 0);
     /// Force, `kg m s^-2`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::FORCE.exponents, [1, 1, -2, 0, 0, 0, 0]);
+    /// ```
     pub const FORCE: Self = Self::new(1, 1, -2, 0, 0, 0, 0);
     /// Pressure and stress, `kg m^-1 s^-2`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::PRESSURE.exponents, [1, -1, -2, 0, 0, 0, 0]);
+    /// ```
     pub const PRESSURE: Self = Self::new(1, -1, -2, 0, 0, 0, 0);
     /// Energy, `kg m^2 s^-2`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::ENERGY.exponents, [1, 2, -2, 0, 0, 0, 0]);
+    /// ```
     pub const ENERGY: Self = Self::new(1, 2, -2, 0, 0, 0, 0);
     /// Power, `kg m^2 s^-3`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::Dimension;
+    /// assert_eq!(Dimension::POWER.exponents, [1, 2, -3, 0, 0, 0, 0]);
+    /// ```
     pub const POWER: Self = Self::new(1, 2, -3, 0, 0, 0, 0);
 
     /// The dimension `kg^m m^l s^t A^i K^theta mol^n cd^j`.

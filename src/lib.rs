@@ -98,6 +98,12 @@ pub use parse::{convert_text, convert_text_ratio, parse_unit};
 pub use signature::{arguments, check_argument, find_argument};
 
 /// The crate version, from `Cargo.toml`.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::VERSION, env!("CARGO_PKG_VERSION"));
+/// ```
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]

@@ -1,3 +1,12 @@
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Converter, Unit, converter};
+/// let map: Converter<f32> = converter(&Unit::ONE, &Unit::ONE)?;
+/// assert_eq!(map.apply(2.0)?, 2.0);
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
 //! A conversion object for many values, and the conversion of a slice in place.
 //!
 //! Status: implemented. Row `BATCH-CONVERT` writes this module and its test file `tests/batch.rs`,
