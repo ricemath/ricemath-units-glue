@@ -2577,7 +2577,7 @@ fn repaired_range_and_precision_documentation() {
 fn repaired_binding_item_checklists() {
     // Given all scalar binding items, when audited, then each has a units checklist entry.
     for page in ["perl", "matlab", "excel", "excel-xll"] {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join(format!("docs/{page}.md"));
         let text = std::fs::read_to_string(path).unwrap();
         let (_, checklist) = text.split_once("## Item units checklist").unwrap();
