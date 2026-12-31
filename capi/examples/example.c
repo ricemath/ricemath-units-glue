@@ -24,6 +24,7 @@ static int scalar_examples(void)
     RmUnitsglueArgument args[32] = {0}, arg = {0};
     RmUnitsglueArgument_f32 args32[32] = {0}, arg32 = {0};
     RmUnitsglueErrorDetail detail = {0};
+    const int32_t dimension[7] = {0, 1, 0, 0, 0, 0, 0};
     uint8_t buffer[128] = {0};
     size_t count = 0;
     double value = 0.0;
@@ -45,7 +46,7 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_conversion(&metre, &metre, &map, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert(1, &metre, &metre, &value, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert_exact(&one, &metre, &metre, &exact, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_format_base(&metre.exponents, buffer, sizeof buffer, &count, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_format_base(&dimension, buffer, sizeof buffer, &count, &detail))) { return 0; }
     if (!checked(rm_unitsglue_symbol_of(&metre, &text, &detail))) { return 0; }
     if (!checked(rm_unitsglue_find_prefix((const uint8_t *)"k", 1, &prefix, &detail))) { return 0; }
     if (!checked(rm_unitsglue_parse_unit((const uint8_t *)"m", 1, &unit, &detail))) { return 0; }
@@ -61,7 +62,7 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_conversion_f32(&metre32, &metre32, &map, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert_f32(1, &metre32, &metre32, &value32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_convert_exact_f32(&one, &metre32, &metre32, &exact, &detail))) { return 0; }
-    if (!checked(rm_unitsglue_format_base_f32(&metre32.exponents, buffer, sizeof buffer, &count, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_format_base_f32(&dimension, buffer, sizeof buffer, &count, &detail))) { return 0; }
     if (!checked(rm_unitsglue_symbol_of_f32(&metre32, &text, &detail))) { return 0; }
     if (!checked(rm_unitsglue_find_prefix_f32((const uint8_t *)"k", 1, &prefix, &detail))) { return 0; }
     if (!checked(rm_unitsglue_parse_unit_f32((const uint8_t *)"m", 1, &unit32, &detail))) { return 0; }

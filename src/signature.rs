@@ -40,6 +40,8 @@ use crate::{ARGUMENTS, Argument, Conversion, Unit};
 /// Lists the arguments of one function of another ricemath library, with the unit that its spec states for each. Use it to learn which units that function expects.
 ///
 /// The contiguous run of stated arguments for a crate, function and variant.
+/// Returned argument records describe the stated SI/IP units of the external spec;
+/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
 /// # Usage
 ///
 /// Checks the crate and function in order, then finds the first and last matching rows
@@ -82,6 +84,8 @@ pub fn arguments(krate: &str, function: &str, variant: &str) -> Result<&'static 
 /// Finds one argument of a function of another ricemath library by its name. Use it to get the unit of one input.
 ///
 /// The first argument with this exact name in the run returned by [`arguments`].
+/// Returned argument records describe the stated SI/IP units of the external spec;
+/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
 /// # Usage
 ///
 /// Searches the run with an iterator, preserving table order when a name occurs twice.
@@ -147,8 +151,4 @@ pub fn find_argument(
 /// - Same method as `conversion`.
 pub fn check_argument(argument: &Argument, unit: &Unit) -> Result<Conversion, Error> {
     crate::algebra::conversion(unit, &argument.unit)
-}/// Returned argument records describe the stated SI/IP units of the external spec;
-/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
-/// Returned argument records describe the stated SI/IP units of the external spec;
-/// each Unit maps a stated value to coherent SI by `(value + offset) * factor * pi^pi`.
-
+}

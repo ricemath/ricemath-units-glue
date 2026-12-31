@@ -284,6 +284,12 @@ pub fn parse_unit(text: &str) -> Result<Unit, Error> {
 /// let km = convert_text(1000.0_f64, "m", "km").unwrap();
 /// assert!((km - 1.0).abs() < 1e-12);
 /// ```
+///
+/// ```
+/// use ricemath_units_glue::*;
+/// assert_eq!(convert_text(32.0_f32, "degF", "degC")?, 0.0_f32);
+/// # Ok::<(), Error>(())
+/// ```
 /// # How it fits
 /// Use it for unit text from a person. Use [`crate::convert()`] when you hold the units. The method is [conversion of units](https://en.wikipedia.org/wiki/Conversion_of_units).
 ///
@@ -304,10 +310,4 @@ pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error
 #[rustfmt::skip]
 #[path = "generated/parse.rs"]
 mod forms;
-pub use forms::*;///
-/// ```
-/// use ricemath_units_glue::*;
-/// assert_eq!(convert_text(32.0_f32, "degF", "degC")?, 0.0_f32);
-/// # Ok::<(), Error>(())
-/// ```
-
+pub use forms::*;
