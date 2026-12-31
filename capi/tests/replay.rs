@@ -1446,7 +1446,6 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
     }
     // Given the 17 ordinary and _f32 entry points, ten error kinds, i128 limits and a missing
     // library, when the controlled Python checker runs over the built C library, then it passes.
-    let exe = std::env::current_exe().unwrap();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
         || root.join("target"),
