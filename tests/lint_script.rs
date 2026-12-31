@@ -198,6 +198,9 @@ fn gate_runs_all_language_lints_before_green() -> io::Result<()> {
     let part = fs::read_to_string(root.join("tools/gate.d/54-language-lint.sh"))?;
     assert!(part.lines().any(|line| line == "sh tools/lint.sh --all"));
     let gate = fs::read_to_string(root.join("tools/gate.sh"))?;
+    assert!(gate.lines().any(|line| {
+        line == "eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests"
+    }));
     let parts = gate.find("for part in tools/gate.d/");
     let green = gate.rfind("GATE GREEN");
     assert!(parts.is_some() && green.is_some() && parts < green);
