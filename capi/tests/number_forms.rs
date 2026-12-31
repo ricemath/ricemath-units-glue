@@ -26,13 +26,14 @@ type Unit = RmUnitsglueUnitOf<f64>;
 fn unit(text: &str) -> Unit {
     let mut out = core::mem::MaybeUninit::uninit();
     // SAFETY: text is readable and out is writable; success initializes it.
-    unsafe {
-        assert_eq!(
-            rm_unitsglue_parse_unit(text.as_ptr(), text.len(), out.as_mut_ptr(), null_mut()),
-            0
-        );
-        out.assume_init()
-    }
+
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe { rm_unitsglue_parse_unit(text.as_ptr(), text.len(), out.as_mut_ptr(), null_mut()) },
+        0
+    );
+    // SAFETY: the successful parse initialized out.
+    unsafe { out.assume_init() }
 }
 
 #[test]
@@ -68,34 +69,45 @@ fn index_examples_match_plain_results_for_every_new_form() {
     let mut plain = -1.0;
     let mut got = -1.0;
     // SAFETY: all pointers refer to valid inputs and writable outputs.
-    unsafe {
-        assert_eq!(
+
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert(
                 32.0,
                 &raw const from,
                 &raw const to,
                 &raw mut plain,
-                null_mut()
-            ),
-            RM_UNITSGLUE_INVALID_INPUT + 512
-        );
-        assert_eq!(
+                null_mut(),
+            )
+        },
+        RM_UNITSGLUE_INVALID_INPUT + 512
+    );
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_ratio(
                 RmRatio { num: 32, den: 1 },
                 &raw const from,
                 &raw const to,
                 &raw mut got,
-                null_mut()
-            ),
-            RM_UNITSGLUE_INVALID_INPUT + 512
-        );
-        assert_eq!(got.to_bits(), plain.to_bits());
-        assert_eq!(
-            rm_unitsglue_convert_i64(32, &raw const from, &raw const to, &raw mut got, null_mut()),
-            RM_UNITSGLUE_INVALID_INPUT + 512
-        );
-        assert_eq!(got.to_bits(), plain.to_bits());
-        assert_eq!(
+                null_mut(),
+            )
+        },
+        RM_UNITSGLUE_INVALID_INPUT + 512
+    );
+    assert_eq!(got.to_bits(), plain.to_bits());
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
+            rm_unitsglue_convert_i64(32, &raw const from, &raw const to, &raw mut got, null_mut())
+        },
+        RM_UNITSGLUE_INVALID_INPUT + 512
+    );
+    assert_eq!(got.to_bits(), plain.to_bits());
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_text(
                 1000.0,
                 b"m".as_ptr(),
@@ -103,11 +115,14 @@ fn index_examples_match_plain_results_for_every_new_form() {
                 b"km".as_ptr(),
                 2,
                 &raw mut plain,
-                null_mut()
-            ),
-            0
-        );
-        assert_eq!(
+                null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_text_ratio(
                 RmRatio { num: 1000, den: 1 },
                 b"m".as_ptr(),
@@ -115,12 +130,15 @@ fn index_examples_match_plain_results_for_every_new_form() {
                 b"km".as_ptr(),
                 2,
                 &raw mut got,
-                null_mut()
-            ),
-            0
-        );
-        assert_eq!(got.to_bits(), plain.to_bits());
-        assert_eq!(
+                null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(got.to_bits(), plain.to_bits());
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_text_i64(
                 1000,
                 b"m".as_ptr(),
@@ -128,12 +146,12 @@ fn index_examples_match_plain_results_for_every_new_form() {
                 b"km".as_ptr(),
                 2,
                 &raw mut got,
-                null_mut()
-            ),
-            0
-        );
-        assert_eq!(got.to_bits(), plain.to_bits());
-    }
+                null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(got.to_bits(), plain.to_bits());
 }
 
 #[test]
@@ -144,26 +162,31 @@ fn ratios_are_checked_and_errors_preserve_outputs_and_detail() {
     // SAFETY: the detail has integer and byte fields only; zero is valid.
     let mut detail: RmUnitsglueErrorDetail = unsafe { core::mem::zeroed() };
     // SAFETY: each non-null pointer is valid for its type and length.
-    unsafe {
-        for value in [
-            RmRatio { num: 1, den: 0 },
-            RmRatio {
-                num: 9_007_199_254_740_993,
-                den: 1,
-            },
-            RmRatio {
-                num: -9_007_199_254_740_993,
-                den: -1,
-            },
-        ] {
-            for code in [
+
+    for value in [
+        RmRatio { num: 1, den: 0 },
+        RmRatio {
+            num: 9_007_199_254_740_993,
+            den: 1,
+        },
+        RmRatio {
+            num: -9_007_199_254_740_993,
+            den: -1,
+        },
+    ] {
+        for code in [
+            // SAFETY: each non-null pointer refers to valid input or writable output.
+            unsafe {
                 rm_unitsglue_convert_ratio(
                     value,
                     &raw const m,
                     &raw const m,
                     &raw mut out,
                     &raw mut detail,
-                ),
+                )
+            },
+            // SAFETY: each non-null pointer refers to valid input or writable output.
+            unsafe {
                 rm_unitsglue_convert_text_ratio(
                     value,
                     b"m".as_ptr(),
@@ -172,50 +195,62 @@ fn ratios_are_checked_and_errors_preserve_outputs_and_detail() {
                     1,
                     &raw mut out,
                     &raw mut detail,
-                ),
-            ] {
-                assert_eq!(code, RM_UNITSGLUE_INVALID_INPUT + 256);
-                assert_eq!(out, 19.0);
-                assert_eq!(detail.code, code);
-                assert_eq!(detail.field[0], core::ffi::c_char::from_ne_bytes([b'v']));
-            }
+                )
+            },
+        ] {
+            assert_eq!(code, RM_UNITSGLUE_INVALID_INPUT + 256);
+            assert_eq!(out, 19.0);
+            assert_eq!(detail.code, code);
+            assert_eq!(detail.field[0], core::ffi::c_char::from_ne_bytes(*b"v"));
         }
-        assert_eq!(
+    }
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_i64(
                 9_007_199_254_740_993,
                 &raw const m,
                 &raw const m,
                 &raw mut out,
-                null_mut()
-            ) & 255,
-            RM_UNITSGLUE_INVALID_INPUT
-        );
-        assert_eq!(out, 19.0);
-        assert_eq!(
+                null_mut(),
+            )
+        } & 255,
+        RM_UNITSGLUE_INVALID_INPUT
+    );
+    assert_eq!(out, 19.0);
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_ratio(
                 RmRatio { num: 1, den: -3 },
                 &raw const m,
                 &raw const m,
                 &raw mut out,
-                &raw mut detail
-            ),
-            0
-        );
-        assert_eq!(out.to_bits(), (-1.0_f64 / 3.0).to_bits());
-        assert_eq!(detail.code, 0);
-        assert_eq!(detail.field, [0; 32]);
-        assert_eq!(
+                &raw mut detail,
+            )
+        },
+        0
+    );
+    assert_eq!(out.to_bits(), (-1.0_f64 / 3.0).to_bits());
+    assert_eq!(detail.code, 0);
+    assert_eq!(detail.field, [0; 32]);
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_i64(
                 i32::MAX.into(),
                 &raw const m,
                 &raw const m,
                 &raw mut out,
-                null_mut()
-            ),
-            0
-        );
-        assert_eq!(out, f64::from(i32::MAX));
-        assert_eq!(
+                null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(out, f64::from(i32::MAX));
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_text_i64(
                 1,
                 core::ptr::null(),
@@ -223,16 +258,18 @@ fn ratios_are_checked_and_errors_preserve_outputs_and_detail() {
                 b"m".as_ptr(),
                 1,
                 &raw mut out,
-                &raw mut detail
-            ) & 255,
-            RM_UNITSGLUE_NULL_POINTER
-        );
-        assert_eq!(
+                &raw mut detail,
+            )
+        } & 255,
+        RM_UNITSGLUE_NULL_POINTER
+    );
+    assert_eq!(
+        // SAFETY: each non-null pointer refers to valid input or writable output.
+        unsafe {
             rm_unitsglue_convert_i64(1, &raw const m, &raw const m, null_mut(), &raw mut detail)
-                & 255,
-            RM_UNITSGLUE_NULL_POINTER
-        );
-    }
+        } & 255,
+        RM_UNITSGLUE_NULL_POINTER
+    );
 }
 
 #[test]
