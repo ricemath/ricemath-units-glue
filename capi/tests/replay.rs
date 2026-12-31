@@ -1459,17 +1459,24 @@ fn ctypes_binding_checker_passes_fresh_numeric_exception_and_limit_checks() {
             }
         },
     );
-    let release = target_dir.join("release");
+    let target_name = std::env::var("TARGET").ok();
     let library_name = format!(
         "{}ricemath_units_glue_capi.{}",
         std::env::consts::DLL_PREFIX,
         std::env::consts::DLL_EXTENSION
     );
-    let lib = exe
-        .ancestors()
-        .chain(release.ancestors().take(1))
-        .map(|d| d.join(&library_name))
-        .find(|p| p.exists())
+    let mut candidates = Vec::new();
+    for base in [target_dir.clone(), root.join("target")] {
+        for profile in ["debug", "release"] {
+            candidates.push(base.join(profile).join(&library_name));
+            if let Some(target) = &target_name {
+                candidates.push(base.join(target).join(profile).join(&library_name));
+            }
+        }
+    }
+    let lib = candidates
+        .into_iter()
+        .find(|p| p.is_file())
         .expect("the built C library is next to the test target directory");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../python");
     // The C layer refuses affine argument units by design, so take the first linear run head.
