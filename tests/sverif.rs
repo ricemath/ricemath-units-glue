@@ -2589,3 +2589,14 @@ fn repaired_binding_item_checklists() {
         }
     }
 }
+
+#[test]
+fn repaired_c_and_go_examples_have_no_gaps() {
+    // Given the audited example maps, when inspected, then every entry is a compiling example.
+    let report = include_str!("../docs/sverif/report.md");
+    for heading in ["### C public-item example map", "### Go public-item example map"] {
+        let (_, section) = report.split_once(heading).unwrap();
+        let section = section.split("\n### ").next().unwrap();
+        assert!(!section.contains("| gap:"), "{heading} still has a gap");
+    }
+}
