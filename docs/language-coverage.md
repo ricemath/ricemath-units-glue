@@ -114,10 +114,6 @@ finished functions.
 | wasm | convert_i64 | the forms of this language come with its own task |
 | wasm | convert_text_ratio | the forms of this language come with its own task |
 | wasm | convert_text_i64 | the forms of this language come with its own task |
-| python | convert_ratio | the forms of this language come with its own task |
-| python | convert_i64 | the forms of this language come with its own task |
-| python | convert_text_ratio | the forms of this language come with its own task |
-| python | convert_text_i64 | the forms of this language come with its own task |
 | go | convert_ratio | the forms of this language come with its own task |
 | go | convert_i64 | the forms of this language come with its own task |
 | go | convert_text_ratio | the forms of this language come with its own task |
