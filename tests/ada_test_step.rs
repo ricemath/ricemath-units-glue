@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const START: &str = "step \"Ada: AUnit tests for Float and Long_Float\"";
-const END: &str = "else ada_skip \"gprbuild with AUnit\"; fi";
+const END: &str = "else ada_missing gprbuild; fi";
 
 /// Returns the Ada step, or `None` when `tools/gate.sh` is not there (the unpacked crate package
 /// does not ship the gate script; the step is then tested only in the checkout).
@@ -46,7 +46,7 @@ fn run_step(path_dir: &Path, obj: &Path) -> Option<(i32, String)> {
     let step = gate_step()?;
     let script = format!(
         "set -euo pipefail\nfail() {{ printf 'gate: ERROR: %s\\n' \"$*\" >&2; exit 1; }}\n\
-         step() {{ printf '\\n== %s\\n' \"$*\"; }}\nada_skip() {{ printf 'SKIPPED: %s\\n' \"$1\"; }}\n\
+         step() {{ printf '\\n== %s\\n' \"$*\"; }}\nada_missing() {{ printf 'MISSING TOOL: %s\\n' \"$1\"; exit 1; }}\n\
          ada_obj='{}'\n{}\n",
         obj.display(),
         step
