@@ -280,14 +280,18 @@ fn fractions_and_dimensions() {
     for n in BIG {
         run("from_int", &[], || rational::from_int(n));
         for d in BIG {
-            let Some(a) = Fraction::new(n, d) else { continue };
+            let Some(a) = Fraction::new(n, d) else {
+                continue;
+            };
             run("recip", &[], || rational::recip(a));
             for k in SMALL {
                 run("powi", &[], || rational::powi(a, k));
             }
             for m in BIG {
                 for e in BIG {
-                    let Some(b) = Fraction::new(m, e) else { continue };
+                    let Some(b) = Fraction::new(m, e) else {
+                        continue;
+                    };
                     run("mul", &[], || rational::mul(a, b));
                     run("div", &[], || rational::div(a, b));
                     run("sub", &[], || rational::sub(a, b));
