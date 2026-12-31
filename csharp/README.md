@@ -12,7 +12,7 @@ through source-generated P/Invoke. It has no third-party package.
 Use the .NET 10 SDK.
 
 ```sh
-dotnet add package RiceMath.UnitsGlue
+dotnet add package RiceMath.UnitsGlue --version 0.1.2
 ```
 
 If the registry does not have this version, build it from the source. From a copy of this repository, run these steps:

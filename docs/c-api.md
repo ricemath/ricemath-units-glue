@@ -12,7 +12,7 @@ The C library is a thin C interface over the Rust core. It has no formula of its
 
 ## Install
 
-The C library is in this repository. It is in no package registry. Build it from a checkout (you need a Rust toolchain and a C compiler):
+Build the C library from a checkout (you need a Rust toolchain and a C compiler):
 
 ```sh
 cargo build --release -p ricemath-units-glue-capi
