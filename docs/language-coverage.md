@@ -82,3 +82,12 @@ JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and
 | COBOL | stats_merge | missing; can come later |
 | Excel | call_batch_stats | missing; can come later |
 | Excel | stats_merge | missing; can come later |
+
+## Functions that a language does not have yet
+
+This page lists functions that a language cannot offer, and says why. Functions that are only not written yet are in
+`tools/language_gaps.txt`; the check `tools/check_language_functions.py` compares each language folder with the C header and
+keeps that list. The list only becomes shorter.
+
+| language | function | reason |
+|---|---|---|
