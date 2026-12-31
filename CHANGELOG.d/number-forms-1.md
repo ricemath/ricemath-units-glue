@@ -1,0 +1,1 @@
+- Add the number-form lists for algebra, bulk, convert, format, lookup, parse, rational, signature and whole_task, with generated scalar ratio forms and root exports. Exclude generated declarations from plain-function documentation and port readers. Record unsupported bulk and table ratio forms with reasons.
