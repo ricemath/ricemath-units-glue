@@ -1,2 +1,3 @@
 - start: add cargo fetch --locked + toolchain step before csharp/pack.sh in nuget.yml; add check test
 - edited nuget.yml (fetch in package job), added tests/nuget_fetch_workflow.rs; running focused test
+- focused tests pass (2/2); committing
