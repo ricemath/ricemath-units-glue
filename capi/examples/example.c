@@ -13,29 +13,28 @@ static int checked(int32_t code)
 }
 
 /* Additional silent examples: each call checks success before consuming its output. */
-static int scalar_examples(void)
+static int scalar_examples_f64(void)
 {
-    RmUnitsglueUnit metre = {0}, unit = {0};
-    RmUnitsglueUnit_f32 metre32 = {0}, unit32 = {0};
+    RmUnitsglueUnit metre = {0};
+    RmUnitsglueUnit unit = {0};
     RmUnitsglueConversion map = {0};
     RmUnitsgluePrefix prefix = {0};
     RmUnitsglueText text = {0};
-    RmUnitsglueRational one = {{1, 0}, {1, 0}}, exact = {0};
-    RmUnitsglueArgument args[32] = {0}, arg = {0};
-    RmUnitsglueArgument_f32 args32[32] = {0}, arg32 = {0};
+    RmUnitsglueRational one = {{1, 0}, {1, 0}};
+    RmUnitsglueRational exact = {0};
+    RmUnitsglueArgument args[32] = {0};
+    RmUnitsglueArgument arg = {0};
     RmUnitsglueErrorDetail detail = {0};
     const int32_t dimension[7] = {0, 1, 0, 0, 0, 0, 0};
     uint8_t buffer[128] = {0};
     size_t count = 0;
     double value = 0.0;
-    float value32 = 0.0F;
     const uint8_t *krate = (const uint8_t *)"ricemath-psychro";
     const uint8_t *function = (const uint8_t *)"calc_from_rel_hum";
     const uint8_t *variant = (const uint8_t *)"si";
     const uint8_t *name = (const uint8_t *)"pressure";
 
-    if (!checked(rm_unitsglue_find_unit((const uint8_t *)"m", 1, &metre, &detail)) ||
-        !checked(rm_unitsglue_find_unit_f32((const uint8_t *)"m", 1, &metre32, &detail))) {
+    if (!checked(rm_unitsglue_find_unit((const uint8_t *)"m", 1, &metre, &detail))) {
         return 0;
     }
     if (!checked(rm_unitsglue_product(&metre, &metre, &unit, &detail))) { return 0; }
@@ -54,6 +53,31 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_arguments(krate, 16, function, 17, variant, 2, args, 32, &count, &detail))) { return 0; }
     if (!checked(rm_unitsglue_find_argument(krate, 16, function, 17, variant, 2, name, 8, &arg, &detail))) { return 0; }
     if (!checked(rm_unitsglue_check_argument(&arg, &arg.unit, &map, &detail))) { return 0; }
+    return rm_unitsglue_version()[0] != '\0';
+}
+
+static int scalar_examples_f32(void)
+{
+    RmUnitsglueUnit_f32 metre32 = {0};
+    RmUnitsglueUnit_f32 unit32 = {0};
+    RmUnitsglueConversion map = {0};
+    RmUnitsgluePrefix prefix = {0};
+    RmUnitsglueText text = {0};
+    RmUnitsglueRational one = {{1, 0}, {1, 0}};
+    RmUnitsglueRational exact = {0};
+    RmUnitsglueArgument_f32 args32[32] = {0};
+    RmUnitsglueArgument_f32 arg32 = {0};
+    RmUnitsglueErrorDetail detail = {0};
+    const int32_t dimension[7] = {0, 1, 0, 0, 0, 0, 0};
+    uint8_t buffer[128] = {0};
+    size_t count = 0;
+    float value32 = 0.0F;
+    const uint8_t *krate = (const uint8_t *)"ricemath-psychro";
+    const uint8_t *function = (const uint8_t *)"calc_from_rel_hum";
+    const uint8_t *variant = (const uint8_t *)"si";
+    const uint8_t *name = (const uint8_t *)"pressure";
+
+    if (!checked(rm_unitsglue_find_unit_f32((const uint8_t *)"m", 1, &metre32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_product_f32(&metre32, &metre32, &unit32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_quotient_f32(&metre32, &metre32, &unit32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_power_f32(&metre32, 2, &unit32, &detail))) { return 0; }
@@ -70,21 +94,25 @@ static int scalar_examples(void)
     if (!checked(rm_unitsglue_arguments_f32(krate, 16, function, 17, variant, 2, args32, 32, &count, &detail))) { return 0; }
     if (!checked(rm_unitsglue_find_argument_f32(krate, 16, function, 17, variant, 2, name, 8, &arg32, &detail))) { return 0; }
     if (!checked(rm_unitsglue_check_argument_f32(&arg32, &arg32.unit, &map, &detail))) { return 0; }
-    return rm_unitsglue_version()[0] != '\0';
+    return 1;
 }
 
 /* Whole-column calls use unit-table indices, not repeated text parsing. */
 static int column_examples(void)
 {
-    double values[2] = {1.0, 2.0}, out[2] = {0.0, 0.0};
-    float values32[2] = {1.0F, 2.0F}, out32[2] = {0.0F, 0.0F};
+    double values[2] = {1.0, 2.0};
+    double out[2] = {0.0, 0.0};
+    float values32[2] = {1.0F, 2.0F};
+    float out32[2] = {0.0F, 0.0F};
     const uint8_t *from[2] = {(const uint8_t *)"m", (const uint8_t *)"m"};
     size_t lengths[2] = {1, 1};
     int32_t status[2] = {0, 0};
     RmUnitsglueTableSummary table = {0};
     RmUnitsglueErrorDetail detail = {0};
-    RmUnitsglueSummary summary = {{0}}, empty = {{0}};
-    RmUnitsglueStats stats = {0}, other = {0};
+    RmUnitsglueSummary summary = {{0}};
+    RmUnitsglueSummary empty = {{0}};
+    RmUnitsglueStats stats = {0};
+    RmUnitsglueStats other = {0};
     RmUnitsglueStats *stats_list[1] = {&stats};
     double indices[2] = {0.0, 0.0};
     const double *inputs[1] = {indices};
@@ -120,7 +148,7 @@ static int column_examples(void)
 
 int main(void)
 {
-    if (!scalar_examples() || !column_examples()) { return EXIT_FAILURE; }
+    if (!scalar_examples_f64() || !scalar_examples_f32() || !column_examples()) { return EXIT_FAILURE; }
     RmUnitsglueUnit foot = {0};
     RmUnitsglueUnit metre = {0};
     RmUnitsglueUnit force = {0};
