@@ -233,3 +233,27 @@ fn other_selected_languages_finish_after_a_finding() -> io::Result<()> {
     assert!(!text.contains("lint: sheets has findings"), "{text}");
     Ok(())
 }
+
+#[test]
+fn installed_javascript_tools_precede_system_tools() -> io::Result<()> {
+    // Given installed JavaScript tools, when lint runs, then they precede system tools.
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
+    fake_node(&repo, 0)?;
+    let bin = repo
+        .0
+        .join("home/.local/share/ricemath-js-tools/node_modules/.bin");
+    fs::create_dir_all(&bin)?;
+    for tool in ["node", "tsc"] {
+        fs::copy(repo.0.join("bin").join(tool), bin.join(tool))?;
+    }
+    fake_node(&repo, 1)?;
+    let output = run(&repo, &["wasm"])?;
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "lint: wasm is done\n"
+    );
+    Ok(())
+}
