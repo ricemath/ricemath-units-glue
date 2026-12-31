@@ -743,20 +743,16 @@ const BAD_SIZE: i32 = -6;
 const BAD_PART: i32 = -7;
 
 const _: () = assert!(
-    size_of::<g::bulk::RunningSummary>() == size_of::<RmUnitsglueSummary>()
+    size_of::<g::bulk::RunningSummary>() <= size_of::<RmUnitsglueSummary>()
         && align_of::<g::bulk::RunningSummary>() <= align_of::<RmUnitsglueSummary>()
 );
 
-/// A running summary of results, as caller-owned opaque storage.
+/// A running summary of results, as a caller-owned opaque block of 80 bytes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RmUnitsglueSummary {
     /// Opaque state: make it with `rm_unitsglue_summary_init` and read it with the summary functions.
-    #[cfg(target_pointer_width = "64")]
     pub state: [u64; 10],
-    /// Opaque state: make it with `rm_unitsglue_summary_init` and read it with the summary functions.
-    #[cfg(target_pointer_width = "32")]
-    pub state: [u64; 7],
 }
 
 /// The counts on each side of one limit. A caller sets limit and starts both counts at 0.
@@ -1635,6 +1631,7 @@ mod tests {
             };
         }
         let align_up = |value: usize, align: usize| (value + align - 1) / align * align;
+        assert_eq!((size_of::<RmUnitsglueSummary>(), align_of::<RmUnitsglueSummary>()), (80, align_of::<u64>()));
         let ptr = size_of::<usize>();
         let text_size = 2 * ptr;
         lay!(T: text_size, [0, ptr], ptr, len);

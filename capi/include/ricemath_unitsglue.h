@@ -61,13 +61,7 @@ typedef struct RmUnitsglueArgument { RmUnitsglueText krate; RmUnitsglueText func
 /* An argument row of the signature table (role 0 is input, 1 is output). */
 typedef struct RmUnitsglueArgument_f32 { RmUnitsglueText krate; RmUnitsglueText function; RmUnitsglueText variant; RmUnitsglueText name; RmUnitsglueText stated; RmUnitsglueText expression; int32_t role; RmUnitsglueUnit_f32 unit; } RmUnitsglueArgument_f32;
 /* A running summary of results, as a caller-owned opaque block of 80 bytes. */
-#if UINTPTR_MAX > UINT32_MAX
-/* The opaque summary storage has the size of the inner Rust summary on 64-bit targets. */
 typedef struct RmUnitsglueSummary { uint64_t state[10]; } RmUnitsglueSummary;
-#else
-/* The opaque summary storage has the size of the inner Rust summary on 32-bit targets. */
-typedef struct RmUnitsglueSummary { uint64_t state[7]; } RmUnitsglueSummary;
-#endif
 /* The counts on each side of one limit. A caller sets limit and starts both counts at 0. */
 typedef struct RmUnitsglueLimit { double limit; uint64_t below; uint64_t at_or_above; } RmUnitsglueLimit;
 /* The statistics of one result column. The first field is the size of this struct as the caller built it, so that the struct can grow; a part that is null or zero is not wanted. */
