@@ -3,7 +3,7 @@
 
 use crate::Error;
 
-pub use num_core::Fraction;
+pub(crate) use num_core::Fraction;
 
 mod sealed {
     pub trait Sealed {}
@@ -173,6 +173,11 @@ mod tests {
 
     #[test]
     fn integers_at_the_limit_of_f64() {
+        assert_eq!((1_i64, 3_i64).to_fraction(), Fraction::new(1, 3));
+        assert_eq!(
+            Fraction::new(1, 3).unwrap().to_fraction(),
+            Fraction::new(1, 3)
+        );
         let limit = 9_007_199_254_740_992_i64;
         assert_eq!(real(limit, "x"), Ok(9_007_199_254_740_992.0));
         assert_eq!(real(-limit, "x"), Ok(-9_007_199_254_740_992.0));
@@ -200,7 +205,10 @@ mod tests {
         let tiny = Fraction::new(1, i128::MAX).map(nearest);
         assert_eq!(tiny, Some(f64::from_bits((1023 - 127) << 52)));
         // 2^53 + 1 over 1 is halfway: ties to even. With a small rest it goes up.
-        assert_eq!(nearest(Fraction::from_int((1 << 53) + 1)), 9_007_199_254_740_992.0);
+        assert_eq!(
+            nearest(Fraction::from_int((1 << 53) + 1)),
+            9_007_199_254_740_992.0
+        );
         let above = Fraction::new((((1 << 53) + 1) << 60) + 1, 1 << 60).map(nearest);
         assert_eq!(above, Some(9_007_199_254_740_994.0));
     }
