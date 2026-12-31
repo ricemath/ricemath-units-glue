@@ -333,6 +333,15 @@ Unavailable: `rm_unitsglue_summary_max` — the statistics are read through the 
 Version 0.1.2 adds Java 22 bindings for all C functions, both floating-point precisions,
 exact fractions, error details and atomic array conversion.
 
+Unavailable: `rm_unitsglue_convert_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_i64` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_i64` — the forms of this language come with its own task.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

@@ -174,6 +174,17 @@ mxSetField(a, 0, "expression", w_RmUnitsglueText(v.expression));
 mxSetField(a, 0, "role", w_int32_t(v.role));
 mxSetField(a, 0, "unit", w_RmUnitsglueUnit_f32(v.unit));
 return a; }
+static inline rm_ratio r_rm_ratio(Context *ctx, const mxArray *a, mwIndex i) {
+rm_ratio v;
+v.num = r_int64_t(ctx, field(a, i, "num"), 0);
+v.den = r_int64_t(ctx, field(a, i, "den"), 0);
+return v; }
+static inline mxArray *w_rm_ratio(rm_ratio v) {
+const char *names[] = {"num", "den"};
+mxArray *a = mxCreateStructMatrix(1, 1, 2, names);
+mxSetField(a, 0, "num", w_int64_t(v.num));
+mxSetField(a, 0, "den", w_int64_t(v.den));
+return a; }
 static mxArray *call_product
 (Context *ctx, const mxArray **inputs, const mwIndex *ix) { (void)ix;
 RmUnitsglueUnit a = r_RmUnitsglueUnit(ctx, inputs[0], ix[0]);
