@@ -56,7 +56,9 @@ fn success(output: &Output) {
 #[test]
 fn shared_function_creates_separate_sorted_files() -> io::Result<()> {
     // Given two languages missing the same functions, when initialized, then each has its own list.
-    let Some(tree) = tree("separate")? else { return Ok(()) };
+    let Some(tree) = tree("separate")? else {
+        return Ok(());
+    };
     success(&checker(&tree.0, &["--write"])?);
     for language in ["go", "python"] {
         assert_eq!(
@@ -71,11 +73,16 @@ fn shared_function_creates_separate_sorted_files() -> io::Result<()> {
 #[test]
 fn writes_shrink_only_changed_language_and_never_restore_gaps() -> io::Result<()> {
     // Given two lists, when one language gains a function, then only its file changes.
-    let Some(tree) = tree("shrink")? else { return Ok(()) };
+    let Some(tree) = tree("shrink")? else {
+        return Ok(());
+    };
     success(&checker(&tree.0, &["--write"])?);
     let other = tree.0.join("tools/language_gaps/python.txt");
     // Preserve comments and formatting as well as the logical set of the untouched language.
-    fs::write(&other, format!("{HEADER}# Keep these bytes.\nalpha\nbeta\ngamma\n"))?;
+    fs::write(
+        &other,
+        format!("{HEADER}# Keep these bytes.\nalpha\nbeta\ngamma\n"),
+    )?;
     let before = fs::read(&other)?;
     let metadata = fs::metadata(&other)?.modified()?;
     fs::write(tree.0.join("go/api.go"), "package api\nfunc Alpha() {}\n")?;
@@ -101,10 +108,15 @@ fn writes_shrink_only_changed_language_and_never_restore_gaps() -> io::Result<()
 #[test]
 fn empty_language_file_is_removed_and_stays_absent() -> io::Result<()> {
     // Given an existing folder, when a language completes its list, then no empty file remains.
-    let Some(tree) = tree("empty")? else { return Ok(()) };
+    let Some(tree) = tree("empty")? else {
+        return Ok(());
+    };
     success(&checker(&tree.0, &["--write"])?);
     assert!(tree.0.join("tools/language_gaps/go.txt").is_file());
-    fs::write(tree.0.join("go/api.go"), "package api\n// Alpha Beta Gamma\n")?;
+    fs::write(
+        tree.0.join("go/api.go"),
+        "package api\n// Alpha Beta Gamma\n",
+    )?;
     success(&checker(&tree.0, &["--write"])?);
     assert!(!tree.0.join("tools/language_gaps/go.txt").exists());
     fs::write(tree.0.join("go/api.go"), "package api\n")?;
@@ -116,7 +128,9 @@ fn empty_language_file_is_removed_and_stays_absent() -> io::Result<()> {
 #[test]
 fn wrong_filename_and_legacy_file_are_errors() -> io::Result<()> {
     // Given an invalid filename or legacy list, when checked or written, then validation rejects it.
-    let Some(tree) = tree("invalid")? else { return Ok(()) };
+    let Some(tree) = tree("invalid")? else {
+        return Ok(());
+    };
     success(&checker(&tree.0, &["--write"])?);
     for name in ["unknown.txt", "go.md"] {
         let path = tree.0.join("tools/language_gaps").join(name);
@@ -142,8 +156,18 @@ fn wrong_filename_and_legacy_file_are_errors() -> io::Result<()> {
 fn git(root: &Path, args: &[&str]) -> io::Result<Output> {
     Command::new("git")
         .current_dir(root)
-        .args(["-c", "user.name=Test", "-c", "user.email=test@example.invalid"])
-        .args(["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"])
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+        ])
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ])
         .args(args)
         .output()
 }
@@ -154,7 +178,9 @@ fn different_languages_finish_same_function_and_merge_without_conflict() -> io::
     if Command::new("git").arg("--version").output().is_err() {
         return Ok(());
     }
-    let Some(tree) = tree("merge")? else { return Ok(()) };
+    let Some(tree) = tree("merge")? else {
+        return Ok(());
+    };
     success(&checker(&tree.0, &["--write"])?);
     for args in [
         vec!["init", "-q"],
