@@ -2,7 +2,7 @@
 // Each case runs a copy of the gate with a PATH that holds only stub tools.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
@@ -177,6 +177,30 @@ describe("all missing dependencies are reported", () => {
     assert.ok(TOOLS.includes("maturin"));
     assert.ok(!/import (maturin|build)/.test(prefix));
   });
+});
+
+// Given gate scripts, when inspected, then no missing-tool path reports a skipped check.
+describe("gate checks never skip missing tools", () => {
+  it("gate, parts and called shell scripts have no SKIPPED lines", () => {
+    const root = resolve(here, "..", "..");
+    const files = ["tools/gate.sh", "tools/lint.sh", "tools/kotlin_gate.sh", "tools/php_gate.sh",
+      "tools/swift_gate.sh", "tools/vb_gate.sh", "tools/python/sdist_install_check.sh",
+      ...readdirSync(join(root, "tools/gate.d")).filter((name) => name.endsWith(".sh")).map((name) => `tools/gate.d/${name}`)];
+    for (const file of files) assert.ok(!readFileSync(join(root, file), "utf8").includes("SKIPPED"), file);
+  });
+  for (const absent of [["soffice"], ["unopkg"], ["soffice", "unopkg"]]) {
+    it(`LibreOffice reports missing ${absent.join(" and ")}`, () => {
+      const script = `import runpy
+from unittest.mock import patch
+helpers = runpy.run_path("libreoffice/tests/soffice_test.py")
+with patch.object(helpers["shutil"], "which", side_effect=lambda name: None if name in ${JSON.stringify(absent)} else "/unused/" + name):
+    raise SystemExit(helpers["main"]([]))
+`;
+      const result = spawnSync("python3", ["-c", script], { cwd: resolve(here, "..", ".."), encoding: "utf8" });
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      for (const name of absent) assert.ok(result.stdout.includes(`MISSING TOOL: ${name}`), result.stdout + result.stderr);
+    });
+  }
 });
 
 describe("workflow pin step", () => {

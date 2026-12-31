@@ -53,6 +53,9 @@ require_tools() {
       Rscript -e "if (!requireNamespace('$module', quietly = TRUE)) quit(status = 1)" >/dev/null 2>&1 || { printf 'MISSING TOOL: R package %s\n' "$module" >&2; missing=1; }
     done
   fi
+  if command -v php >/dev/null 2>&1; then
+    php -r 'exit(extension_loaded("ffi") ? 0 : 1);' >/dev/null 2>&1 || { printf 'MISSING TOOL: PHP extension ffi\n' >&2; missing=1; }
+  fi
   if command -v gprls >/dev/null 2>&1; then
     gprls -P aunit >/dev/null 2>&1 || { printf 'MISSING TOOL: AUnit\n' >&2; missing=1; }
   fi

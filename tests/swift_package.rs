@@ -32,10 +32,7 @@ fn missing_swift_stops_the_step() {
         .expect("run bash");
     assert!(!out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        text.contains("MISSING TOOL: swift"),
-        "{text}"
-    );
+    assert!(text.contains("MISSING TOOL: swift"), "{text}");
 }
 
 // Given `swift/`, when it is searched, then there is no XCTSkip and no unsafeFlags.

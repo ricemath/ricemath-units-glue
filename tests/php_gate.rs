@@ -18,10 +18,7 @@ fn missing_php_stops_the_step() {
         .expect("run bash");
     assert!(!out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(
-        text.contains("MISSING TOOL: php"),
-        "{text}"
-    );
+    assert!(text.contains("MISSING TOOL: php"), "{text}");
 }
 
 // Given the pages of the library, when they are read, then no page calls PHP "under construction".

@@ -149,10 +149,7 @@ fn calc_cells_have_the_expected_values() -> Result<(), String> {
         &lib.to_string_lossy(),
     ])?;
     println!("{}", text.trim());
-    assert!(
-        text.contains("LibreOffice test ran:"),
-        "{text}"
-    );
+    assert!(text.contains("LibreOffice test ran:"), "{text}");
     Ok(())
 }
 

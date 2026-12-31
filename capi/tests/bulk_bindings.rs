@@ -123,7 +123,11 @@ fn find(name: &[u8]) -> i32 {
 
 /// Print a SKIP reason (the test then returns).
 fn skip(reason: &str) {
-    assert_ne!(std::env::var("RICEMATH_REPO_TESTS").as_deref(), Ok("1"), "{reason}");
+    assert_ne!(
+        std::env::var("RICEMATH_REPO_TESTS").as_deref(),
+        Ok("1"),
+        "{reason}"
+    );
     let _ = writeln!(std::io::stderr(), "SKIP: {reason}");
 }
 
