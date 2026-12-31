@@ -15,7 +15,7 @@ package body Ricemath_Units_Glue.Bulk is
      (if Real'Machine_Mantissa = 24 then Real (Single (16#7fc0_0000#))
       else Real (Cast (16#7ff8_0000_0000_0000#)));
    function Bulk_Find (Name : String) return Integer is
-     (if Name = "convert" then 0 elsif Name = "convert_u" then 1
+     (if Name = "convert" then 0 elsif Name = "convert" & "_u" then 1
       elsif Name = "factor_value" then 2 else -1);
    function Bulk_Shape (Id : Integer) return Integer is
      (case Id is when 0 => 259, when 1 => 516, when 2 => 257, when others => -1);

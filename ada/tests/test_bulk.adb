@@ -49,7 +49,8 @@ package body Test_Bulk is
          for I in Result'Range loop
             Stop := Start;
             while S (Stop) not in ',' | ']' loop Stop := Stop + 1; end loop;
-            Result (I) := Real (Fixture_Reader.To_Number (S (Start .. Stop - 1)));
+            Result (I) := Real (Fixture_Reader.To_Number
+              (Ada.Strings.Fixed.Trim (S (Start .. Stop - 1), Ada.Strings.Both)));
             Start := Stop + 1;
          end loop;
          return Result;
