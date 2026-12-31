@@ -45,7 +45,8 @@ fn shared_library() -> Result<Option<PathBuf>, String> {
             })
         });
     if cfg!(target_env = "musl") || cross_target {
-        eprintln!("SKIPPED: {SONAME} is unavailable for musl or emulated target");
+        let message = format!("SKIPPED: {SONAME} is unavailable for musl or emulated target\n");
+        let _ = std::io::Write::write_all(&mut std::io::stdout().lock(), message.as_bytes());
         Ok(None)
     } else {
         Err(format!("no built {SONAME} in Cargo target directories"))
