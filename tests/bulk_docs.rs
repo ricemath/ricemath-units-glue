@@ -4,8 +4,8 @@
 
 mod joined;
 
-use ricemath_units_glue::bulk::{BULK_FUNCTIONS, call_batch};
-use ricemath_units_glue::{UNITS, convert, find_unit};
+use ricemath_units_glue::bulk::{call_batch, BULK_FUNCTIONS};
+use ricemath_units_glue::{convert, find_unit, UNITS};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -226,7 +226,7 @@ mod statistics_languages {
     //! agree with the rows that each language test replays, the old bulk call of each language keeps its
     //! signature, and the documents name the statistics call of the seven languages.
 
-    use ricemath_units_glue::bulk::{BulkStatistics, RunningSummary, call_batch_stats};
+    use ricemath_units_glue::bulk::{call_batch_stats, BulkStatistics, RunningSummary};
     use std::path::PathBuf;
 
     const ROWS: usize = 1000;
@@ -346,8 +346,8 @@ mod statistics_languages {
 
     #[test]
     fn documents_name_the_statistics_call_and_the_missing_lists() {
-        // Given the documents, then each names the statistics call, and Ada, Perl, COBOL and Excel
-        // list the statistics names as missing.
+        // Given the documents, then each names the statistics call; Ada, Perl and COBOL
+        // list gaps, while Excel gives technical reasons for its cell API exclusions.
         for rel in ["docs/pages/functions.md", "README.md", "CHANGELOG.md"] {
             let page = text(rel);
             for name in ["CallBatchStats", "callBatchStats", "statistics"] {
@@ -355,13 +355,22 @@ mod statistics_languages {
             }
         }
         let coverage = text("docs/language-coverage.md");
-        for language in ["Ada", "Perl", "COBOL", "Excel"] {
+        for language in ["Ada", "Perl", "COBOL"] {
             for name in ["call_batch_stats", "stats_merge"] {
                 assert!(
                     coverage.contains(&format!("| {language} | {name} | missing")),
                     "{language} {name}"
                 );
             }
+        }
+        for (name, reason) in [("call_batch_stats", "record"), ("stats_merge", "opaque")] {
+            let prefix = format!("| excel | {name} | ");
+            assert!(
+                coverage
+                    .lines()
+                    .any(|line| line.starts_with(&prefix) && line.contains(reason)),
+                "{prefix}"
+            );
         }
         assert!(text("docs/bulk-facts.json").contains("statistics_languages"));
     }

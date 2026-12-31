@@ -63,6 +63,8 @@ Not in this language: convert_slice, converter
 
 | Function | What it does |
 |---|---|
+| [`UNITSGLUE.BULK_FIND`](#bulk_find) | Bulk function id from its exact name. |
+| [`UNITSGLUE.BULK_SHAPE`](#bulk_shape) | Packed bulk input and output column counts. |
 | [`UNITSGLUE.PRODUCT`](#product) | Unit from two units multiplied. |
 | [`UNITSGLUE.QUOTIENT`](#quotient) | Unit from one unit divided by another. |
 | [`UNITSGLUE.POWER`](#power) | Unit raised to a whole-number power. |
