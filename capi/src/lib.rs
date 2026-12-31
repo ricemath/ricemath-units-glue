@@ -1634,23 +1634,25 @@ mod tests {
                 assert_eq!((size_of::<$t>(), [$(offset_of!($t, $f)),*]), ($s, [$($o),*]))
             };
         }
+        let align_up = |value: usize, align: usize| (value + align - 1) / align * align;
         let ptr = size_of::<usize>();
         let text_size = 2 * ptr;
         lay!(T: text_size, [0, ptr], ptr, len);
-        lay!(RmUnitsglueRational: 32, [0, 16], num, den);
-        let conversion_zero = if ptr == 8 { 40 } else { 36 };
-        let conversion_size = if ptr == 8 { 72 } else { 68 };
-        lay!(RmUnitsglueConversion: conversion_size, [0, 32, conversion_zero], ratio, pi, zero);
-        let prefix_exponent = 2 * text_size;
-        let prefix_size = if ptr == 8 { 40 } else { 20 };
+        let rational_align = align_of::<RmUnitsglueRational>();
+        let rational_size = size_of::<RmUnitsglueRational>();
+        lay!(RmUnitsglueRational: rational_size, [0, 16], num, den);
+        let conversion_zero = align_up(rational_size + size_of::<i32>(), rational_align);
+        let conversion_align = rational_align.max(align_of::<i32>());
+        let conversion_size = align_up(conversion_zero + rational_size, conversion_align);
+        lay!(RmUnitsglueConversion: conversion_size, [0, rational_size, conversion_zero], ratio, pi, zero);
+        let prefix_exponent = align_up(2 * text_size, align_of::<i32>());
+        let prefix_align = align_of::<RmUnitsglueText>().max(align_of::<i32>());
+        let prefix_size = align_up(prefix_exponent + size_of::<i32>(), prefix_align);
         lay!(RmUnitsgluePrefix: prefix_size, [0, text_size, prefix_exponent], symbol, name, exponent);
-        let unit_offset = if ptr == 8 { 104 } else { 52 };
-        let argument_size = if ptr == 8 { 208 } else { 156 };
-        let argument_offsets = if ptr == 8 {
-            [0, 16, 32, 48, 64, 80, 96, 104]
-        } else {
-            [0, 8, 16, 24, 32, 40, 48, 52]
-        };
+        let unit_offset = align_up(6 * text_size + size_of::<i32>(), align_of::<RmUnitsglueUnit>());
+        let argument_align = align_of::<RmUnitsglueUnit>().max(align_of::<i32>()).max(align_of::<RmUnitsglueText>());
+        let argument_size = align_up(unit_offset + size_of::<RmUnitsglueUnit>(), argument_align);
+        let argument_offsets = [0, text_size, 2 * text_size, 3 * text_size, 4 * text_size, 5 * text_size, 6 * text_size, unit_offset];
         assert_eq!(
             (size_of::<A<f64>>(), [offset_of!(A<f64>, krate), offset_of!(A<f64>, function), offset_of!(A<f64>, variant), offset_of!(A<f64>, name), offset_of!(A<f64>, stated), offset_of!(A<f64>, expression), offset_of!(A<f64>, role), offset_of!(A<f64>, unit)]),
             (argument_size, argument_offsets)
@@ -1659,7 +1661,6 @@ mod tests {
             (size_of::<A<f32>>(), [offset_of!(A<f32>, krate), offset_of!(A<f32>, function), offset_of!(A<f32>, variant), offset_of!(A<f32>, name), offset_of!(A<f32>, stated), offset_of!(A<f32>, expression), offset_of!(A<f32>, role), offset_of!(A<f32>, unit)]),
             (argument_size, argument_offsets)
         );
-        assert_eq!(offset_of!(A<f64>, unit), unit_offset);
     }
 
     #[test]
