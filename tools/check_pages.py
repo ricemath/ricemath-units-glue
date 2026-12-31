@@ -38,7 +38,8 @@ BANNED = r"factory-progress|dev-0|PLAN\.md|mutants|lint standard|fixture|route [
 BANNED += r"|names no overlap"
 REGISTRY_ABSENCE = re.compile(
     r"\b(?:not\s+(?:yet\s+)?(?:on|in)|unpublished|no\s+(?:package\s+)?registry|"
-    r"in\s+no\s+(?:store|package\s+registry))\b.{0,80}\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io|Alire|package\s+index)\b"
+    r"in\s+no\s+(?:store|package\s+registry))\b.{0,80}"
+    r"\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io|Alire|package\s+index|registry)\b"
     r"|\b(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io|Alire|package\s+index)\b.{0,80}"
     r"\b(?:not\s+(?:yet\s+)?(?:on|in)|unpublished|no\s+(?:package\s+)?registry)\b",
     re.IGNORECASE,
@@ -138,13 +139,25 @@ def check_common(name: str, text: str) -> list[str]:
         main = text
         errors.append(name + ": '## Technical notes' is not the last section")
     errors += [f"{name}: banned text: {word}" for word in re.findall(BANNED, main)]
-    errors += [f"{name}: registry availability claim: {match.group(0)}" for match in REGISTRY_ABSENCE.finditer(main)]
+    errors += [
+        f"{name}: registry availability claim: {match.group(0)}"
+        for match in REGISTRY_ABSENCE.finditer(main)
+    ]
     if name in {"csharp/README.md", "java/README.md"}:
         if not re.search(r"(?m)^```", main):
             errors.append(f"{name}: install command is missing")
-        command = {"csharp/README.md": "dotnet add package RiceMath.UnitsGlue", "java/README.md": "<artifactId>ricemath-units-glue</artifactId>"}[name]
+        commands = {
+            "csharp/README.md": ("dotnet add package RiceMath.UnitsGlue --version 0.1.2",),
+            "java/README.md": (
+                "<artifactId>ricemath-units-glue</artifactId>",
+                "implementation 'com.ricemath:ricemath-units-glue:0.1.2'",
+            ),
+        }[name]
         source = "If the registry does not have this version, build it from the source."
-        if command not in main or source not in main or main.index(command) > main.index(source):
+        if source not in main or any(
+            command not in main or main.index(command) > main.index(source)
+            for command in commands
+        ):
             errors.append(f"{name}: install command must come before the conditional source build")
     return errors
 
@@ -220,9 +233,13 @@ def self_test() -> None:
         assert result, bad
         assert all(line.startswith("p.md: ") for line in result), bad
         assert not check_page("p.md", fine, names, plain)
-    registry_bad = good.replace("## Release notes", "The package is not on NuGet yet.\n\n## Release notes")
+    registry_bad = good.replace(
+        "## Release notes", "The package is not on NuGet yet.\n\n## Release notes"
+    )
     registry_errors = check_page("p.md", registry_bad, names, plain)
-    assert any("p.md: registry availability claim" in error for error in registry_errors), registry_errors
+    assert any("p.md: registry availability claim" in error for error in registry_errors), (
+        registry_errors
+    )
     assert not check_page("p.md", good, names, plain)
     print("check_pages: self-test passed")
 
