@@ -72,7 +72,16 @@ def root_functions(lib: str) -> list[str]:
     """Return the public function names that src/lib.rs re-exports at the crate root."""
     pattern = r"^pub use (?:algebra|batch|convert|format|lookup|parse|signature)::(\{[^}]*\}|\w+);"
     groups = re.findall(pattern, lib, re.MULTILINE)
-    return [n for g in groups for n in re.findall(r"\w+", g) if n[0].islower()]
+    # Generated forms follow their plain functions on user pages.
+    generated = {
+        name
+        for path in (ROOT / "src/generated").glob("*.rs")
+        for name in re.findall(r"^pub fn (\w+(?:_f32|_ratio))\b", path.read_text(), re.MULTILINE)
+    }
+    return [
+        n for g in groups for n in re.findall(r"\w+", g)
+        if n[0].islower() and n not in generated
+    ]
 
 
 def sections(text: str) -> list[tuple[int, str, str]]:

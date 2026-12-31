@@ -218,8 +218,3 @@ pub fn convert_table_u<T: Float>(
         |value, from, to| crate::uncertain::convert_u(value, from, to),
     ))
 }
-
-#[rustfmt::skip]
-#[path = "generated/whole_task.rs"]
-mod forms;
-pub use forms::*;

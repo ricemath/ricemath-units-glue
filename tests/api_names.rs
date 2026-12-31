@@ -1,6 +1,8 @@
 //! The names of the plain public functions: each one is in the pins, in the edge test and in the validation report.
 //! A name that is not there needs a line `// not here: NAME: REASON` in the test, or a row in `docs/validation-gaps.tsv`.
 
+mod generated_forms;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -46,8 +48,10 @@ fn plain_functions() -> BTreeSet<String> {
                 .is_some_and(|base| all.contains(base))
         })
     };
+    // Generated forms follow the fixtures and pins of their plain functions.
+    let generated = generated_forms::names();
     all.iter()
-        .filter(|name| !second(name))
+        .filter(|name| !second(name) && !generated.contains(**name))
         .map(ToString::to_string)
         .collect()
 }

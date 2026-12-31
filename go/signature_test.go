@@ -2,6 +2,8 @@ package unitsglue
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -47,6 +49,18 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"find_unit": FindUnit, "find_prefix": FindPrefix, "parse_unit": ParseUnit, "convert_text": ConvertText[float64],
 		"arguments": Arguments, "find_argument": FindArgument, "check_argument": CheckArgument,
 	}
+	// Generated forms follow their plain functions in each language port.
+	generated := map[string]bool{}
+	paths, err := filepath.Glob("../src/generated/*.rs")
+	check(t, err == nil, err)
+	form := regexp.MustCompile(`(?m)^pub fn (\w+(?:_f32|_ratio))\b`)
+	for _, path := range paths {
+		source, err := os.ReadFile(path)
+		check(t, err == nil, err)
+		for _, match := range form.FindAllStringSubmatch(string(source), -1) {
+			generated[match[1]] = true
+		}
+	}
 	data := repoFile(t, "src/lib.rs")
 	exports := map[string]bool{}
 	re := regexp.MustCompile(`(?m)^pub use ([\w:]+)::(?:\{([^}]+)\}|(\w+));`)
@@ -55,7 +69,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			continue
 		}
 		for _, name := range strings.FieldsFunc(m[2]+m[3], func(r rune) bool { return r == ',' || r == ' ' || r == '\n' }) {
-			if name[0] >= 'a' && name[0] <= 'z' {
+			if name[0] >= 'a' && name[0] <= 'z' && !generated[name] {
 				exports[name] = true
 			}
 		}
