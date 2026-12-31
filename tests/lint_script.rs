@@ -1,0 +1,112 @@
+//! Selection and failure behavior of the standalone language lint command.
+#![cfg(unix)]
+
+use std::fs;
+use std::io;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+struct Repository(PathBuf);
+
+impl Drop for Repository {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn checked(command: &mut Command) -> io::Result<Output> {
+    let output = command.output()?;
+    assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    Ok(output)
+}
+
+fn repository() -> io::Result<Option<Repository>> {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    if !source.is_dir() {
+        eprintln!("lint script test: tools/ is absent from the unpacked crate");
+        return Ok(None);
+    }
+    let root = std::env::temp_dir().join(format!("unitsglue-lint-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let repo = Repository(root);
+    for folder in ["tools", "wasm", "capi", "bin", "home"] {
+        fs::create_dir_all(repo.0.join(folder))?;
+    }
+    fs::copy(source.join("lint.sh"), repo.0.join("tools/lint.sh"))?;
+    fs::write(repo.0.join("wasm/check.mjs"), "// test source\n")?;
+    fs::write(repo.0.join("capi/check.c"), "/* test source */\n")?;
+    // Only shell utilities and the fake linter are visible to the script.
+    for tool in ["dirname", "mktemp", "git", "sort", "cut", "grep", "cat", "touch", "rm", "find", "sed"] {
+        let output = checked(Command::new("/bin/sh").args(["-c", &format!("command -v {tool}")]))?;
+        symlink(String::from_utf8_lossy(&output.stdout).trim(), repo.0.join("bin").join(tool))?;
+    }
+    for args in [vec!["init", "-q"], vec!["add", "."], vec!["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial"], vec!["update-ref", "refs/remotes/origin/main", "HEAD"]] {
+        checked(Command::new("git").args(args).current_dir(&repo.0).env("GIT_CONFIG_NOSYSTEM", "1").env("HOME", repo.0.join("home")))?;
+    }
+    Ok(Some(repo))
+}
+
+fn run(repo: &Repository, args: &[&str]) -> io::Result<Output> {
+    Command::new("/bin/sh").arg("tools/lint.sh").args(args).current_dir(&repo.0)
+        .env("PATH", repo.0.join("bin")).env("HOME", repo.0.join("home"))
+        .env_remove("RICEMATH_JS_TOOLS").output()
+}
+
+fn fake_node(repo: &Repository, code: u8) -> io::Result<()> {
+    let path = repo.0.join("bin/node");
+    fs::write(&path, format!("#!/bin/sh\necho fake-node\nexit {code}\n"))?;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+}
+
+#[test]
+fn clean_branch_selects_no_language() -> io::Result<()> {
+    // Given a clean shared head, when lint runs, then no language is named.
+    let Some(repo) = repository()? else { return Ok(()); };
+    let output = run(&repo, &[])?;
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stdout.is_empty());
+    Ok(())
+}
+
+#[test]
+fn untracked_and_committed_changes_select_only_their_language() -> io::Result<()> {
+    // Given one changed folder, when lint runs, then only that language is checked.
+    let Some(repo) = repository()? else { return Ok(()); };
+    fake_node(&repo, 0)?;
+    fs::write(repo.0.join("wasm/new.mjs"), "// untracked\n")?;
+    for commit in [false, true] {
+        if commit {
+            checked(Command::new("git").args(["add", "wasm/new.mjs"]).current_dir(&repo.0))?;
+            checked(Command::new("git").args(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "change"]).current_dir(&repo.0))?;
+        }
+        let output = run(&repo, &[])?;
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "lint: wasm is done\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn finding_exits_one_and_names_the_language() -> io::Result<()> {
+    // Given a finding, when the linter runs, then exit 1 names its language.
+    let Some(repo) = repository()? else { return Ok(()); };
+    fake_node(&repo, 1)?;
+    let output = run(&repo, &["wasm"])?;
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("fake-node") && text.contains("lint: wasm has findings"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn missing_tool_fails_instead_of_skipping() -> io::Result<()> {
+    // Given no node executable, when wasm lint runs, then it fails and names wasm.
+    let Some(repo) = repository()? else { return Ok(()); };
+    let output = run(&repo, &["wasm"])?;
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("lint: wasm has findings"));
+    Ok(())
+}
