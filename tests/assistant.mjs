@@ -29,8 +29,15 @@ for entry in data["functions"]:
     wrong = copy.deepcopy(entry)
     wrong["example"]["result"] = "incorrect"
     assert any("the example" in e for e in checker["check_entry"](wrong, functions, {entry["group"]}))
-    assert entry["forms"] == sorted(n for n in package.__all__ if n != name and
-        any(n == name + suffix for suffix in checker["FORMS"]))
+    expected_forms = []
+    for candidate in package.__all__:
+        bare = candidate
+        while any(bare.endswith(suffix) for suffix in checker["FORMS"]):
+            bare = next(bare.removesuffix(suffix) for suffix in checker["FORMS"]
+                        if bare.endswith(suffix))
+        if bare == name and candidate != name:
+            expected_forms.append(candidate)
+    assert entry["forms"] == sorted(expected_forms)
     result = entry["example"]["result"]
     if name in {"product", "quotient", "power", "root", "find_unit", "parse_unit"}:
         assert isinstance(result, dict) and "exponents" in result
@@ -59,7 +66,11 @@ print(f"assistant resource and regressions: good, {len(functions)} functions")
 `;
 const done = spawnSync(process.env.ASSISTANT_PYTHON || 'python3', ['-c', script, root], {
   cwd: '/tmp',
-  env: process.env,
+  env: {
+    ...process.env,
+    PYTHONDONTWRITEBYTECODE: '1',
+    PYTHONPATH: process.env.ASSISTANT_PYTHON ? '' : `${root}python`,
+  },
   encoding: 'utf8',
   timeout: 55000,
 });
