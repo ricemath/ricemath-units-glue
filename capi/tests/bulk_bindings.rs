@@ -293,6 +293,15 @@ fn have_python() -> bool {
 
 /// The C library, built by cargo now (the path comes from the build messages).
 fn c_library() -> Option<PathBuf> {
+    // The build script gives the host and the target (cargo does not give them to a test).
+    if let (Some(host), Some(target)) =
+        (option_env!("RM_BUILD_HOST"), option_env!("RM_BUILD_TARGET"))
+    {
+        if target != host {
+            skip("Python runs on the build host, not the emulated test target");
+            return None;
+        }
+    }
     let built = Command::new("cargo")
         .args([
             "build",
