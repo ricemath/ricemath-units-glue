@@ -57,7 +57,8 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 
 Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
 listed here as missing for each of them. The statistics names of the bulk call (`call_batch_stats` and
-`stats_merge`) are listed as missing in the same way. They can come later. Ada now offers native bulk calls and statistics. The other seven languages (R, MATLAB, Go,
+`stats_merge`) are listed as missing in the same way. They can come later.
+Ada now offers native bulk calls and statistics. The other seven languages (R, MATLAB, Go,
 JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and_parity.rs` checks.
 
 | Language | Bulk function | Reason |

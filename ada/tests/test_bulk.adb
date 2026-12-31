@@ -212,6 +212,38 @@ package body Test_Bulk is
                         [Y'Unchecked_Access, DY'Unchecked_Access], Codes_Out'Unchecked_Access, Status);
             Assert (Status = 0 and Codes_Out = Codes'[1, 1, 1], "bad deviation");
          end;
+         --  Given split rows, when streamed or merged, then moments and absolute rows match.
+         declare
+            X : aliased Values := [2.0, 4.0, 6.0];
+            U : aliased Values := [0.0];
+            Head : aliased Values := [2.0];
+            Tail : aliased Values := [4.0, 6.0];
+            All_Rows, Chunks, Part, Join : aliased Statistics (0, 0, 0);
+            Full_Mean, Full_Dev : Long_Float;
+         begin
+            Call_Batch_Stats (0, 3, [X'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
+              [null], null, 7, [All_Rows'Unchecked_Access], Status);
+            Summary_Mean (All_Rows.Total, Full_Mean, E);
+            Summary_Std_Dev (All_Rows.Total, Full_Dev, E);
+            Call_Batch_Stats (0, 1, [Head'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
+              [null], null, 7, [Chunks'Unchecked_Access], Status);
+            Summary_Std_Dev (Chunks.Total, V, E);
+            Assert (E.Kind = No_Value, "one-row deviation");
+            Join := Chunks;
+            Call_Batch_Stats (0, 2, [Tail'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
+              [null], null, 8, [Chunks'Unchecked_Access], Status);
+            Assert (Status = 0, "chunk call");
+            Call_Batch_Stats (0, 2, [Tail'Unchecked_Access, U'Unchecked_Access, U'Unchecked_Access],
+              [null], null, 8, [Part'Unchecked_Access], Status);
+            Stats_Merge (Join, Part, Status);
+            for Item of Summaries'[All_Rows.Total, Chunks.Total, Join.Total] loop
+               Assert (Summary_Count (Item) = 3, "chunk count");
+               Summary_Mean (Item, V, E); Near (V, Full_Mean);
+               Summary_Std_Dev (Item, V, E); Near (V, Full_Dev);
+               Summary_Min (Item, Row, V, E); Assert (Row = 7, "absolute min");
+               Summary_Max (Item, Row, V, E); Assert (Row = 9, "absolute max");
+            end loop;
+         end;
          --  Given global table errors, when called, then all caller results stay unchanged.
          W.Convert_Table ([1.0], [], "m", Table_Output, Table_Errors, TS, E);
          Assert (E.Kind = Invalid_Input and Image (E.Name) = "from_units", "table lengths");

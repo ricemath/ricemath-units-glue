@@ -31,6 +31,31 @@ package body Ricemath_Units_Glue.Bulk is
          when 1      => 516,
          when 2      => 257,
          when others => -1);
+   function Saturating_Add (Left, Right : Row_Number) return Row_Number
+   is (if Right > Row_Number'Last - Left
+       then Row_Number'Last
+       else Left + Right);
+   function Histogram_Bin (S : Statistics; Value : Long_Float) return Positive
+   is
+      Low  : Natural := 0;
+      High : Natural := S.Hist_Bins - 1;
+      Mid  : Natural;
+   begin
+      while Low < High loop
+         Mid := Low + (High - Low + 1) / 2;
+         if S.Hist_Low
+           + (S.Hist_High - S.Hist_Low)
+             * Long_Float (Mid)
+             / Long_Float (S.Hist_Bins)
+           <= Value
+         then
+            Low := Mid;
+         else
+            High := Mid - 1;
+         end if;
+      end loop;
+      return Low + 1;
+   end Histogram_Bin;
    procedure Summary_Init (S : out Summary) is
    begin
       S := (others => <>);
@@ -84,10 +109,10 @@ package body Ricemath_Units_Glue.Bulk is
       V          : constant Long_Float := Long_Float (X);
    begin
       if not Good or else not F.Is_Finite (X) then
-         S.Failed := S.Failed + 1;
+         S.Failed := Saturating_Add (S.Failed, 1);
          return;
       end if;
-      S.Count := S.Count + 1;
+      S.Count := Saturating_Add (S.Count, 1);
       Delta_Mean := V - S.Mean;
       S.Mean := S.Mean + Delta_Mean / Long_Float (S.Count);
       S.M2 := S.M2 + Delta_Mean * (V - S.Mean);
@@ -101,10 +126,10 @@ package body Ricemath_Units_Glue.Bulk is
       end if;
    end Record_Value;
    procedure Summary_Merge (Into : in out Summary; Other : Summary) is
-      N : constant Row_Number := Into.Count + Other.Count;
+      N : constant Row_Number := Saturating_Add (Into.Count, Other.Count);
       D : constant Long_Float := Other.Mean - Into.Mean;
    begin
-      Into.Failed := Into.Failed + Other.Failed;
+      Into.Failed := Saturating_Add (Into.Failed, Other.Failed);
       if Other.Count = 0 then
          return;
       elsif Into.Count = 0 then
@@ -196,27 +221,19 @@ package body Ricemath_Units_Glue.Bulk is
       end if;
       for T of S.Thresholds loop
          if V < T.Value then
-            T.Below := T.Below + 1;
+            T.Below := Saturating_Add (T.Below, 1);
          else
-            T.At_Or_Above := T.At_Or_Above + 1;
+            T.At_Or_Above := Saturating_Add (T.At_Or_Above, 1);
          end if;
       end loop;
       if S.Hist_Bins > 0 then
          if V < S.Hist_Low then
-            S.Hist_Below := S.Hist_Below + 1;
+            S.Hist_Below := Saturating_Add (S.Hist_Below, 1);
          elsif V >= S.Hist_High then
-            S.Hist_Above := S.Hist_Above + 1;
+            S.Hist_Above := Saturating_Add (S.Hist_Above, 1);
          else
-            Bin :=
-              Natural'Min
-                (S.Hist_Bins - 1,
-                 Natural
-                   (Long_Float'Floor
-                      ((V - S.Hist_Low)
-                       / (S.Hist_High - S.Hist_Low)
-                       * Long_Float (S.Hist_Bins))))
-              + 1;
-            S.Histogram (Bin) := S.Histogram (Bin) + 1;
+            Bin := Histogram_Bin (S, V);
+            S.Histogram (Bin) := Saturating_Add (S.Histogram (Bin), 1);
          end if;
       end if;
    end Record_Stats;
@@ -241,15 +258,19 @@ package body Ricemath_Units_Glue.Bulk is
       Summary_Merge (Into.Total, Other.Total);
       for I in Into.Thresholds'Range loop
          Into.Thresholds (I).Below :=
-           Into.Thresholds (I).Below + Other.Thresholds (I).Below;
+           Saturating_Add
+             (Into.Thresholds (I).Below, Other.Thresholds (I).Below);
          Into.Thresholds (I).At_Or_Above :=
-           Into.Thresholds (I).At_Or_Above + Other.Thresholds (I).At_Or_Above;
+           Saturating_Add
+             (Into.Thresholds (I).At_Or_Above,
+              Other.Thresholds (I).At_Or_Above);
       end loop;
       for I in Into.Histogram'Range loop
-         Into.Histogram (I) := Into.Histogram (I) + Other.Histogram (I);
+         Into.Histogram (I) :=
+           Saturating_Add (Into.Histogram (I), Other.Histogram (I));
       end loop;
-      Into.Hist_Below := Into.Hist_Below + Other.Hist_Below;
-      Into.Hist_Above := Into.Hist_Above + Other.Hist_Above;
+      Into.Hist_Below := Saturating_Add (Into.Hist_Below, Other.Hist_Below);
+      Into.Hist_Above := Saturating_Add (Into.Hist_Above, Other.Hist_Above);
       for I in Into.Groups'Range loop
          Summary_Merge (Into.Groups (I), Other.Groups (I));
       end loop;
@@ -378,11 +399,12 @@ package body Ricemath_Units_Glue.Bulk is
       Stats           : Statistics_Columns;
       Status          : out Integer)
    is
-      X : Values (0 .. 3) := [others => 0.0];
-      Y : Values (0 .. 1);
+      X    : Values (0 .. 3) := [others => 0.0];
+      Y    : Values (0 .. 1);
       Code : Integer;
    begin
-      Validate_Call (Id, Rows, Inputs, Outputs, Row_Status, First_Row, Stats, Status);
+      Validate_Call
+        (Id, Rows, Inputs, Outputs, Row_Status, First_Row, Stats, Status);
       if Status /= 0 then
          return;
       end if;
