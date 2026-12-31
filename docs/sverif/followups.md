@@ -86,3 +86,16 @@ There is no ignored test to enable: the focused SVERIF suite has zero ignored te
 No numerical implementation, tolerance, fixture, generated table or dependency was changed.
 The example-map regression was run before the repair and failed on the C gap entries.
 New assertions have observable failures for missing checklist text, precision policy or examples.
+
+### Focused validation of the repairs
+
+- `cargo test --offline --locked -j 2 --test sverif --test doc_examples`: 51 SVERIF
+  tests and 45 documentation tests passed, zero ignored; SVERIF execution took 0.53 s.
+- `cargo test --offline --locked -j 2 --doc`: 96 passed, zero ignored.
+- `cargo clippy --offline --locked -j 2 --lib --test sverif -- -D warnings`: passed.
+- `go test ./...` and `go vet ./...` in go/: passed.
+- C example: strict C99 compilation including conversion, shadow, qualifier, format and
+  analyzer warnings passed; execution returned zero with the documented six output lines.
+  clang-tidy and cppcheck passed without a new exception.
+- Page, bibliography, public-function documentation, fixture hash, spec consistency,
+  basics and lint-baseline checkers passed. Full tools/gate.sh remains for the factory.

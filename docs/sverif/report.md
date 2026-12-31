@@ -618,3 +618,10 @@ This section records repairs, not a new grade. Earlier dated sections remain his
 No numerical implementation changed; no test was ignored or unignored, and no fixture changed.
 The next independent check determines statement results. Full-gate execution belongs to the
 factory; this session runs focused tests only.
+
+Focused repair validation: 51 SVERIF tests, 45 guide/example tests and 96 Rust doctests
+passed with zero ignored tests. Go tests/vet, strict C99 example build/run, clang-tidy,
+cppcheck, strict Rust Clippy, page validation, bibliography, fixture hashes, specs,
+public-function documentation, basics and lint-baseline checks passed. The new example-map
+assertion failed on the pre-repair gap entries and passes after the examples were added.
+The factory must verify the full gate on this head; no GATE GREEN is claimed for this run.
