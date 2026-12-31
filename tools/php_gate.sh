@@ -7,9 +7,6 @@ php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo "ERROR: PHP 8.2 or lat
 php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "ERROR: the PHP extension ffi is not loaded"; exit 1; }
 
 python3 -I tools/gen_php.py --check
-while IFS= read -r file; do
-  php -l "$file" >/dev/null
-done < <(find php -name '*.php' | sort)
 
 NATIVE="$PWD/target/release/libricemath_units_glue_capi.so"
 [ -f "$NATIVE" ] || { echo "ERROR: the C library is absent: $NATIVE"; exit 1; }

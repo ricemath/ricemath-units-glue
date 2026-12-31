@@ -39,8 +39,8 @@ To build from source, read the [Python guide](https://github.com/ricemath/ricema
 | Platform | Package | State |
 | --- | --- | --- |
 | Linux, macOS and Windows with CPython 3.11 or later | abi3 wheel | On PyPI |
-| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Not on PyPI yet |
-| Free-threaded Python 3.14t | Wheel built without abi3 | Built by the workflow, not on PyPI yet |
+| Any system with Rust, for example FreeBSD, riscv64 or ppc64le | Source package (`.tar.gz`) | Build from source |
+| Free-threaded Python 3.14t | Wheel built without abi3 | Build from source |
 
 Try it in a notebook: https://colab.research.google.com/github/ricemath/ricemath-units-glue/blob/main/notebooks/first_steps.ipynb
 

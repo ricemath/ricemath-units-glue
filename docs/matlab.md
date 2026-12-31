@@ -7,7 +7,7 @@ It knows many units and how they relate to each other. You give it a number and 
 It also refuses a conversion that makes no sense, for example feet into kilograms.
 
 In MATLAB and Octave, you call the library with the package name `ricemath.unitsglue`. For example: `ricemath.unitsglue.convert_text(3, 'ft', 'm')`.
-The library is not in a package registry. You build it from a checkout of the repository.
+You build the library from a checkout of the repository.
 
 ## Install
 
@@ -590,7 +590,7 @@ The test compares the result of each call with the result of the Rust library, b
 
 Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).
 
-- **Unreleased:** The MATLAB and Octave functions are new. You build them from a checkout of the repository. They are in no package registry.
+- **Unreleased:** The MATLAB and Octave functions are available from a checkout of the repository.
 - **0.1.1 and 0.1.0:** No MATLAB or Octave change. These releases are for other languages.
 
 ## Help

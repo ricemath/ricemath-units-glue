@@ -5,7 +5,7 @@ Convert a number from one unit to another, such as feet to metres.
 Read unit text, combine units, and check argument units. Conversions need matching dimensions.
 Use GNAT with Ada 2022 and signed 128-bit integers. No C or Rust library is needed at runtime.
 ## Install
-The crate is not in the Alire index yet. Use a copy of this repository. In your own crate, run
+If the Alire index does not have this version, build it from the source. Use a copy of this repository. In your own crate, run
 `alr with ricemath_units_glue --use=<path of the copy>/ada`.
 Or use the project file in `ada/` with `gprbuild`, as below.
 Add `with "ricemath_units_glue";` to your project file.
