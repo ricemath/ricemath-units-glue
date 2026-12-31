@@ -2559,3 +2559,33 @@ fn r3_3_fixture_row_tolerance_matches_spec_bound() {
     let header = exact.lines().find(|l| l.starts_with("function\t")).unwrap();
     assert_eq!(header, "function\targs\terror\tvalue\tx");
 }
+
+#[test]
+fn repaired_range_and_precision_documentation() {
+    // Given the two range gaps and C precision gap, when read, then their limits are explicit.
+    let prefix = include_str!("../src/table.rs");
+    assert!(prefix.contains("not validated against"));
+    let float = include_str!("../src/float.rs");
+    assert!(float.contains("at or above `2^MANTISSA_DIGITS`"));
+    let c = include_str!("../docs/c-api.md");
+    for phrase in ["staged rounding", "ties to even", "cached `double`", "source unit"] {
+        assert!(c.contains(phrase), "missing C precision policy: {phrase}");
+    }
+}
+
+#[test]
+fn repaired_binding_item_checklists() {
+    // Given all scalar binding items, when audited, then each has a units checklist entry.
+    for page in ["perl", "matlab", "excel", "excel-xll"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("docs/{page}.md"));
+        let text = std::fs::read_to_string(path).unwrap();
+        let (_, checklist) = text.split_once("## Item units checklist").unwrap();
+        for name in ["product", "quotient", "power", "root", "factor_value", "conversion",
+            "convert", "convert_exact", "format_base", "symbol_of", "find_unit", "find_prefix",
+            "parse_unit", "convert_text", "arguments", "find_argument", "check_argument"] {
+            let name = if page.starts_with("excel") { name.to_uppercase() } else { name.to_string() };
+            assert!(checklist.contains(&format!("`{name}`")), "{page}: {name}");
+        }
+    }
+}
