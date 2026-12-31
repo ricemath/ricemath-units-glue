@@ -9,54 +9,79 @@ package body Ricemath_Units_Glue.Bulk is
    package C is new Ricemath_Units_Glue.Convert (A);
    package F is new Ricemath_Units_Glue.Float_Ops (Real);
    package L is new Ricemath_Units_Glue.Lookup (A);
-   function Cast is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
-   function Single is new Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
-   function Nan return Real is
-     (if Real'Machine_Mantissa = 24 then Real (Single (16#7fc0_0000#))
-      else Real (Cast (16#7ff8_0000_0000_0000#)));
-   function Bulk_Find (Name : String) return Integer is
-     (if Name = "convert" then 0 elsif Name = "convert" & "_u" then 1
-      elsif Name = "factor_value" then 2 else -1);
-   function Bulk_Shape (Id : Integer) return Integer is
-     (case Id is when 0 => 259, when 1 => 516, when 2 => 257, when others => -1);
+   function Cast is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
+   function Single is new
+     Ada.Unchecked_Conversion (Interfaces.Unsigned_32, Float);
+   function Nan return Real
+   is (if Real'Machine_Mantissa = 24
+       then Real (Single (16#7fc0_0000#))
+       else Real (Cast (16#7ff8_0000_0000_0000#)));
+   function Bulk_Find (Name : String) return Integer
+   is (if Name = "convert"
+       then 0
+       elsif Name = "convert" & "_u"
+       then 1
+       elsif Name = "factor_value"
+       then 2
+       else -1);
+   function Bulk_Shape (Id : Integer) return Integer
+   is (case Id is
+         when 0      => 259,
+         when 1      => 516,
+         when 2      => 257,
+         when others => -1);
    procedure Summary_Init (S : out Summary) is
    begin
       S := (others => <>);
    end Summary_Init;
-   function Summary_Count (S : Summary) return Row_Number is (S.Count);
-   function Summary_Failed (S : Summary) return Row_Number is (S.Failed);
-   procedure Summary_Mean (S : Summary; Value : out Long_Float; Status : out Error) is
+   function Summary_Count (S : Summary) return Row_Number
+   is (S.Count);
+   function Summary_Failed (S : Summary) return Row_Number
+   is (S.Failed);
+   procedure Summary_Mean
+     (S : Summary; Value : out Long_Float; Status : out Error) is
    begin
       Value := S.Mean;
       Status := (if S.Count = 0 then Not_Finite else (Kind => Ok));
    end Summary_Mean;
-   procedure Summary_Std_Dev (S : Summary; Value : out Long_Float; Status : out Error) is
+   procedure Summary_Std_Dev
+     (S : Summary; Value : out Long_Float; Status : out Error) is
    begin
       Value := 0.0;
       Status := Not_Finite;
       if S.Count >= 2 then
-         Value := Ada.Numerics.Long_Elementary_Functions.Sqrt
-           (Long_Float'Max (S.M2 / Long_Float (S.Count - 1), 0.0));
+         Value :=
+           Ada.Numerics.Long_Elementary_Functions.Sqrt
+             (Long_Float'Max (S.M2 / Long_Float (S.Count - 1), 0.0));
          Status := (Kind => Ok);
       end if;
    end Summary_Std_Dev;
    procedure Summary_Min
-     (S : Summary; Row : out Row_Number; Value : out Long_Float; Status : out Error) is
+     (S      : Summary;
+      Row    : out Row_Number;
+      Value  : out Long_Float;
+      Status : out Error) is
    begin
       Row := S.Min_Row;
       Value := S.Minimum;
       Status := (if S.Count = 0 then Not_Finite else (Kind => Ok));
    end Summary_Min;
    procedure Summary_Max
-     (S : Summary; Row : out Row_Number; Value : out Long_Float; Status : out Error) is
+     (S      : Summary;
+      Row    : out Row_Number;
+      Value  : out Long_Float;
+      Status : out Error) is
    begin
       Row := S.Max_Row;
       Value := S.Maximum;
       Status := (if S.Count = 0 then Not_Finite else (Kind => Ok));
    end Summary_Max;
-   procedure Record_Value (S : in out Summary; Row : Row_Number; X : Real; Good : Boolean) is
+   procedure Record_Value
+     (S : in out Summary; Row : Row_Number; X : Real; Good : Boolean)
+   is
       Delta_Mean : Long_Float;
-      V : constant Long_Float := Long_Float (X);
+      V          : constant Long_Float := Long_Float (X);
    begin
       if not Good or else not F.Is_Finite (X) then
          S.Failed := S.Failed + 1;
@@ -92,8 +117,14 @@ package body Ricemath_Units_Glue.Bulk is
          return;
       end if;
       Into.Mean := Into.Mean + D * (Long_Float (Other.Count) / Long_Float (N));
-      Into.M2 := Into.M2 + (Other.M2
-        + D * D * (Long_Float (Into.Count) * Long_Float (Other.Count) / Long_Float (N)));
+      Into.M2 :=
+        Into.M2
+        + (Other.M2
+           + D
+             * D
+             * (Long_Float (Into.Count)
+                * Long_Float (Other.Count)
+                / Long_Float (N)));
       Into.Count := N;
       if Other.Minimum < Into.Minimum
         or else (Other.Minimum = Into.Minimum and Other.Min_Row < Into.Min_Row)
@@ -108,30 +139,35 @@ package body Ricemath_Units_Glue.Bulk is
          Into.Max_Row := Other.Max_Row;
       end if;
    end Summary_Merge;
-   function Valid_Stats (S : Statistics; Rows : Natural; First : Row_Number) return Boolean is
+   function Valid_Stats
+     (S : Statistics; Rows : Natural; First : Row_Number) return Boolean is
    begin
       for T of S.Thresholds loop
          if not T.Value'Valid or else abs T.Value > Long_Float'Last then
             return False;
          end if;
       end loop;
-      if S.Hist_Bins > 0 and then
-        (not S.Hist_Low'Valid or else not S.Hist_High'Valid
-         or else abs S.Hist_Low > Long_Float'Last or else abs S.Hist_High > Long_Float'Last
-         or else S.Hist_High <= S.Hist_Low
-         or else S.Hist_High - S.Hist_Low > Long_Float'Last)
+      if S.Hist_Bins > 0
+        and then (not S.Hist_Low'Valid
+                  or else not S.Hist_High'Valid
+                  or else abs S.Hist_Low > Long_Float'Last
+                  or else abs S.Hist_High > Long_Float'Last
+                  or else S.Hist_High <= S.Hist_Low
+                  or else S.Hist_High - S.Hist_Low > Long_Float'Last)
       then
          return False;
       end if;
       if S.Group_Count > 0 then
-         if S.Group_Ids = null or else First > Row_Number (Natural'Last)
+         if S.Group_Ids = null
+           or else First > Row_Number (Natural'Last)
            or else First + Row_Number (Rows) > Row_Number (S.Group_Ids'Length)
          then
             return False;
          end if;
          for I in 1 .. Rows loop
             declare
-               G : constant Integer := S.Group_Ids (S.Group_Ids'First + Natural (First) + I - 1);
+               G : constant Integer :=
+                 S.Group_Ids (S.Group_Ids'First + Natural (First) + I - 1);
             begin
                if G < 0 or else G >= S.Group_Count then
                   return False;
@@ -141,14 +177,19 @@ package body Ricemath_Units_Glue.Bulk is
       end if;
       return True;
    end Valid_Stats;
-   procedure Record_Stats (S : in out Statistics; Row : Row_Number; X : Real; Good : Boolean) is
-      V : constant Long_Float := Long_Float (X);
+   procedure Record_Stats
+     (S : in out Statistics; Row : Row_Number; X : Real; Good : Boolean)
+   is
+      V   : constant Long_Float := Long_Float (X);
       Bin : Positive;
    begin
       Record_Value (S.Total, Row, X, Good);
       if S.Group_Count > 0 then
-         Record_Value (S.Groups (S.Group_Ids (S.Group_Ids'First + Natural (Row)) + 1),
-                       Row, X, Good);
+         Record_Value
+           (S.Groups (S.Group_Ids (S.Group_Ids'First + Natural (Row)) + 1),
+            Row,
+            X,
+            Good);
       end if;
       if not Good or else not F.Is_Finite (X) then
          return;
@@ -166,9 +207,15 @@ package body Ricemath_Units_Glue.Bulk is
          elsif V >= S.Hist_High then
             S.Hist_Above := S.Hist_Above + 1;
          else
-            Bin := Natural'Min (S.Hist_Bins - 1,
-              Natural (Long_Float'Floor ((V - S.Hist_Low)
-                / (S.Hist_High - S.Hist_Low) * Long_Float (S.Hist_Bins)))) + 1;
+            Bin :=
+              Natural'Min
+                (S.Hist_Bins - 1,
+                 Natural
+                   (Long_Float'Floor
+                      ((V - S.Hist_Low)
+                       / (S.Hist_High - S.Hist_Low)
+                       * Long_Float (S.Hist_Bins))))
+              + 1;
             S.Histogram (Bin) := S.Histogram (Bin) + 1;
          end if;
       end if;
@@ -177,10 +224,12 @@ package body Ricemath_Units_Glue.Bulk is
      (Into : in out Statistics; Other : Statistics; Status : out Integer) is
    begin
       Status := -7;
-      if Into.Limit_Count /= Other.Limit_Count or Into.Hist_Bins /= Other.Hist_Bins
+      if Into.Limit_Count /= Other.Limit_Count
+        or Into.Hist_Bins /= Other.Hist_Bins
         or Into.Group_Count /= Other.Group_Count
-        or (Into.Hist_Bins > 0 and then
-            (Into.Hist_Low /= Other.Hist_Low or Into.Hist_High /= Other.Hist_High))
+        or (Into.Hist_Bins > 0
+            and then (Into.Hist_Low /= Other.Hist_Low
+                      or Into.Hist_High /= Other.Hist_High))
       then
          return;
       end if;
@@ -191,7 +240,8 @@ package body Ricemath_Units_Glue.Bulk is
       end loop;
       Summary_Merge (Into.Total, Other.Total);
       for I in Into.Thresholds'Range loop
-         Into.Thresholds (I).Below := Into.Thresholds (I).Below + Other.Thresholds (I).Below;
+         Into.Thresholds (I).Below :=
+           Into.Thresholds (I).Below + Other.Thresholds (I).Below;
          Into.Thresholds (I).At_Or_Above :=
            Into.Thresholds (I).At_Or_Above + Other.Thresholds (I).At_Or_Above;
       end loop;
@@ -214,10 +264,12 @@ package body Ricemath_Units_Glue.Bulk is
       end loop;
       return 0;
    end Unit_Index;
-   procedure Run_Row (Id : Integer; X : Values; Y : out Values; Code : out Integer) is
+   procedure Run_Row
+     (Id : Integer; X : Values; Y : out Values; Code : out Integer)
+   is
       From, Target : Natural;
-      E : Error;
-      M : Measured;
+      E            : Error;
+      M            : Measured;
    begin
       Y := [others => Nan];
       Code := 1;
@@ -240,29 +292,44 @@ package body Ricemath_Units_Glue.Bulk is
             return;
          end if;
          if Id = 1 then
-            C.Convert (Measured'(X (0), X (1)), L.Units (From).Value,
-                       L.Units (Target).Value, M, E);
+            C.Convert
+              (Measured'(X (0), X (1)),
+               L.Units (From).Value,
+               L.Units (Target).Value,
+               M,
+               E);
             if E.Kind = Ok then
                Y := [M.Value, M.Std_Dev];
             end if;
          else
-            C.Convert (X (0), L.Units (From).Value, L.Units (Target).Value, Y (0), E);
+            C.Convert
+              (X (0), L.Units (From).Value, L.Units (Target).Value, Y (0), E);
          end if;
       end if;
-      Code := (case E.Kind is when Ok => 0, when Invalid_Input => 1,
-               when Dimension_Mismatch => 2, when No_Value => 3, when others => 5);
+      Code :=
+        (case E.Kind is
+           when Ok                 => 0,
+           when Invalid_Input      => 1,
+           when Dimension_Mismatch => 2,
+           when No_Value           => 3,
+           when others             => 5);
       if Code /= 0 then
          Y := [others => Nan];
       end if;
    end Run_Row;
    procedure Call_Batch_Stats
-     (Id : Integer; Rows : Natural; Inputs, Outputs : Columns;
-      Row_Status : Codes_Access; First_Row : Row_Number;
-      Stats : Statistics_Columns; Status : out Integer) is
+     (Id              : Integer;
+      Rows            : Natural;
+      Inputs, Outputs : Columns;
+      Row_Status      : Codes_Access;
+      First_Row       : Row_Number;
+      Stats           : Statistics_Columns;
+      Status          : out Integer)
+   is
       Shape : constant Integer := Bulk_Shape (Id);
-      X : Values (0 .. 3) := [others => 0.0];
-      Y : Values (0 .. 1);
-      Code : Integer;
+      X     : Values (0 .. 3) := [others => 0.0];
+      Y     : Values (0 .. 1);
+      Code  : Integer;
    begin
       Status := -1;
       if Shape < 0 then
@@ -305,13 +372,16 @@ package body Ricemath_Units_Glue.Bulk is
       end loop;
       for I in 1 .. Rows loop
          for J in Inputs'Range loop
-            X (J - Inputs'First) := Inputs (J)
-              (Inputs (J)'First + (if Inputs (J)'Length = 1 then 0 else I - 1));
+            X (J - Inputs'First) :=
+              Inputs (J)
+                (Inputs (J)'First
+                 + (if Inputs (J)'Length = 1 then 0 else I - 1));
          end loop;
          Run_Row (Id, X, Y, Code);
          for J in Outputs'Range loop
             if Outputs (J) /= null then
-               Outputs (J) (Outputs (J)'First + I - 1) := Y (J - Outputs'First);
+               Outputs (J) (Outputs (J)'First + I - 1) :=
+                 Y (J - Outputs'First);
             end if;
          end loop;
          if Row_Status /= null then
@@ -319,18 +389,26 @@ package body Ricemath_Units_Glue.Bulk is
          end if;
          for J in Stats'Range loop
             if Stats (J) /= null then
-               Record_Stats (Stats (J).all, First_Row + Row_Number (I - 1),
-                             Y (J - Stats'First), Code = 0);
+               Record_Stats
+                 (Stats (J).all,
+                  First_Row + Row_Number (I - 1),
+                  Y (J - Stats'First),
+                  Code = 0);
             end if;
          end loop;
       end loop;
       Status := 0;
    end Call_Batch_Stats;
    procedure Call_Batch
-     (Id : Integer; Rows : Natural; Inputs, Outputs : Columns;
-      Row_Status : Codes_Access; Status : out Integer) is
+     (Id              : Integer;
+      Rows            : Natural;
+      Inputs, Outputs : Columns;
+      Row_Status      : Codes_Access;
+      Status          : out Integer)
+   is
       Stats : constant Statistics_Columns (Outputs'Range) := [others => null];
    begin
-      Call_Batch_Stats (Id, Rows, Inputs, Outputs, Row_Status, 0, Stats, Status);
+      Call_Batch_Stats
+        (Id, Rows, Inputs, Outputs, Row_Status, 0, Stats, Status);
    end Call_Batch;
 end Ricemath_Units_Glue.Bulk;

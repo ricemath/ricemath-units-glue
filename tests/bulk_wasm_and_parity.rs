@@ -47,7 +47,13 @@ fn each_language_has_the_full_table() {
     let ada = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ada");
     if ada.is_dir() {
         let source = text("ada/src/ricemath_units_glue-bulk.ads");
-        for name in ["Bulk_Find", "Bulk_Shape", "Call_Batch", "Call_Batch_Stats", "Stats_Merge"] {
+        for name in [
+            "Bulk_Find",
+            "Bulk_Shape",
+            "Call_Batch",
+            "Call_Batch_Stats",
+            "Stats_Merge",
+        ] {
             assert!(source.contains(name), "Ada {name}");
         }
     }
@@ -57,11 +63,7 @@ fn each_language_has_the_full_table() {
 fn later_languages_list_the_names_as_missing() {
     // Given languages without bulk calls, then each lists each bulk function as missing.
     let page = text("docs/language-coverage.md");
-    for (dir, language) in [
-        ("perl", "Perl"),
-        ("cobol", "COBOL"),
-        ("excel", "Excel"),
-    ] {
+    for (dir, language) in [("perl", "Perl"), ("cobol", "COBOL"), ("excel", "Excel")] {
         if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(dir).is_dir() {
             continue;
         }
