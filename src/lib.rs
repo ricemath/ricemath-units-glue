@@ -91,10 +91,10 @@ pub use unit::{Conversion, MAX_UNIT_PI, Unit};
 // Root-level re-exports of the public functions and the reusable converter.
 pub use algebra::{conversion, factor_value, power, product, quotient, root};
 pub use batch::{Converter, convert_slice, converter};
-pub use convert::{convert, convert_exact};
+pub use convert::{convert, convert_exact, convert_ratio};
 pub use format::{format_base, symbol_of};
 pub use lookup::{find_prefix, find_unit};
-pub use parse::{convert_text, parse_unit};
+pub use parse::{convert_text, convert_text_ratio, parse_unit};
 pub use signature::{arguments, check_argument, find_argument};
 
 /// The crate version, from `Cargo.toml`.

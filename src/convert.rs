@@ -126,3 +126,8 @@ pub fn convert_exact(value: Fraction, from: &Unit, to: &Unit) -> Result<Fraction
     let value = rational::refuse_min(value)?;
     rational::mul(rational::sub(value, c.zero())?, c.ratio())
 }
+
+#[rustfmt::skip]
+#[path = "generated/convert.rs"]
+mod forms;
+pub use forms::*;

@@ -4,6 +4,7 @@ mod tool_present;
 use tool_present::tool_present;
 
 mod common;
+mod generated_forms;
 
 use common::{Out, unit_of};
 use ricemath_units_glue::algebra::factor_value;
@@ -737,6 +738,8 @@ fn fresh_text_and_signature_exact_o_and_x() {
 
 fn check_text_source_audit(report: &str) {
     // Given the scoped public names and pinned source records, the audit names evidence or gaps.
+    // Generated number forms share the plain function's source audit.
+    let generated = generated_forms::names();
     for line in include_str!("../src/lib.rs")
         .lines()
         .filter(|l| l.starts_with("pub use "))
@@ -745,6 +748,9 @@ fn check_text_source_audit(report: &str) {
             continue;
         };
         for name in names.trim_end_matches("};").split(',').map(str::trim) {
+            if generated.contains(name) {
+                continue;
+            }
             assert!(report.contains(name), "unclassified public item {name}");
         }
     }

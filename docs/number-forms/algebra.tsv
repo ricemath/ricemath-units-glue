@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+product	-	-	-	-	-			no real number
+quotient	-	-	-	-	-			no real number
+power	-	-	-	-	-			no real number
+root	-	-	-	-	-			no real number
+factor_value	yes	native	-	-	-			no real parameter: Unit contains exact definitions and has no input uncertainty to propagate
+conversion	-	-	-	-	-			no real number
