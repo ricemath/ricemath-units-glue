@@ -1,12 +1,12 @@
 //! Selection and failure behavior of the standalone language lint command.
 #![cfg(unix)]
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::io;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -95,7 +95,9 @@ fn run(repo: &Repository, args: &[&str]) -> io::Result<Output> {
 fn fake_node(repo: &Repository, code: u8) -> io::Result<()> {
     let path = repo.0.join("bin/node");
     fs::write(&path, format!("#!/bin/sh\necho fake-node\nexit {code}\n"))?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    fs::copy(&path, repo.0.join("bin/tsc"))?;
+    Ok(())
 }
 
 #[test]
@@ -106,7 +108,7 @@ fn clean_branch_selects_no_language() -> io::Result<()> {
     };
     let output = run(&repo, &[])?;
     assert!(output.status.success(), "{output:?}");
-    assert!(output.stdout.is_empty());
+    assert_eq!(output.stdout, Vec::<u8>::new());
     Ok(())
 }
 

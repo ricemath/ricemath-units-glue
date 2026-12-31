@@ -56,7 +56,8 @@ lint_wasm() {
 }
 
 lint_go() {
-    test -z "$(gofmt -l go | tee /dev/stderr)"
+    out=$(gofmt -l go)
+    [ -z "$out" ] || fail "$out"
     (cd go && go vet ./...)
     for tool in gofumpt goimports; do
       out=$("$tool" -l go)
@@ -88,7 +89,8 @@ lint_perl() {
     bad=$(grep -rnE '##[[:space:]]*no critic' perl 2>/dev/null | grep -vE '##[[:space:]]*no critic[[:space:]]*\([A-Za-z:]+\)[[:space:]]+--[[:space:]]+[^[:space:]]' || true)
     if [ -n "$bad" ]; then printf '%s\n' "$bad"; exit 1; fi
     for f in $perl_files; do
-      perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+      perltidy --profile=perl/.perltidyrc -st "$f" > "$OUT/tidy"
+      diff -u "$f" "$OUT/tidy"
     done
 }
 
@@ -173,7 +175,7 @@ lint_sheets() {
 
 lint_kotlin() {
     javac --release 22 -Xlint:all -Werror -d "$OUT/kotlin-java" java/src/main/java/com/ricemath/unitsglue/*.java
-    kotlinc -Werror -classpath "$OUT/kotlin-java" -d "$OUT/kotlin" kotlin/src/main/kotlin/*.kt kotlin/src/test/kotlin/*.kt kotlin/examples/*.kt
+    kotlinc -Werror -jvm-target 22 -classpath "$OUT/kotlin-java" -d "$OUT/kotlin" kotlin/src/main/kotlin/com/ricemath/unitsglue/kotlin/*.kt kotlin/src/test/kotlin/*.kt kotlin/examples/*.kt
 }
 
 lint_swift() {
@@ -186,7 +188,29 @@ lint_vb() {
 
 if [ "${1-}" = --run ]; then
     shift
-    case " $LANGUAGES " in *" $1 "*) if [ "$1" = excel-xll ]; then lint_excel_xll; else lint_"$1"; fi; exit ;; *) exit 1 ;; esac
+    case "$1" in
+        capi) needed="gcc g++ cc c++ clang-tidy cppcheck" ;;
+        wasm) needed="node tsc" ;;
+        go) needed="go gofmt gofumpt goimports staticcheck golangci-lint" ;;
+        ada) needed="gnatformat gnatcheck" ;;
+        r) needed=Rscript ;;
+        java) needed="javac javadoc" ;;
+        csharp | vb) needed=dotnet ;;
+        fortran) needed=gfortran ;;
+        cobol) needed=cobc ;;
+        perl) needed="perl podchecker perlcritic perltidy" ;;
+        matlab) needed="mh_style mh_lint mh_metric mkoctfile gcc clang-tidy cppcheck" ;;
+        excel) needed="tsc eslint prettier" ;;
+        excel-xll) needed="x86_64-w64-mingw32-gcc clang-tidy cppcheck" ;;
+        php) needed=php ;;
+        kotlin) needed="javac kotlinc" ;;
+        swift) needed=swiftc ;;
+        sheets) needed=node ;;
+        *) exit 1 ;;
+    esac
+    for tool in $needed; do require_tool "$tool"; done
+    if [ "$1" = excel-xll ]; then lint_excel_xll; else lint_"$1"; fi
+    exit
 fi
 
 case "${1-}" in
