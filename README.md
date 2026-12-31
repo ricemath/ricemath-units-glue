@@ -26,6 +26,8 @@ Ada 2022: see the [Ada user guide](https://github.com/ricemath/ricemath-units-gl
 
 For Perl, run `cpanm Math::RiceMath::UnitsGlue`. See the [Perl guide](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/perl.md).
 
+For daily examples with units and printed results, see the [worked examples](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/pages/examples.md).
+
 Run this command:
 
 ```sh
