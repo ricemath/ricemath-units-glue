@@ -1,4 +1,4 @@
-//! Given the NuGet workflow .github/workflows/nuget.yml, when each job is read, then every job whose steps
+//! Given the `NuGet` workflow .github/workflows/nuget.yml, when each job is read, then every job whose steps
 //! run cargo with --offline (directly or through csharp/pack.sh) has a `cargo fetch` step before that step.
 use std::fs;
 use std::path::Path;
@@ -44,7 +44,10 @@ fn jobs(text: &str) -> Vec<(String, Vec<String>)> {
 fn script_text(step: &str) -> String {
     let mut text = String::new();
     for word in step.split_whitespace() {
-        if word.ends_with(".sh") {
+        if Path::new(word)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("sh"))
+        {
             if let Ok(body) = fs::read_to_string(root().join(word)) {
                 text.push_str(&body);
             }
@@ -62,7 +65,9 @@ fn check(text: &str) -> Result<(), String> {
             }
             let offline = step.contains("--offline") || script_text(&step).contains("--offline");
             if offline && !fetched {
-                return Err(format!("job {job} runs cargo --offline with no earlier cargo fetch"));
+                return Err(format!(
+                    "job {job} runs cargo --offline with no earlier cargo fetch"
+                ));
             }
         }
     }
@@ -92,7 +97,10 @@ fn offline_job_without_fetch_fails() -> Result<(), String> {
     let Some(text) = workflow()? else {
         return Ok(());
     };
-    let no_fetch = text.replace("        run: cargo fetch --locked\n", "        run: echo skipped\n");
+    let no_fetch = text.replace(
+        "        run: cargo fetch --locked\n",
+        "        run: echo skipped\n",
+    );
     let bad = format!(
         "{no_fetch}\njobs:\n  extra:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: cargo build --offline --locked\n"
     );
