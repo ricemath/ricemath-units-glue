@@ -4,6 +4,7 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::io;
+use std::io::Write as _;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -32,7 +33,10 @@ fn checked(command: &mut Command) -> io::Result<Output> {
 fn repository() -> io::Result<Option<Repository>> {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
     if !source.is_dir() {
-        eprintln!("lint script test: tools/ is absent from the unpacked crate");
+        writeln!(
+            io::stderr(),
+            "lint script test: tools/ is absent from the unpacked crate"
+        )?;
         return Ok(None);
     }
     let root = std::env::temp_dir().join(format!(
@@ -177,5 +181,25 @@ fn missing_tool_fails_instead_of_skipping() -> io::Result<()> {
     let output = run(&repo, &["wasm"])?;
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stdout).contains("lint: wasm has findings"));
+    Ok(())
+}
+
+#[test]
+fn gate_runs_all_language_lints_before_green() -> io::Result<()> {
+    // Given the checkout, when the gate is inspected, then all lints run before its success line.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() {
+        writeln!(
+            io::stderr(),
+            "lint gate test: tools/ is absent from the unpacked crate"
+        )?;
+        return Ok(());
+    }
+    let part = fs::read_to_string(root.join("tools/gate.d/54-language-lint.sh"))?;
+    assert!(part.lines().any(|line| line == "sh tools/lint.sh --all"));
+    let gate = fs::read_to_string(root.join("tools/gate.sh"))?;
+    let parts = gate.find("for part in tools/gate.d/");
+    let green = gate.rfind("GATE GREEN");
+    assert!(parts.is_some() && green.is_some() && parts < green);
     Ok(())
 }
