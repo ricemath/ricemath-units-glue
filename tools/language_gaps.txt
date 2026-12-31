@@ -1,0 +1,38 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+arguments_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+bulk_find: ada cobol excel excel-xll perl wasm
+bulk_shape: ada cobol excel excel-xll fortran go perl wasm
+call_batch: ada cobol excel excel-xll perl
+call_batch_stats: ada cobol excel excel-xll perl
+check_argument_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+conversion_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+convert_exact_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+convert_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+convert_table: ada cobol csharp excel excel-xll fortran go java matlab perl r
+convert_table_f32: ada cobol csharp excel excel-xll fortran go java matlab perl r wasm
+convert_text_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+convert_text_u: ada perl
+convert_text_u_f32: ada cobol csharp excel excel-xll fortran go java matlab perl python r wasm
+convert_u: ada cobol csharp excel excel-xll java matlab
+convert_u_f32: ada cobol csharp excel excel-xll fortran go java matlab perl python r wasm
+factor_value_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+find_argument_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+find_prefix_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+find_unit_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+format_base_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+parse_unit_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+power_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+product_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+quotient_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+root_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+stats_merge: ada cobol csharp excel excel-xll go perl
+summary_count: ada cobol excel excel-xll go perl wasm
+summary_failed: ada cobol excel excel-xll go perl wasm
+summary_init: ada cobol excel excel-xll go perl wasm
+summary_max: ada cobol excel excel-xll go perl wasm
+summary_mean: ada cobol excel excel-xll go perl wasm
+summary_merge: ada cobol excel excel-xll fortran go matlab perl r wasm
+summary_min: ada cobol excel excel-xll go perl wasm
+summary_std_dev: ada cobol excel excel-xll go perl wasm
+symbol_of_f32: ada cobol excel excel-xll fortran go matlab perl r wasm
+version: excel-xll
