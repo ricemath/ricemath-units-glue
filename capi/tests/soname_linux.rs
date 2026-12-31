@@ -36,8 +36,14 @@ fn shared_library() -> Result<Option<PathBuf>, String> {
         return Ok(Some(path));
     }
 
+    let host = host_target();
     let cross_target = std::env::var_os("CARGO_BUILD_TARGET")
-        .is_some_and(|target| target.to_string_lossy() != host_target());
+        .is_some_and(|target| target.to_string_lossy() != host)
+        || exe.ancestors().any(|path| {
+            path.file_name().is_some_and(|name| {
+                name.to_string_lossy().contains("-unknown-") && name.to_string_lossy() != host
+            })
+        });
     if cfg!(target_env = "musl") || cross_target {
         eprintln!("SKIPPED: {SONAME} is unavailable for musl or emulated target");
         Ok(None)
