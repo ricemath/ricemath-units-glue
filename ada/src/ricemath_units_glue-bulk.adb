@@ -317,7 +317,7 @@ package body Ricemath_Units_Glue.Bulk is
          Y := [others => Nan];
       end if;
    end Run_Row;
-   procedure Call_Batch_Stats
+   procedure Validate_Call
      (Id              : Integer;
       Rows            : Natural;
       Inputs, Outputs : Columns;
@@ -327,9 +327,6 @@ package body Ricemath_Units_Glue.Bulk is
       Status          : out Integer)
    is
       Shape : constant Integer := Bulk_Shape (Id);
-      X     : Values (0 .. 3) := [others => 0.0];
-      Y     : Values (0 .. 1);
-      Code  : Integer;
    begin
       Status := -1;
       if Shape < 0 then
@@ -370,6 +367,25 @@ package body Ricemath_Units_Glue.Bulk is
             return;
          end if;
       end loop;
+      Status := 0;
+   end Validate_Call;
+   procedure Call_Batch_Stats
+     (Id              : Integer;
+      Rows            : Natural;
+      Inputs, Outputs : Columns;
+      Row_Status      : Codes_Access;
+      First_Row       : Row_Number;
+      Stats           : Statistics_Columns;
+      Status          : out Integer)
+   is
+      X : Values (0 .. 3) := [others => 0.0];
+      Y : Values (0 .. 1);
+      Code : Integer;
+   begin
+      Validate_Call (Id, Rows, Inputs, Outputs, Row_Status, First_Row, Stats, Status);
+      if Status /= 0 then
+         return;
+      end if;
       for I in 1 .. Rows loop
          for J in Inputs'Range loop
             X (J - Inputs'First) :=
