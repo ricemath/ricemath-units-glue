@@ -77,7 +77,7 @@ fn index_examples_match_plain_results_for_every_new_form() {
                 &raw mut plain,
                 null_mut()
             ),
-            0
+            RM_UNITSGLUE_INVALID_INPUT + 512
         );
         assert_eq!(
             rm_unitsglue_convert_ratio(
@@ -87,12 +87,12 @@ fn index_examples_match_plain_results_for_every_new_form() {
                 &raw mut got,
                 null_mut()
             ),
-            0
+            RM_UNITSGLUE_INVALID_INPUT + 512
         );
         assert_eq!(got.to_bits(), plain.to_bits());
         assert_eq!(
             rm_unitsglue_convert_i64(32, &raw const from, &raw const to, &raw mut got, null_mut()),
-            0
+            RM_UNITSGLUE_INVALID_INPUT + 512
         );
         assert_eq!(got.to_bits(), plain.to_bits());
         assert_eq!(

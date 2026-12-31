@@ -32,8 +32,8 @@ def marshal(header: str) -> list[str]:
                   "memcpy(mxGetData(a), &v, sizeof(v)); return a; }"]
     for typ, body in re.findall(r"typedef struct (\w+) \{ (.*?) \} \w+;", header):
         if typ in {"RmUnitsglueErrorDetail", "RmUnitsglueSummary", "RmUnitsglueLimit",
-                   "RmUnitsglueStats", "RmUnitsglueTableSummary"}:
-            continue  # the statistics structures are for C callers; MATLAB does not bind them
+                   "RmUnitsglueStats", "RmUnitsglueTableSummary", "rm_ratio"}:
+            continue  # statistics and number forms have their own language tasks
         if typ == "RmUnitsglueText":
             lines += [f"static inline {typ} r_{typ}(Context *ctx, const mxArray *a, mwIndex i) {{",
                       "(void)i; char *s = read_text(ctx, a);",

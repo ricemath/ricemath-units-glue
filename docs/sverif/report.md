@@ -469,6 +469,10 @@ Units, ranges, failures and precision of these items are in the binding text aud
 | rm_unitsglue_convert_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
 | rm_unitsglue_convert_text | gap: no documented example; exercised by capi/tests/smoke.c |
 | rm_unitsglue_convert_text_f32 | capi/examples/example.c |
+| rm_unitsglue_convert_ratio | gap: scalar form; exercised by capi/tests/number_forms.rs |
+| rm_unitsglue_convert_i64 | gap: scalar form; exercised by capi/tests/number_forms.rs |
+| rm_unitsglue_convert_text_ratio | gap: scalar form; exercised by capi/tests/number_forms.rs |
+| rm_unitsglue_convert_text_i64 | gap: scalar form; exercised by capi/tests/number_forms.rs |
 | rm_unitsglue_convert_table | gap: no documented example; exercised by capi/tests/convert_table.rs |
 | rm_unitsglue_convert_table_f32 | gap: no documented example; exercised by capi/tests/convert_table.rs |
 | rm_unitsglue_error_kind | capi/examples/example.c |

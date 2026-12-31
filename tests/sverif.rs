@@ -2470,8 +2470,8 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
     names.dedup();
     assert_eq!(
         names.len(),
-        52,
-        "17 pairs, six helpers, ten statistics functions and two table functions"
+        56,
+        "17 pairs, six helpers, ten statistics functions, two table functions and four number forms"
     );
     for name in names {
         let row = r3_3_row(report, "### C public-item example map", name);
