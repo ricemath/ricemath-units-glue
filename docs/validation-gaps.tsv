@@ -16,3 +16,13 @@ summary_merge	running summary of the shared number crate: see tests/bulk_statist
 summary_min	running summary of the shared number crate: see tests/bulk_statistics.rs
 summary_std_dev	running summary of the shared number crate: see tests/bulk_statistics.rs
 version	gives a text: the version of the crate
+apply	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+div	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+from_int	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+is_dimensionless	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+mul	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+new	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+pow_ratio	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+powi	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+recip	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs
+sub	exact whole numbers: compared bit for bit in tests/plain_api.rs and tests/edge_inputs.rs

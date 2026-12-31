@@ -271,3 +271,39 @@ fn names_and_wrong_lengths() {
 fn narrow(x: f64) -> f32 {
     x.to_string().parse().unwrap()
 }
+
+#[test]
+fn fractions_and_dimensions() {
+    use ricemath_units_glue::rational;
+    const BIG: [i128; 5] = [0, -1, 1, i128::MIN, i128::MAX];
+    const SMALL: [i32; 5] = [0, -1, 1, i32::MIN, i32::MAX];
+    for n in BIG {
+        run("from_int", &[], || rational::from_int(n));
+        for d in BIG {
+            let Some(a) = Fraction::new(n, d) else { continue };
+            run("recip", &[], || rational::recip(a));
+            for k in SMALL {
+                run("powi", &[], || rational::powi(a, k));
+            }
+            for m in BIG {
+                for e in BIG {
+                    let Some(b) = Fraction::new(m, e) else { continue };
+                    run("mul", &[], || rational::mul(a, b));
+                    run("div", &[], || rational::div(a, b));
+                    run("sub", &[], || rational::sub(a, b));
+                }
+            }
+        }
+    }
+    for x in SMALL {
+        let a = Dimension::new(x, 1, 0, -1, x, 0, 2);
+        let _ = a.is_dimensionless();
+        for y in SMALL {
+            let b = Dimension::new(y, y, 1, x, 0, y, -1);
+            run("mul", &[], || a.mul(b));
+            run("div", &[], || a.div(b));
+            run("powi", &[], || a.powi(y));
+            run("pow_ratio", &[], || a.pow_ratio(x, y));
+        }
+    }
+}
