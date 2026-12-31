@@ -1,3 +1,0 @@
-- plan: fix lint in tests/nuget_fetch_workflow.rs, check nuget.yml jobs for csharp/pack.sh and add toolchain+cargo fetch steps
-- fixed clippy/fmt in test file; workflow already has fetch steps
-- committed; focused tests pass; last line
