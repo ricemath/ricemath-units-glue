@@ -1,5 +1,7 @@
 //! Number-form behavior and the completeness of the assigned lists.
 
+mod generated_forms;
+
 use ricemath_units_glue::{
     Error, Fraction, convert, convert_ratio, convert_text, convert_text_ratio, parse_unit,
 };
@@ -91,6 +93,30 @@ fn assigned_lists_have_no_unknown_cells_and_explain_missing_forms() {
     }
     let output = std::process::Command::new("python3")
         .args(["-I", "tools/gen_number_forms.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn page_reader_excludes_declared_forms_but_keeps_handwritten_suffixes() {
+    // Given generated and hand-written forms, when pages are checked, then only generated names are excluded.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/check_pages.py").is_file() {
+        return;
+    }
+    let generated = generated_forms::names();
+    assert!(generated.contains("convert_ratio"));
+    assert!(generated.contains("convert_text_ratio"));
+    assert!(!generated.contains("manual_ratio"));
+    let script = "import runpy; m = runpy.run_path('tools/check_pages.py'); names = m['root_functions']('pub use convert::{convert, convert_ratio, manual_ratio, manual_f32};'); assert names == ['convert', 'manual_ratio', 'manual_f32'], names";
+    let output = std::process::Command::new("python3")
+        .args(["-I", "-c", script])
         .current_dir(root)
         .output()
         .unwrap();
