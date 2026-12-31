@@ -258,7 +258,7 @@ def number_forms() -> str:
         "}",
     ]
     for row in rows:
-        if row["ratio"] == "-" and row["integer"] == "-":
+        if row["ratio"] == row["integer"] == "-":
             continue
         name = row["function"]
         if name not in {"convert", "convert_text"} or row["ratio"] != "rounded":
@@ -273,7 +273,7 @@ def number_forms() -> str:
             ]
         )
         params += [("out", "*mut f64")]
-        for column, suffix, typ in [("ratio", "ratio", "RmRatio"), ("integer", "i64", "i64")]:
+        for column, suffix, typ in (("ratio", "ratio", "RmRatio"), ("integer", "i64", "i64")):
             if row[column] == "-":
                 continue
             args = [("value", typ), *params, ("detail", "*mut RmUnitsglueErrorDetail")]
