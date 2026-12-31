@@ -86,8 +86,8 @@ JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and
 ## Functions that a language does not have yet
 
 This page lists functions that a language cannot offer, and says why. Functions that are only not written yet are in
-`tools/language_gaps/LANGUAGE.txt` (one sorted function name per line); the check `tools/check_language_functions.py` compares each language folder with the C header and
-keeps those lists. Each list only becomes shorter. A language with no gap has no file.
+`tools/language_gaps/LANGUAGE.txt` (one sorted function name per line). The check
+`tools/check_language_functions.py` compares each language folder with the C header and keeps those lists. Each list only becomes shorter. A language with no gap has no file.
 
 `tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
 `python3 -I tools/check_language_functions.py --write`. After a merge conflict in
