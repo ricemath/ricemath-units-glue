@@ -106,10 +106,22 @@ function namedAdapters(f) {
     ['convertTable', 'convert_table', [{values: [68, 1, 2, 300], fromUnits: ['degF', 'kg', 'xyz', 'K'], toUnit: 'K'}],
       [4, 68, 1, 2, 300, ...lp('K'), ...lp('degF'), ...lp('kg'), ...lp('xyz'), ...lp('K')], table],
   ];
-  assert.deepEqual(cases.map(c => c[0]).sort(), Object.keys(f).filter(k => k !== 'call').sort());
   assert.deepEqual(cases.map(c => c[1]).sort(), [...m.functionNames].sort());
-  for (const [member, raw, input, encoded, output] of cases) {
-    assert.equal(hexes(output(f[member](...input))), hexes(f.call(raw, encoded)), member);
+  // Explicit forms have the same raw module calls; compare against the selected precision.
+  cases.push(
+    ['factorValueF32', 'factor_value', [foot], unit(foot), scalar, m.f32],
+    ['convertF32', 'convert', [3, foot, metre], [3, ...unit(foot), ...unit(metre)], scalar, m.f32],
+    ['convertRatio', 'convert', [{num: 3n, den: 2n}, foot, metre], [1.5, ...unit(foot), ...unit(metre)], scalar, m.f64],
+    ['convertI64', 'convert', [3n, foot, metre], [3, ...unit(foot), ...unit(metre)], scalar, m.f64],
+    ['convertTextF32', 'convert_text', [3, 'ft', 'm'], [3, ...lp('ft'), ...text('m')], scalar, m.f32],
+    ['convertTextRatio', 'convert_text', [{num: 3n, den: 2n}, 'ft', 'm'], [1.5, ...lp('ft'), ...text('m')], scalar, m.f64],
+    ['convertTextI64', 'convert_text', [3n, 'ft', 'm'], [3, ...lp('ft'), ...text('m')], scalar, m.f64],
+    ['convertTableF32', 'convert_table', [{values: [3], fromUnits: ['ft'], toUnit: 'm'}],
+      [1, 3, ...lp('m'), ...lp('ft')], table, m.f32],
+  );
+  assert.deepEqual(cases.map(c => c[0]).sort(), Object.keys(f).filter(k => k !== 'call').sort());
+  for (const [member, raw, input, encoded, output, precision = f] of cases) {
+    assert.equal(hexes(output(f[member](...input))), hexes(precision.call(raw, encoded)), member);
   }
 }
 for (const f of [m.f64, m.f32]) namedAdapters(f);
