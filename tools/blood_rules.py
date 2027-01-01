@@ -17,20 +17,23 @@ MATH = [
 WORKSPACE = 'Workspace { members: ["units_glue", "check"], toolchain: "0.0.25" }'
 
 
-def code(text):
-    """The text without line comments."""
+def code(text: str) -> str:
+    """Return the text without line comments."""
     return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
 
 
-def test_count(root):
+def test_count(root: Path) -> int:
+    """Count the test lines of all Blood sources."""
     total = 0
     for path in sorted((root / "blood").rglob("*.blood")):
-        total += len(re.findall(r'^\s*test\s+"', code(path.read_text(encoding="utf-8")), re.MULTILINE))
+        body = code(path.read_text(encoding="utf-8"))
+        total += len(re.findall(r'^\s*test\s+"', body, re.MULTILINE))
     return total
 
 
-def manifest_problems(root, blood):
-    out = []
+def manifest_problems(root: Path, blood: Path) -> list[str]:
+    """Return the manifest rule failures."""
+    out: list[str] = []
     version = re.search(
         r'^version\s*=\s*"([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE
     )
@@ -44,17 +47,22 @@ def manifest_problems(root, blood):
     text = manifest.read_text() if manifest.is_file() else ""
     if text.strip() != want:
         out.append(f"{manifest}: the library manifest must be exactly {want}")
-    for word in ("deps", "test_deps"):
-        if re.search(rf"\b{word}\b", code(text)):
-            out.append(f"{manifest}: the library manifest has {word}")
-    for path in sorted(blood.rglob("package.blood")):
-        if re.search(r"\bffi\b", code(path.read_text())):
-            out.append(f"{path}: the manifest has an ffi entry")
+    out.extend(
+        f"{manifest}: the library manifest has {word}"
+        for word in ("deps", "test_deps")
+        if re.search(rf"\b{word}\b", code(text))
+    )
+    out.extend(
+        f"{path}: the manifest has an ffi entry"
+        for path in sorted(blood.rglob("package.blood"))
+        if re.search(r"\bffi\b", code(path.read_text()))
+    )
     return out
 
 
-def source_problems(path, body):
-    out = []
+def source_problems(path: Path, body: str) -> list[str]:
+    """Return the source rule failures of one file."""
+    out: list[str] = []
     if re.search(r"\bextern\b", body):
         out.append(f"{path}: extern outside a comment")
     if "units_glue" not in path.parts:
@@ -69,7 +77,8 @@ def source_problems(path, body):
     return out
 
 
-def check(root):
+def check(root: Path) -> list[str]:
+    """Return all rule failures under root."""
     blood = root / "blood"
     out = manifest_problems(root, blood)
     for path in sorted(blood.rglob("*.blood")):
