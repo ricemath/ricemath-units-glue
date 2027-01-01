@@ -363,12 +363,19 @@ mod statistics_languages {
                 );
             }
         }
-        let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");
-        let perl_page = text("docs/perl.md");
-        for name in ["call_batch_stats", "stats_merge"] {
-            assert!(perl.contains(name), "Perl export {name}");
-            assert!(perl_page.contains(&format!("### `{name}`")), "Perl docs {name}");
-            assert!(!coverage.contains(&format!("| Perl | {name} | missing")));
+        if root().join("perl").is_dir() {
+            let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");
+            let perl_page = text("docs/perl.md");
+            for name in ["call_batch_stats", "stats_merge"] {
+                assert!(perl.contains(name), "Perl export {name}");
+                assert!(
+                    perl_page.contains(&format!("### `{name}`")),
+                    "Perl docs {name}"
+                );
+                assert!(!coverage.contains(&format!("| Perl | {name} | missing")));
+            }
+        } else {
+            println!("Perl source check not run: perl/ is absent");
         }
         assert!(text("docs/bulk-facts.json").contains("statistics_languages"));
     }

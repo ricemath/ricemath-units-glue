@@ -181,6 +181,7 @@ sub _check_stats {
             if !_finite( $h->{low} )
             || !_finite( $h->{high} )
             || $h->{low} >= $h->{high}
+            || !_finite( $h->{high} - $h->{low} )
             || ref $h->{counts} ne 'ARRAY'
             || !@{ $h->{counts} };
     }
@@ -309,8 +310,8 @@ sub convert_table {
         = { converted => 0, failed => 0, first_failed => undef, dimension => $target->dimension };
     for my $row ( 0 .. $#{$values} ) {
         my $value = eval {
-            _invalid( 'value', 'must be finite' ) if !_finite( $values->[$row] );
             my $unit = Math::RiceMath::UnitsGlue::Parse::parse_unit( $from->[$row] );
+            _invalid( 'value', 'must be finite' ) if !_finite( $values->[$row] );
             Math::RiceMath::UnitsGlue::Convert::convert( $values->[$row], $unit, $target );
         };
         my $error = $@;
