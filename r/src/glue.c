@@ -686,7 +686,48 @@ SEXP C_error_kind_name(SEXP code) {
 
 SEXP C_version(void) { return mkString(rm_unitsglue_version()); }
 
+/* Convert heterogeneous unit texts in one C call, retaining row statuses and the summary. */
+SEXP C_convert_table(SEXP values, SEXP from, SEXP to) {
+  const uint8_t *target;
+  size_t target_len;
+  if (TYPEOF(values) != REALSXP || TYPEOF(from) != STRSXP ||
+      XLENGTH(values) != XLENGTH(from) || !get_text(to, &target, &target_len)) return bad_argument();
+  size_t rows = (size_t)XLENGTH(values);
+  const uint8_t **texts = (const uint8_t **)R_alloc(rows + 1, sizeof(*texts));
+  size_t *lens = (size_t *)R_alloc(rows + 1, sizeof(*lens));
+  for (size_t i = 0; i < rows; ++i) {
+    SEXP text = STRING_ELT(from, (R_xlen_t)i);
+    if (text == NA_STRING) return bad_argument();
+    texts[i] = (const uint8_t *)CHAR(text);
+    lens[i] = strlen((const char *)texts[i]);
+  }
+  SEXP out = PROTECT(allocVector(REALSXP, (R_xlen_t)rows));
+  SEXP status = PROTECT(allocVector(INTSXP, (R_xlen_t)rows));
+  RmUnitsglueTableSummary summary = {0};
+  RmUnitsglueErrorDetail detail = {0};
+  int32_t code = rm_unitsglue_convert_table(REAL(values), rows, texts, lens, target, target_len,
+                                          REAL(out), INTEGER(status), &summary, &detail);
+  SEXP payload = PROTECT(allocVector(VECSXP, 7));
+  SEXP names = PROTECT(allocVector(STRSXP, 7));
+  const char *fields[] = {"values", "status", "converted", "failed", "first_failed", "dimension", "has_first_failed"};
+  for (int i = 0; i < 7; ++i) SET_STRING_ELT(names, i, mkChar(fields[i]));
+  setAttrib(payload, R_NamesSymbol, names);
+  SET_VECTOR_ELT(payload, 0, out);
+  SET_VECTOR_ELT(payload, 1, status);
+  SET_VECTOR_ELT(payload, 2, ScalarReal((double)summary.converted));
+  SET_VECTOR_ELT(payload, 3, ScalarReal((double)summary.failed));
+  SET_VECTOR_ELT(payload, 4, ScalarReal(summary.has_first_failed ? (double)summary.first_failed : NA_REAL));
+  SEXP dimension = PROTECT(allocVector(INTSXP, 7));
+  for (int i = 0; i < 7; ++i) INTEGER(dimension)[i] = summary.dimension[i];
+  SET_VECTOR_ELT(payload, 5, dimension);
+  SET_VECTOR_ELT(payload, 6, ScalarLogical(summary.has_first_failed));
+  SEXP result = make_result(code, &detail, code == 0 ? payload : R_NilValue);
+  UNPROTECT(5);
+  return result;
+}
+
 static const R_CallMethodDef calls[] = {
+    {"C_convert_table", (DL_FUNC)&C_convert_table, 3},
     {"C_find_unit", (DL_FUNC)&C_find_unit, 1},
     {"C_parse_unit", (DL_FUNC)&C_parse_unit, 1},
     {"C_find_prefix", (DL_FUNC)&C_find_prefix, 1},
