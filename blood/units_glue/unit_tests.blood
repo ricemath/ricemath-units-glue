@@ -64,7 +64,7 @@ test "unit constructor error cases and check order" {
 }
 
 test "accessors preserve affine units and conversion fields" {
-    for symbol in ["1", "in", "degC", "degF", "deg"] {
+    for symbol in ["m", "in", "degC", "degF", "deg"] {
         let u = find_unit(symbol)?
         assert u.dimension() == u.dimension
         assert u.factor() == u.factor && u.pi() == u.pi

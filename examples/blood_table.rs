@@ -484,12 +484,12 @@ fn unit_cases(out: &mut Cases) {
         "Unit.value",
         "Unit.is_affine",
     ] {
-        for a in ["1", "in", "degC", "degF", "deg"] {
+        for a in ["m", "in", "degC", "degF", "deg"] {
             out.push((name, a));
         }
     }
     for name in ["Conversion.ratio", "Conversion.pi", "Conversion.zero"] {
-        for a in ["1;1", "deg;rad", "degF;degC"] {
+        for a in ["m;m", "deg;rad", "degF;degC"] {
             out.push((name, a));
         }
     }
