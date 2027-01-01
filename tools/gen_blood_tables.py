@@ -49,7 +49,7 @@ def unit(text: str) -> str:
 
 def body(text: str, name: str) -> list[str]:
     """Return the row lines of the static or const named NAME."""
-    m = re.search(rf"(?:static|const) {name}: \[[^\]]*\] = \[\n(.*?)\n\];", text, re.S)
+    m = re.search(rf"(?:static|const) {name}: \[[^\]]*\] = \[\n(.*?)\n\];", text, re.DOTALL)
     if not m:
         raise SystemExit(f"table not found: {name}")
     return m.group(1).splitlines()
