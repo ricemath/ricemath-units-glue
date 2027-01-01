@@ -2,7 +2,8 @@ function test_table()
     % Given shared scalar data, when replayed as a table, then the value agrees.
     % Copyright (c) 2026 Kevin J. Rice
     rows = fileread(fullfile('tests', 'data', 'plain_api.tsv'));
-    row = regexp(rows, 'convert_text\(([^_]+)_f64, "mi/h", "m/s"\)\tOk\(([^)]+)\)', 'tokens', 'once');
+    pattern = 'convert_text\(([^_]+)_f64, "mi/h", "m/s"\)\tOk\(([^)]+)\)';
+    row = regexp(rows, pattern, 'tokens', 'once');
     assert(~isempty(row));
     got = ricemath_unitsglue_convert_table(str2double(row{1}), {'mi/h'}, 'm/s');
     assert(abs(got.values - str2double(row{2})) < 1e-14);
