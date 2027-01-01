@@ -106,6 +106,20 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| cobol | bulk_find | the id it returns is only used by call_batch, which COBOL cannot call (see call_batch); a function that has no caller has no use in COBOL |
+| cobol | bulk_shape | the shape it returns is only used by call_batch, which COBOL cannot call (see call_batch) |
+| cobol | call_batch | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell cannot hold |
+| cobol | call_batch_stats | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell cannot hold; the statistics argument is also an array of pointers to nested C structs |
+| cobol | convert_table | the call takes an array of pointers to unit texts (`const uint8_t *const *`) and fills a summary record; COBOL has no pointer-to-pointer argument form, and the single convert function that it joins is in this language |
+| cobol | stats_merge | the statistics structure holds pointers to limits, histogram edges and groups in the layout of the C struct; COBOL cannot declare that layout |
+| cobol | summary_count | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_failed | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_init | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_max | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_mean | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_merge | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_min | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_std_dev | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
 | wasm | convert_ratio | the forms of this language come with its own task |
 | wasm | convert_i64 | the forms of this language come with its own task |
 | wasm | convert_text_ratio | the forms of this language come with its own task |
