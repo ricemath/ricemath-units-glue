@@ -11,7 +11,10 @@ if TYPE_CHECKING:
 
     import numpy as np
 
-    from ._native_pyo3 import ErrorKind as ErrorKind, UnitsGlueError as UnitsGlueError
+    from . import _native_pyo3
+
+    ErrorKind = _native_pyo3.ErrorKind
+    UnitsGlueError = _native_pyo3.UnitsGlueError
 
     __all__ = [
         "AffineInCompoundError",
