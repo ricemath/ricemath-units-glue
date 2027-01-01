@@ -56,9 +56,9 @@ my ( $values, $codes ) = $replay{'bulk_run64()'} =~ m/\[([^]]+)\],\s\[([^]]+)\]/
 is( \@out,    [ map { 0 + $_ } split /,\s*/xms, $values ], 'bulk result replay' );
 is( \@status, [ map { 0 + $_ } split /,\s*/xms, $codes ],  'bulk status replay' );
 my $table = convert_table( [ 310.7, -45.3, 0.77 ], [ 'ft', 'nope', 'in' ], 'm' );
-my ( $converted, $failed, $first )
-    = $replay{'table_run()'}
-    =~ m/converted:\s(\d+),\sfailed:\s(\d+),\sfirst_failed:\sSome\((\d+)\)/xms;
+my @counts
+    = $replay{'table_run()'} =~ m/(?:converted|failed|first_failed):\s(?:Some\()?([0-9]+)/gxms;
+my ( $converted, $failed, $first ) = @counts;
 my ( $a, $b ) = $replay{'table_run()'} =~ m/\[([\d.]+),\sNaN,\s([\d.]+)\]/xms;
 is( [ @{$table}{qw(converted failed first_failed)} ],
     [ 0 + $converted, 0 + $failed, 0 + $first ],

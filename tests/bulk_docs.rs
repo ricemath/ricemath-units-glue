@@ -346,7 +346,7 @@ mod statistics_languages {
 
     #[test]
     fn documents_name_the_statistics_call_and_the_missing_lists() {
-        // Given the documents, then each names the statistics call, and Ada, Perl, COBOL and Excel
+        // Given the documents, then each names the statistics call, and Ada, COBOL and Excel
         // list the statistics names as missing.
         for rel in ["docs/pages/functions.md", "README.md", "CHANGELOG.md"] {
             let page = text(rel);
@@ -355,13 +355,20 @@ mod statistics_languages {
             }
         }
         let coverage = text("docs/language-coverage.md");
-        for language in ["Ada", "Perl", "COBOL", "Excel"] {
+        for language in ["Ada", "COBOL", "Excel"] {
             for name in ["call_batch_stats", "stats_merge"] {
                 assert!(
                     coverage.contains(&format!("| {language} | {name} | missing")),
                     "{language} {name}"
                 );
             }
+        }
+        let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");
+        let perl_page = text("docs/perl.md");
+        for name in ["call_batch_stats", "stats_merge"] {
+            assert!(perl.contains(name), "Perl export {name}");
+            assert!(perl_page.contains(&format!("### `{name}`")), "Perl docs {name}");
+            assert!(!coverage.contains(&format!("| Perl | {name} | missing")));
         }
         assert!(text("docs/bulk-facts.json").contains("statistics_languages"));
     }

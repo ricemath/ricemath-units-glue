@@ -28,6 +28,15 @@ fn each_language_has_the_full_table() {
             assert!(source.contains(name), "{language}: {name}");
         }
     }
+    let perl_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("perl");
+    if perl_path.is_dir() {
+        let perl = text("perl/lib/Math/RiceMath/UnitsGlue/Bulk.pm");
+        for name in &names {
+            assert!(perl.contains(name), "Perl {name}");
+        }
+    } else {
+        println!("Perl source check not run: perl/ is absent");
+    }
     let fortran = text("fortran/src/ricemath_units_glue.f90");
     for name in &names {
         assert!(
@@ -48,11 +57,10 @@ fn each_language_has_the_full_table() {
 
 #[test]
 fn later_languages_list_the_names_as_missing() {
-    // Given Ada, Perl, COBOL and Excel, then each lists each bulk function as missing.
+    // Given Ada, COBOL and Excel, then each lists each bulk function as missing.
     let page = text("docs/language-coverage.md");
     for (dir, language) in [
         ("ada", "Ada"),
-        ("perl", "Perl"),
         ("cobol", "COBOL"),
         ("excel", "Excel"),
     ] {

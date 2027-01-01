@@ -785,7 +785,7 @@ Not in this language: converter, convert_slice
 
 ### `call_batch_stats`
 
-- **In plain words:** Runs columns and records statistics of the results in the same pass.
+- **In plain words:** Converts a whole column and gives a summary of the results, for example the mean, the smallest and the largest value with their rows, the rows below and above limits, a histogram and a summary for each group. The result column need not be stored.
 - **Call:** `call_batch_stats($id, $inputs, $outputs, $status, $options)`.
 - **Inputs:**
 
@@ -804,7 +804,7 @@ Not in this language: converter, convert_slice
 
 ### `convert_table`
 
-- **In plain words:** Converts values with different source unit texts to one target unit.
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call.
 - **Call:** `convert_table($values, $from_units, $to_unit)`.
 - **Inputs:**
 
