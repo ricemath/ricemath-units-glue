@@ -84,8 +84,9 @@ fn evaluate(name: &str, args: &str) -> Result<String, Failure> {
 }
 
 // Only inputs live here. Results always come from the Rust API on this run.
-fn cases() -> Vec<(&'static str, &'static str)> {
-    let mut out = Vec::new();
+type Cases = Vec<(&'static str, &'static str)>;
+
+fn dimension_cases(out: &mut Cases) {
     for name in ["Dimension.new", "Dimension.is_dimensionless"] {
         for a in [
             "0,0,0,0,0,0,0",
@@ -129,6 +130,9 @@ fn cases() -> Vec<(&'static str, &'static str)> {
     ] {
         out.push(("Dimension.pow_ratio", a));
     }
+}
+
+fn rational_cases(out: &mut Cases) {
     for a in [
         "6;-4",
         "0;-5",
@@ -189,6 +193,9 @@ fn cases() -> Vec<(&'static str, &'static str)> {
     ] {
         out.push(("powi", a));
     }
+}
+
+fn shared_cases(out: &mut Cases) {
     for a in [
         "6;-4",
         "1;0",
@@ -226,6 +233,13 @@ fn cases() -> Vec<(&'static str, &'static str)> {
     ] {
         out.push((name, "-"));
     }
+}
+
+fn cases() -> Cases {
+    let mut out = Vec::new();
+    dimension_cases(&mut out);
+    rational_cases(&mut out);
+    shared_cases(&mut out);
     out
 }
 fn rows() -> Result<Vec<String>, Failure> {
