@@ -7,7 +7,10 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from dataclasses import dataclass as _dataclass
     from enum import IntEnum as _IntEnum
+    from fractions import Fraction as _Fraction
     from typing import overload as _overload
+
+    import numpy as np
 
     # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
     # which the wheel does not hold, so the run-time names come from the backend below.
@@ -184,10 +187,14 @@ if TYPE_CHECKING:
         std_dev: float
 
     @_overload
-    def convert(value: float, from_: Unit, to: Unit) -> float: ...
+    def convert(value: float | _Fraction, from_: Unit, to: Unit) -> float: ...
+    @_overload
+    def convert(value: np.float32, from_: Unit, to: Unit) -> np.float32: ...
     @_overload
     def convert(value: Measured, from_: Unit, to: Unit) -> Measured: ...
-    def convert(value: float | Measured, from_: Unit, to: Unit) -> float | Measured:
+    def convert(
+        value: float | _Fraction | np.float32 | Measured, from_: Unit, to: Unit
+    ) -> float | np.float32 | Measured:
         """Call the C function rm_unitsglue_convert."""
         raise NotImplementedError
 
@@ -252,10 +259,14 @@ if TYPE_CHECKING:
         """Call the C function rm_unitsglue_parse_unit_f32."""
 
     @_overload
-    def convert_text(value: float, from_: str, to: str) -> float: ...
+    def convert_text(value: float | _Fraction, from_: str, to: str) -> float: ...
+    @_overload
+    def convert_text(value: np.float32, from_: str, to: str) -> np.float32: ...
     @_overload
     def convert_text(value: Measured, from_: str, to: str) -> Measured: ...
-    def convert_text(value: float | Measured, from_: str, to: str) -> float | Measured:
+    def convert_text(
+        value: float | _Fraction | np.float32 | Measured, from_: str, to: str
+    ) -> float | np.float32 | Measured:
         """Call the C function rm_unitsglue_convert_text."""
         raise NotImplementedError
 

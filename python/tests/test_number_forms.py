@@ -4,7 +4,7 @@
 from fractions import Fraction
 from pathlib import Path
 
-import numpy
+import numpy as np
 import pyrmathunitsglue as glue
 import pytest
 
@@ -49,10 +49,10 @@ def test_each_form_matches_the_plain_function(name: str) -> None:
     plain = call(name, EXAMPLE[name])
     assert call(name, int(EXAMPLE[name])) == plain
     assert call(name, Fraction(int(EXAMPLE[name]))) == plain
-    single = call(name, numpy.float32(EXAMPLE[name]))
-    assert isinstance(single, numpy.float32)
+    single = call(name, np.float32(EXAMPLE[name]))
+    assert isinstance(single, np.float32)
     args = (glue.parse_unit("m"), glue.parse_unit("km")) if name == "convert" else ("m", "km")
-    assert single == numpy.float32(SINGLE[name](EXAMPLE[name], *args))
+    assert single == np.float32(SINGLE[name](EXAMPLE[name], *args))
 
 
 @pytest.mark.parametrize("name", ["convert", "convert_text"])
@@ -76,10 +76,10 @@ def test_a_denominator_of_zero_and_a_bool_are_refused() -> None:
     with pytest.raises(ZeroDivisionError):
         Fraction(1, 0)
     with pytest.raises(TypeError):
-        call("convert_text", True)
+        call("convert_text", bool(len("a")))
 
 
 def test_a_value_above_the_range_of_f32_is_an_error() -> None:
     """Given a value above the f32 range, when the f32 form runs, then the result is an error."""
     with pytest.raises(glue.UnitsGlueError):
-        glue.convert_text(numpy.float32(3.0e38), "km", "mm")
+        glue.convert_text(np.float32(3.0e38), "km", "mm")

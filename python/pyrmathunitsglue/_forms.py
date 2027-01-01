@@ -34,11 +34,7 @@ def _exact_call(
 ) -> float:
     """Call the C `_ratio` (Fraction) or `_i64` (int) form and return the rounded `float`."""
     native, errors = cast("Any", _layer("_native")), cast("Any", _layer("_errors"))
-    parts = (
-        (value.numerator, value.denominator)
-        if isinstance(value, Fraction)
-        else (value,)
-    )
+    parts = (value.numerator, value.denominator) if isinstance(value, Fraction) else (value,)
     if not all(-_INT64 <= part < _INT64 for part in parts):
         message = f"{name}: the value does not fit in a 64-bit integer"
         raise OverflowError(message)
