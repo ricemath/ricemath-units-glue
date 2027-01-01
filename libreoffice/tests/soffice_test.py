@@ -96,6 +96,10 @@ def cases() -> tuple[
     add("checkArgument", [ARG_ROW, '"Pa"'], [ref[ARG_ROW], "Pa"], 0, 1)
     add("convertText", ["1", '"psi"', '"m"'], [1.0, "psi", "m"])
     add("convertText", ["1", "[.$A$1000]", '"m"'], [1.0, None, "m"])
+    for name in ("convert", "convert_u", "factor_value", "unknown"):
+        add("bulkFind", ['"' + name + '"'], [name])
+    for identifier in (0, 1, 2, 3, -1, 0.5):
+        add("bulkShape", [str(identifier)], [identifier])
     return out, unit_cells, arg_cells
 
 
@@ -138,7 +142,7 @@ def fods(
     )
     for method, formulas, _py, row, col in case_list:
         inner = PREFIX + method.upper() + "(" + ";".join(formulas) + ")"
-        scalar = isinstance(bridge.call(method, *_py), (str, float))
+        scalar = isinstance(bridge.call(method, *_py), (str, int, float))
         formula = "of:=" + inner if scalar else f"of:=INDEX({inner};{row + 1};{col + 1})"
         rows.append(
             "<table:table-row><table:table-cell "
@@ -158,7 +162,7 @@ def expected(method: str, pyargs: list[object], row: int, col: int) -> object:
     result = bridge.call(method, *pyargs)
     if isinstance(result, str):
         return result
-    if isinstance(result, float):
+    if isinstance(result, (int, float)):
         return result
     return result[row][col] if isinstance(result[row], (tuple, list)) else result[row]
 

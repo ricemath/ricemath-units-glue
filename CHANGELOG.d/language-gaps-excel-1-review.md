@@ -1,0 +1,2 @@
+- Preserve Excel bulk metadata functions and technical coverage reasons alongside the added Ada and Perl bulk support.
+- Check the new scalar metadata functions in LibreOffice Calc cells, including unknown and invalid ids.

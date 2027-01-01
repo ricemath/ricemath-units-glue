@@ -200,7 +200,3 @@ finished functions.
 | r | convert_text_i64 | the forms of this language come with its own task |
 | r | convert_text_ratio | the forms of this language come with its own task |
 | r | summary_merge | the name is merge_statistics; it merges the summary together with the requested limits and histogram. |
-| wasm | convert_i64 | the forms of this language come with its own task |
-| wasm | convert_ratio | the forms of this language come with its own task |
-| wasm | convert_text_i64 | the forms of this language come with its own task |
-| wasm | convert_text_ratio | the forms of this language come with its own task |
