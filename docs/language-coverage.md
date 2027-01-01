@@ -120,6 +120,21 @@ finished functions.
 | cobol | summary_merge | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
 | cobol | summary_min | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
 | cobol | summary_std_dev | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| excel-xll | bulk_find | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | bulk_shape | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | call_batch | the call takes a table of rows and gives a record of results; the cell functions of the add-in take one row each |
+| excel-xll | call_batch_stats | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | convert_table | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | stats_merge | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_count | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_failed | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_init | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_max | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_mean | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_merge | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_min | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_std_dev | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | version | the add-in registers only functions with unit arguments, which tests/data replays; a build string has no replay data and no unit argument |
 | wasm | convert_ratio | the forms of this language come with its own task |
 | wasm | convert_i64 | the forms of this language come with its own task |
 | wasm | convert_text_ratio | the forms of this language come with its own task |
