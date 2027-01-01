@@ -109,7 +109,6 @@ fn native_library_and_gate_guardrails() {
     assert!(!wide.contains("pub fn"));
     let gate = text("tools/gate.d/58-blood.sh");
     for required in [
-        "shutil.rmtree(work)",
         "shutil.ignore_patterns(\".blood\")",
         "ulimit -v 8388608",
         "BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1",
@@ -117,13 +116,16 @@ fn native_library_and_gate_guardrails() {
         "nice -n 10 blood test --engine native",
         "nice -n 10 blood lint",
         "MISSING TOOL: blood",
+        "tools/blood_rules.py",
+        "failed=0 skipped=0 refused=0",
+        "shutil.rmtree(root)",
     ] {
         assert!(
             gate.contains(required),
             "missing native gate rule: {required}"
         );
     }
-    assert!(!gate.contains("skipped"));
+    assert!(!gate.contains("echo skipped"));
 }
 
 #[test]
