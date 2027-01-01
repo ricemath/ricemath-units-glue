@@ -13,7 +13,7 @@ fn dims(d: Dimension) -> String {
     d.exponents.map(|v| v.to_string()).join(",")
 }
 fn frac(f: Fraction) -> String {
-    format!("{}/{}", f.num(), f.den())
+    format!("{}/{}", f.numer(), f.denom())
 }
 fn error(e: Error) -> String {
     match e {

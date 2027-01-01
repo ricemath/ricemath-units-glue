@@ -1,4 +1,55 @@
 namespace check
 
-// Fixture replay is added by the next module row.
-pub fn main() { }
+// Input multiplicity is independent of Rust's generated results.
+priv fn expected(name: str) -> u64 {
+    match name {
+        "Dimension.new" | "Dimension.is_dimensionless" => 3
+        "Dimension.mul" | "Dimension.div" | "from_int" | "recip" => 4
+        "Dimension.powi" | "mul" | "div" => 5
+        "Dimension.pow_ratio" | "powi" => 11
+        "new" => 6
+        "sub" => 9
+        "raw" | "Fraction.to_float" | "Fraction.to_float_f32" => 7
+        "Error.InvalidInput" | "Error.Syntax" | "Error.UnknownUnit" | "Error.PrefixNotAllowed" | "Error.AffineInCompound" | "Error.DimensionMismatch" | "Error.NoValue" => 1
+        _ => 0
+    }
+}
+priv fn verify(table: str) -> bool {
+    let counts = Map.new<str, u64>()
+    let identities = Set.new<str>()
+    let total: u64 = 0
+    for row in table.lines() {
+        let fields = row.split("\t")
+        if fields.len() != 3 { return false }
+        let name = fields[0]
+        if expected(name) == 0 { return false }
+        let key = "$name\t${fields[1]}"
+        if !identities.insert(key) { return false }
+        if ricemath_units_glue.replay_result(name, fields[1]) != fields[2] { return false }
+        let count = counts.lookup(name) ?? 0
+        counts.insert(name.clone(), count + 1)
+        total = total + 1
+    }
+    if counts.len() != 23 { return false }
+    let ok = true
+    counts.for_each { name, count => if count != expected(name) { ok = false } }
+    ok && total == 102
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let table = if args.len() == 1 { std.sys.Fs.read_text(args[0])? } else { "" }
+        if !verify(table) {
+            std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ or case coverage is incomplete\n")?
+            fail std.Malformed {}
+        }
+        std.sys.Stdio.write_out("compared ${table.lines().len()} lines\n")?
+    }
+}
+
+test "replay refuses missing duplicate and unknown cases" {
+    assert !verify("")
+    assert !verify("unknown\t-\t-\n")
+    assert !verify("Dimension.new\t0,0,0,0,0,0,0\t0,0,0,0,0,0,0\nDimension.new\t0,0,0,0,0,0,0\t0,0,0,0,0,0,0\n")
+}
