@@ -2727,3 +2727,32 @@ fn repaired_followups_cover_every_open_statement() {
         }
     }
 }
+
+#[test]
+fn final_recheck_grade_matches_open_findings() {
+    // Given graded findings, when the report footer is read, then its grade is their minimum.
+    let report = include_str!("../docs/sverif/report.md");
+    let (_, findings) = report.split_once("## Findings (recheck 5)").unwrap();
+    let findings = findings.split("\n## ").next().unwrap();
+    let mut lowest = 0;
+    let grades = ["A", "B", "C", "D", "F"];
+    for row in findings.lines().filter(|line| line.starts_with("| F") || line.starts_with("| L")) {
+        let fields: Vec<_> = row.split('|').map(str::trim).collect();
+        if fields[1] == "Finding" {
+            continue;
+        }
+        assert!(fields.len() >= 7);
+        if ["OPEN", "LIMIT"].contains(&fields[3]) {
+            lowest = lowest.max(grades.iter().position(|grade| *grade == fields[2]).unwrap());
+        } else {
+            assert_eq!(fields[3], "CLOSED");
+            assert!(!fields[5].is_empty());
+        }
+    }
+    let footer: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(footer.len(), 4);
+    assert_eq!(footer[0], "SVERIF:");
+    assert_eq!(footer[1], grades[lowest]);
+    assert_eq!(footer[2], "2026-12-31");
+    assert_eq!(footer[3], "18efdfab54704e87a3c3e2317a3fc762fe4790eb");
+}
