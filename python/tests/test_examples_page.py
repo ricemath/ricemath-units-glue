@@ -7,8 +7,6 @@ import re
 import runpy
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = ROOT / "docs" / "pages" / "examples.md"
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
@@ -22,7 +20,7 @@ def test_worked_examples_python_blocks_match_results(tmp_path: Path) -> None:
     assert PAGE.is_file(), f"worked examples page is absent: {PAGE}"
     page = PAGE.read_text(encoding="utf-8")
     sections = re.split(r"(?m)^## (.+)$", page)
-    examples = list(zip(sections[1::2], sections[2::2]))
+    examples = list(zip(sections[1::2], sections[2::2], strict=True))
     assert examples, "worked examples page has no examples"
 
     for number, (heading, body) in enumerate(examples):
