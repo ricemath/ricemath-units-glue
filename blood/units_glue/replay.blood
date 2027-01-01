@@ -70,7 +70,7 @@ priv fn replay_unit(u: Unit) -> str {
 }
 priv fn replay_algebra_unit(spec: str) -> Unit fails { Error } {
     if spec.starts_with("@") {
-        let a = spec[1..spec.len()].split(":")
+        let a = spec[1..spec.len()].clone().split(":")
         if a.len() != 3 { fail invalid("table", "invalid unit parts") }
         return Unit.new(replay_dim(a[0])?, replay_fraction(a[1])?, replay_i32(a[2])?)?
     }
