@@ -1,0 +1,20 @@
+namespace ricemath_units_glue
+
+// Row types of the generated tables (src/table.rs).
+@derive(Copy, Eq, Show)
+pub enum Kind { SiBase, SiDerived, SiAccepted, Customary, Temperature }
+
+@derive(Eq, Show)
+pub struct Prefix { symbol: str = "", name: str = "", exponent: i32 = 0 }
+
+@derive(Copy, Eq, Show)
+pub enum Role { Input, Output }
+
+@derive(Eq, Show)
+pub struct UnitDef { symbol: str = "", name: str = "", kind: Kind = Kind.SiBase, prefixable: bool = false, unit: Unit = Unit {} }
+
+@derive(Eq, Show)
+pub struct Argument {
+    krate: str = "", function: str = "", variant: str = "", role: Role = Role.Input,
+    name: str = "", stated: str = "", expression: str = "", unit: Unit = Unit {}
+}

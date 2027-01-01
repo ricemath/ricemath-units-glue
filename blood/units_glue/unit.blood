@@ -1,0 +1,18 @@
+namespace ricemath_units_glue
+
+// Only the Unit type and its table constructor are here (src/unit.rs). The ten public
+// functions and the comparison table integration belong to the next task.
+pub const MAX_UNIT_PI: i32 = 4
+
+@derive(Eq, Show)
+pub struct Unit {
+    dimension: Dimension = Dimension {},
+    factor: Fraction = Fraction {},
+    pi: i32 = 0,
+    offset: Fraction = Fraction { num: Wide { hi: 0, lo: 0 }, den: Wide { hi: 0, lo: 1 } },
+    value: f64 = 1.0
+}
+priv fn from_parts(dimension: Dimension, factor: Fraction, pi: i32, offset: Fraction, value: f64) -> Unit {
+    Unit { dimension, factor, pi, offset, value }
+}
+priv fn Unit.one() -> Unit { Unit {} }
