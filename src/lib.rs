@@ -74,7 +74,24 @@ pub mod whole_task;
 pub use dimension::{BASE_COUNT, BASE_UNITS, Dimension};
 pub use error::Error;
 pub use float::{Float, MAX_PI_POWER};
+/// Stated argument-unit metadata from the pinned signature specs.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::ARGUMENTS;
+/// assert!(ARGUMENTS.iter().all(|row| !row.expression.is_empty()));
+/// ```
 pub use generated::signatures::ARGUMENTS;
+/// Exact unit and decimal-prefix tables.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{UNITS, PREFIXES};
+/// assert!(UNITS.iter().any(|row| row.symbol == "m"));
+/// assert!(PREFIXES.iter().any(|row| row.symbol == "k" && row.exponent == 3));
+/// ```
 pub use generated::units::{PREFIXES, UNITS};
 pub use number::ExactNumber;
 pub use rational::Fraction;
@@ -98,6 +115,12 @@ pub use parse::{convert_text, convert_text_ratio, parse_unit};
 pub use signature::{arguments, check_argument, find_argument};
 
 /// The crate version, from `Cargo.toml`.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::VERSION, env!("CARGO_PKG_VERSION"));
+/// ```
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]

@@ -1,0 +1,1 @@
+- Add generated C ratio and checked int64 input forms for scalar conversions, with the shared number-form index, error tests and Number types documentation.

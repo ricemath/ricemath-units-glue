@@ -260,6 +260,12 @@ pub fn root(u: &Unit, n: i32) -> Result<Unit, Error> {
 /// # How it fits
 /// Use [`conversion`] for the exact rule between two units and [`crate::convert()`] for a measured value. The number is a rounded [rational number](https://en.wikipedia.org/wiki/Rational_number).
 ///
+///
+/// ```
+/// use ricemath_units_glue::*;
+/// assert_eq!(factor_value::<f32>(&ricemath_units_glue::Unit::ONE)?, 1.0_f32);
+/// # Ok::<(), Error>(())
+/// ```
 /// # See also
 ///
 /// [`conversion`] returns an exact map between units; [`Unit::value`] returns the stored `f64` scale.

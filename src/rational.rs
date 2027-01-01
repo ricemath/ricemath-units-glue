@@ -9,6 +9,16 @@
 
 use crate::error::{Error, invalid, too_large};
 
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::Fraction;
+/// let half = Fraction::new(1, 2).unwrap();
+/// assert_eq!(half.numer(), 1);
+/// assert_eq!(half.denom(), 2);
+/// assert_eq!(half.to_float::<f32>(), Some(0.5));
+/// ```
 pub use num_core::Fraction;
 
 /// The old name of [`Fraction`], kept so that a type name in user code still builds.
