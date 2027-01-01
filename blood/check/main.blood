@@ -11,6 +11,13 @@ priv fn expected(name: str) -> u64 {
         "sub" => 9
         "Fraction.to_float" | "Fraction.to_float_f32" => 11
         "Error.InvalidInput" | "Error.Syntax" | "Error.UnknownUnit" | "Error.PrefixNotAllowed" | "Error.AffineInCompound" | "Error.DimensionMismatch" | "Error.NoValue" => 1
+        "Unit.new" => 8
+        "Unit.dimension" | "Unit.factor" | "Unit.pi" | "Unit.offset" | "Unit.value" | "Unit.is_affine" => 5
+        "Conversion.ratio" | "Conversion.pi" | "Conversion.zero" => 3
+        "unit.factor_value" | "unit.factor_value_f32" => 10
+        "ldexp" | "ldexp_f32" => 6
+        "find_unit" => 157
+        "find_prefix" => 33
         _ => 0
     }
 }
@@ -30,16 +37,26 @@ priv fn verify(table: str) -> bool {
         counts.insert(name.clone(), count + 1)
         total = total + 1
     }
-    if counts.len() != 23 { return false }
+    if counts.len() != 39 { return false }
     let ok = true
     counts.for_each { name, count => if count != expected(name) { ok = false } }
-    ok && total == 111
+    ok && total == 380
 }
 
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let table = if args.len() == 1 { std.sys.Fs.read_text(args[0])? } else { "" }
+        for row in table.lines() {
+            let f = row.split("\t")
+            if f.len() == 3 && expected(f[0]) != 0 {
+                let got = ricemath_units_glue.replay_result(f[0], f[1])
+                if got != f[2] {
+                    std.sys.Stdio.write_out("mismatch ${f[0]}(${f[1]}): expected ${f[2]}, received $got\n")?
+                    break
+                }
+            }
+        }
         if !verify(table) {
             std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ or case coverage is incomplete\n")?
             return 1

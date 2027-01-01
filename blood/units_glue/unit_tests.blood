@@ -1,0 +1,114 @@
+namespace ricemath_units_glue
+
+test "unit construction accessors and conversion parts" {
+    let r = raw(wide(127), wide(5000))
+    let d = Dimension.new(0, 1, 0, 0, 0, 0, 0)
+    let u = Unit.new(d, r, 0)?
+    assert u.dimension() == d
+    assert u.factor() == r
+    assert u.pi() == 0
+    assert u.offset() == Fraction {}
+    assert u.value().to_bits() == 0x3f9a027525460aa6
+    assert !u.is_affine()
+    assert Unit {}.factor() == raw(wide(1), wide(1))
+    let c = conversion_parts(r, 1, r)
+    assert c.ratio() == r && c.pi() == 1 && c.zero() == r
+}
+
+test "unit rejects factors before pi and preserves reasons" {
+    let d = Dimension {}
+    let zero = Unit.new(d, Fraction {}, 5) catch { e => {
+        assert e == invalid("factor", "must be greater than 0")
+        return
+    } }
+    assert zero.value() == 0.0
+    assert false
+}
+
+test "unit pi range errors and scaled values at both precisions" {
+    let one = raw(wide(1), wide(1))
+    assert factor_value(one, 1)?.to_bits() == pi_powers_f64()[9].to_bits()
+    assert factor_value_f32(one, 1)?.to_bits() == pi_powers_f32()[9].to_bits()
+    assert scaled_value_f32(one, -8)? > 0.0f32
+    let v = factor_value_f32(one, -5) catch { e => {
+        assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }
+        return
+    } }
+    assert v == 0.0f32
+    assert false
+}
+
+test "unit constructor error cases and check order" {
+    for factor in [Fraction {}, raw(signed(-1), wide(1))] {
+        let caught = false
+        let _ = Unit.new(Dimension {}, factor, 5) catch { e => {
+            assert e == invalid("factor", "must be greater than 0")
+            caught = true
+            Unit {}
+        } }
+        assert caught
+    }
+    for pi in [-2147483648i32, -5, 5, 2147483647] {
+        let caught = false
+        let _ = Unit.new(Dimension {}, raw(wide(1), wide(1)), pi) catch { e => {
+            assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }
+            caught = true
+            Unit {}
+        } }
+        assert caught
+    }
+    for pi in [-4i32, 0, 4] {
+        let u = Unit.new(Dimension {}, raw(wide(1), wide(1)), pi)?
+        assert u.pi() == pi && u.offset() == Fraction {} && !u.is_affine()
+    }
+}
+
+test "accessors preserve affine units and conversion fields" {
+    for symbol in ["m", "in", "degC", "degF", "deg"] {
+        let u = find_unit(symbol)?
+        assert u.dimension() == u.dimension
+        assert u.factor() == u.factor && u.pi() == u.pi
+        assert u.offset() == u.offset && u.value().to_bits() == u.value.to_bits()
+        assert u.is_affine() == (symbol == "degC" || symbol == "degF")
+    }
+}
+
+test "conversion fields preserve exact signed fractions" {
+    for pi in [-8i32, 0, 8] {
+        let r = new(wide(5), wide(9))?
+        let z = new(signed(-27315), wide(100))?
+        let c = conversion_parts(r, pi, z)
+        assert c.ratio() == r && c.pi() == pi && c.zero() == z
+    }
+}
+
+test "scaled values preserve normal range and pi error order" {
+    let one = new(wide(1), wide(1))?
+    let tiny = new(wide(1), Wide { hi: 9223372036854775807, lo: 18446744073709551615 })?
+    let huge = recip(tiny)?
+    for pi in [-9i32, 9, -2147483648, 2147483647] {
+        let caught = false
+        let _ = scaled_value(one, pi) catch { e => { assert e == not_finite(); caught = true; 0.0f64 } }
+        assert caught
+        caught = false
+        let _ = scaled_value_f32(one, pi) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
+        assert caught
+    }
+    for pi in [-8i32, 0, 8] {
+        assert scaled_value(one, pi)? > 0.0
+        assert scaled_value_f32(one, pi)? > 0.0f32
+    }
+    for f in [tiny, huge] {
+        let caught = false
+        let _ = scaled_value_f32(f, 4) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
+        assert caught
+    }
+    assert scaled_value(Fraction {}, 0)? == 0.0
+    assert scaled_value_f32(Fraction {}, 0)? == 0.0f32
+    let caught = false
+    let _ = scaled_value(Fraction {}, 1) catch { e => { assert e == not_finite(); caught = true; 0.0f64 } }
+    assert caught
+    caught = false
+    let _ = scaled_value_f32(Fraction {}, 1) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
+    assert caught
+}

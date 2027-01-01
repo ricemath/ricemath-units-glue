@@ -1,0 +1,33 @@
+namespace ricemath_units_glue
+
+test "every unit and prefix returns its exact row" {
+    for row in units() { assert find_unit(row.symbol)? == row.unit }
+    for row in prefixes() { assert find_prefix(row.symbol)? == row }
+}
+test "lookup prefixed units and exact precedence" {
+    assert find_unit("km")?.factor() == new(wide(1000), wide(1))?
+    assert find_unit("mg")?.factor() == new(wide(1), wide(1000000))?
+    assert find_unit("Mg")?.factor() == new(wide(1000), wide(1))?
+    assert find_unit("hPa")?.factor() == new(wide(100), wide(1))?
+    assert find_unit("µs")? == find_unit("us")?
+    assert find_unit("dam")?.factor() == new(wide(10), wide(1))?
+    assert find_unit("min")?.factor() == new(wide(60), wide(1))?
+    assert find_unit("kg")?.factor() == new(wide(1), wide(1))?
+}
+test "lookup errors include empty symbols and forbidden prefixes" {
+    for symbol in ["mkg", "kdegC"] {
+        let caught = false
+        let _ = find_unit(symbol) catch { e => { assert e == Error.PrefixNotAllowed { position: 0 }; caught = true; Unit {} } }
+        assert caught
+    }
+    for symbol in ["", "no_unit", "k"] {
+        let caught = false
+        let _ = find_unit(symbol) catch { e => { assert e == Error.UnknownUnit { position: 0 }; caught = true; Unit {} } }
+        assert caught
+    }
+    for symbol in ["", "kk", "µm"] {
+        let caught = false
+        let _ = find_prefix(symbol) catch { e => { assert e == Error.UnknownUnit { position: 0 }; caught = true; Prefix {} } }
+        assert caught
+    }
+}
