@@ -140,8 +140,9 @@ for name in ('', 'CONVERT', 'convert ', 'unknown', 'µ', 'convert\0'):
     assert bridge.call('bulkFind', name) == -1, name
 for identifier in (3, 2**31, 2**32 - 1):
     assert bridge.call('bulkShape', identifier) == -1, identifier
-for identifier in (-1, 0.5, float('nan'), float('inf'), -float('inf'), 2**32, True, '0', None):
+for identifier in (-1, 0.5, float('nan'), float('inf'), -float('inf'), 2**32, True, '0'):
     assert bridge.call('bulkShape', identifier) == '#INVALID_INPUT: function', identifier
+assert bridge.call('bulkShape', None) == '#INVALID_INPUT: functionId'
 for name in (True, 0, None):
     assert bridge.call('bulkFind', name) == '#INVALID_INPUT: name', name
 "#,
