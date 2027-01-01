@@ -1,0 +1,1 @@
+- List derived travel and fuel functions and A-series paper geometry before implementation, with checked examples, source gaps and the later binding/documentation work; validate the proposal with Rust tests.
