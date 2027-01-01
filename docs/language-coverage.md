@@ -105,10 +105,25 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
-<<<<<<< HEAD
+| ada | convert_i64 | the forms of this language come with its own task |
+| ada | convert_ratio | the forms of this language come with its own task |
+| ada | convert_text_i64 | the forms of this language come with its own task |
+| ada | convert_text_ratio | the forms of this language come with its own task |
+| cobol | convert_i64 | the forms of this language come with its own task |
+| cobol | convert_ratio | the forms of this language come with its own task |
+| cobol | convert_text_i64 | the forms of this language come with its own task |
+| cobol | convert_text_ratio | the forms of this language come with its own task |
+| csharp | convert_i64 | the forms of this language come with its own task |
+| csharp | convert_ratio | the forms of this language come with its own task |
+| csharp | convert_text_i64 | the forms of this language come with its own task |
+| csharp | convert_text_ratio | the forms of this language come with its own task |
 | excel | call_batch | It returns a record of result columns and per-row status; the cell API exposes individual conversions, not bulk result records. |
 | excel | call_batch_stats | It returns a record of result columns, per-row status and opaque statistics handles; these are not cell values. |
+| excel | convert_i64 | the forms of this language come with its own task |
+| excel | convert_ratio | the forms of this language come with its own task |
 | excel | convert_table | It gives a record of several results; the single functions that it joins are in this language. |
+| excel | convert_text_i64 | the forms of this language come with its own task |
+| excel | convert_text_ratio | the forms of this language come with its own task |
 | excel | stats_merge | It requires opaque statistics handles owned by a module instance; a worksheet cell cannot hold a live handle. |
 | excel | summary_count | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
 | excel | summary_failed | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
@@ -118,53 +133,35 @@ finished functions.
 | excel | summary_merge | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
 | excel | summary_min | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
 | excel | summary_std_dev | It requires a caller-owned opaque summary block; the cell API has no summary block value or lifetime. |
-=======
-| wasm | convert_ratio | the forms of this language come with its own task |
-| wasm | convert_i64 | the forms of this language come with its own task |
-| wasm | convert_text_ratio | the forms of this language come with its own task |
-| wasm | convert_text_i64 | the forms of this language come with its own task |
-| go | convert_ratio | the forms of this language come with its own task |
-| go | convert_i64 | the forms of this language come with its own task |
-| go | convert_text_ratio | the forms of this language come with its own task |
-| go | convert_text_i64 | the forms of this language come with its own task |
-| ada | convert_ratio | the forms of this language come with its own task |
-| ada | convert_i64 | the forms of this language come with its own task |
-| ada | convert_text_ratio | the forms of this language come with its own task |
-| ada | convert_text_i64 | the forms of this language come with its own task |
-| r | convert_ratio | the forms of this language come with its own task |
-| r | convert_i64 | the forms of this language come with its own task |
-| r | convert_text_ratio | the forms of this language come with its own task |
-| r | convert_text_i64 | the forms of this language come with its own task |
-| java | convert_ratio | the forms of this language come with its own task |
-| java | convert_i64 | the forms of this language come with its own task |
-| java | convert_text_ratio | the forms of this language come with its own task |
-| java | convert_text_i64 | the forms of this language come with its own task |
-| csharp | convert_ratio | the forms of this language come with its own task |
-| csharp | convert_i64 | the forms of this language come with its own task |
-| csharp | convert_text_ratio | the forms of this language come with its own task |
-| csharp | convert_text_i64 | the forms of this language come with its own task |
-| fortran | convert_ratio | the forms of this language come with its own task |
-| fortran | convert_i64 | the forms of this language come with its own task |
-| fortran | convert_text_ratio | the forms of this language come with its own task |
-| fortran | convert_text_i64 | the forms of this language come with its own task |
-| cobol | convert_ratio | the forms of this language come with its own task |
-| cobol | convert_i64 | the forms of this language come with its own task |
-| cobol | convert_text_ratio | the forms of this language come with its own task |
-| cobol | convert_text_i64 | the forms of this language come with its own task |
-| perl | convert_ratio | the forms of this language come with its own task |
-| perl | convert_i64 | the forms of this language come with its own task |
-| perl | convert_text_ratio | the forms of this language come with its own task |
-| perl | convert_text_i64 | the forms of this language come with its own task |
-| matlab | convert_ratio | the forms of this language come with its own task |
-| matlab | convert_i64 | the forms of this language come with its own task |
-| matlab | convert_text_ratio | the forms of this language come with its own task |
-| matlab | convert_text_i64 | the forms of this language come with its own task |
-| excel | convert_ratio | the forms of this language come with its own task |
-| excel | convert_i64 | the forms of this language come with its own task |
-| excel | convert_text_ratio | the forms of this language come with its own task |
-| excel | convert_text_i64 | the forms of this language come with its own task |
-| excel-xll | convert_ratio | the forms of this language come with its own task |
 | excel-xll | convert_i64 | the forms of this language come with its own task |
-| excel-xll | convert_text_ratio | the forms of this language come with its own task |
+| excel-xll | convert_ratio | the forms of this language come with its own task |
 | excel-xll | convert_text_i64 | the forms of this language come with its own task |
->>>>>>> ff2308bf18f1824a46c5c818e282aefcc9b90a88
+| excel-xll | convert_text_ratio | the forms of this language come with its own task |
+| fortran | convert_i64 | the forms of this language come with its own task |
+| fortran | convert_ratio | the forms of this language come with its own task |
+| fortran | convert_text_i64 | the forms of this language come with its own task |
+| fortran | convert_text_ratio | the forms of this language come with its own task |
+| go | convert_i64 | the forms of this language come with its own task |
+| go | convert_ratio | the forms of this language come with its own task |
+| go | convert_text_i64 | the forms of this language come with its own task |
+| go | convert_text_ratio | the forms of this language come with its own task |
+| java | convert_i64 | the forms of this language come with its own task |
+| java | convert_ratio | the forms of this language come with its own task |
+| java | convert_text_i64 | the forms of this language come with its own task |
+| java | convert_text_ratio | the forms of this language come with its own task |
+| matlab | convert_i64 | the forms of this language come with its own task |
+| matlab | convert_ratio | the forms of this language come with its own task |
+| matlab | convert_text_i64 | the forms of this language come with its own task |
+| matlab | convert_text_ratio | the forms of this language come with its own task |
+| perl | convert_i64 | the forms of this language come with its own task |
+| perl | convert_ratio | the forms of this language come with its own task |
+| perl | convert_text_i64 | the forms of this language come with its own task |
+| perl | convert_text_ratio | the forms of this language come with its own task |
+| r | convert_i64 | the forms of this language come with its own task |
+| r | convert_ratio | the forms of this language come with its own task |
+| r | convert_text_i64 | the forms of this language come with its own task |
+| r | convert_text_ratio | the forms of this language come with its own task |
+| wasm | convert_i64 | the forms of this language come with its own task |
+| wasm | convert_ratio | the forms of this language come with its own task |
+| wasm | convert_text_i64 | the forms of this language come with its own task |
+| wasm | convert_text_ratio | the forms of this language come with its own task |
