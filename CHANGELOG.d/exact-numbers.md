@@ -1,0 +1,1 @@
+- Add the exact-number gate check and in-memory self-tests for all 19 hand-written Rust source files; no hand-written source file is outside the scope. Generated sources stay outside the scope; existing source numbers are unchanged.

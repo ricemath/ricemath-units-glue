@@ -55,7 +55,11 @@ def raw_end(text: str, start: int, opening: str) -> int:
 
 def is_decimal(token: str) -> bool:
     """Distinguish floats from integers, including suffixed floats."""
-    return "." in token or "e" in token.lower() or token.endswith(("f32", "f64"))
+    return (
+        "." in token
+        or re.search(r"[eE][+-]?[0-9]", token) is not None
+        or token.endswith(("f32", "f64"))
+    )
 
 
 def scan(text: str) -> tuple[str, list[Item]]:
@@ -159,7 +163,7 @@ def passing_cases() -> tuple[str, ...]:
         "// cited-begin: Smith 1990\n0.1\n0.2\n// cited-end",
         "1e-18; // exact-ok: stop limit",
         "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
-        "7; 0xFF; 0b1; 0o7; 1_000",
+        "7; 0xFF; 0b1; 0o7; 1_000; 0usize; 1_isize",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
         '"0.1"; // 0.1\n/* 0.1 /* 0.1 */ 0.1 */ r#"0.3"#',
         "3f64 + 2_f32 + 1_000.5",
