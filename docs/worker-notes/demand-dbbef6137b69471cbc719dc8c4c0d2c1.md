@@ -1,0 +1,1 @@
+Resolve conflict markers in docs/language-coverage.md keeping both sides.

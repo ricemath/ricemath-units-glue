@@ -9,6 +9,22 @@ use core::fmt;
 use crate::dimension::Dimension;
 
 /// Why a function gave no value.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Error, Dimension};
+/// let errors = [
+///     Error::InvalidInput { name: "value", reason: "test input" },
+///     Error::Syntax { position: 0, reason: "test syntax" },
+///     Error::UnknownUnit { position: 0 },
+///     Error::PrefixNotAllowed { position: 0 },
+///     Error::AffineInCompound { position: 0 },
+///     Error::DimensionMismatch { from: Dimension::LENGTH, to: Dimension::TIME },
+///     Error::NoValue { reason: "test range" },
+/// ];
+/// for error in errors { assert!(!error.to_string().is_empty()); }
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
