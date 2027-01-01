@@ -1,0 +1,112 @@
+namespace ricemath_units_glue
+
+// Private counterpart of src/float.rs. The Rust trait Float has two impls (f32, f64); each
+// function is NAME for f64 and NAME_f32 for f32. The measured-float part of num_core is not needed.
+// Not ported: MeasuredFloat: uncertainty support (the _u and _propagate forms) is not part of this package.
+pub const MAX_PI_POWER: i32 = 8
+
+// Exact: two parts of 32 bits.
+priv fn u64_to_f64(m: u64) -> f64 { (m >> 32).to_f64() * 4294967296.0 + (m & 4294967295).to_f64() }
+
+priv fn pi_index(k: i32) -> Option<u64> {
+    let a = if k < 0 { 0 - k.to_i64() } else { k.to_i64() }
+    if a > 8 { return .None }
+    .Some((k.to_i64() + 8).to_u64())
+}
+
+priv fn round_significand(significand: u64, shift: u64) -> u64 {
+    let whole = significand >> shift
+    let remainder = significand & ((1u64 << shift) - 1)
+    let halfway = 1u64 << (shift - 1)
+    whole + (if remainder > halfway || (remainder == halfway && (whole & 1) != 0) { 1u64 } else { 0u64 })
+}
+
+priv fn f32_from_f64(v: f64) -> f32 {
+    let bits = std.f64.to_bits(v)
+    let sign = (bits >> 63).to_u32() << 31
+    let exponent = (bits >> 52) & 2047
+    let fraction = bits & ((1u64 << 52) - 1)
+    let magnitude = if exponent == 2047 {
+        let payload = if fraction == 0 { 0u64 } else { (fraction >> 29) | 4194304 }
+        2139095040u64 | payload
+    } else if exponent >= 1151 {
+        2139095040u64
+    } else if exponent < 873 {
+        0u64
+    } else {
+        let significand = (1u64 << 52) | fraction
+        if exponent < 897 {
+            round_significand(significand, 926 - exponent)
+        } else {
+            ((exponent - 897) << 23) + round_significand(significand, 29)
+        }
+    }
+    std.f32.from_bits(sign | magnitude.to_u32())
+}
+
+priv fn f64_abs(v: f64) -> f64 { std.f64.from_bits(std.f64.to_bits(v) & ((1u64 << 63) - 1)) }
+priv fn f32_abs(v: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(v) & ((1u32 << 31) - 1)) }
+priv fn f64_is_finite(v: f64) -> bool { ((std.f64.to_bits(v) >> 52) & 2047) != 2047 }
+priv fn f32_is_finite(v: f32) -> bool { ((std.f32.to_bits(v) >> 23) & 255) != 255 }
+priv fn from_mantissa(m: u64) -> f64 { u64_to_f64(m) }
+priv fn from_mantissa_f32(m: u64) -> f32 { f32_from_f64(u64_to_f64(m)) }
+priv fn to_f64_f32(v: f32) -> f64 { v.to_f64() }
+
+priv fn pi_power(k: i32) -> Option<f64> {
+    let .Some(i) = pi_index(k) else { return .None }
+    .Some(pi_powers_f64()[i])
+}
+priv fn pi_power_f32(k: i32) -> Option<f32> {
+    let .Some(i) = pi_index(k) else { return .None }
+    .Some(pi_powers_f32()[i])
+}
+
+// The libm scalbn sequence (ldexp, ldexpf), with the same operations in the same order.
+priv fn ldexp(x: f64, n: i32) -> f64 {
+    let y = x
+    let e = n
+    let big = std.f64.from_bits(0x7fe0000000000000)
+    let small = std.f64.from_bits(0x0010000000000000) * std.f64.from_bits(0x4340000000000000)
+    if e > 1023 {
+        y = y * big
+        e = e - 1023
+        if e > 1023 {
+            y = y * big
+            e = e - 1023
+            if e > 1023 { e = 1023 }
+        }
+    } else if e < -1022 {
+        y = y * small
+        e = e + 969
+        if e < -1022 {
+            y = y * small
+            e = e + 969
+            if e < -1022 { e = -1022 }
+        }
+    }
+    y * std.f64.from_bits((1023 + e).to_u64() << 52)
+}
+priv fn ldexp_f32(x: f32, n: i32) -> f32 {
+    let y = x
+    let e = n
+    let big = std.f32.from_bits(0x7f000000)
+    let small = std.f32.from_bits(0x00800000) * std.f32.from_bits(0x4b800000)
+    if e > 127 {
+        y = y * big
+        e = e - 127
+        if e > 127 {
+            y = y * big
+            e = e - 127
+            if e > 127 { e = 127 }
+        }
+    } else if e < -126 {
+        y = y * small
+        e = e + 102
+        if e < -126 {
+            y = y * small
+            e = e + 102
+            if e < -126 { e = -126 }
+        }
+    }
+    y * std.f32.from_bits((127 + e).to_u32() << 23)
+}
