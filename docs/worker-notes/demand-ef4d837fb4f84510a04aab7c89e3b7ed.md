@@ -6,3 +6,4 @@ I will run focused gate checks only; the factory owns the full gate run.
 Inspection found no existing aliases for the fourteen functions; implement pure-Perl bulk/table/statistics APIs and replay existing plain API data.
 - 2027-01-01T00:08:54Z launcher: no commit for 60 s; 189 s elapsed. Files changed so far: docs/worker-notes/demand-ef4d837fb4f84510a04aab7c89e3b7ed.md, perl/t/19-bulk.t.
 The new bulk test failed on the base at import, then passed after adding the fourteen exports and a pure-Perl Bulk module. Next add replay, failure atomicity, statistics and documentation coverage.
+Replay and statistics tests exposed an invalid overflow test unit index; use a table unit instead. Recovered two files after a failed formatter command from the saved snapshot, then used the gate Perl module path and guarded formatter copies.
