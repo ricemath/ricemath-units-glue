@@ -54,7 +54,18 @@ def _exact_call(name: str, value: int | Fraction, arguments: list[Any], kinds: l
         ct.POINTER(native.Detail),
     ]
     out, detail = ct.c_double(), native.Detail()
-    errors.check(function(number, *arguments, ct.byref(out), ct.byref(detail)), detail)
+    code = function(number, *arguments, ct.byref(out), ct.byref(detail))
+    try:
+        errors.check(code, detail)
+    except errors.UnitsGlueError as error:
+        package = sys.modules[__package__]
+        error_type = getattr(package, type(error).__name__)
+        if isinstance(error, error_type):
+            raise
+        translated = error_type(str(error))
+        vars(translated).update(vars(error))
+        translated.kind = package.ErrorKind(error.kind)
+        raise translated from None
     return out.value
 
 
