@@ -14,7 +14,6 @@ pub struct Unit {
 priv fn from_parts(dimension: Dimension, factor: Fraction, pi: i32, offset: Fraction, value: f64) -> Unit {
     Unit { dimension, factor, pi, offset, value }
 }
-priv fn Unit.one() -> Unit { Unit {} }
 
 pub fn Unit.new(dimension: Dimension, factor: Fraction, pi: i32) -> Unit fails { Error } {
     if wz(factor.num) || sneg(factor.num) { fail invalid("factor", "must be greater than 0") }

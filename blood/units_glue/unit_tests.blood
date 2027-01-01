@@ -10,7 +10,7 @@ test "unit construction accessors and conversion parts" {
     assert u.offset() == Fraction {}
     assert u.value().to_bits() == 0x3f9a027525460aa6
     assert !u.is_affine()
-    assert Unit.one().factor() == raw(wide(1), wide(1))
+    assert Unit {}.factor() == raw(wide(1), wide(1))
     let c = Conversion.new(r, 1, r)
     assert c.ratio() == r && c.pi() == 1 && c.zero() == r
 }

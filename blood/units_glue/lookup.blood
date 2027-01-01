@@ -1,0 +1,25 @@
+namespace ricemath_units_glue
+
+// Exact symbols precede da and single-character prefixes (src/lookup.rs).
+pub fn find_unit(symbol: str) -> Unit fails { Error } {
+    for row in units() { if row.symbol == symbol { return row.unit } }
+    for pass in 0..2 {
+        for prefix in prefixes() {
+            if (pass == 0 && prefix.symbol != "da") || (pass == 1 && prefix.symbol == "da") { continue }
+            if !symbol.starts_with(prefix.symbol) || symbol.len() == prefix.symbol.len() { continue }
+            let rest = symbol[prefix.symbol.len()..symbol.len()]
+            for row in units() {
+                if row.symbol != rest { continue }
+                if !row.prefixable { fail Error.PrefixNotAllowed { position: 0 } }
+                let scale = powi(new(wide(10), wide(1))?, prefix.exponent)?
+                let factor = mul(row.unit.factor(), scale)?
+                return Unit.new(row.unit.dimension(), factor, row.unit.pi())?
+            }
+        }
+    }
+    fail Error.UnknownUnit { position: 0 }
+}
+pub fn find_prefix(symbol: str) -> Prefix fails { Error } {
+    for prefix in prefixes() { if prefix.symbol == symbol { return prefix } }
+    fail Error.UnknownUnit { position: 0 }
+}
