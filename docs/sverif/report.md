@@ -698,4 +698,8 @@ current-head gate evidence.
   collecting Rust tests because it passed unsupported `--collect-only` to cargo.
   The native focused cargo command above supplied the actual test evidence.
 
+- `nice -n 10 cargo clippy --offline --locked -j 2 --lib --test sverif -- -D warnings`:
+  passed after using assert_ne! for nonempty evidence. `python3 -I tools/lint/check_lints.py`:
+  lint standard v1 ok; no exception added.
+
 SVERIF: B 2026-12-31 18efdfab54704e87a3c3e2317a3fc762fe4790eb
