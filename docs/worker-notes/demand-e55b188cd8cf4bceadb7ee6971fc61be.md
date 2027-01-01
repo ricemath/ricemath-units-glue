@@ -3,3 +3,4 @@ Read the repository rules and inspect the existing Excel implementation.
 Reproduce and fix the retained LibreOffice validation failures within scope.
 Run focused language checks and tests; leave the full gate to the factory.
 Coverage conflict resolved: retained Excel reasons and incoming numeric-form exceptions, sorted by language.
+Reproduced stale LibreOffice generation and missing bulk metadata coverage; added native-table regression before implementing bridge calls.

@@ -104,6 +104,52 @@ fn each_function_is_offered_or_listed_with_a_reason() -> Result<(), String> {
     Ok(())
 }
 
+/// Given the bulk table, when Calc looks up metadata, then ids, shapes and errors agree.
+#[test]
+fn bulk_metadata_replays_the_native_table() -> Result<(), String> {
+    if !root().join("libreoffice/bridge.py").is_file() {
+        println!("LibreOffice metadata test not run: language folder is not installed");
+        return Ok(());
+    }
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
+    let lib = library()?;
+    run_ok(&[
+        "-c",
+        r#"
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, 'libreoffice')
+import bridge
+
+bridge.load(sys.argv[1])
+source = Path('src/bulk.rs').read_text(encoding='utf-8')
+entries = re.findall(
+    r'BulkFunction\s*\{\s*id:\s*(\d+),\s*name:\s*"([^"]+)",'
+    r'\s*inputs:\s*&\[([^\]]*)\],\s*outputs:\s*&\[([^\]]*)\]', source,
+)
+assert entries
+for identifier, name, inputs, outputs in entries:
+    count = lambda text: len(re.findall(r'"[^"]+"', text))
+    assert bridge.call('bulkFind', name) == int(identifier), name
+    assert bridge.call('bulkShape', int(identifier)) == count(inputs) + 256 * count(outputs)
+for name in ('', 'CONVERT', 'convert ', 'unknown', 'µ', 'convert\0'):
+    assert bridge.call('bulkFind', name) == -1, name
+for identifier in (3, 2**31, 2**32 - 1):
+    assert bridge.call('bulkShape', identifier) == -1, identifier
+for identifier in (-1, 0.5, float('nan'), float('inf'), -float('inf'), 2**32, True, '0', None):
+    assert bridge.call('bulkShape', identifier) == '#INVALID_INPUT: function', identifier
+for name in (True, 0, None):
+    assert bridge.call('bulkFind', name) == '#INVALID_INPUT: name', name
+"#,
+        &lib.to_string_lossy(),
+    ])
+    .map(|_| ())
+}
+
 #[test]
 fn fixtures_replay_through_the_bridge() -> Result<(), String> {
     if !tool_present("python3", "--version") {
