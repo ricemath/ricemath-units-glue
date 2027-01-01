@@ -774,7 +774,7 @@ or nil if the column counts differ. For one summary, use one column.
 
 ### `ConvertTable`
 
-- **In plain words:** Converts rows with different unit texts to one target unit and reports each failed row.
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call.
 - **Call:** `func ConvertTable[T Float](values []T, fromUnits []string, toUnit string, out []T, rowErrors []error) (TableSummary, error)`
 - **Inputs:** `values` and their `fromUnits` texts; the target `toUnit`; caller-owned `out` and `rowErrors` slices. All slices have the same length. Empty input is valid.
 - **Result:** `TableSummary` has `Converted`, `Failed`, `FirstFailed` (a zero-based index, or -1 when none failed) and the target `Dimension`. A good row clears its error; a bad row writes NaN and its error.
