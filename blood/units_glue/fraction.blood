@@ -34,7 +34,7 @@ priv fn fpowi(a: Fraction, k: i32) -> Option<Fraction> {
         let .Some(r) = frecip(a) else { return .None }
         base = r
     }
-    let n = if k < 0 { (0u32 - k.to_u32()) } else { k.to_u32() }
+    let n = if k < 0 { (0i64 - k.to_i64()).to_u32() } else { k.to_u32() }
     let out = Fraction { num: wide(1) }
     while n != 0 {
         if (n & 1) != 0 {

@@ -1,7 +1,7 @@
 namespace ricemath_units_glue
 
 priv fn refuse_min(f: Fraction) -> Fraction fails { Error } {
-    if f.num == Wide { hi: 9223372036854775808, lo: 0 } { fail too_large() }
+    if f.num == (Wide { hi: 9223372036854775808, lo: 0 }) { fail too_large() }
     f
 }
 priv fn lift(f: Option<Fraction>) -> Fraction fails { Error } {
