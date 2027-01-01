@@ -106,6 +106,12 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| csharp | convert_table | It gives a record of several results; the single functions that it joins are in this language (see csharp/README.md). |
+| csharp | stats_merge | the name is BulkStatistics.Merge; C# exposes summary-only statistics, merged through the C summary merge. |
+| fortran | summary_merge | the name is rm_stats_merge; it merges the summary together with the requested limits and histogram. |
+| java | convert_table | It gives a record of several results; the single functions that it joins are in this language (see java/README.md). |
+| matlab | summary_merge | the name is ricemath_unitsglue_merge_statistics; it merges the summary together with the requested limits and histogram. |
+| r | summary_merge | the name is merge_statistics; it merges the summary together with the requested limits and histogram. |
 | cobol | bulk_find | the id it returns is only used by call_batch, which COBOL cannot call (see call_batch); a function that has no caller has no use in COBOL |
 | cobol | bulk_shape | the shape it returns is only used by call_batch, which COBOL cannot call (see call_batch) |
 | cobol | call_batch | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell cannot hold |
