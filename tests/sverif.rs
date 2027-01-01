@@ -2715,7 +2715,7 @@ fn final_recheck_grade_matches_open_findings() {
             lowest = lowest.max(grades.iter().position(|grade| *grade == fields[2]).unwrap());
         } else {
             assert_eq!(fields[3], "CLOSED");
-            assert!(!fields[5].is_empty());
+            assert_ne!(fields[5], "");
         }
     }
     let footer: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();

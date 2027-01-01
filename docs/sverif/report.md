@@ -670,4 +670,32 @@ current-head gate evidence.
 - Full `tools/gate.sh` was not run: the session expressly delegates it to factory merge
   tests. D7.7 is SKIPPED for this head until exit 0 and final line GATE GREEN are observed.
 
+### Focused command results for this recheck
+
+- `nice -n 10 cargo test --offline --locked -j 2 --test sverif --test doc_examples`:
+  52 SVERIF tests passed in 20.59 s and 45 guide/example tests passed in 0.03 s;
+  zero failed and zero ignored. The suite includes all repaired_* assertions,
+  fresh C/Go/wasm/ctypes comparisons and the final grade/footer contract.
+- `nice -n 10 cargo test --offline --locked -j 2 --doc`: 96 passed,
+  zero failed and zero ignored; all doctests executed in 0.96 s.
+- `nice -n 10 go test ./...` in go/: passed, including executable Examples.
+- `nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-units-glue-capi`:
+  passed. Both C examples compiled with `cc -std=c99 -Wall -Wextra -Werror -pedantic`
+  and the include/link options of the gate's static/shared example step. Both exited 0;
+  all six output lines exactly match the expected output block in docs/c-api.md.
+- Pinned fresh generation reproduced all 47 noncomment rows of
+  tests/sverif/generated/fresh_points.tsv exactly. Calling the independent generator's
+  `units_rs()` without writing its return checked 58 O/S definitions, both type roundings
+  and pi powers. `x_convert` with both scalar and text modes agreed with O within B
+  for all 16 fresh conversion rows. No generated reference file was modified.
+- `python3 -I tools/check_fixtures.py`: 10 files match MANIFEST.
+  `python3 -I tools/bibliography.py --check`: 50 public functions, ok.
+  `python3 -I tools/check_pages.py`: pages correct. `cargo fmt --all --check`: passed.
+- The first guide-test run had one failure because the generated bibliography page was
+  absent. Running the declared `python3 -I tools/bibliography.py --write` prerequisite
+  generated it; the complete focused rerun above passed. No hand edit was made to that page.
+- The required `mw-test tests/sverif.rs tests/doc_examples.rs` attempt failed before
+  collecting Rust tests because it passed unsupported `--collect-only` to cargo.
+  The native focused cargo command above supplied the actual test evidence.
+
 SVERIF: B 2026-12-31 18efdfab54704e87a3c3e2317a3fc762fe4790eb
