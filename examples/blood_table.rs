@@ -1,7 +1,7 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::{
-    product, quotient, power, root, factor_value,
-    Dimension, Error, Fraction, Unit, conversion, find_prefix, find_unit, rational,
+    Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
+    product, quotient, rational, root,
 };
 
 type Failure = Box<dyn core::error::Error>;
@@ -108,9 +108,15 @@ fn algebra_unit(spec: &str) -> Result<Unit, Failure> {
     for item in spec.split_whitespace() {
         let (symbol, k) = item.split_once('^').unwrap_or((item, "1"));
         let symbol = symbol.replace('|', "");
-        let u = if symbol == "1" { Unit::ONE } else { find_unit(&symbol)? };
+        let u = if symbol == "1" {
+            Unit::ONE
+        } else {
+            find_unit(&symbol)?
+        };
         // A standalone affine unit must reach the function under test unchanged.
-        if spec == item && k == "1" { return Ok(u); }
+        if spec == item && k == "1" {
+            return Ok(u);
+        }
         out = product(&out, &power(&u, k.parse()?)?)?;
     }
     Ok(out)
@@ -125,7 +131,9 @@ fn evaluate_algebra(name: &str, args: &str) -> Result<String, Failure> {
         "root" => result(root(&a, b.parse()?), unit),
         "factor_value" => result(factor_value::<f64>(&a), |v| format!("{:016x}", v.to_bits())),
         "factor_value_f32" => result(factor_value::<f32>(&a), |v| format!("{:08x}", v.to_bits())),
-        "conversion" => result(conversion(&a, &algebra_unit(b)?), |c| format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero()))),
+        "conversion" => result(conversion(&a, &algebra_unit(b)?), |c| {
+            format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero()))
+        }),
         _ => return Err("unknown algebra function".into()),
     })
 }
@@ -158,12 +166,12 @@ fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
         }),
         "unit.factor_value" => result(
             Unit::new(Dimension::DIMENSIONLESS, fraction(a)?, b.parse()?)
-                .and_then(|u| ricemath_units_glue::factor_value::<f64>(&u)),
+                .and_then(|u| factor_value::<f64>(&u)),
             |v| format!("{:016x}", v.to_bits()),
         ),
         "unit.factor_value_f32" => result(
             Unit::new(Dimension::DIMENSIONLESS, fraction(a)?, b.parse()?)
-                .and_then(|u| ricemath_units_glue::factor_value::<f32>(&u)),
+                .and_then(|u| factor_value::<f32>(&u)),
             |v| format!("{:08x}", v.to_bits()),
         ),
         "ldexp" => format!(
@@ -966,8 +974,12 @@ mod tests {
             assert!(identities.insert((name, args)));
             *counts.entry(name).or_insert(0) += 1;
             let width = match name {
-                "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value" | "ldexp" => 16,
-                "factor_value_f32" | "Fraction.to_float_f32" | "unit.factor_value_f32" | "ldexp_f32" => 8,
+                "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value"
+                | "ldexp" => 16,
+                "factor_value_f32"
+                | "Fraction.to_float_f32"
+                | "unit.factor_value_f32"
+                | "ldexp_f32" => 8,
                 _ => 0,
             };
             if width > 0 && value != "None" && !value.contains(':') {
