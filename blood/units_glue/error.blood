@@ -21,7 +21,11 @@ pub fn Error.text(e: Error) -> str {
         .UnknownUnit { position } => "unknown unit at byte $position"
         .PrefixNotAllowed { position } => "the unit at byte $position takes no prefix"
         .AffineInCompound { position } => "the affine unit at byte $position is in a compound expression (use delta_degC or delta_degF)"
-        .DimensionMismatch { from, to } => "dimension mismatch: $from and $to"
+        .DimensionMismatch { from, to } => "dimension mismatch: ${dimension_text(from)} and ${dimension_text(to)}"
         .NoValue { reason } => "no value: $reason"
     }
+}
+
+priv fn dimension_text(a: [i32; 7]) -> str {
+    "[${a[0]}, ${a[1]}, ${a[2]}, ${a[3]}, ${a[4]}, ${a[5]}, ${a[6]}]"
 }
