@@ -1,0 +1,1 @@
+- Add native Ada bulk calls, running summaries, result statistics and table conversion, with replay and edge tests for Float and Long_Float.

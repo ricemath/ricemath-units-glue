@@ -68,16 +68,14 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 
 ## Bulk functions that are missing
 
-Ada, Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
+Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
 listed here as missing for each of them. The statistics names of the bulk call (`call_batch_stats` and
-`stats_merge`) are listed as missing in the same way. They can come later. The other seven languages (R, MATLAB, Go,
+`stats_merge`) are listed as missing in the same way. They can come later.
+Ada now offers native bulk calls and statistics. The other seven languages (R, MATLAB, Go,
 JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and_parity.rs` checks.
 
 | Language | Bulk function | Reason |
 |---|---|---|
-| Ada | convert | missing; can come later |
-| Ada | convert_u | missing; can come later |
-| Ada | factor_value | missing; can come later |
 | Perl | convert | missing; can come later |
 | Perl | convert_u | missing; can come later |
 | Perl | factor_value | missing; can come later |
@@ -87,8 +85,6 @@ JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and
 | Excel | convert | missing; can come later |
 | Excel | convert_u | missing; can come later |
 | Excel | factor_value | missing; can come later |
-| Ada | call_batch_stats | missing; can come later |
-| Ada | stats_merge | missing; can come later |
 | Perl | call_batch_stats | missing; can come later |
 | Perl | stats_merge | missing; can come later |
 | COBOL | call_batch_stats | missing; can come later |
