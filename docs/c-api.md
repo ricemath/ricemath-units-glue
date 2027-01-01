@@ -10,6 +10,51 @@ Example: you have a pressure of 30 psi (pounds of force on each square inch). Th
 
 The C library is a thin C interface over the Rust core. It has no formula of its own. It has 37 exported functions: 17 operations with a `double` entry point and a `float` twin (the name ends in `_f32`), and three fixed helpers. The header `ricemath_unitsglue.h` also works in C++ (C++11, with `extern "C"` declarations).
 
+## Number types
+
+**In plain words:** The plain form uses `double`. The `_f32` form uses `float`
+for its values and float unit records. The `_ratio` form takes `rm_ratio`, a pair
+of `int64_t` fields named `num` and `den`. Its denominator must not be zero.
+The `_i64` form takes `int64_t`; an `int32_t` fits without loss.
+C silently changes an `int64_t` to `double`, even above 2^53. Use `_i64` to get
+an error when that change would lose a bit. A ratio is reduced first; a whole
+value that double cannot hold exactly also gives an error. Other ratios round
+once, then use the plain calculation. These conversion results are `double`,
+as specified by the number-form list; they are not exact ratios.
+
+For example, with `double d; float f;` and a null optional error detail:
+
+```c
+double d;
+float f;
+rm_unitsglue_convert_text(1000.0, (const uint8_t *)"m", 1,
+                         (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
+rm_unitsglue_convert_text_f32(1000.0f, (const uint8_t *)"m", 1,
+                             (const uint8_t *)"km", 2, &f, NULL); /* f = 1 */
+rm_ratio r = {1000, 1};
+rm_unitsglue_convert_text_ratio(r, (const uint8_t *)"m", 1,
+                               (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
+rm_unitsglue_convert_text_i64(INT64_C(1000), (const uint8_t *)"m", 1,
+                             (const uint8_t *)"km", 2, &d, NULL); /* d = 1 */
+printf("%.0f %.0f\n", d, (double)f);
+```
+
+```text
+1 1
+```
+
+`convert` and `convert_text` have ratio and integer forms. Functions with no
+real input have no new ratio or integer form. `convert_exact` keeps its existing
+128-bit fraction input and result. Table and bulk calls keep their existing
+forms: their nested lists and records cannot use scalar ratios without extra
+caller storage. All existing float forms keep their names and results.
+A float overflow is an error; output is written only on success.
+
+Unavailable: `rm_unitsglue_converter_f32` — C uses scalar conversions or the table API; it has no Rust Converter record.
+
+Unavailable: `rm_unitsglue_convert_slice_f32` — C uses convert_table with caller buffers; it has no Rust Converter record.
+
+
 ## Install
 
 Build the C library from a checkout (you need a Rust toolchain and a C compiler):
@@ -792,6 +837,22 @@ See the [full release notes](https://github.com/ricemath/ricemath-units-glue/blo
 Report a fault or ask a question on [the issues page](https://github.com/ricemath/ricemath-units-glue/issues).
 
 ## Technical notes
+
+**Exact fields and staged rounding**
+A Rational stores an exact signed integer numerator and positive denominator; unit algebra,
+conversion records and `convert_exact` use checked exact arithmetic. Representation overflow
+is an error. An irrational pi ratio cannot be returned by `convert_exact`.
+For the floating functions, staged rounding follows the Rust core: the rational factor is
+rounded to the caller's type, to nearest with ties to even. The separately rounded table
+value of pi raised to the required power is multiplied in that type, with another rounding.
+The zero point is rounded to that type in the source unit. Conversion evaluates
+`(value - zero) * rounded_factor` with subtraction and multiplication in that type.
+The `_f32` functions use `float` throughout this calculation; their coefficients are not
+obtained by narrowing the cached `double` in a Unit. That cache is for the `double` value
+of the unit's linear scale, excluding its offset. Exact rational fields remain authoritative.
+See the Rust `factor_value` and `convert` method documentation for the error bounds and
+normal-coefficient and finite-result requirements. No bound is inferred from display digits.
+
 
 The header is generated from `capi/src/lib.rs`. It is not written by hand:
 

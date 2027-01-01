@@ -598,6 +598,33 @@ Newest first. The full list is in the [CHANGELOG](https://github.com/ricemath/ri
 Ask questions and report problems on the [issues page](https://github.com/ricemath/ricemath-units-glue/issues).
 ## Technical notes
 
+**Item units checklist**
+Each row names one scalar operation. Dimension exponents use kg, m, s, A, K, mol, cd.
+Control names, counts, roles and byte capacities are dimensionless metadata.
+
+| Item | Units and dimension meaning |
+|---|---|
+| **`product`** | Linear units in; unit out with added dimension exponents and multiplied scales. |
+| **`quotient`** | Linear units in; unit out with subtracted dimension exponents and divided scales. |
+| **`power`** | Linear unit and dimensionless integer exponent; unit out with scaled exponents. |
+| **`root`** | Linear unit and positive dimensionless integer degree; exact unit root out. |
+| **`factor_value`** | Unit in; linear scale to coherent SI base units out, excluding the offset. |
+| **`conversion`** | Matching source and target dimensions; exact ratio, pi power and source-unit zero out. |
+| **`convert`** | Value in source units; value in target units out; dimensions must match. |
+| **`convert_exact`** | Exact rational in source units; exact rational in target units out. |
+| **`format_base`** | Seven dimension exponents in SI order and byte capacity; base-unit text out. |
+| **`symbol_of`** | Unit in; first equal table symbol out; text carries no numeric dimension. |
+| **`find_unit`** | Case-sensitive symbol in; unit with seven SI dimension exponents out. |
+| **`find_prefix`** | Prefix symbol in; symbol, name and dimensionless decimal exponent out. |
+| **`parse_unit`** | Unit expression in; unit with dimensions, scale and offset out. |
+| **`convert_text`** | Value and source/target unit text in; value in target units out. |
+| **`arguments`** | Crate, function and variant names in; stated SI/IP argument-unit metadata out. |
+| **`find_argument`** | Signature keys and argument name in; one stated argument-unit record out. |
+| **`check_argument`** | Argument record and caller unit in; exact caller-to-stated-unit map out. |
+
+Unit, conversion, prefix and argument records retain the dimensions and units stated above; status codes, errors and version strings are dimensionless metadata.
+
+
 These notes are for people who work on the binding.
 
 ### How the binding works
@@ -644,7 +671,7 @@ pkg('load', 'ricemath-unitsglue');
 | `arguments`, `arguments_f32` | `arguments(krate, function_name, variant, buf_cap)` | Three texts, row capacity | Column of Argument structs |
 | `find_argument`, `find_argument_f32` | `find_argument(krate, function_name, variant, name)` | Four texts | Argument |
 | `check_argument`, `check_argument_f32` | `check_argument(argument, unit)` | Argument record, caller unit | Conversion |
-| `version` | `version()` | None | Version text |
+| **`version`** | `version()` | None | Version text |
 
 `format_base` and `arguments` operate on their whole inputs rather than broadcasting. Numeric and record broadcasts keep the expanded shape. Exact integer limbs keep their integer classes; converting them to double can lose information. Conversions give exact zero at the rounded zero point. Inputs and results must be finite; required nonzero coefficients must be normal. Subnormal results are accepted.
 

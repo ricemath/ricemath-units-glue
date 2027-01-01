@@ -12,6 +12,7 @@ typedef struct RmUnitsglueArgument_f32 { RmUnitsglueText krate; RmUnitsglueText 
 typedef struct RmUnitsglueSummary { uint64_t state[10]; } RmUnitsglueSummary;
 typedef struct RmUnitsglueLimit { double limit; uint64_t below; uint64_t at_or_above; } RmUnitsglueLimit;
 typedef struct RmUnitsglueStats { size_t size; RmUnitsglueSummary *summary; RmUnitsglueLimit *limits; size_t limit_count; uint64_t *hist_counts; size_t hist_bins; double hist_low; double hist_high; uint64_t hist_below; uint64_t hist_above; const uint32_t *group_ids; size_t group_id_count; RmUnitsglueSummary *groups; size_t group_count; } RmUnitsglueStats;
+typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;
 int32_t rm_unitsglue_product(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_product_f32(const RmUnitsglueUnit_f32 *a, const RmUnitsglueUnit_f32 *b, RmUnitsglueUnit_f32 *out, RmUnitsglueErrorDetail *detail);
 int32_t rm_unitsglue_quotient(const RmUnitsglueUnit *a, const RmUnitsglueUnit *b, RmUnitsglueUnit *out, RmUnitsglueErrorDetail *detail);
@@ -64,3 +65,7 @@ int32_t rm_unitsglue_summary_max(const RmUnitsglueSummary *summary, uint64_t *ro
 int32_t rm_unitsglue_call_batch_stats(uint32_t function, size_t rows, uint64_t first_row, const double **inputs, const size_t *input_lens, double **outputs, int32_t *row_status, RmUnitsglueStats **stats);
 int32_t rm_unitsglue_stats_merge(RmUnitsglueStats *into, const RmUnitsglueStats *other);
 const char * rm_unitsglue_version(void);
+int32_t rm_unitsglue_convert_ratio(rm_ratio value, const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, double *out, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_convert_i64(int64_t value, const RmUnitsglueUnit *from, const RmUnitsglueUnit *to, double *out, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_convert_text_ratio(rm_ratio value, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, double *out, RmUnitsglueErrorDetail *detail);
+int32_t rm_unitsglue_convert_text_i64(int64_t value, const uint8_t *from, size_t from_len, const uint8_t *to, size_t to_len, double *out, RmUnitsglueErrorDetail *detail);

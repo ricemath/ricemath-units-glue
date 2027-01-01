@@ -1,0 +1,4 @@
+Resolve the language coverage merge conflict while preserving both sides.
+Read the repository rules and inspect the existing Excel implementation.
+Reproduce and fix the retained LibreOffice validation failures within scope.
+Run focused language checks and tests; leave the full gate to the factory.

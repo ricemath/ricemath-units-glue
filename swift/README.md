@@ -141,6 +141,15 @@ Version 0.1.2 adds the Swift package over the C library. Use it from a checkout 
 
 [Swift source folder](https://github.com/ricemath/ricemath-units-glue/tree/main/swift)
 
+Unavailable: `rm_unitsglue_convert_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_i64` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_i64` — the forms of this language come with its own task.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
