@@ -374,8 +374,11 @@ else:
         _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
         _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
     from ._bulk import call_array, with_statistics
+    from ._forms import accept_forms
     from ._table import TableResult, convert_table
 
+    for _name in ("convert", "convert_text"):
+        _exports[_name] = accept_forms(_exports[_name], _exports[_name + "_f32"], _name)
     _exports["call_batch"] = with_statistics(_exports["call_batch"])
     _exports["call_array"] = call_array
     _exports["convert_table"] = convert_table
