@@ -149,10 +149,6 @@ finished functions.
 | excel-xll | summary_min | the result is a summary record with no cell form; a worksheet cell cannot hold it |
 | excel-xll | summary_std_dev | the result is a summary record with no cell form; a worksheet cell cannot hold it |
 | excel-xll | version | the add-in registers only functions with unit arguments, which tests/data replays; a build string has no replay data and no unit argument |
-| wasm | convert_ratio | the forms of this language come with its own task |
-| wasm | convert_i64 | the forms of this language come with its own task |
-| wasm | convert_text_ratio | the forms of this language come with its own task |
-| wasm | convert_text_i64 | the forms of this language come with its own task |
 | go | convert_ratio | the forms of this language come with its own task |
 | go | convert_i64 | the forms of this language come with its own task |
 | go | convert_text_ratio | the forms of this language come with its own task |
