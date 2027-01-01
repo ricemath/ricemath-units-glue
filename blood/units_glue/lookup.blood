@@ -20,6 +20,6 @@ pub fn find_unit(symbol: str) -> Unit fails { Error } {
     fail Error.UnknownUnit { position: 0 }
 }
 pub fn find_prefix(symbol: str) -> Prefix fails { Error } {
-    for prefix in prefixes() { if prefix.symbol == symbol { return prefix } }
+    for prefix in prefixes() { if prefix.symbol == symbol { return prefix.clone() } }
     fail Error.UnknownUnit { position: 0 }
 }
