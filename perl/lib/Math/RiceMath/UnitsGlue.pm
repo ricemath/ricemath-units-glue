@@ -17,7 +17,8 @@ use Math::RiceMath::UnitsGlue::Lookup;
 use Math::RiceMath::UnitsGlue::Format;
 use Math::RiceMath::UnitsGlue::Parse;
 use Math::RiceMath::UnitsGlue::Signature;
-use Math::RiceMath::UnitsGlue::Bulk qw(bulk_find bulk_shape call_batch call_batch_stats convert_table stats_merge summary_init summary_merge summary_count summary_failed summary_mean summary_std_dev summary_min summary_max);
+use Math::RiceMath::UnitsGlue::Bulk
+    qw(bulk_find bulk_shape call_batch call_batch_stats convert_table stats_merge summary_init summary_merge summary_count summary_failed summary_mean summary_std_dev summary_min summary_max);
 our @EXPORT_OK = qw(Error Dimension Rational Unit Conversion UnitDef Prefix Argument Kind Role
     product quotient power root factor_value conversion
     convert convert_exact format_base symbol_of find_unit find_prefix
