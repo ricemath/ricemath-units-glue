@@ -24,7 +24,14 @@ fn refactored_python_tools_pass_without_lint_exceptions() {
         .output();
     let output = match result {
         Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            assert_ne!(
+                std::env::var("RICEMATH_REPO_TESTS").as_deref(),
+                Ok("1"),
+                "MISSING TOOL: ruff"
+            );
+            return;
+        }
         Err(error) => panic!("failed to run Ruff: {error}"),
     };
     assert!(
@@ -79,8 +86,14 @@ with tempfile.TemporaryDirectory(prefix='ruff process ') as directory:
             else:
                 expected = set() if code == 0 else {('tools/space ; name.py', 'D401')}
                 assert module['ruff_pairs'](root) == expected
+    # Given no Ruff executable, when checked, then fail and name it.
     with patch('shutil.which', return_value=None):
-        assert module['ruff_pairs'](root) == set()
+        try:
+            module['ruff_pairs'](root)
+        except SystemExit as error:
+            assert str(error) == 'MISSING TOOL: ruff', str(error)
+        else:
+            raise AssertionError('Missing Ruff was accepted')
 "#;
     let output = Command::new("python3")
         .args(["-I", "-c", script])
@@ -168,7 +181,10 @@ fn repository_standard_and_mutation_self_tests_pass() {
         );
         assert!(String::from_utf8_lossy(&output.stdout).contains("lint standard v1: ok,"));
     }
-    let gate = include_str!("../tools/gate.sh");
+    let gate = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh"),
+    )
+    .unwrap();
     for step in [
         "lint standard v1",
         "C lint v1",

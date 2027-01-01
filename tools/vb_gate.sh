@@ -3,7 +3,7 @@
 # example, compare the page. Run from the repository root, after the C# steps; needs the Java replay file.
 set -euo pipefail
 
-command -v dotnet >/dev/null 2>&1 || { echo "ERROR: required tool dotnet is not installed"; exit 1; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet"; exit 1; }
 
 LIB="$PWD/target/release/libricemath_units_glue_capi.so"
 [ -f "$LIB" ] || { echo "ERROR: the C library is not built in target/release"; exit 1; }

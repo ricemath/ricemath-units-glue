@@ -30,11 +30,11 @@ files() { # files FOLDER PATTERN...: include new sources as well as tracked file
 }
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_tool() { command -v "$1" >/dev/null 2>&1 || fail "MISSING TOOL: $1"; }
 
 lint_capi() {
     C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-    if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+    if [ -z "$C_FILES" ]; then echo "Not applicable: no C files"
     else
       W="-Wall -Wextra -Wpedantic -Werror"
       for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
@@ -50,7 +50,7 @@ lint_capi() {
 
 lint_wasm() {
     JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-    if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+    if [ -z "$JS_FILES" ]; then echo "Not applicable: no JavaScript files"; fi
     for f in $JS_FILES; do node --check "$f"; done
     if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 }
@@ -110,13 +110,13 @@ lint_matlab() {
 
 lint_excel() {
     tsc -p excel/tsconfig.json --noEmit
-    [ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required tool @types/node is not installed"
+    [ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "MISSING TOOL: @types/node"
     tsc --strict --noEmit --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
     bad=$(grep -RnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line [@A-Za-z0-9_/-]+(, [@A-Za-z0-9_/-]+)* -- [^[:space:]].*$' || true)
     if [ -n "$bad" ]; then printf '%s\n' "$bad"; exit 1; fi
     require_tool eslint
     require_tool prettier
-    [ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required tool typescript-eslint is not installed"
+    [ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "MISSING TOOL: typescript-eslint"
     eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
     prettier --config excel/package.json --check excel
 }

@@ -107,7 +107,7 @@ await test("Given absent tools, when Excel gate runs, then it fails with the mis
       { encoding: "utf8", env: { ...process.env, MISSING: tool }, timeout: 1000 },
     );
     assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, new RegExp(`required tool ${tool} is not installed`));
+    assert.match(result.stderr, new RegExp(`MISSING TOOL: ${tool}`));
     assert.doesNotMatch(result.stdout, /SKIPPED|GATE GREEN/);
   }
 });

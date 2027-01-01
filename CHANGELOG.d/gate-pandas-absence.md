@@ -1,0 +1,1 @@
+- Verify both Python bindings with pandas explicitly unavailable, and require the input-kind check to report its exact result.

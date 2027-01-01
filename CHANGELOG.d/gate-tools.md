@@ -1,0 +1,2 @@
+- Fail before gate steps when required programs, Rust targets or language modules are missing; report all missing prerequisites together.
+- Make Ada and LibreOffice checks fail for missing tools and cover dependency checks with isolated regression tests.

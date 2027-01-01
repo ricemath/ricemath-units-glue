@@ -1,7 +1,7 @@
 """Test with LibreOffice: install the .oxt in a temporary profile, convert a generated .fods to csv.
 
-Usage: soffice_test.py EXTENSION.oxt. Prints the missing-soffice message and
-exits 0 when soffice or unopkg is not on PATH.
+Usage: soffice_test.py EXTENSION.oxt. Reports missing office tools and
+exits 1 when soffice or unopkg is not on PATH.
 """
 
 from __future__ import annotations
@@ -204,8 +204,10 @@ def main(argv: list[str]) -> int:
     """Run the test; return the exit code."""
     soffice, unopkg = shutil.which("soffice"), shutil.which("unopkg")
     if soffice is None or unopkg is None:
-        print("LibreOffice test not run: soffice is not installed")
-        return 0
+        for name, path in (("soffice", soffice), ("unopkg", unopkg)):
+            if path is None:
+                print(f"MISSING TOOL: {name}")
+        return 1
     oxt = str(Path(argv[0]).absolute())
     if len(argv) > 1:
         bridge.load(argv[1])

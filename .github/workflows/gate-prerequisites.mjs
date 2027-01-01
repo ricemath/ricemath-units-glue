@@ -2,7 +2,7 @@
 // Each case runs a copy of the gate with a PATH that holds only stub tools.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
@@ -11,12 +11,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const gateSource = resolve(here, "..", "..", "tools", "gate.sh");
 
-const TOOLS = [
-  "c++", "cargo", "cc", "clang-tidy", "cobc", "cppcheck", "g++", "gcc", "go", "gofumpt", "goimports",
-  "golangci-lint", "mh_lint", "mh_metric", "mh_style", "mkoctfile", "nm", "node", "octave",
-  "perl", "perlcritic", "perltidy", "podchecker", "prove", "python3", "ruff", "rustup",
-  "staticcheck", "tsc", "wine", "x86_64-w64-mingw32-gcc",
-];
+const source = readFileSync(gateSource, "utf8");
+const TOOLS = source.slice(source.indexOf("\nrequire_tools ") + 1).split("\n\n")[0].replaceAll("\\", "").split(/\s+/).slice(1).filter(Boolean);
 const TARGETS = ["thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 const SHEBANG = "#!/bin/bash\n";
 
@@ -39,7 +35,7 @@ function stubBody(tool, targets, rustupFails) {
 }
 
 // Runs the gate in a fresh repository copy. `missing` is a tool left out of the stubs.
-function runGate({ missing = null, targets = TARGETS, rustupFails = false, workflows = {} } = {}) {
+function runGate({ missing = null, targets = TARGETS, rustupFails = false, workflows = {}, missingModules = [], cargoMissing = null, gnatcheckInHome = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "gate-prereq-"));
   roots.push(root);
   const bin = join(root, "bin");
@@ -48,12 +44,30 @@ function runGate({ missing = null, targets = TARGETS, rustupFails = false, workf
   for (const d of [bin, home, join(repo, "tools"), join(repo, ".github", "workflows")]) {
     mkdirSync(d, { recursive: true });
   }
-  copyFileSync(gateSource, join(repo, "tools", "gate.sh"));
+  // Run only prerequisite and pin checks, never the whole gate.
+  const prefix = source.slice(0, source.indexOf("\n# A review names"));
+  const pinStep = source.match(/step "workflow actions are pinned by full commit hash"\n[\s\S]*?shopt -u nullglob/)[0];
+  writeFileSync(join(repo, "tools", "gate.sh"), prefix + "\n" + pinStep + "\n");
+  const js = join(home, ".local/share/ricemath-js-tools/node_modules");
+  for (const module of ["typescript-eslint", "@types/node"]) {
+    if (!missingModules.includes(module)) mkdirSync(join(js, module), { recursive: true });
+  }
   for (const tool of TOOLS) {
-    if (tool === missing) continue;
+    if ([missing].flat().includes(tool)) continue;
     const path = join(bin, tool);
-    writeFileSync(path, SHEBANG + stubBody(tool, targets, rustupFails));
+    let body = stubBody(tool, targets, rustupFails);
+    if (cargoMissing && tool === "cargo") body = `if [ "$1" = "${cargoMissing}" ]; then exit 1; fi\n` + body;
+    for (const module of missingModules) {
+      body = `case "$*" in *"${module}"*) exit 1 ;; esac\n` + body;
+    }
+    writeFileSync(path, SHEBANG + body);
     chmodSync(path, 0o755);
+  }
+  if (gnatcheckInHome) {
+    const folder = join(home, ".local/opt/gnatcheck/gate-bin");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "gnatcheck"), SHEBANG + "exit 0\n");
+    chmodSync(join(folder, "gnatcheck"), 0o755);
   }
   for (const [name, text] of Object.entries(workflows)) {
     writeFileSync(join(repo, ".github", "workflows", name), text);
@@ -118,7 +132,7 @@ describe("gate-setup.sh installs no tool", () => {
 describe("missing tool", () => {
   for (const tool of TOOLS) {
     it(`${tool} missing`, () => {
-      assertRefused(runGate({ missing: tool }), `required tool ${tool} is not installed`);
+      assertRefused(runGate({ missing: tool }), `MISSING TOOL: ${tool}`);
     });
   }
 });
@@ -129,13 +143,69 @@ describe("missing Rust target", () => {
       const others = TARGETS.filter((t) => t !== target);
       assertRefused(
         runGate({ targets: others }),
-        `required Rust target ${target} is not installed (rustup target add ${target})`,
+        `MISSING TOOL: Rust target ${target}`,
       );
     });
   }
   it("rustup fails", () => {
-    assertRefused(runGate({ rustupFails: true }), "cannot list installed Rust targets");
+    assertRefused(runGate({ rustupFails: true }), "MISSING TOOL: Rust target thumbv7em-none-eabihf");
   });
+});
+
+describe("all missing dependencies are reported", () => {
+  it("names several missing programs together before steps", () => {
+    const r = runGate({ missing: ["gcc", "dotnet", "gnatprove"] });
+    for (const name of ["gcc", "dotnet", "gnatprove"]) assertRefused(r, `MISSING TOOL: ${name}`);
+    assert.ok(!r.out.includes("== "), r.out);
+  });
+  for (const module of ["Test2::V0", "pytest", "numpy", "testthat", "codetools", "ffi", "aunit", "typescript-eslint", "@types/node"]) {
+    it(`missing module ${module} fails`, () => {
+      assertRefused(runGate({ missingModules: [module] }), module === "aunit" ? "MISSING TOOL: AUnit" : module);
+    });
+  }
+  for (const tool of ["fmt", "clippy"]) {
+    it(`missing cargo ${tool} fails`, () => assertRefused(runGate({ cargoMissing: tool }), `MISSING TOOL: cargo ${tool}`));
+  }
+  it("finds gnatcheck in its dedicated folder", () => {
+    const r = runGate({ missing: "gnatcheck", gnatcheckInHome: true });
+    assert.ok(!r.out.includes("MISSING TOOL:"), r.out);
+    assert.ok(r.out.includes("workflow actions are pinned"), r.out);
+  });
+  it("does not require pandas, which no gate step imports", () => {
+    const r = runGate({ missingModules: ["pandas"] });
+    assert.equal(r.status, 0, r.out);
+    assert.ok(r.out.includes("workflow actions are pinned"), r.out);
+    assert.ok(!r.out.includes("MISSING TOOL:"), r.out);
+  });
+  it("needs the maturin executable without importing its module or build", () => {
+    const prefix = source.slice(0, source.indexOf("\n# A review names"));
+    assert.ok(TOOLS.includes("maturin"));
+    assert.ok(!/import (maturin|build)/.test(prefix));
+  });
+});
+
+// Given gate scripts, when inspected, then no missing-tool path reports a skipped check.
+describe("gate checks never skip missing tools", () => {
+  it("gate, parts and called shell scripts have no SKIPPED lines", () => {
+    const root = resolve(here, "..", "..");
+    const files = ["tools/gate.sh", "tools/lint.sh", "tools/kotlin_gate.sh", "tools/php_gate.sh",
+      "tools/swift_gate.sh", "tools/vb_gate.sh", "tools/python/sdist_install_check.sh",
+      ...readdirSync(join(root, "tools/gate.d")).filter((name) => name.endsWith(".sh")).map((name) => `tools/gate.d/${name}`)];
+    for (const file of files) assert.ok(!readFileSync(join(root, file), "utf8").includes("SKIPPED"), file);
+  });
+  for (const absent of [["soffice"], ["unopkg"], ["soffice", "unopkg"]]) {
+    it(`LibreOffice reports missing ${absent.join(" and ")}`, () => {
+      const script = `import runpy
+from unittest.mock import patch
+helpers = runpy.run_path("libreoffice/tests/soffice_test.py")
+with patch.object(helpers["shutil"], "which", side_effect=lambda name: None if name in ${JSON.stringify(absent)} else "/unused/" + name):
+    raise SystemExit(helpers["main"]([]))
+`;
+      const result = spawnSync("python3", ["-c", script], { cwd: resolve(here, "..", ".."), encoding: "utf8" });
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      for (const name of absent) assert.ok(result.stdout.includes(`MISSING TOOL: ${name}`), result.stdout + result.stderr);
+    });
+  }
 });
 
 describe("workflow pin step", () => {
@@ -150,15 +220,12 @@ describe("workflow pin step", () => {
     const r = runGate({ workflows: { "ci.yml": `steps:\n  - uses: actions/checkout@${hash} # v4\n` } });
     assert.ok(!r.out.includes("not pinned"), r.out);
     assert.ok(r.out.includes("workflow actions are pinned by full commit hash"), r.out);
-    // The stub python3 makes no temporary folder: the gate stops at the package test step after the pin step.
-    assert.equal(r.status, 1, r.out);
-    assert.ok(r.out.includes("could not make a temporary folder for the package test"), r.out);
+    assert.equal(r.status, 0, r.out);
   });
   it("a folder without a workflow passes the step", () => {
     const r = runGate();
     assert.ok(!r.out.includes("not pinned"), r.out);
-    assert.equal(r.status, 1, r.out);
-    assert.ok(r.out.includes("could not make a temporary folder for the package test"), r.out);
+    assert.equal(r.status, 0, r.out);
   });
 });
 
