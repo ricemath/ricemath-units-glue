@@ -71,6 +71,9 @@ test "accessors preserve affine units and conversion fields" {
         assert u.offset() == u.offset && u.value().to_bits() == u.value.to_bits()
         assert u.is_affine() == (symbol == "degC" || symbol == "degF")
     }
+}
+
+test "conversion fields preserve exact signed fractions" {
     for pi in [-8i32, 0, 8] {
         let r = new(wide(5), wide(9))?
         let z = new(signed(-27315), wide(100))?
@@ -85,7 +88,7 @@ test "scaled values preserve normal range and pi error order" {
     let huge = recip(tiny)?
     for pi in [-9i32, 9, -2147483648, 2147483647] {
         let caught = false
-        let _ = scaled_value(one, pi) catch { e => { assert e == not_finite(); caught = true; 0.0 } }
+        let _ = scaled_value(one, pi) catch { e => { assert e == not_finite(); caught = true; 0.0f64 } }
         assert caught
         caught = false
         let _ = scaled_value_f32(one, pi) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
@@ -103,7 +106,7 @@ test "scaled values preserve normal range and pi error order" {
     assert scaled_value(Fraction {}, 0)? == 0.0
     assert scaled_value_f32(Fraction {}, 0)? == 0.0f32
     let caught = false
-    let _ = scaled_value(Fraction {}, 1) catch { e => { assert e == not_finite(); caught = true; 0.0 } }
+    let _ = scaled_value(Fraction {}, 1) catch { e => { assert e == not_finite(); caught = true; 0.0f64 } }
     assert caught
     caught = false
     let _ = scaled_value_f32(Fraction {}, 1) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
