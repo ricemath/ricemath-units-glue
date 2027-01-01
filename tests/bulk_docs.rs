@@ -346,13 +346,8 @@ mod statistics_languages {
 
     #[test]
     fn documents_name_the_statistics_call_and_the_missing_lists() {
-<<<<<<< HEAD
-        // Given the documents, then each names the statistics call; Ada, Perl and COBOL
-        // list gaps, while Excel gives technical reasons for its cell API exclusions.
-=======
-        // Given the documents, then each names the statistics call, and COBOL and Excel
-        // list the statistics names as missing.
->>>>>>> b50abab9d6a4a757f39c7450914ca126128c9dc9
+        // Given the documents, then supported languages name their statistics calls,
+        // COBOL lists its gaps, and Excel explains its cell API exclusions.
         for rel in ["docs/pages/functions.md", "README.md", "CHANGELOG.md"] {
             let page = text(rel);
             for name in ["CallBatchStats", "callBatchStats", "statistics"] {
@@ -360,11 +355,7 @@ mod statistics_languages {
             }
         }
         let coverage = text("docs/language-coverage.md");
-<<<<<<< HEAD
-        for language in ["Ada", "Perl", "COBOL"] {
-=======
-        for language in ["COBOL", "Excel"] {
->>>>>>> b50abab9d6a4a757f39c7450914ca126128c9dc9
+        for language in ["COBOL"] {
             for name in ["call_batch_stats", "stats_merge"] {
                 assert!(
                     coverage.contains(&format!("| {language} | {name} | missing")),
@@ -372,7 +363,6 @@ mod statistics_languages {
                 );
             }
         }
-<<<<<<< HEAD
         for (name, reason) in [("call_batch_stats", "record"), ("stats_merge", "opaque")] {
             let prefix = format!("| excel | {name} | ");
             assert!(
@@ -381,7 +371,7 @@ mod statistics_languages {
                     .any(|line| line.starts_with(&prefix) && line.contains(reason)),
                 "{prefix}"
             );
-=======
+        }
         if super::root().join("perl").is_dir() {
             let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");
             let perl_page = text("docs/perl.md");
@@ -395,7 +385,6 @@ mod statistics_languages {
             }
         } else {
             println!("Perl source check not run: perl/ is absent");
->>>>>>> b50abab9d6a4a757f39c7450914ca126128c9dc9
         }
         assert!(text("docs/bulk-facts.json").contains("statistics_languages"));
     }

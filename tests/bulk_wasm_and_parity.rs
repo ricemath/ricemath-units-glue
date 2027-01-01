@@ -70,15 +70,9 @@ fn each_language_has_the_full_table() {
 
 #[test]
 fn later_languages_list_the_names_as_missing() {
-<<<<<<< HEAD
-    // Given Ada, Perl and COBOL, then each lists each bulk function as missing.
+    // Given COBOL, then it lists each bulk function as missing.
     let page = text("docs/language-coverage.md");
-    for (dir, language) in [("ada", "Ada"), ("perl", "Perl"), ("cobol", "COBOL")] {
-=======
-    // Given COBOL and Excel, then each lists each bulk function as missing.
-    let page = text("docs/language-coverage.md");
-    for (dir, language) in [("cobol", "COBOL"), ("excel", "Excel")] {
->>>>>>> b50abab9d6a4a757f39c7450914ca126128c9dc9
+    for (dir, language) in [("cobol", "COBOL")] {
         if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(dir).is_dir() {
             continue;
         }
