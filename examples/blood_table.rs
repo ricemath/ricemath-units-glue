@@ -38,6 +38,7 @@ fn error(e: Error) -> String {
     match e {
         Error::InvalidInput { name, reason } => format!("InvalidInput:{name}:{reason}"),
         Error::NoValue { reason } => format!("NoValue:{reason}"),
+        Error::DimensionMismatch { .. } => "DimensionMismatch".into(),
         Error::UnknownUnit { position } => format!("UnknownUnit:{position}"),
         Error::PrefixNotAllowed { position } => format!("PrefixNotAllowed:{position}"),
         _ => e.to_string(),

@@ -16,11 +16,11 @@ fn algebra_replay_covers_all_fixture_inputs() {
     let (_, cases) = source.split_once("// Algebra fixture inputs;").unwrap();
     for file in ["exact.tsv", "values.tsv", "values_f32.tsv"] {
         for row in text(&format!("tests/fixtures/{file}")).lines() {
-            let fields: Vec<_> = row.split("\t").collect();
+            let fields: Vec<_> = row.split('\t').collect();
             let function = fields.first().copied().unwrap_or_default();
             let input = match function {
                 "product" | "quotient" | "power" | "root" | "conversion" => {
-                    fields[1].replace(",", ";")
+                    fields[1].replace(',', ";")
                 }
                 "factor_value" => fields[2].to_owned(),
                 _ => continue,
