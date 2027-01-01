@@ -164,39 +164,51 @@ if TYPE_CHECKING:
 
     def product(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_product."""
+        ...
 
     def product_f32(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_product_f32."""
+        ...
 
     def quotient(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_quotient."""
+        ...
 
     def quotient_f32(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_quotient_f32."""
+        ...
 
     def power(u: Unit, k: int) -> Unit:
         """Call the C function rm_unitsglue_power."""
+        ...
 
     def power_f32(u: Unit, k: int) -> Unit:
         """Call the C function rm_unitsglue_power_f32."""
+        ...
 
     def root(u: Unit, n: int) -> Unit:
         """Call the C function rm_unitsglue_root."""
+        ...
 
     def root_f32(u: Unit, n: int) -> Unit:
         """Call the C function rm_unitsglue_root_f32."""
+        ...
 
     def factor_value(u: Unit) -> float:
         """Call the C function rm_unitsglue_factor_value."""
+        ...
 
     def factor_value_f32(u: Unit) -> float:
         """Call the C function rm_unitsglue_factor_value_f32."""
+        ...
 
     def conversion(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion."""
+        ...
 
     def conversion_f32(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion_f32."""
+        ...
 
     @_dataclass(frozen=True)
     class Measured:
@@ -219,12 +231,15 @@ if TYPE_CHECKING:
 
     def convert_f32(value: float, from_: Unit, to: Unit) -> float:
         """Call the C function rm_unitsglue_convert_f32."""
+        ...
 
     def convert_exact(value: Rational, from_: Unit, to: Unit) -> Rational:
         """Call the C function rm_unitsglue_convert_exact."""
+        ...
 
     def convert_exact_f32(value: Rational, from_: Unit, to: Unit) -> Rational:
         """Call the C function rm_unitsglue_convert_exact_f32."""
+        ...
 
     @_dataclass(frozen=True)
     class Prefix:
@@ -249,33 +264,43 @@ if TYPE_CHECKING:
 
     def format_base(d: tuple[int, ...], buf: bytearray) -> str:
         """Call the C function rm_unitsglue_format_base."""
+        ...
 
     def format_base_f32(d: tuple[int, ...], buf: bytearray) -> str:
         """Call the C function rm_unitsglue_format_base_f32."""
+        ...
 
     def symbol_of(u: Unit) -> str:
         """Call the C function rm_unitsglue_symbol_of."""
+        ...
 
     def symbol_of_f32(u: Unit) -> str:
         """Call the C function rm_unitsglue_symbol_of_f32."""
+        ...
 
     def find_unit(symbol: str) -> Unit:
         """Call the C function rm_unitsglue_find_unit."""
+        ...
 
     def find_unit_f32(symbol: str) -> Unit:
         """Call the C function rm_unitsglue_find_unit_f32."""
+        ...
 
     def find_prefix(symbol: str) -> Prefix:
         """Call the C function rm_unitsglue_find_prefix."""
+        ...
 
     def find_prefix_f32(symbol: str) -> Prefix:
         """Call the C function rm_unitsglue_find_prefix_f32."""
+        ...
 
     def parse_unit(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit."""
+        ...
 
     def parse_unit_f32(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit_f32."""
+        ...
 
     @_overload
     def convert_text(value: float | _Fraction, from_: str, to: str) -> float: ...
@@ -291,24 +316,31 @@ if TYPE_CHECKING:
 
     def convert_text_f32(value: float, from_: str, to: str) -> float:
         """Call the C function rm_unitsglue_convert_text_f32."""
+        ...
 
     def arguments(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
         """Call the C function rm_unitsglue_arguments."""
+        ...
 
     def arguments_f32(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
         """Call the C function rm_unitsglue_arguments_f32."""
+        ...
 
     def find_argument(krate: str, function: str, variant: str, name: str) -> Argument:
         """Call the C function rm_unitsglue_find_argument."""
+        ...
 
     def find_argument_f32(krate: str, function: str, variant: str, name: str) -> Argument:
         """Call the C function rm_unitsglue_find_argument_f32."""
+        ...
 
     def check_argument(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument."""
+        ...
 
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
+        ...
 
     @_dataclass(frozen=True, slots=True)
     class TableResult:
