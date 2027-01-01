@@ -15,7 +15,7 @@ TOKEN = re.compile(
     r"|(?P<char>(?:b)?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[^\n])|[^'\\\n])')"
     r"|(?P<base>0(?:x[0-9a-fA-F_]+|o[0-7_]+|b[01_]+)(?:[iu][0-9]+|usize|isize)?)"
     r"|(?P<number>[0-9][0-9_]*(?:\.[0-9][0-9_]*|\.(?![.\w]))?"
-    r"(?:[eE][+-]?[0-9][0-9_]*)?(?:f32|f64|[iu][0-9]+|usize|isize)?)"
+    r"(?:[eE][+-]?_*[0-9][0-9_]*)?(?:f32|f64|[iu][0-9]+|usize|isize)?)"
     r"|(?P<word>[^\W\d]\w*)"
 )
 MARK = re.compile(r"^(cited|exact-ok)(-begin|-end)?\s*:(.*)$")
@@ -57,8 +57,18 @@ def is_decimal(token: str) -> bool:
     """Distinguish floats from integers, including suffixed floats."""
     return (
         "." in token
-        or re.search(r"[eE][+-]?[0-9]", token) is not None
+        or re.search(r"[eE][+-]?_*[0-9]", token) is not None
         or token.endswith(("f32", "f64"))
+    )
+
+
+def is_tuple_field(masked: list[str], start: int) -> bool:
+    """Recognize a field dot across whitespace and comments, excluding range dots."""
+    position = start - 1
+    while position >= 0 and masked[position].isspace():
+        position -= 1
+    return (
+        position >= 0 and masked[position] == "." and (position == 0 or masked[position - 1] != ".")
     )
 
 
@@ -79,13 +89,8 @@ def scan(text: str) -> tuple[str, list[Item]]:
             masked[start:end] = ["\n" if c == "\n" else " " for c in text[start:end]]
         if kind == "comment":
             items.append(Item(kind, token[2:].strip(), line))
-        elif kind == "number" and is_decimal(token):
-            # A dot immediately before a number denotes a tuple field, except after a range.
-            tuple_field = (
-                text[max(0, start - 1) : start] == "." and text[max(0, start - 2) : start] != ".."
-            )
-            if not tuple_field:
-                items.append(Item(kind, token, line))
+        elif kind == "number" and is_decimal(token) and not is_tuple_field(masked, start):
+            items.append(Item(kind, token, line))
         line += text.count("\n", start, end)
         position = end
     return "".join(masked), items
@@ -166,7 +171,8 @@ def passing_cases() -> tuple[str, ...]:
         "7; 0xFF; 0b1; 0o7; 1_000; 0usize; 1_isize",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
         '"0.1"; // 0.1\n/* 0.1 /* 0.1 */ 0.1 */ r#"0.3"#',
-        "3f64 + 2_f32 + 1_000.5",
+        "3f64 + 2_f32 + 1_000.5; 1e_3; 0.1e_1",
+        "pair . /* nested /* 0.1 */ */ 0.1; pair. 1.0",
         "#[cfg(test)]\n0.3",
         "fn f<'a>(x: &'a f64) {}",
         r"'x'; '\n'; '\u{30}'; b'0'; 2.0",
@@ -183,6 +189,10 @@ def failing_cases() -> tuple[str, ...]:
         "0.1_f64",
         "0.1f32",
         "1e-7",
+        "1e-_7",
+        '"0.1"; 0.2',
+        'r###"0.1"###; 0.2',
+        "/* outer /* inner */ end */\n0.1",
         "2.5e-3",
         "3.1_41",
         "1_000.1",
