@@ -262,15 +262,25 @@ fn last_language_functions_have_bindings_or_documented_reasons() -> io::Result<(
     success(&checker(root, &[])?);
     for (language, functions) in [
         ("csharp", &["convert_table", "stats_merge"][..]),
-        ("fortran", &["bulk_shape", "convert_table", "summary_merge"][..]),
+        (
+            "fortran",
+            &["bulk_shape", "convert_table", "summary_merge"][..],
+        ),
         ("java", &["convert_table"][..]),
         ("matlab", &["convert_table", "summary_merge"][..]),
         ("r", &["convert_table", "summary_merge"][..]),
     ] {
         let path = root.join(format!("tools/language_gaps/{language}.txt"));
-        let gaps = if path.is_file() { fs::read_to_string(path)? } else { String::new() };
+        let gaps = if path.is_file() {
+            fs::read_to_string(path)?
+        } else {
+            String::new()
+        };
         for function in functions {
-            assert!(!gaps.lines().any(|line| line == *function), "{language}: {function}");
+            assert!(
+                !gaps.lines().any(|line| line == *function),
+                "{language}: {function}"
+            );
         }
     }
     Ok(())

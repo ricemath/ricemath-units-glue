@@ -4,3 +4,4 @@ Regenerate gap lists and run focused language and parity checks; full gate belon
 Confirmed existing C# and Java table exclusions; merge bindings need name documentation. Implement table calls for Fortran, MATLAB and R and the Fortran bulk shape query.
 Fortran replay test failed on absent table type and bulk-shape binding, as expected. Added native table wrappers for Fortran and R; MATLAB next.
 MATLAB replay failed on the missing public table helper. Added native MEX table command and helper; Fortran tests also check mixed rows, empty input, length mismatch and atomic whole-call failure.
+All ten target gaps removed by the generator, with no checker weakening. MATLAB table replay passed; parity and native language suites are running.
