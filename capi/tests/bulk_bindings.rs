@@ -206,6 +206,9 @@ mode, package_dir = sys.argv[1], sys.argv[2]
 sys.path.insert(0, package_dir)
 if mode == "nonumpy":
     sys.modules["numpy"] = None
+if mode == "kinds-nopandas":
+    sys.modules["pandas"] = None
+    mode = "kinds"
 import pyrmathunitsglue as p
 D = lambda xs: array.array("d", xs)
 if mode == "batch":
@@ -479,10 +482,10 @@ fn input_kinds_give_equal_arrays_and_status() {
         let Some(out) = drive("kinds", compiled, "") else {
             return;
         };
-        if out.contains("EQUAL") {
-            continue;
-        }
-        panic!("unexpected output: {out}");
+        assert!(
+            matches!(out.trim(), "EQUAL 3" | "NOPANDAS\nEQUAL 2"),
+            "unexpected output: {out}"
+        );
     }
 }
 
