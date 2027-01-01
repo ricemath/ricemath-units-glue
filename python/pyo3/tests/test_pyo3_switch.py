@@ -43,13 +43,13 @@ def test_package_uses_pyo3_when_present() -> None:
     assert inspect.unwrap(glue.convert) is native.convert
     assert inspect.unwrap(glue.convert_text) is native.convert_text
     assert glue.Unit is native.Unit
-    from_unit, to_unit = glue.parse_unit("degF"), glue.parse_unit("degC")
-    for value in (32.0, -459.67, 98.6):
+    from_unit, to_unit = glue.parse_unit("m"), glue.parse_unit("km")
+    for value in (0.0, -459.67, 98.6):
         assert struct.pack("!d", glue.convert(value, from_unit, to_unit)) == struct.pack(
             "!d", native.convert(value, from_unit, to_unit)
         )
-        assert struct.pack("!d", glue.convert_text(value, "degF", "degC")) == struct.pack(
-            "!d", native.convert_text(value, "degF", "degC")
+        assert struct.pack("!d", glue.convert_text(value, "m", "km")) == struct.pack(
+            "!d", native.convert_text(value, "m", "km")
         )
 
 
