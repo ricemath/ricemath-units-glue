@@ -1,0 +1,15 @@
+namespace ricemath_units_glue
+
+test "wide carry borrow largest and division" {
+    let max = Wide { hi: 18446744073709551615, lo: 18446744073709551615 }
+    let one = wide(1)
+    assert wadd(Wide { hi: 0, lo: 18446744073709551615 }, one) == .Some(Wide { hi: 1, lo: 0 })
+    assert wadd(max, one) == .None
+    assert wsub(Wide { hi: 1, lo: 0 }, one) == Wide { hi: 0, lo: 18446744073709551615 }
+    assert wmul(max, one) == .Some(max)
+    assert wmul(max, wide(2)) == .None
+    assert wdivrem(max, wide(3)) == (Wide { hi: 6148914691236517205, lo: 6148914691236517205 }, wide(0))
+    assert wdivrem(max, max) == (one, wide(0))
+    assert wdivrem(Wide { hi: 1, lo: 0 }, wide(7)) == (wide(2635249153387078802), wide(2))
+    assert wdivrem(max, Wide { hi: 9223372036854775808, lo: 0 }) == (one, Wide { hi: 9223372036854775807, lo: 18446744073709551615 })
+}
