@@ -36,7 +36,7 @@ priv fn verify(table: str) -> bool {
     ok && total == 102
 }
 
-pub fn main() -> i32 fails { std.sys.IoError, std.Malformed } {
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let table = if args.len() == 1 { std.sys.Fs.read_text(args[0])? } else { "" }
