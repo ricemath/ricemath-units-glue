@@ -346,8 +346,8 @@ mod statistics_languages {
 
     #[test]
     fn documents_name_the_statistics_call_and_the_missing_lists() {
-        // Given the documents, then each names the statistics call, and COBOL and Excel
-        // list the statistics names as missing.
+        // Given the documents, then supported languages name their statistics calls,
+        // COBOL lists its gaps, and Excel explains its cell API exclusions.
         for rel in ["docs/pages/functions.md", "README.md", "CHANGELOG.md"] {
             let page = text(rel);
             for name in ["CallBatchStats", "callBatchStats", "statistics"] {
@@ -355,13 +355,22 @@ mod statistics_languages {
             }
         }
         let coverage = text("docs/language-coverage.md");
-        for language in ["COBOL", "Excel"] {
+        for language in ["COBOL"] {
             for name in ["call_batch_stats", "stats_merge"] {
                 assert!(
                     coverage.contains(&format!("| {language} | {name} | missing")),
                     "{language} {name}"
                 );
             }
+        }
+        for (name, reason) in [("call_batch_stats", "record"), ("stats_merge", "opaque")] {
+            let prefix = format!("| excel | {name} | ");
+            assert!(
+                coverage
+                    .lines()
+                    .any(|line| line.starts_with(&prefix) && line.contains(reason)),
+                "{prefix}"
+            );
         }
         if super::root().join("perl").is_dir() {
             let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");

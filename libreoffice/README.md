@@ -71,6 +71,8 @@ first cell.
 | `UNITSGLUE_ARGUMENTS` | krate, fn, variant | List the stated arguments in table order. |
 | `UNITSGLUE_FIND_ARGUMENT` | krate, fn, variant, name | Find one stated argument. |
 | `UNITSGLUE_CHECK_ARGUMENT` | argument, unit | Check a caller unit against a stated argument. |
+| `UNITSGLUE_BULK_FIND` | name | Find the id of a bulk function by its exact name. |
+| `UNITSGLUE_BULK_SHAPE` | functionId | Read the packed column counts of a bulk function. |
 
 Not offered:
 - `CONVERT_TEXT_U`: the C header has no function rm_unitsglue_convert_text_u

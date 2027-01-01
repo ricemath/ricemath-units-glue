@@ -63,6 +63,8 @@ Not in this language: convert_slice, converter
 
 | Function | What it does |
 |---|---|
+| [`UNITSGLUE.BULK_FIND`](#bulk_find) | Bulk function id from its exact name. |
+| [`UNITSGLUE.BULK_SHAPE`](#bulk_shape) | Packed bulk input and output column counts. |
 | [`UNITSGLUE.PRODUCT`](#product) | Unit from two units multiplied. |
 | [`UNITSGLUE.QUOTIENT`](#quotient) | Unit from one unit divided by another. |
 | [`UNITSGLUE.POWER`](#power) | Unit raised to a whole-number power. |
@@ -409,6 +411,35 @@ All numbers use double precision. There is no single-precision function in Excel
 - **Errors:** `#VALUE!` when your unit measures another kind of thing than the argument. `#NUM!` when the exact map is too large.
 - **Example:** Put `=UNITSGLUE.FIND_ARGUMENT(...)` in `A1`, and `=UNITSGLUE.CHECK_ARGUMENT(A1#,"K")` in another cell.
 - **Method:** It computes the conversion from your unit to the stated unit of the argument.
+
+
+### `BULK_FIND`
+
+`UNITSGLUE.BULK_FIND` reads bulk metadata.
+
+- **In plain words:** Finds a bulk function id by its exact name. This is metadata; it does not run a bulk call.
+- **Call:** `=UNITSGLUE.BULK_FIND(name)`
+- **Inputs:** `name` is `convert`, `convert_u` or `factor_value` (case sensitive).
+- **Result:** The numeric id, or -1 when the name is unknown.
+- **Example:** `=UNITSGLUE.BULK_FIND("convert")` returns 0.
+- **Method:** Looks up the name in the bulk ABI table.
+
+### `BULK_SHAPE`
+
+`UNITSGLUE.BULK_SHAPE` reads bulk column counts.
+
+- **In plain words:** Reads the number of input and output columns for a bulk function id.
+- **Call:** `=UNITSGLUE.BULK_SHAPE(functionId)`
+- **Inputs:** `functionId` is an unsigned 32-bit integer, such as the result of `UNITSGLUE.BULK_FIND`.
+- **Result:** Input count plus 256 times output count. An unknown id gives -1.
+- **Errors:** `#NUM!` for a fractional, negative, nonfinite or out-of-range id.
+- **Example:** `=UNITSGLUE.BULK_SHAPE(0)` returns 259 (three inputs and one output).
+- **Method:** Reads column counts from the bulk ABI table.
+
+Bulk execution and table conversion return records with several result columns and per-row status.
+The cell API exposes the individual conversion functions instead. Running summaries require opaque
+blocks or handles with a lifetime tied to the module instance; those are not worksheet values.
+The exact exclusions are listed in [language coverage](language-coverage.md).
 
 ## Errors
 

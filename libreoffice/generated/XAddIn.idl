@@ -18,5 +18,7 @@ interface XUnitsGlue {
     sequence< sequence< any > > arguments( [in] any krate, [in] any functionName, [in] any variant );
     sequence< sequence< any > > findArgument( [in] any krate, [in] any functionName, [in] any variant, [in] any name );
     sequence< sequence< any > > checkArgument( [in] any argument, [in] any unit );
+    any bulkFind( [in] any name );
+    any bulkShape( [in] any functionId );
 };
 }; }; };

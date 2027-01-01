@@ -70,15 +70,39 @@ fn each_language_has_the_full_table() {
 
 #[test]
 fn later_languages_list_the_names_as_missing() {
-    // Given COBOL and Excel, then each lists each bulk function as missing.
+    // Given COBOL, then it lists each bulk function as missing.
     let page = text("docs/language-coverage.md");
-    for (dir, language) in [("cobol", "COBOL"), ("excel", "Excel")] {
+    for (dir, language) in [("cobol", "COBOL")] {
         if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(dir).is_dir() {
             continue;
         }
         for f in BULK_FUNCTIONS {
             let row = format!("| {language} | {} | missing", f.name);
             assert!(page.contains(&row), "{row}");
+        }
+    }
+    // Given Excel's cell API, then bulk records and opaque summaries have explicit exclusions.
+    if PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("excel")
+        .is_dir()
+    {
+        for (name, reason) in [
+            ("call_batch", "record"),
+            ("call_batch_stats", "record"),
+            ("convert_table", "record"),
+            ("stats_merge", "opaque"),
+            ("summary_init", "opaque"),
+            ("summary_merge", "opaque"),
+            ("summary_count", "opaque"),
+            ("summary_failed", "opaque"),
+            ("summary_mean", "opaque"),
+            ("summary_std_dev", "opaque"),
+            ("summary_min", "opaque"),
+            ("summary_max", "opaque"),
+        ] {
+            let prefix = format!("| excel | {name} | ");
+            let row = page.lines().find(|line| line.starts_with(&prefix));
+            assert!(row.is_some_and(|line| line.contains(reason)), "{prefix}");
         }
     }
 }

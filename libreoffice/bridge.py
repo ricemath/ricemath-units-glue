@@ -183,7 +183,7 @@ def _number(value: object, name: str) -> float:
 
 def _integer(value: object, name: str, low: int = _I32_MIN, high: int = _I32_MAX) -> int:
     n = _number(value, name)
-    if math.isnan(n) or n != int(n) or not low <= n <= high:
+    if not math.isfinite(n) or n != int(n) or not low <= n <= high:
         kind = "INVALID_INPUT"
         raise Failure(kind, name)
     return int(n)
@@ -552,6 +552,18 @@ def _table() -> ModuleType:
     return importlib.import_module("unitsglue_table")
 
 
+def bulk_find(name: object) -> int:
+    """Return the native bulk function id, or -1 for an unknown exact name."""
+    raw = _bytes(name, "name")
+    return load().rm_unitsglue_bulk_find(ctypes.c_char_p(raw), ctypes.c_size_t(len(raw)))
+
+
+def bulk_shape(function: object) -> int:
+    """Return the packed native column counts, or -1 for an unknown unsigned id."""
+    identifier = _integer(function, "function", 0, 2**32 - 1)
+    return load().rm_unitsglue_bulk_shape(ctypes.c_uint32(identifier))
+
+
 def call(method: str, *args: object) -> object:
     """Call a function by its method name; Calc gives None for a left out argument.
 
@@ -576,6 +588,8 @@ def _invoke(method: str, args: tuple[object, ...]) -> object:
 
 
 _DISPATCH = {
+    "bulkFind": bulk_find,
+    "bulkShape": bulk_shape,
     "product": product,
     "quotient": quotient,
     "power": power,

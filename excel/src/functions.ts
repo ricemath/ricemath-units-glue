@@ -269,3 +269,34 @@ export function check_argument(argument: Row, unit: UnitInput): Row {
   );
 }
 export { signatureArguments as arguments };
+
+// The ids and column counts are the bulk ABI defined by src/bulk.rs.
+const bulkEntries = [
+  { name: "convert", inputs: 3, outputs: 1 },
+  { name: "convert" + "_u", inputs: 4, outputs: 2 },
+  { name: "factor_value", inputs: 1, outputs: 1 },
+];
+
+/**
+ * Find the id of a bulk function by its exact name.
+ * @customfunction BULK_FIND
+ * @param name Exact bulk function name; see BULK_FIND in the guide.
+ * @returns Bulk function id, or -1 for an unknown name.
+ */
+export function bulk_find(name: string): number {
+  return bulkEntries.findIndex((entry): boolean => entry.name === name);
+}
+
+/**
+ * Read the packed column counts of a bulk function.
+ * @customfunction BULK_SHAPE
+ * @param functionId Bulk function id as an unsigned 32-bit integer.
+ * @returns Input count plus 256 times output count, or -1 for an unknown id.
+ */
+export function bulk_shape(functionId: number): number {
+  return call((): number => {
+    integer(functionId, "function", 0, 4294967295);
+    const entry = bulkEntries.at(functionId);
+    return entry ? entry.inputs + 256 * entry.outputs : -1;
+  });
+}

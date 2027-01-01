@@ -8,6 +8,8 @@ declare const CustomFunctions: {
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
 export const registrations = {
+  BULK_FIND: functions.bulk_find,
+  BULK_SHAPE: functions.bulk_shape,
   PRODUCT: functions.product,
   QUOTIENT: functions.quotient,
   POWER: functions.power,
