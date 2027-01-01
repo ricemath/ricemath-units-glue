@@ -65,11 +65,34 @@ priv fn replay_hex(v: u64, width: u64) -> str {
     }
     out
 }
+priv fn replay_unit(u: Unit) -> str {
+    "${replay_dims(u.dimension())};${replay_frac(u.factor())};${u.pi()};${replay_frac(u.offset())};${replay_hex(u.value().to_bits(), 16)}"
+}
+// Construct accessor inputs through the same exact map as Rust algebra::conversion.
+priv fn replay_conversion(from: Unit, to: Unit) -> Conversion fails { Error } {
+    if from.dimension() != to.dimension() { fail Error.DimensionMismatch { from: from.dimension(), to: to.dimension() } }
+    let ratio = div(from.factor(), to.factor())?
+    let pi = exponent(from.pi().to_i64() - to.pi().to_i64())?
+    if pi != 0 && (from.is_affine() || to.is_affine()) { fail Error.NoValue { reason: "the zero point of the conversion is not rational" } }
+    let zero = mul(to.offset(), to.factor())?
+    let zero = div(zero, from.factor())?
+    conversion_parts(ratio, pi, sub(zero, from.offset())?)
+}
+priv fn replay_bits(s: str) -> u64 fails { Error } {
+    let n: u64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let d = if b >= 48 && b <= 57 { b - 48 } else if b >= 97 && b <= 102 { b - 87 } else { fail invalid("table", "invalid bits") }
+        n = (n << 4) | d.to_u64()
+    }
+    n
+}
 priv fn replay_value(name: str, args: str) -> str fails { Error } {
     let a = args.split(";")
     let arity = match name {
         "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
-        "Dimension.pow_ratio" => 3u64
+        "Dimension.pow_ratio" | "Unit.new" => 3u64
+        "Conversion.ratio" | "Conversion.pi" | "Conversion.zero" | "unit.factor_value" | "unit.factor_value_f32" | "ldexp" | "ldexp_f32" => 2u64
         _ => 1u64
     }
     if a.len() != arity { fail invalid("table", "wrong argument count") }

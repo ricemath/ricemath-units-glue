@@ -56,7 +56,7 @@ pub struct Conversion {
     pi: i32 = 0,
     zero: Fraction = Fraction {}
 }
-priv fn Conversion.new(ratio: Fraction, pi: i32, zero: Fraction) -> Conversion { Conversion { ratio, pi, zero } }
+priv fn conversion_parts(ratio: Fraction, pi: i32, zero: Fraction) -> Conversion { Conversion { ratio, pi, zero } }
 pub fn Conversion.ratio(c: Conversion) -> Fraction { c.ratio }
 pub fn Conversion.pi(c: Conversion) -> i32 { c.pi }
 pub fn Conversion.zero(c: Conversion) -> Fraction { c.zero }
