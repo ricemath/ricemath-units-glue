@@ -1,0 +1,1 @@
+- COBOL: the 14 bulk, summary and table functions have rows with a technical reason in `docs/language-coverage.md`; they leave the COBOL gap list.

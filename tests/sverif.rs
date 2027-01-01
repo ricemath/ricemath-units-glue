@@ -540,7 +540,18 @@ fn recheck_report_and_followup_contract() {
         assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
         assert_ne!(fields[3].trim(), "");
     }
-    let marker: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    // Preserve the historical grade contract without assigning a grade to these repairs.
+    let history = report
+        .split("## Open-finding repair dispositions")
+        .next()
+        .unwrap();
+    let marker: Vec<_> = history
+        .trim_end()
+        .lines()
+        .last()
+        .unwrap()
+        .split_whitespace()
+        .collect();
     assert_eq!(marker.len(), 4);
     assert_eq!(marker[0], "SVERIF:");
     assert!(["A", "B", "C", "D", "F"].contains(&marker[1]));
@@ -553,6 +564,11 @@ fn recheck_report_and_followup_contract() {
 
 fn check_followup_contract(grade: &str) {
     let followups = include_str!("../docs/sverif/followups.md");
+    let followups = followups
+        .split("## Repair dispositions for the open findings")
+        .next()
+        .unwrap()
+        .trim_end();
     if grade == "A" {
         assert_eq!(followups, "No follow-up rows: grade A.\n");
     } else {
@@ -2470,8 +2486,8 @@ fn r3_3_c_and_go_items_map_to_example_or_gap() {
     names.dedup();
     assert_eq!(
         names.len(),
-        52,
-        "17 pairs, six helpers, ten statistics functions and two table functions"
+        56,
+        "17 pairs, six helpers, ten statistics functions, two table functions and four number forms"
     );
     for name in names {
         let row = r3_3_row(report, "### C public-item example map", name);
@@ -2558,4 +2574,156 @@ fn r3_3_fixture_row_tolerance_matches_spec_bound() {
     let exact = include_str!("fixtures/exact.tsv");
     let header = exact.lines().find(|l| l.starts_with("function\t")).unwrap();
     assert_eq!(header, "function\targs\terror\tvalue\tx");
+}
+
+#[test]
+fn repaired_range_and_precision_documentation() {
+    // Given the two range gaps and C precision gap, when read, then their limits are explicit.
+    let prefix = include_str!("../src/table.rs");
+    assert!(prefix.contains("not validated against"));
+    let float = include_str!("../src/float.rs");
+    assert!(float.contains("at or above `2^MANTISSA_DIGITS`"));
+    let c = include_str!("../docs/c-api.md");
+    for phrase in [
+        "staged rounding",
+        "ties to even",
+        "cached `double`",
+        "source unit",
+    ] {
+        assert!(c.contains(phrase), "missing C precision policy: {phrase}");
+    }
+}
+
+#[test]
+fn repaired_binding_item_checklists() {
+    // Given all scalar binding items, when audited, then each has a units checklist entry.
+    for page in ["perl", "matlab", "excel", "excel-xll"] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("docs/{page}.md"));
+        let text = std::fs::read_to_string(path).unwrap();
+        let (_, checklist) = text.split_once("**Item units checklist**").unwrap();
+        for name in [
+            "product",
+            "quotient",
+            "power",
+            "root",
+            "factor_value",
+            "conversion",
+            "convert",
+            "convert_exact",
+            "format_base",
+            "symbol_of",
+            "find_unit",
+            "find_prefix",
+            "parse_unit",
+            "convert_text",
+            "arguments",
+            "find_argument",
+            "check_argument",
+        ] {
+            let name = if page.starts_with("excel") {
+                name.to_uppercase()
+            } else {
+                name.to_string()
+            };
+            assert!(checklist.contains(&format!("`{name}`")), "{page}: {name}");
+        }
+    }
+}
+
+#[test]
+fn repaired_c_and_go_examples_have_no_gaps() {
+    // Given the audited example maps, when inspected, then every entry is a compiling example.
+    let report = include_str!("../docs/sverif/report.md");
+    for heading in [
+        "### C public-item example map",
+        "### Go public-item example map",
+    ] {
+        let (_, section) = report.split_once(heading).unwrap();
+        let section = section.split("\n### ").next().unwrap();
+        assert!(!section.contains("| gap:"), "{heading} still has a gap");
+    }
+}
+
+#[test]
+fn repaired_core_item_examples() {
+    // Given the named core example gaps, when reading item docs, then executable examples exist.
+    for (file, declarations) in [
+        (
+            "dimension.rs",
+            vec![
+                "pub struct Dimension",
+                "pub const BASE_COUNT",
+                "pub const BASE_UNITS",
+            ],
+        ),
+        (
+            "unit.rs",
+            vec![
+                "pub struct Unit",
+                "pub struct Conversion",
+                "pub const MAX_UNIT_PI",
+            ],
+        ),
+        (
+            "table.rs",
+            vec![
+                "pub enum Kind",
+                "pub enum Role",
+                "pub struct UnitDef",
+                "pub struct Prefix",
+                "pub struct Argument",
+            ],
+        ),
+        ("error.rs", vec!["pub enum Error"]),
+        (
+            "float.rs",
+            vec!["pub trait Float", "pub const MAX_PI_POWER"],
+        ),
+        ("batch.rs", vec!["pub struct Converter"]),
+        (
+            "lib.rs",
+            vec![
+                "pub const VERSION",
+                "pub use generated::signatures::ARGUMENTS",
+                "pub use generated::units",
+            ],
+        ),
+        ("rational.rs", vec!["pub use num_core::Fraction"]),
+    ] {
+        let source =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file))
+                .unwrap();
+        for declaration in declarations {
+            let (before, _) = source.split_once(&format!("\n{declaration}")).unwrap();
+            let docs = before.rsplit("\n\n").next().unwrap();
+            assert!(docs.contains("/// # Examples"), "{file}: {declaration}");
+            assert!(docs.contains("/// ```"), "{file}: {declaration}");
+        }
+    }
+}
+
+#[test]
+fn repaired_followups_cover_every_open_statement() {
+    // Given the open/skipped report statements, when followups are read, then each has a disposition.
+    let text = include_str!("../docs/sverif/followups.md");
+    let (_, repairs) = text
+        .split_once("## Repair dispositions for the open findings")
+        .unwrap();
+    for id in [
+        "D6.1", "D6.2", "D6.3", "D6.4", "D6.5", "D6.6", "D1.13", "D7.7",
+    ] {
+        let rows: Vec<_> = repairs
+            .lines()
+            .filter(|line| line.starts_with('|') && line.contains(id))
+            .collect();
+        assert!(!rows.is_empty(), "missing {id}");
+        for row in rows {
+            assert!(
+                row.contains("repaired:")
+                    || row.contains("cannot be closed")
+                    || row.contains("factory must run"),
+                "no disposition: {id}"
+            );
+        }
+    }
 }
