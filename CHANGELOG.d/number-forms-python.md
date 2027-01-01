@@ -1,0 +1,1 @@
+- Python: `convert` and `convert_text` take an `int`, a `Fraction` or a `numpy.float32` and pick the integer, ratio or `f32` form from the type (`python/README.md`, section Number types).

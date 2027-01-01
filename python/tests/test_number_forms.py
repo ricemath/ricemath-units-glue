@@ -76,7 +76,7 @@ def test_a_denominator_of_zero_and_a_bool_are_refused() -> None:
     with pytest.raises(ZeroDivisionError):
         Fraction(1, 0)
     with pytest.raises(TypeError):
-        call("convert_text", bool(len("a")))
+        call("convert_text", bool(int("1")))
 
 
 def test_a_value_above_the_range_of_f32_is_an_error() -> None:
