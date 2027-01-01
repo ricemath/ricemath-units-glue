@@ -1,0 +1,39 @@
+namespace ricemath_units_glue
+
+test "unit construction accessors and conversion parts" {
+    let r = raw(wide(127), wide(5000))
+    let d = Dimension.new(0, 1, 0, 0, 0, 0, 0)
+    let u = Unit.new(d, r, 0) catch { _ => { assert false; return } }
+    assert u.dimension() == d
+    assert u.factor() == r
+    assert u.pi() == 0
+    assert u.offset() == Fraction {}
+    assert u.value().to_bits() == 0x3f9a027525460aa6
+    assert !u.is_affine()
+    assert Unit.one().factor() == raw(wide(1), wide(1))
+    let c = Conversion.new(r, 1, r)
+    assert c.ratio() == r && c.pi() == 1 && c.zero() == r
+}
+
+test "unit rejects factors before pi and preserves reasons" {
+    let d = Dimension {}
+    let zero = Unit.new(d, Fraction {}, 5) catch { e => {
+        assert e == invalid("factor", "must be greater than 0")
+        return
+    } }
+    assert zero.value() == 0.0
+    assert false
+}
+
+test "unit pi range errors and scaled values at both precisions" {
+    let one = raw(wide(1), wide(1))
+    assert (factor_value(one, 1) catch { _ => 0.0 }).to_bits() == pi_powers_f64()[9].to_bits()
+    assert (factor_value_f32(one, 1) catch { _ => 0.0f32 }).to_bits() == pi_powers_f32()[9].to_bits()
+    assert (scaled_value_f32(one, -8) catch { _ => 0.0f32 }) > 0.0f32
+    let v = factor_value_f32(one, -5) catch { e => {
+        assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }
+        return
+    } }
+    assert v == 0.0f32
+    assert false
+}
