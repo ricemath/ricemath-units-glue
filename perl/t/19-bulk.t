@@ -236,6 +236,68 @@ $wrong->{limits}[0]{limit} = 9;
 fails( sub { stats_merge( $part_a, $wrong ) }, 'different limits rejected' );
 is( $part_a, $whole, 'rejected merge is atomic' );
 
+# Given replayed bulk outputs, when summarized and merged, then independent moments agree.
+my ($reference)   = $replay{'bulk_run64()'} =~ m/\[([^]]+)\]/xms;
+my @reference     = map { 0 + $_ } split /,\s*/xms, $reference;
+my $replayed      = summary_init();
+my $replayed_part = summary_init();
+call_batch_stats( 0, [ [ 310.7, -45.3 ], [ 1, 2 ], [ 2, 1 ] ],
+    undef, undef, { rows => 2, statistics => [ { summary => $replayed } ] } );
+call_batch_stats( 0, [ [0.77], [3], [3] ],
+    undef, undef, { rows => 1, first_row => 2, statistics => [ { summary => $replayed_part } ] } );
+summary_merge( $replayed, $replayed_part );
+my $reference_mean = 0;
+$reference_mean += $_ / @reference for @reference;
+my $reference_m2 = 0;
+$reference_m2 += ( $_ - $reference_mean )**2 for @reference;
+is( summary_count($replayed),  scalar @reference, 'replayed summary count' );
+is( summary_failed($replayed), 0,                 'replayed summary failed' );
+ok( abs( summary_mean($replayed) - $reference_mean ) < 1e-10, 'replayed summary mean' );
+ok( abs( summary_std_dev($replayed) - sqrt( $reference_m2 / ( @reference - 1 ) ) ) < 1e-10,
+    'replayed summary deviation' );
+is( summary_min($replayed), [ 1, $reference[1] ], 'replayed summary min' );
+is( summary_max($replayed), [ 0, $reference[0] ], 'replayed summary max' );
+
+# Given malformed statistics anywhere, when rejected, then prior columns stay unchanged.
+@out    = (71);
+@status = (72);
+fails(
+    sub {
+        call_batch_stats( 2, [ [1] ], [ \@out ], \@status,
+            { rows => 1, statistics => [ { summary => summary_init(), limits => 'bad' } ] } );
+    },
+    'bad limits rejected'
+);
+fails(
+    sub {
+        call_batch_stats(
+            2,
+            [ [1] ],
+            [ \@out ],
+            \@status,
+            {   rows       => 1,
+                statistics => [
+                    {   summary => summary_init(),
+                        groups  => { ids => [ 0, 99 ], summaries => [ summary_init() ] }
+                    }
+                ]
+            }
+        );
+    },
+    'group id outside current chunk is still validated'
+);
+is( \@out,    [71], 'malformed statistics leave outputs unchanged' );
+is( \@status, [72], 'malformed statistics leave status unchanged' );
+my $bad_value_and_unit = convert_table( [$inf], ['nope'], 'm' );
+is( $bad_value_and_unit->{errors}[0]->kind,
+    'UnknownUnit', 'source parse error precedes value error' );
+my $all_bad = summary_init();
+call_batch_stats( 2, [ [-1] ], undef, undef,
+    { rows => 1, statistics => [ { summary => $all_bad } ] } );
+is( summary_failed($all_bad),                  1,        'all failed summary count' );
+is( summary_mean($all_bad),                    undef,    'all failed mean is absent' );
+is( summary_merge( summary_init(), $summary ), $summary, 'merging into empty copies all fields' );
+
 # Given the stats replay with no requested parts, when called, then values and statuses match.
 @out    = ( 0, 0 );
 @status = ( 0, 0 );

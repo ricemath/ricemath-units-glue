@@ -197,7 +197,13 @@ sub _check_stats {
             || ref $h->{counts} ne 'ARRAY'
             || !@{ $h->{counts} };
     }
-    if ( my $g = $s->{groups} ) {
+    _check_groups( $s->{groups}, $first, $rows );
+    return;
+}
+
+sub _check_groups {
+    my ( $groups, $first, $rows ) = @_;
+    if ( my $g = $groups ) {
         _invalid( 'groups', 'must be a hash reference' ) if ref $g ne 'HASH';
         _invalid( 'groups', 'ids and summaries must be arrays' )
             if ref $g->{ids} ne 'ARRAY' || ref $g->{summaries} ne 'ARRAY';
