@@ -1,0 +1,1 @@
+- Gate: a Blood step checks the native packages, tests and replays the Rust table bit for bit; it fails when `blood` is missing.

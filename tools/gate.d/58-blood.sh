@@ -1,25 +1,44 @@
 step "Blood: native numbers, check, tests and lint (offline)"
 command -v blood >/dev/null 2>&1 || { printf 'MISSING TOOL: blood\n' >&2; exit 1; }
-# Always copy sources afresh; compiler stores and prior test verdicts stay out.
+python3 -I tools/blood_rules.py .
+# Always start fresh: the folder, the compiler store and earlier test verdicts stay out.
 python3 -I - <<'PY_BLOOD'
 from pathlib import Path
 import shutil
 
-work = Path("target/blood/work")
-if work.exists():
-    shutil.rmtree(work)
-shutil.copytree("blood", work, ignore=shutil.ignore_patterns(".blood"))
+root = Path("target/blood")
+if root.exists():
+    shutil.rmtree(root)
+root.mkdir(parents=True)
+shutil.copytree("blood", root / "work", ignore=shutil.ignore_patterns(".blood"))
 PY_BLOOD
+expected_tests=$(python3 -I tools/blood_rules.py . --count)
 (
     cd target/blood/work
     ulimit -v 8388608
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood --version
     nice -n 10 blood check
-    nice -n 10 blood test --engine native
+    nice -n 10 blood test --engine native > ../test.out 2>&1 || { cat ../test.out; exit 1; }
+    cat ../test.out
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check-program
 )
+python3 -I - "$expected_tests" <<'PY_COUNT'
+import re
+import sys
+from pathlib import Path
+
+want = int(sys.argv[1])
+lines = Path("target/blood/test.out").read_text(encoding="utf-8").splitlines()
+summary = [x for x in lines if re.search(r"\bpicked=", x)]
+found = re.fullmatch(
+    r"ok listed=\d+ picked=(\d+) executed=(\d+) passed=(\d+) failed=0 skipped=0 refused=0",
+    summary[-1].strip(),
+) if summary else None
+if want == 0 or not found or {int(g) for g in found.groups()} != {want}:
+    raise SystemExit(f"Blood test summary is missing or wrong (want {want}): {summary}")
+PY_COUNT
 
 nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table > target/blood/table.tsv
 nice -n 10 cargo test --offline --locked -j 2 --example blood_table
