@@ -121,6 +121,7 @@ Each function returns a value and an `error`. Pass units by pointer. The type se
 | [`ParseUnit`](#parseunit) | Read a unit expression such as `kg*m/s^2`. |
 | [`Convert`](#convert) | Convert a float value between two units. |
 | [`ConvertExact`](#convertexact) | Convert a `Rational` value exactly. |
+| [`ConvertTable`](#converttable) | Convert rows with individual unit texts to one target unit. |
 | [`ConvertText`](#converttext) | Convert a float value between two unit texts. |
 | [`FormatBase`](#formatbase) | Write a dimension as text. |
 | [`SymbolOf`](#symbolof) | Get the symbol of a unit, if it has one. |
@@ -141,7 +142,7 @@ Unit symbols are case sensitive. A unit with a zero point, such as `degC`, is an
 
 Not in this language: converter, ratio, zero, apply, convert_slice
 
-The Go package has no batch functions. To convert many numbers, call `Convert` in a loop.
+For many numbers, use `CallBatch` with unit indices or `ConvertTable` with unit texts.
 
 ### `Product`
 
@@ -756,6 +757,43 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 `factor_value` on a whole column with one call; the loop is inside the library. `BulkFind(name)` gives the function id.
 A column of length 1 is used for every row. A bad row is NaN with its status code (`StatusInvalidInput` and the
 other `Status` constants); a call of a wrong shape returns a `*BulkError`. See `docs/guide/bulk-data.md`.
+
+### Statistics and bulk shapes
+
+`BulkFunctions()` returns each function's `ID`, `Name`, `Inputs` and `Outputs`.
+The lengths of `Inputs` and `Outputs` give the shape (`bulk_shape` in C).
+`NewBulkStats(columns)` makes empty running summaries, one per result column.
+Pass them to `CallBatchStats(function, inputs, outputs, status, stats, firstRow)`;
+`firstRow` is the first row's index in the whole input when processing chunks.
+Read a column with `stats.Column(i)`: `Count`, `Failed`, `Mean`, `StdDev`,
+`Min`, `MinRow`, `Max` and `MaxRow` are its named fields. Failed rows are
+counted and excluded from the other statistics. Undefined statistics are NaN;
+undefined extreme row indices are 0. `StdDev` is the sample standard deviation.
+`MergeBulkStats(a, b)` returns joined statistics without changing its inputs,
+or nil if the column counts differ. For one summary, use one column.
+
+### `ConvertTable`
+
+- **In plain words:** Converts rows with different unit texts to one target unit and reports each failed row.
+- **Call:** `func ConvertTable[T Float](values []T, fromUnits []string, toUnit string, out []T, rowErrors []error) (TableSummary, error)`
+- **Inputs:** `values` and their `fromUnits` texts; the target `toUnit`; caller-owned `out` and `rowErrors` slices. All slices have the same length. Empty input is valid.
+- **Result:** `TableSummary` has `Converted`, `Failed`, `FirstFailed` (a zero-based index, or -1 when none failed) and the target `Dimension`. A good row clears its error; a bad row writes NaN and its error.
+- **Errors:** Checks `fromUnits` length, target text, `out` length and `rowErrors` length in that order. A call error leaves both buffers unchanged. Invalid source text, nonfinite values, dimension mismatch or overflow fail only their row.
+- **Example:**
+
+```go
+out, rowErrors := make([]float64, 3), make([]error, 3)
+summary, err := unitsglue.ConvertTable([]float64{12, 3, 250}, []string{"in", "ft", "cm"}, "m", out, rowErrors)
+fmt.Println(err, summary.Converted, summary.Failed, summary.FirstFailed)
+fmt.Printf("%.4f %.4f %.4f\n", out[0], out[1], out[2])
+```
+
+```text
+<nil> 3 0 -1
+0.3048 0.9144 2.5000
+```
+
+- **Method:** Parses the target once and reuses consecutive equal source texts, then calls `Convert` for each parsed row. Affine temperatures follow the scalar conversion rules.
 
 ## Technical notes
 

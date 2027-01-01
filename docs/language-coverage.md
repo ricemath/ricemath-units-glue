@@ -97,3 +97,13 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| go | bulk_shape | the name is BulkFunctions; each BulkFunction has Inputs and Outputs whose lengths give the shape |
+| go | stats_merge | the name is MergeBulkStats |
+| go | summary_count | the name is BulkStats.Column(i).Count |
+| go | summary_failed | the name is BulkStats.Column(i).Failed |
+| go | summary_init | the name is NewBulkStats; use one column for one summary |
+| go | summary_max | the name is BulkStats.Column(i).Max and BulkStats.Column(i).MaxRow |
+| go | summary_mean | the name is BulkStats.Column(i).Mean |
+| go | summary_merge | the name is MergeBulkStats; use one column for one summary |
+| go | summary_min | the name is BulkStats.Column(i).Min and BulkStats.Column(i).MinRow |
+| go | summary_std_dev | the name is BulkStats.Column(i).StdDev |
