@@ -3,3 +3,4 @@ I will preserve existing implementations and document aliases when they already 
 I will add missing Perl behavior and focused tests if required, then regenerate the Perl gaps list.
 I will run focused gate checks only; the factory owns the full gate run.
 - 2027-01-01T00:07:18Z launcher: no commit for 61 s; 93 s elapsed. Files changed so far: docs/worker-notes/demand-ef4d837fb4f84510a04aab7c89e3b7ed.md.
+Inspection found no existing aliases for the fourteen functions; implement pure-Perl bulk/table/statistics APIs and replay existing plain API data.
