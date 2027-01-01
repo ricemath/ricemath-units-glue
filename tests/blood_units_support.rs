@@ -18,6 +18,25 @@ const FILES: [&str; 8] = [
     "package",
 ];
 
+fn contains_identifier(body: &str, identifier: &str) -> bool {
+    body.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .any(|token| token == identifier)
+}
+
+#[test]
+fn native_boundary_check_matches_whole_identifiers() {
+    let affine = "pub fn Unit.is_affine(u: Unit) -> bool { !wz(u.offset.num) }";
+    assert!(!contains_identifier(affine, "ffi"));
+    assert!(!contains_identifier("external ffi_helper _ffi ffi2", "ffi"));
+    assert!(!contains_identifier("external extern_helper _extern extern2", "extern"));
+    for declaration in ["ffi: []", "Package { ffi: [] }", "ffi"] {
+        assert!(contains_identifier(declaration, "ffi"));
+    }
+    for declaration in ["extern fn call()", "extern service Native", "extern"] {
+        assert!(contains_identifier(declaration, "extern"));
+    }
+}
+
 #[test]
 fn support_modules_have_native_boundaries() {
     for name in FILES {
@@ -25,8 +44,8 @@ fn support_modules_have_native_boundaries() {
         let Some(body) = text(&format!("blood/units_glue/{name}.{ext}")) else {
             return;
         };
-        assert!(!body.contains("extern"), "{name}: extern");
-        assert!(!body.contains("ffi"), "{name}: ffi");
+        assert!(!contains_identifier(&body, "extern"), "{name}: extern");
+        assert!(!contains_identifier(&body, "ffi"), "{name}: ffi");
         for call in [
             "exp", "ln", "pow", "sin", "cos", "tan", "cbrt", "hypot", "erf", "atan2",
         ] {
