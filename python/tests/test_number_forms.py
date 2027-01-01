@@ -3,10 +3,12 @@
 
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import numpy as np
-import pyrmathunitsglue as glue
 import pytest
+
+import pyrmathunitsglue as glue
 
 ROOT = Path(__file__).resolve().parents[2]
 EXACT = 2**53 + 1
@@ -19,7 +21,7 @@ def rows() -> list[dict[str, str]]:
     return [dict(zip(head, line.split("\t"), strict=False)) for line in lines[1:]]
 
 
-def call(name: str, value: object) -> object:
+def call(name: str, value: Any) -> object:
     """Call `convert` or `convert_text` with the example of the list, the value replaced."""
     if name == "convert":
         return glue.convert(value, glue.parse_unit("m"), glue.parse_unit("km"))
@@ -50,7 +52,7 @@ def test_each_form_matches_the_plain_function(name: str) -> None:
     assert call(name, int(EXAMPLE[name])) == plain
     assert call(name, Fraction(int(EXAMPLE[name]))) == plain
     single = call(name, np.float32(EXAMPLE[name]))
-    assert isinstance(single, np.float32)
+    assert type(single) is np.float32
     args = (glue.parse_unit("m"), glue.parse_unit("km")) if name == "convert" else ("m", "km")
     assert single == np.float32(SINGLE[name](EXAMPLE[name], *args))
 

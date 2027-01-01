@@ -30,7 +30,7 @@ def _layer(name: str) -> object:
 
 
 def _exact_call(
-    name: str, value: int | Fraction, arguments: list[object], kinds: list[object]
+    name: str, value: int | Fraction, arguments: list[Any], kinds: list[Any]
 ) -> float:
     """Call the C `_ratio` (Fraction) or `_i64` (int) form and return the rounded `float`."""
     native, errors = cast("Any", _layer("_native")), cast("Any", _layer("_errors"))
@@ -60,7 +60,7 @@ def _exact_call(
     return out.value
 
 
-def _units(from_: object, to: object) -> tuple[list[object], list[object]]:
+def _units(from_: object, to: object) -> tuple[list[Any], list[Any]]:
     """Return the C arguments and their types for two `Unit` records."""
     native, functions = (
         cast("Any", _layer("_native")),
@@ -74,9 +74,9 @@ def _units(from_: object, to: object) -> tuple[list[object], list[object]]:
     return arguments, [unit, unit]
 
 
-def _texts(from_: str, to: str) -> tuple[list[object], list[object]]:
+def _texts(from_: object, to: object) -> tuple[list[Any], list[Any]]:
     """Return the C arguments and their types for two unit texts."""
-    a, b = from_.encode(), to.encode()
+    a, b = cast("str", from_).encode(), cast("str", to).encode()
     return [a, len(a), b, len(b)], [ct.c_char_p, ct.c_size_t, ct.c_char_p, ct.c_size_t]
 
 
@@ -93,7 +93,7 @@ def accept_forms(
             raise TypeError(message)
         single = _f32_type()
         if single is not None and isinstance(value, single):
-            return single(f32(float(cast("float", value)), from_, to))
+            return single(f32(cast("float", value), from_, to))
         if isinstance(value, int | Fraction):
             arguments, kinds = prepare(from_, to)
             return _exact_call(name, value, arguments, kinds)
