@@ -28,7 +28,10 @@ fn native_boundary_check_matches_whole_identifiers() {
     let affine = "pub fn Unit.is_affine(u: Unit) -> bool { !wz(u.offset.num) }";
     assert!(!contains_identifier(affine, "ffi"));
     assert!(!contains_identifier("external ffi_helper _ffi ffi2", "ffi"));
-    assert!(!contains_identifier("external extern_helper _extern extern2", "extern"));
+    assert!(!contains_identifier(
+        "external extern_helper _extern extern2",
+        "extern"
+    ));
     for declaration in ["ffi: []", "Package { ffi: [] }", "ffi"] {
         assert!(contains_identifier(declaration, "ffi"));
     }
