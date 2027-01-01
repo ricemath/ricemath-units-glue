@@ -453,7 +453,7 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 
 ### C public-item example map (D6.5 C part)
 
-Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate, or to a named gap with the test file that exercises it.
+Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate.
 `tests/sverif.rs` `r3_3_c_and_go_items_map_to_example_or_gap` reads the header, docs/go.md and each named file. It fails on a missing item, a false example or a false exercise file.
 Units, ranges, failures and precision of these items are in the binding text audit and the core checklist above (D6.1, D6.2, D6.4).
 
@@ -473,10 +473,10 @@ Units, ranges, failures and precision of these items are in the binding text aud
 | rm_unitsglue_convert_text_f32 | capi/examples/example.c |
 | rm_unitsglue_convert_table | capi/examples/example.c |
 | rm_unitsglue_convert_table_f32 | capi/examples/example.c |
-| rm_unitsglue_convert_ratio | gap: scalar form; exercised by capi/tests/number_forms.rs |
-| rm_unitsglue_convert_i64 | gap: scalar form; exercised by capi/tests/number_forms.rs |
-| rm_unitsglue_convert_text_ratio | gap: scalar form; exercised by capi/tests/number_forms.rs |
-| rm_unitsglue_convert_text_i64 | gap: scalar form; exercised by capi/tests/number_forms.rs |
+| rm_unitsglue_convert_ratio | capi/examples/example.c |
+| rm_unitsglue_convert_i64 | capi/examples/example.c |
+| rm_unitsglue_convert_text_ratio | capi/examples/example.c |
+| rm_unitsglue_convert_text_i64 | capi/examples/example.c |
 | rm_unitsglue_error_kind | capi/examples/example.c |
 | rm_unitsglue_error_kind_name | capi/examples/example.c |
 | rm_unitsglue_factor_value | capi/examples/example.c |

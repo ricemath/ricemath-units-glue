@@ -97,6 +97,32 @@ static int scalar_examples_f32(void)
     return 1;
 }
 
+/* Ratio and integer inputs use the same checked conversion as double inputs. */
+static int number_form_examples(void)
+{
+    RmUnitsglueUnit metre = {0};
+    RmUnitsglueUnit kilometre = {0};
+    RmUnitsglueErrorDetail detail = {0};
+    const rm_ratio ratio = {1000, 2};
+    double expected = 0.0;
+    double value = 0.0;
+
+    if (!checked(rm_unitsglue_find_unit((const uint8_t *)"m", 1, &metre, &detail)) ||
+        !checked(rm_unitsglue_parse_unit((const uint8_t *)"km", 2, &kilometre, &detail)) ||
+        !checked(rm_unitsglue_convert(500.0, &metre, &kilometre, &expected, &detail))) { return 0; }
+    if (!checked(rm_unitsglue_convert_ratio(ratio, &metre, &kilometre, &value, &detail)) ||
+        value != expected) { return 0; }
+    if (!checked(rm_unitsglue_convert_i64(500, &metre, &kilometre, &value, &detail)) ||
+        value != expected) { return 0; }
+    if (!checked(rm_unitsglue_convert_text_ratio(ratio, (const uint8_t *)"m", 1,
+                                                (const uint8_t *)"km", 2, &value, &detail)) ||
+        value != expected) { return 0; }
+    if (!checked(rm_unitsglue_convert_text_i64(500, (const uint8_t *)"m", 1,
+                                              (const uint8_t *)"km", 2, &value, &detail)) ||
+        value != expected) { return 0; }
+    return 1;
+}
+
 /* Whole-column calls use unit-table indices, not repeated text parsing. */
 static int column_examples(void)
 {
@@ -148,7 +174,8 @@ static int column_examples(void)
 
 int main(void)
 {
-    if (!scalar_examples_f64() || !scalar_examples_f32() || !column_examples()) { return EXIT_FAILURE; }
+    if (!scalar_examples_f64() || !scalar_examples_f32() ||
+        !number_form_examples() || !column_examples()) { return EXIT_FAILURE; }
     RmUnitsglueUnit foot = {0};
     RmUnitsglueUnit metre = {0};
     RmUnitsglueUnit force = {0};
