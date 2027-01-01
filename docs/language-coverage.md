@@ -104,47 +104,34 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
-| go | convert_ratio | the forms of this language come with its own task |
-| go | convert_i64 | the forms of this language come with its own task |
-| go | convert_text_ratio | the forms of this language come with its own task |
-| go | convert_text_i64 | the forms of this language come with its own task |
-| ada | convert_ratio | the forms of this language come with its own task |
-| ada | convert_i64 | the forms of this language come with its own task |
-| ada | convert_text_ratio | the forms of this language come with its own task |
-| ada | convert_text_i64 | the forms of this language come with its own task |
-| r | convert_ratio | the forms of this language come with its own task |
-| r | convert_i64 | the forms of this language come with its own task |
-| r | convert_text_ratio | the forms of this language come with its own task |
-| r | convert_text_i64 | the forms of this language come with its own task |
-| java | convert_ratio | the forms of this language come with its own task |
-| java | convert_i64 | the forms of this language come with its own task |
-| java | convert_text_ratio | the forms of this language come with its own task |
-| java | convert_text_i64 | the forms of this language come with its own task |
-| csharp | convert_ratio | the forms of this language come with its own task |
-| csharp | convert_i64 | the forms of this language come with its own task |
-| csharp | convert_text_ratio | the forms of this language come with its own task |
-| csharp | convert_text_i64 | the forms of this language come with its own task |
-| fortran | convert_ratio | the forms of this language come with its own task |
-| fortran | convert_i64 | the forms of this language come with its own task |
-| fortran | convert_text_ratio | the forms of this language come with its own task |
-| fortran | convert_text_i64 | the forms of this language come with its own task |
-| cobol | convert_ratio | the forms of this language come with its own task |
-| cobol | convert_i64 | the forms of this language come with its own task |
-| cobol | convert_text_ratio | the forms of this language come with its own task |
-| cobol | convert_text_i64 | the forms of this language come with its own task |
-| perl | convert_ratio | the forms of this language come with its own task |
-| perl | convert_i64 | the forms of this language come with its own task |
-| perl | convert_text_ratio | the forms of this language come with its own task |
-| perl | convert_text_i64 | the forms of this language come with its own task |
-| matlab | convert_ratio | the forms of this language come with its own task |
-| matlab | convert_i64 | the forms of this language come with its own task |
-| matlab | convert_text_ratio | the forms of this language come with its own task |
-| matlab | convert_text_i64 | the forms of this language come with its own task |
-| excel | convert_ratio | the forms of this language come with its own task |
-| excel | convert_i64 | the forms of this language come with its own task |
-| excel | convert_text_ratio | the forms of this language come with its own task |
-| excel | convert_text_i64 | the forms of this language come with its own task |
-| excel-xll | convert_ratio | the forms of this language come with its own task |
-| excel-xll | convert_i64 | the forms of this language come with its own task |
-| excel-xll | convert_text_ratio | the forms of this language come with its own task |
-| excel-xll | convert_text_i64 | the forms of this language come with its own task |
+| csharp | convert_table | It gives a record of several results; the single functions that it joins are in this language (see csharp/README.md). |
+| csharp | stats_merge | the name is BulkStatistics.Merge; C# exposes summary-only statistics, merged through the C summary merge. |
+| fortran | summary_merge | the name is rm_stats_merge; it merges the summary together with the requested limits and histogram. |
+| go | bulk_shape | the name is BulkFunctions; each BulkFunction has Inputs and Outputs whose lengths give the shape |
+| go | stats_merge | the name is MergeBulkStats |
+| go | summary_count | the name is BulkStats.Column(i).Count |
+| go | summary_failed | the name is BulkStats.Column(i).Failed |
+| go | summary_init | the name is NewBulkStats; use one column for one summary |
+| go | summary_max | the name is BulkStats.Column(i).Max and BulkStats.Column(i).MaxRow |
+| go | summary_mean | the name is BulkStats.Column(i).Mean |
+| go | summary_merge | the name is MergeBulkStats; use one column for one summary |
+| go | summary_min | the name is BulkStats.Column(i).Min and BulkStats.Column(i).MinRow |
+| go | summary_std_dev | the name is BulkStats.Column(i).StdDev |
+| java | convert_table | It gives a record of several results; the single functions that it joins are in this language (see java/README.md). |
+| matlab | summary_merge | the name is ricemath_unitsglue_merge_statistics; it merges the summary together with the requested limits and histogram. |
+| r | summary_merge | the name is merge_statistics; it merges the summary together with the requested limits and histogram. |
+| cobol | bulk_find | the id it returns is only used by call_batch, which COBOL cannot call (see call_batch); a function that has no caller has no use in COBOL |
+| cobol | bulk_shape | the shape it returns is only used by call_batch, which COBOL cannot call (see call_batch) |
+| cobol | call_batch | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell  <<cut 13 chars by kit>>
+| cobol | call_batch_stats | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL <<cut 93 chars by kit>>
+| cobol | convert_table | the call takes an array of pointers to unit texts (`const uint8_t *const *`) and fills a summary record; COBOL has no pointer-to-pointer argument form, and the single convert function that it joins is in this langu <<cut 5 chars by kit>>
+| cobol | stats_merge | the statistics structure holds pointers to limits, histogram edges and groups in the layout of the C struct; COBOL cannot declare that layout |
+| cobol | summary_count | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_failed | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_init | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_max | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_mean | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_merge | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_min | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_std_dev | the summary is an opaque caller-owned block with the 
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 5851 bytes)
