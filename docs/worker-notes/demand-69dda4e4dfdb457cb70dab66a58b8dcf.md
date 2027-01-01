@@ -8,3 +8,6 @@ All ten target gaps removed by the generator, with no checker weakening. MATLAB 
 Fortran scalar/table replay passed (506 rows); full suite needed its measured-data environment. Fixed page wording and MATLAB line length; mw-test requires --full for Rust selection.
 Fortran suite and seven Rust parity tests passed. R exposed a null allocation for an empty source array; allocated a sentinel slot. Fixing MEX pointer casts required by clang-tidy.
 R empty-array allocation fixed; strict MEX casts fixed. MATLAB package test overlapped source edits, so its source-tree timestamp check must be rerun without writes. Added installed table-helper coverage.
+Fortran suite passed: 506 ordinary rows, 1875 measured rows, bulk and statistics tests. R package installed and all testthat files passed, including table replay and edge cases.
+MATLAB suite passed after source edits stopped: 3662 ordinary rows, 1875 measured rows, bulk statistics, table replay and installed-package table coverage. C# suite passed, including 3662 replay rows and merge checks.
+Parity checker, self-test and C exports checks passed. Base comparison removed exactly 2/3/1/2/2 names from C#/Fortran/Java/MATLAB/R lists and added none. Rust parity: 7 passed; focused language lint, page check, fixture manifest and rustfmt passed. Full gate is reserved for factory merge tests.
