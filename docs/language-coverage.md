@@ -107,6 +107,16 @@ finished functions.
 | csharp | convert_table | It gives a record of several results; the single functions that it joins are in this language (see csharp/README.md). |
 | csharp | stats_merge | the name is BulkStatistics.Merge; C# exposes summary-only statistics, merged through the C summary merge. |
 | fortran | summary_merge | the name is rm_stats_merge; it merges the summary together with the requested limits and histogram. |
+| go | bulk_shape | the name is BulkFunctions; each BulkFunction has Inputs and Outputs whose lengths give the shape |
+| go | stats_merge | the name is MergeBulkStats |
+| go | summary_count | the name is BulkStats.Column(i).Count |
+| go | summary_failed | the name is BulkStats.Column(i).Failed |
+| go | summary_init | the name is NewBulkStats; use one column for one summary |
+| go | summary_max | the name is BulkStats.Column(i).Max and BulkStats.Column(i).MaxRow |
+| go | summary_mean | the name is BulkStats.Column(i).Mean |
+| go | summary_merge | the name is MergeBulkStats; use one column for one summary |
+| go | summary_min | the name is BulkStats.Column(i).Min and BulkStats.Column(i).MinRow |
+| go | summary_std_dev | the name is BulkStats.Column(i).StdDev |
 | java | convert_table | It gives a record of several results; the single functions that it joins are in this language (see java/README.md). |
 | matlab | summary_merge | the name is ricemath_unitsglue_merge_statistics; it merges the summary together with the requested limits and histogram. |
 | r | summary_merge | the name is merge_statistics; it merges the summary together with the requested limits and histogram. |
