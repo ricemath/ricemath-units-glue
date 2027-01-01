@@ -1,14 +1,9 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
 arguments_f32
-bulk_find
-bulk_shape
-call_batch
-call_batch_stats
 check_argument_f32
 conversion_f32
 convert_exact_f32
 convert_f32
-convert_table
 convert_table_f32
 convert_text_f32
 convert_text_u_f32
@@ -24,14 +19,4 @@ power_f32
 product_f32
 quotient_f32
 root_f32
-stats_merge
-summary_count
-summary_failed
-summary_init
-summary_max
-summary_mean
-summary_merge
-summary_min
-summary_std_dev
 symbol_of_f32
-version

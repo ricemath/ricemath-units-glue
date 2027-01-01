@@ -1,0 +1,65 @@
+product(&u("m"), &u("kg"))	Ok(Unit { dimension: Dimension { exponents: [1, 1, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+product(&u("km"), &u("mm"))	Ok(Unit { dimension: Dimension { exponents: [0, 2, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+quotient(&u("m"), &u("s"))	Ok(Unit { dimension: Dimension { exponents: [0, 1, -1, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+quotient(&u("lbf"), &u("in^2"))	Ok(Unit { dimension: Dimension { exponents: [1, -1, -2, 0, 0, 0, 0] }, factor: Fraction { num: 8896443230521, den: 1290320000 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 6894.757293168362 })
+power(&u("ft"), 3)	Ok(Unit { dimension: Dimension { exponents: [0, 3, 0, 0, 0, 0, 0] }, factor: Fraction { num: 55306341, den: 1953125000 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 0.028316846592 })
+power(&u("s"), -2)	Ok(Unit { dimension: Dimension { exponents: [0, 0, -2, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+root(&u("m^2"), 2)	Ok(Unit { dimension: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+root(&u("ft^3"), 3)	Ok(Unit { dimension: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }, factor: Fraction { num: 381, den: 1250 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 0.3048 })
+factor_value::<f64>(&u("ft"))	Ok(0.3048)
+factor_value::<f64>(&u("psi"))	Ok(6894.757293168362)
+factor_value::<f32>(&u("mi"))	Ok(1609.344)
+conversion(&u("ft"), &u("m"))	Ok(Conversion { ratio: Fraction { num: 381, den: 1250 }, pi: 0, zero: Fraction { num: 0, den: 1 } })
+conversion(&u("degF"), &u("K"))	Ok(Conversion { ratio: Fraction { num: 5, den: 9 }, pi: 0, zero: Fraction { num: -45967, den: 100 } })
+conversion(&u("m"), &u("s"))	Err(DimensionMismatch { from: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }, to: Dimension { exponents: [0, 0, 1, 0, 0, 0, 0] } })
+convert(310.7_f64, &u("ft"), &u("m"))	Ok(94.70136000000001)
+convert(-45.3_f64, &u("degC"), &u("degF"))	Ok(-49.53999999999999)
+convert(0.37_f32, &u("psi"), &u("kPa"))	Ok(2.5510602)
+convert_exact(Fraction::new(7, 3).unwrap(), &u("ft"), &u("in"))	Ok(Fraction { num: 28, den: 1 })
+convert_text(12.34_f64, "mi/h", "m/s")	Ok(5.516473599999999)
+convert_text(98.6_f32, "degF", "degC")	Ok(37.0)
+convert_text(1.0_f64, "m", "s")	Err(DimensionMismatch { from: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }, to: Dimension { exponents: [0, 0, 1, 0, 0, 0, 0] } })
+converter::<f64>(&u("ft"), &u("m"))	Ok(Converter { ratio: 0.3048, zero: 0.0 })
+converter64.ratio()	0.5555555555555556
+converter64.zero()	-459.67
+converter64.apply(98.6)	Ok(310.15)
+converter32.apply(3.7)	Ok(1.12776)
+values	[94.70136000000001, -13.80744, 0.0374904]
+format_base(u("N").dimension(), &mut buffer).map(str::to_string)	Ok("kg*m*s^-2")
+symbol_of(&u("kg"))	Ok("kg")
+symbol_of(&u("m^2"))	Err(InvalidInput { name: "u", reason: "no unit of the table is equal" })
+find_unit("ft")	Ok(Unit { dimension: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }, factor: Fraction { num: 381, den: 1250 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 0.3048 })
+find_unit("nope")	Err(UnknownUnit { position: 0 })
+find_prefix("k")	Ok(Prefix { symbol: "k", name: "kilo", exponent: 3 })
+find_prefix("zz")	Err(UnknownUnit { position: 0 })
+parse_unit("kg*m/s^2")	Ok(Unit { dimension: Dimension { exponents: [1, 1, -2, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 })
+parse_unit("m^(")	Err(Syntax { position: 2, reason: "an integer exponent is expected" })
+arguments("ricemath-psychro", "calc_from_rel_hum", "ip")	Ok([Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Input, name: "t_dry_bulb", stated: "degF", expression: "degF", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 1, 0, 0] }, factor: Fraction { num: 5, den: 9 }, pi: 0, offset: Fraction { num: 45967, den: 100 }, value: 0.5555555555555556 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Input, name: "rel_hum", stated: "1", expression: "1", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Input, name: "pressure", stated: "psi", expression: "psi", unit: Unit { dimension: Dimension { exponents: [1, -1, -2, 0, 0, 0, 0] }, factor: Fraction { num: 8896443230521, den: 1290320000 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 6894.757293168362 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "hum_ratio", stated: "lb/lb", expression: "lb/lb", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "t_wet_bulb", stated: "degF", expression: "degF", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 1, 0, 0] }, factor: Fraction { num: 5, den: 9 }, pi: 0, offset: Fraction { num: 45967, den: 100 }, value: 0.5555555555555556 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "t_dew_point", stated: "degF", expression: "degF", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 1, 0, 0] }, factor: Fraction { num: 5, den: 9 }, pi: 0, offset: Fraction { num: 45967, den: 100 }, value: 0.5555555555555556 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "vap_pres", stated: "psi", expression: "psi", unit: Unit { dimension: Dimension { exponents: [1, -1, -2, 0, 0, 0, 0] }, factor: Fraction { num: 8896443230521, den: 1290320000 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 6894.757293168362 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "moist_air_enthalpy", stated: "Btu/lb", expression: "Btu/lb", unit: Unit { dimension: Dimension { exponents: [0, 2, -2, 0, 0, 0, 0] }, factor: Fraction { num: 2326, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 2326.0 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "moist_air_volume", stated: "ft3/lb", expression: "ft^3/lb", unit: Unit { dimension: Dimension { exponents: [-1, 3, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1769802912, den: 28349523125 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 0.06242796057614461 } }, Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Output, name: "degree_of_saturation", stated: "1", expression: "1", unit: Unit { dimension: Dimension { exponents: [0, 0, 0, 0, 0, 0, 0] }, factor: Fraction { num: 1, den: 1 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 1.0 } }])
+arguments("no", "no", "no")	Err(InvalidInput { name: "krate", reason: "not in the signature table" })
+find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "pressure")	Ok(Argument { krate: "ricemath-psychro", function: "calc_from_rel_hum", variant: "ip", role: Input, name: "pressure", stated: "psi", expression: "psi", unit: Unit { dimension: Dimension { exponents: [1, -1, -2, 0, 0, 0, 0] }, factor: Fraction { num: 8896443230521, den: 1290320000 }, pi: 0, offset: Fraction { num: 0, den: 1 }, value: 6894.757293168362 } })
+check_argument(&ARGUMENTS[0], &u("K"))	Ok(Conversion { ratio: Fraction { num: 9, den: 5 }, pi: 0, zero: Fraction { num: 45967, den: 180 } })
+u("ft").dimension()	Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] }
+u("ft").factor()	Fraction { num: 381, den: 1250 }
+u("degF").offset()	Fraction { num: 45967, den: 100 }
+u("degC").is_affine()	true
+u("rad").pi()	0
+u("ft").value()	0.3048
+conversion(&u("ft"), &u("m")).map(|c| (c.ratio(), c.pi(), c.zero()))	Ok((Fraction { num: 381, den: 1250 }, 0, Fraction { num: 0, den: 1 }))
+rational::from_int(-7)	Ok(Fraction { num: -7, den: 1 })
+rational::mul(Fraction::new(7, 3).unwrap(), Fraction::new(-5, 11).unwrap())	Ok(Fraction { num: -35, den: 33 })
+rational::div(Fraction::new(7, 3).unwrap(), Fraction::new(-5, 11).unwrap())	Ok(Fraction { num: -77, den: 15 })
+rational::sub(Fraction::new(7, 3).unwrap(), Fraction::new(5, 11).unwrap())	Ok(Fraction { num: 62, den: 33 })
+rational::recip(Fraction::new(-7, 3).unwrap())	Ok(Fraction { num: -3, den: 7 })
+rational::powi(Fraction::new(7, 3).unwrap(), -3)	Ok(Fraction { num: 27, den: 343 })
+u("N").dimension().is_dimensionless()	false
+u("rad").dimension().is_dimensionless()	true
+u("N").dimension().mul(u("m").dimension())	Ok(Dimension { exponents: [1, 2, -2, 0, 0, 0, 0] })
+u("N").dimension().div(u("m").dimension())	Ok(Dimension { exponents: [1, 0, -2, 0, 0, 0, 0] })
+u("N").dimension().powi(-2)	Ok(Dimension { exponents: [-2, -2, 4, 0, 0, 0, 0] })
+u("m^2").dimension().pow_ratio(1, 2)	Ok(Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] })
+u("m").dimension().pow_ratio(1, 0)	Err(InvalidInput { name: "q", reason: "must not be 0" })
+BULK_FUNCTIONS	[BulkFunction { id: 0, name: "convert", inputs: ["value", "from", "to"], outputs: ["result"] }, BulkFunction { id: 1, name: "convert_u", inputs: ["value", "std_dev", "from", "to"], outputs: ["value", "std_dev"] }, BulkFunction { id: 2, name: "factor_value", inputs: ["unit"], outputs: ["value"] }]
+bulk_run64()	(Ok(()), [310700.0, -0.0453, 0.77], [0, 0, 0])
+bulk_run32()	(Ok(()), [1.0, 1.0], [0, 0])
+table_run()	(Ok(TableSummary { converted: 2, failed: 1, first_failed: Some(1), dimension: Dimension { exponents: [0, 1, 0, 0, 0, 0, 0] } }), [94.70136000000001, NaN, 0.019558])
+stats_run()	(Ok(()), [1.0, 1.0], [0, 0])

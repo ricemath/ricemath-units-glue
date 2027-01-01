@@ -175,6 +175,20 @@ Not in this language: converter, ratio, zero, apply, convert_slice
 - `rm_detail_reason(detail)` gives the reason of an error.
 - `rm_text_of(t)` turns a text result into a Fortran string.
 
+### `rm_convert_table`
+
+`rm_convert_table(values, from, to, out, status, summary, detail)` converts an array of double
+precision values with one source unit text per row to one target unit text. All four arrays
+have the same length. A bad row gives NaN in `out` and its C error code in `status`.
+`type(rm_table_summary)` holds `converted`, `failed`, the target `dimension`, and the zero-based
+`first_failed` when `has_first_failed` is 1. A whole-call error leaves the outputs unchanged.
+
+### `rm_bulk_shape`
+
+`rm_bulk_shape(rm_bulk_find(name))` gives the number of inputs in the low byte and the number
+of outputs in the higher bytes. An unknown function id gives -1.
+`rm_stats_merge` also provides the summary merge, together with any limits and histogram.
+
 ## Release notes
 
 Newest first. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-units-glue/blob/main/CHANGELOG.md).

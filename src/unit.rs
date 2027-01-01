@@ -12,10 +12,25 @@ use crate::float::{Float, MAX_PI_POWER};
 use crate::rational::Fraction;
 
 /// The largest `|pi|` of a unit (the power of pi in its factor); design point G4.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::MAX_UNIT_PI, 4);
+/// ```
 pub const MAX_UNIT_PI: i32 = 4;
 
 /// A unit of measurement: exact and immutable. Make one with the unit table
 /// ([`crate::UNITS`]), the algebra ([`crate::algebra`]) or [`Unit::new`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Unit, Dimension, Fraction};
+/// let metre = Unit::new(Dimension::LENGTH, Fraction::ONE, 0)?;
+/// assert_eq!(metre.dimension(), Dimension::LENGTH);
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Unit {
     dimension: Dimension,
@@ -27,6 +42,13 @@ pub struct Unit {
 
 impl Unit {
     /// The unit 1 (a pure number).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_units_glue::{Unit, Dimension};
+    /// assert_eq!(Unit::ONE.dimension(), Dimension::DIMENSIONLESS);
+    /// ```
     pub const ONE: Self = Self::from_parts(
         Dimension::DIMENSIONLESS,
         Fraction::ONE,
@@ -228,6 +250,15 @@ pub(crate) fn scaled_value<T: Float>(r: Fraction, pi: i32) -> Result<T, Error> {
 
 /// The exact map from one unit to another: a value `v` in the first unit is
 /// `(v - zero) * ratio * pi^pi` in the second unit. Made by [`crate::algebra::conversion`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{conversion, Unit, Conversion, Fraction};
+/// let map: Conversion = conversion(&Unit::ONE, &Unit::ONE)?;
+/// assert_eq!(map.ratio(), Fraction::ONE);
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Conversion {
     ratio: Fraction,
