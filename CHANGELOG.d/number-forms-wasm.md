@@ -1,0 +1,1 @@
+- JavaScript: generate F32, Ratio and I64 forms from the shared number-form list, with checked bigint inputs and matching TypeScript declarations.

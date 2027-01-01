@@ -14,6 +14,14 @@ const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "ut
 const exports: Record<string, unknown> = functions;
 // A member that gives a record of several results has no cell function; the single functions that it joins are here.
 const unavailable: Record<string, string> = {
+  factorValueF32: "The worksheet functions use double precision numbers.",
+  convertF32: "The worksheet functions use double precision numbers.",
+  convertTextF32: "The worksheet functions use double precision numbers.",
+  convertTableF32: "The worksheet functions use double precision numbers and have no table result cell.",
+  convertRatio: "Office.js cells cannot carry bigint ratio parts.",
+  convertTextRatio: "Office.js cells cannot carry bigint ratio parts.",
+  convertI64: "Office.js cells cannot carry signed 64-bit bigint values.",
+  convertTextI64: "Office.js cells cannot carry signed 64-bit bigint values.",
   convertTable:
     "It gives a record of several results; the single functions that it joins are in this language.",
 };

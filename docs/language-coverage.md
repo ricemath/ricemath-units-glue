@@ -110,10 +110,6 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
-| wasm | convert_ratio | the forms of this language come with its own task |
-| wasm | convert_i64 | the forms of this language come with its own task |
-| wasm | convert_text_ratio | the forms of this language come with its own task |
-| wasm | convert_text_i64 | the forms of this language come with its own task |
 | go | convert_ratio | the forms of this language come with its own task |
 | go | convert_i64 | the forms of this language come with its own task |
 | go | convert_text_ratio | the forms of this language come with its own task |

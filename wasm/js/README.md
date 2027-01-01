@@ -565,12 +565,54 @@ A failed call throws `UnitsGlueError`, a subclass of `Error`. It has these field
 
 ## Number types
 
-- Exact integers are `bigint`. This holds for `f64` and for `f32`.
-- Exponents, roles and float values are `number`.
-- `f64` uses binary64. `f32` rounds float inputs and float operations to binary32. The returned `number` holds the widened binary32 result.
-- An input unit must have a zero offset. Use `convertText` for absolute temperature scales (`degC`, `degF`).
-- Use one instance for each thread or worker. Calls on one instance must not overlap.
-- Result records and arrays are frozen.
+Plain calls on `m.f64` take JavaScript numbers and return double precision results.
+The same calls on `m.f32` use single precision. Both objects also offer explicit
+`F32`, `Ratio` and `I64` endings selected from the shared number-form list.
+`F32` rounds each real input with `Math.fround` and uses the module's single
+precision arithmetic, including a single precision result. A value outside its
+range produces an error (or a row error for a table).
+
+```js
+console.log(m.f64.convertText(1000, 'm', 'km'));
+console.log(m.f64.convertTextF32(1000, 'm', 'km'));
+console.log(m.f64.convertTextI64(1000n, 'm', 'km'));
+console.log(m.f64.convertTextRatio({ num: 1000n, den: 1n }, 'm', 'km'));
+console.log(m.f64.convertTextRatio(1000n, 'm', 'km'));
+const exact = m.f64.convertExact({ num: 3n, den: 1n }, m.f64.findUnit('ft'), m.f64.findUnit('m'));
+console.log(exact.num, exact.den);
+```
+
+```text
+1
+1
+1
+1
+1
+1143n 1250n
+```
+
+`Ratio` accepts a `bigint` or `{ num, den }` with `bigint` parts; `I64` accepts a
+`bigint`. Each part must fit a signed 64-bit integer, and a denominator must not
+be zero. Rounded forms round a fractional input once to double precision and
+return a number, on either object. A whole input must fit double precision
+exactly: `9007199254740993n` (2^53 + 1) throws `UnitsGlueError`. The existing
+`convertExact` accepts and returns exact `{ num, den }` ratios with 128-bit parts.
+Use it when you need an exact result, including whole numbers above 2^53.
+
+Forms marked `-` in the shared list have no suffix here. Unit algebra, lookups,
+parsing, formatting and signature checks have no real inputs. Exact fraction
+operations already use bigint parts. `factorValue` has only the `F32` suffix
+because its Unit input stores exact definitions. `convertTable` has only the
+`F32` suffix: its existing table binding carries numbers, with row errors and
+one summary; it does not carry bigint or measured columns. Its values are
+rounded in JavaScript before one module call; this adds no core allocation.
+`converter` and `convert_slice` are not bound: the current module has no
+converter handle or caller-owned slice interface, so their single precision
+forms have no JavaScript member. `call_batch` and `call_batch_stats` have no
+suffix in the list; the present bulk binding carries Float64Array columns.
+`merge_statistics` takes structured statistics rather than real inputs.
+Measured scalar inputs keep the existing `{ value, stdDev }` calls on each
+precision object; the suffixes here describe plain numbers only.
 
 ## Accuracy
 
