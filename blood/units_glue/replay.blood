@@ -11,7 +11,7 @@ priv fn replay_integer(s: str) -> Wide fails { Error } {
         if digit < 48 || digit > 57 { fail invalid("table", "invalid integer") }
         let .Some(next) = wmul(v, wide(10)) else { fail too_large() }
         let d = wide((digit - 48).to_u64())
-        let sum = wadd(next, d)
+        let .Some(sum) = wadd(next, d) else { fail too_large() }
         if wless(sum, next) { fail too_large() }
         v = sum
     }
