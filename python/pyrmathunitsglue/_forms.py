@@ -29,9 +29,7 @@ def _layer(name: str) -> object:
     return importlib.import_module("." + name, __package__)
 
 
-def _exact_call(
-    name: str, value: int | Fraction, arguments: list[Any], kinds: list[Any]
-) -> float:
+def _exact_call(name: str, value: int | Fraction, arguments: list[Any], kinds: list[Any]) -> float:
     """Call the C `_ratio` (Fraction) or `_i64` (int) form and return the rounded `float`."""
     native, errors = cast("Any", _layer("_native")), cast("Any", _layer("_errors"))
     parts = (value.numerator, value.denominator) if isinstance(value, Fraction) else (value,)
