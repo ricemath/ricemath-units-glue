@@ -53,6 +53,15 @@ use crate::unit::Unit;
 ///
 /// Construction checks the units and coefficient range; [`Self::apply`] rejects
 /// nonfinite inputs and results.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Converter, Unit, converter};
+/// let map: Converter<f32> = converter(&Unit::ONE, &Unit::ONE)?;
+/// assert_eq!(map.apply(2.0)?, 2.0);
+/// # Ok::<(), ricemath_units_glue::Error>(())
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Converter<T> {
     ratio: T,

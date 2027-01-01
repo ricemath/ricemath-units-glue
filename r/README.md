@@ -392,6 +392,17 @@ Not in this language: converter, ratio, zero, apply, convert_slice. The function
 
 Also in this package: `unit_fields(u)` gives the parts of a unit, `exponents(u)` gives its seven exponents, and `unitsglue_version()` gives the version of the C library.
 
+### `convert_table`
+
+**In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call.
+
+`convert_table(values, from, to)` converts a numeric vector with one source unit text per
+value to one target unit text. It returns a list with `values`, `status`, `converted`,
+`failed`, `first_failed`, `dimension` and `has_first_failed`. A bad row has NaN in `values`
+and its C error code in `status`; other rows still convert. `first_failed` is zero-based,
+with NA when no row failed. A whole-call error raises `unitsglue_error`.
+`merge_statistics` also provides the summary merge, together with any limits and histogram.
+
 ## Release notes
 
 This version adds `convert_exact`, `arguments`, `find_argument` and `check_argument`.

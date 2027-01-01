@@ -33,6 +33,11 @@ function test_pkg()
     assert(~isempty(strfind(located, prefix)), 'installed package was not called');
     actual = ricemath.unitsglue.convert_text(3, 'ft', 'm');
     assert(actual, expected);
+    % Given the installed helper, when a table is converted, then it uses the installed gateway.
+    table = ricemath_unitsglue_convert_table([3, 1], {'ft', 'kg'}, 'm');
+    assert(table.values(1), expected);
+    assert(table.converted, 1);
+    assert(table.failed, 1);
     after = tree_stamp(root);
     assert(strcmp(before, after), 'package test wrote into the source tree');
 end

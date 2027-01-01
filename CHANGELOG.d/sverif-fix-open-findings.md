@@ -1,0 +1,1 @@
+- Repair independent verification documentation gaps: binding units checklists, Prefix and Float limits, C staged rounding, and compiling Rust, C and Go examples. Record unavailable source proof and the protected PLAN correction without assigning a grade. Numerical results are unchanged.

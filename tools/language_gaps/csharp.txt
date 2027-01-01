@@ -1,7 +1,5 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
-convert_table
 convert_table_f32
 convert_text_u_f32
 convert_u
 convert_u_f32
-stats_merge

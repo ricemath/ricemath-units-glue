@@ -8,7 +8,7 @@ This library changes a number from one [unit of measurement](https://en.wikipedi
 
 For R, see the [R page](https://github.com/ricemath/ricemath-units-glue/blob/main/r/README.md): it now has `convert_exact`, `arguments`, `find_argument` and `check_argument`, each with its units, errors and an example with its real output. The C library rejects degC and degF as unit objects, so use `convert_text` for them in R.
 
-Bulk call: one call for a whole column, in Rust, C, Python, R (`call_batch`), MATLAB (`ricemath_unitsglue_call_batch`) Fortran (`rm_bulk_convert`, `rm_bulk_convert_u`, `rm_bulk_factor_value`), Go (`CallBatch`), Java (`callBatch`) C# (`CallBatch`) and JavaScript (wasm) (`bulk.convert`, `bulk.convertU`, `bulk.factorValue`); see [the bulk guide](../guide/bulk-data.md). Statistics in the same call: R (`call_batch` with `summary`, `limits`, `histogram`), MATLAB (`ricemath_unitsglue_call_batch` with `'Summary'`), Fortran (`stats` of `rm_bulk_convert`), Go (`CallBatchStats`), Java (`callBatchStats`), C# (`CallBatch` with `statistics`) and JavaScript (wasm) (`bulk.convert` with `{ statistics: true }`). Ada, Perl, COBOL and Excel list the statistics names as missing.
+Bulk call: one call for a whole column, in Rust, C, Python, R (`call_batch`), MATLAB (`ricemath_unitsglue_call_batch`) Fortran (`rm_bulk_convert`, `rm_bulk_convert_u`, `rm_bulk_factor_value`), Go (`CallBatch`), Java (`callBatch`) C# (`CallBatch`) Perl (`call_batch`) and JavaScript (wasm) (`bulk.convert`, `bulk.convertU`, `bulk.factorValue`); see [the bulk guide](../guide/bulk-data.md). Statistics in the same call: R (`call_batch` with `summary`, `limits`, `histogram`), MATLAB (`ricemath_unitsglue_call_batch` with `'Summary'`), Fortran (`stats` of `rm_bulk_convert`), Go (`CallBatchStats`), Java (`callBatchStats`), C# (`CallBatch` with `statistics`) Perl (`call_batch_stats`) and JavaScript (wasm) (`bulk.convert` with `{ statistics: true }`). Ada offers `Bulk.Call_Batch`, `Bulk.Call_Batch_Stats`, the `Summary_*` accessors and `Stats_Merge`; `Whole_Task.Convert_Table` handles mixed unit texts. COBOL and Excel list the statistics names as missing.
 
 **What you can do with it:**
 
@@ -260,7 +260,7 @@ Examples, with `from` = `parse_unit("degF")` and `to` = `parse_unit("degC")`:
 - **Result:** A summary: `converted`, `failed`, `first_failed` and `dimension` (the dimension of the target unit). `out` has the converted values; a bad row has NaN and its error is in `errors`.
 - **It fails when:** `from_units`, `out` or `errors` has another length than `values`, or `to_unit` is not a valid unit. A bad row (a value that is not finite, a bad unit text, other dimension) does not stop the table.
 - **Method:** It parses `to_unit` one time, then calls `parse_unit` and `convert` for each row; a row text equal to the row before uses the parsed unit again.
-- **More detail:** This function is in Rust (module `whole_task`, not at the crate root), in C (`rm_unitsglue_convert_table`), in WebAssembly (`convertTable`) and in Python (`convert_table`). C, WebAssembly and Python take plain numbers; a caller with measured inputs uses `convert_text_u`, one call for each value. 12 in, 3 ft and 250 cm to `m` give 0.3048, 0.9144 and 2.5. Temperature units with an offset (`degF`, `degC`) work as in [convert_text](#convert_text).
+- **More detail:** This function is in Rust (module `whole_task`, not at the crate root), in C (`rm_unitsglue_convert_table`), in WebAssembly (`convertTable`), in Python (`convert_table`) and in Go (`ConvertTable`). Go returns `TableSummary` with `Converted`, `Failed`, `FirstFailed` (-1 when no row failed) and `Dimension`; it writes per-row errors to a caller-owned slice. Fortran (`rm_convert_table`), MATLAB/Octave (`ricemath_unitsglue_convert_table`) and R (`convert_table`) also expose the double precision table call with row statuses and a summary. C, WebAssembly and Python take plain numbers; a caller with measured inputs uses `convert_text_u`, one call for each value. 12 in, 3 ft and 250 cm to `m` give 0.3048, 0.9144 and 2.5. Temperature units with an offset (`degF`, `degC`) work as in [convert_text](#convert_text).
 - **How it fits:** For one value use [convert_text](#convert_text). For values with a standard deviation use [convert_table_u](#convert_table_u).
 - **Sources:** docs/methods/whole_task.md#convert_table.
 
@@ -485,3 +485,14 @@ See the [release notes](https://github.com/ricemath/ricemath-units-glue/blob/mai
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-units-glue/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### Go statistics and bulk shapes
+
+Go uses `BulkFunctions()` for `bulk_shape`: each entry gives its `ID`, `Name`,
+`Inputs` and `Outputs`; the column counts are their lengths.
+`NewBulkStats(columns)` initializes running summaries. `CallBatchStats` fills them,
+and `BulkStats.Column(i)` returns `Count`, `Failed`, `Mean`, `StdDev`, `Min`,
+`MinRow`, `Max` and `MaxRow`. Failed rows are excluded from the other statistics;
+undefined statistics are NaN and undefined extreme row indices are 0.
+`MergeBulkStats(a, b)` merges the summaries into a new value without changing either input;
+it returns nil if the column counts differ. Use one column for the C single-summary operations.
