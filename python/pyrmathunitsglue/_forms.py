@@ -58,7 +58,7 @@ def _exact_call(name: str, value: int | Fraction, arguments: list[Any], kinds: l
     try:
         errors.check(code, detail)
     except errors.UnitsGlueError as error:
-        package = sys.modules[__package__]
+        package = sys.modules[__name__.rpartition(".")[0]]
         error_type = getattr(package, type(error).__name__)
         if isinstance(error, error_type):
             raise

@@ -19,7 +19,7 @@ def rows() -> list[dict[str, str]]:
     return [dict(zip(head, line.split("\t"), strict=False)) for line in lines[1:]]
 
 
-def call(name: str, value: object) -> object:
+def call(name: str, value: float | Fraction | np.float32) -> float | np.float32:
     """Call `convert` or `convert_text` with the example of the list, the value replaced."""
     if name == "convert":
         return glue.convert(value, glue.parse_unit("m"), glue.parse_unit("km"))

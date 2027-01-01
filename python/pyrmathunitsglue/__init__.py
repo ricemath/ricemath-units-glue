@@ -17,8 +17,27 @@ if TYPE_CHECKING:
     class ErrorKind(_IntEnum):
         """Error kinds of the binding, in status order from 0."""
 
+        Ok = 0
+        InvalidInput = 1
+        Syntax = 2
+        UnknownUnit = 3
+        PrefixNotAllowed = 4
+        AffineInCompound = 5
+        DimensionMismatch = 6
+        NoValue = 7
+        NullPointer = 8
+        Panic = 9
+        UnknownError = 10
+
     class UnitsGlueError(Exception):
         """Base error of the binding."""
+
+        status: int
+        kind: ErrorKind | int
+        kind_name: str
+        name: str
+        reason: str
+        position: int | None
 
     __all__ = [
         "AffineInCompoundError",
