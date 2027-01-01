@@ -71,9 +71,9 @@ def named(name: str) -> str | None:
     best = None
     for lang, (_, _, stems) in LANGUAGES.items():
         for stem in stems:
-            if re.search(rf"(?<![a-z0-9]){re.escape(stem)}(?![a-z0-9])", name.lower()):
-                if best is None or len(stem) > best[0]:
-                    best = (len(stem), lang)
+            found = re.search(rf"(?<![a-z0-9]){re.escape(stem)}(?![a-z0-9])", name.lower())
+            if found and (best is None or len(stem) > best[0]):
+                best = (len(stem), lang)
     return best[1] if best else None
 
 
