@@ -1,0 +1,10 @@
+namespace ricemath_units_glue
+
+test "raw fallback and shared minimum numerator" {
+    assert raw(wide(6), signed(-4)) == Fraction { num: signed(-3), den: wide(2) }
+    assert raw(wide(1), wide(0)) == Fraction {}
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    assert raw(min, wide(1)).num == min
+    assert raw(wide(1), min) == Fraction {}
+    assert raw(min, min) == Fraction { num: wide(1) }
+}

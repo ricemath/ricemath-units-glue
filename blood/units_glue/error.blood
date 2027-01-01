@@ -14,3 +14,14 @@ pub enum Error {
 priv fn invalid(name: str, reason: str) -> Error { .InvalidInput { name: name.clone(), reason: reason.clone() } }
 priv fn too_large() -> Error { .NoValue { reason: "an exact result does not fit in its integer type" } }
 priv fn not_finite() -> Error { .NoValue { reason: "the result is not a finite normal value of the type" } }
+pub fn Error.text(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "invalid input $name: $reason"
+        .Syntax { position, reason } => "syntax error at byte $position: $reason"
+        .UnknownUnit { position } => "unknown unit at byte $position"
+        .PrefixNotAllowed { position } => "the unit at byte $position takes no prefix"
+        .AffineInCompound { position } => "the affine unit at byte $position is in a compound expression (use delta_degC or delta_degF)"
+        .DimensionMismatch { from, to } => "dimension mismatch: $from and $to"
+        .NoValue { reason } => "no value: $reason"
+    }
+}

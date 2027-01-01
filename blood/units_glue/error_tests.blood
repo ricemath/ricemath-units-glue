@@ -1,0 +1,13 @@
+namespace ricemath_units_glue
+
+test "error fields and exact display texts" {
+    assert invalid("l", "r").text() == "invalid input l: r"
+    assert Error.NoValue { reason: "r" }.text() == "no value: r"
+    assert Error.Syntax { position: 3, reason: "r" }.text() == "syntax error at byte 3: r"
+    assert Error.UnknownUnit { position: 0 }.text() == "unknown unit at byte 0"
+    assert Error.PrefixNotAllowed { position: 1 }.text() == "the unit at byte 1 takes no prefix"
+    assert Error.AffineInCompound { position: 2 }.text() == "the affine unit at byte 2 is in a compound expression (use delta_degC or delta_degF)"
+    assert Error.DimensionMismatch { from: [0, 1, 0, 0, 0, 0, 0], to: [0, 0, 1, 0, 0, 0, 0] }.text() == "dimension mismatch: [0, 1, 0, 0, 0, 0, 0] and [0, 0, 1, 0, 0, 0, 0]"
+    assert too_large() == Error.NoValue { reason: "an exact result does not fit in its integer type" }
+    assert not_finite() == Error.NoValue { reason: "the result is not a finite normal value of the type" }
+}
