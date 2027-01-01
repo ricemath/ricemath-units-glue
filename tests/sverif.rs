@@ -6,11 +6,11 @@ use tool_present::tool_present;
 mod common;
 mod generated_forms;
 
-use common::{unit_of, Out};
+use common::{Out, unit_of};
 use ricemath_units_glue::algebra::factor_value;
 use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::convert::convert;
-use ricemath_units_glue::{rational, Error, Float};
+use ricemath_units_glue::{Error, Float, rational};
 
 struct Point {
     function: String,
@@ -176,9 +176,9 @@ fn round_trip_within_bound() {
 // ---- Statements of docs/sverif/dod.md that SVERIF 2 left SKIPPED (fix 1). Values are definitions. ----
 
 use ricemath_units_glue::{
-    arguments, check_argument, conversion, convert_exact, convert_text, find_argument, find_prefix,
-    find_unit, format_base, parse_unit, power, product, quotient, root, symbol_of, Dimension,
-    Fraction, ARGUMENTS, BASE_COUNT, PREFIXES, UNITS,
+    ARGUMENTS, BASE_COUNT, Dimension, Fraction, PREFIXES, UNITS, arguments, check_argument,
+    conversion, convert_exact, convert_text, find_argument, find_prefix, find_unit, format_base,
+    parse_unit, power, product, quotient, root, symbol_of,
 };
 
 fn kind(e: &Error) -> &'static str {
@@ -219,10 +219,12 @@ fn d1_2_rational_both_floats() {
     assert_eq!(r.to_float::<f64>(), Some(-1.5));
     assert_eq!(r.to_float::<f32>(), Some(-1.5f32));
     assert!(rational::new(1, 0).is_err());
-    assert!(rational::new(i128::MAX, 1)
-        .unwrap()
-        .checked_mul(rational::from_int(2).unwrap())
-        .is_none());
+    assert!(
+        rational::new(i128::MAX, 1)
+            .unwrap()
+            .checked_mul(rational::from_int(2).unwrap())
+            .is_none()
+    );
 }
 
 #[test]
@@ -348,10 +350,12 @@ fn d2_12_parse_and_text() {
 #[test]
 fn d2_13_signature_rows() {
     let a = &ARGUMENTS[0];
-    assert!(arguments(a.krate, a.function, a.variant)
-        .unwrap()
-        .iter()
-        .any(|x| x.name == a.name));
+    assert!(
+        arguments(a.krate, a.function, a.variant)
+            .unwrap()
+            .iter()
+            .any(|x| x.name == a.name)
+    );
     assert!(find_argument(a.krate, a.function, a.variant, a.name).is_ok());
     assert_eq!(
         kind(&arguments("nope", a.function, a.variant).unwrap_err()),
@@ -858,11 +862,7 @@ fn monotone<T: Float>() {
     for (a, b) in pairs {
         let (ua, ub) = (unit_of(a), unit_of(b));
         let zero: f64 = if a.starts_with("deg") {
-            if a == "degF" {
-                32.0
-            } else {
-                0.0
-            }
+            if a == "degF" { 32.0 } else { 0.0 }
         } else {
             0.0
         };
