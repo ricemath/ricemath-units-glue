@@ -998,6 +998,40 @@ Do you have a question, or did you find a fault? Open an [issue](https://github.
 
 ## Technical notes
 
+**Item units checklist**
+Each row names one scalar operation. Dimension exponents use kg, m, s, A, K, mol, cd.
+Control names, counts, roles and byte capacities are dimensionless metadata.
+
+| Item | Units and dimension meaning |
+|---|---|
+| **`product`** | Linear units in; unit out with added dimension exponents and multiplied scales. |
+| **`quotient`** | Linear units in; unit out with subtracted dimension exponents and divided scales. |
+| **`power`** | Linear unit and dimensionless integer exponent; unit out with scaled exponents. |
+| **`root`** | Linear unit and positive dimensionless integer degree; exact unit root out. |
+| **`factor_value`** | Unit in; linear scale to coherent SI base units out, excluding the offset. |
+| **`conversion`** | Matching source and target dimensions; exact ratio, pi power and source-unit zero out. |
+| **`convert`** | Value in source units; value in target units out; dimensions must match. |
+| **`convert_exact`** | Exact rational in source units; exact rational in target units out. |
+| **`format_base`** | Seven dimension exponents in SI order and byte capacity; base-unit text out. |
+| **`symbol_of`** | Unit in; first equal table symbol out; text carries no numeric dimension. |
+| **`find_unit`** | Case-sensitive symbol in; unit with seven SI dimension exponents out. |
+| **`find_prefix`** | Prefix symbol in; symbol, name and dimensionless decimal exponent out. |
+| **`parse_unit`** | Unit expression in; unit with dimensions, scale and offset out. |
+| **`convert_text`** | Value and source/target unit text in; value in target units out. |
+| **`arguments`** | Crate, function and variant names in; stated SI/IP argument-unit metadata out. |
+| **`find_argument`** | Signature keys and argument name in; one stated argument-unit record out. |
+| **`check_argument`** | Argument record and caller unit in; exact caller-to-stated-unit map out. |
+
+The exported class selectors have these meanings: `Dimension` stores seven SI integer
+exponents; `Rational` is an exact fraction without an inherent physical unit; `Unit`
+combines dimensions, factor, pi power and offset; `Conversion` stores the exact map with
+its zero in source units; `UnitDef` is a named unit row; `Prefix` is decimal scale metadata;
+`Argument` carries stated input/output units. `Kind` classifies units and `Role` classifies
+input/output rows. `Error` and its subclasses carry dimensionless error metadata, except
+that dimension mismatches carry the two dimension records. `$VERSION` is version text.
+The optional `f32`/`f64` selector changes arithmetic precision, never physical dimensions.
+
+
 - The package is pure Perl. It has no compiler step, no shared library and no XS code.
 - The package has copies of the generated unit, prefix and signature tables.
 - A Rational with a zero denominator is not allowed. Exponent size in unit text is at most 99. Nesting is at most 8. Pi powers are at most 4 in a unit and 8 in a conversion.
