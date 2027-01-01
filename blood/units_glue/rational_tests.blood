@@ -10,9 +10,13 @@ test "rational reduced form and constructor errors" {
     let max = wsub(min, wide(1))
     assert new(min, min)? == r(1, 1)?
     assert new(max, wsub(wide(0), max))? == r(-1, 1)?
-    let den_error = new(min, wide(0)) catch { Error.InvalidInput { name, reason } => name == "den" && reason == "must not be 0", _ => false }
+    let den_error = false
+    let _ = new(min, wide(0)) catch { Error.InvalidInput { name, reason } => { den_error = name == "den" && reason == "must not be 0"
+        Fraction {} }, _ => Fraction {} }
     assert den_error
-    let min_error = from_int(min) catch { Error.NoValue { reason } => reason == "an exact result does not fit in its integer type", _ => false }
+    let min_error = false
+    let _ = from_int(min) catch { Error.NoValue { reason } => { min_error = reason == "an exact result does not fit in its integer type"
+        Fraction {} }, _ => Fraction {} }
     assert min_error
 }
 
@@ -27,10 +31,22 @@ test "rational arithmetic cancellation and errors" {
     let max = Wide { hi: 9223372036854775807, lo: 18446744073709551615 }
     let big = from_int(max)?
     assert mul(big, new(wide(1), max)?)? == r(1, 1)?
-    assert (mul(big, r(2, 1)?) catch { Error.NoValue { .. } => true, _ => false })
-    assert (sub(big, r(-1, 1)?) catch { Error.NoValue { .. } => true, _ => false })
-    assert (recip(Fraction {}) catch { Error.InvalidInput { name, reason } => name == "divisor" && reason == "must not be 0", _ => false })
-    assert (div(a, Fraction {}) catch { Error.InvalidInput { name, reason } => name == "divisor" && reason == "must not be 0", _ => false })
+    let caught = false
+    let _ = mul(big, r(2, 1)?) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => Fraction {} }
+    assert caught
+    let caught = false
+    let _ = sub(big, r(-1, 1)?) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => Fraction {} }
+    assert caught
+    let caught = false
+    let _ = recip(Fraction {}) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => Fraction {} }
+    assert caught
+    let caught = false
+    let _ = div(a, Fraction {}) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => Fraction {} }
+    assert caught
 }
 
 test "rational powers boundary exponents" {
@@ -40,6 +56,12 @@ test "rational powers boundary exponents" {
     assert powi(r(5, 7)?, 0)? == r(1, 1)?
     assert powi(r(1, 1)?, -2147483648)? == r(1, 1)?
     assert powi(r(2, 1)?, 126)?.num == Wide { hi: 4611686018427387904, lo: 0 }
-    assert (powi(r(2, 1)?, 127) catch { Error.NoValue { .. } => true, _ => false })
-    assert (powi(Fraction {}, -1) catch { Error.InvalidInput { name, reason } => name == "divisor" && reason == "must not be 0", _ => false })
+    let caught = false
+    let _ = powi(r(2, 1)?, 127) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => Fraction {} }
+    assert caught
+    let caught = false
+    let _ = powi(Fraction {}, -1) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => Fraction {} }
+    assert caught
 }
