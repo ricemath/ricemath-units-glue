@@ -12,10 +12,39 @@ program check
   call replay_values()
   call replay_exact()
   call direct_cases()
+  call table_cases()
   print "(a,i0,a,i0,a)", "fortran check: ", replayed, " rows replayed, ", failures, " failures"
   if (replayed < 400 .or. failures > 0) error stop 1
 
 contains
+
+  subroutine table_cases()
+    ! Given the shared scalar case, when replayed as a table, then its value and status agree.
+    integer :: io, at, n
+    character(len=2048) :: line
+    real(c_double) :: value, expected, out(1)
+    integer(c_int32_t) :: status(1), code
+    type(rm_table_summary) :: summary
+    open (newunit=io, file="../tests/data/plain_api.tsv", status="old", action="read")
+    n = 0
+    do
+      read (io, "(a)", end=10) line
+      if (index(line, 'convert_text(') /= 1 .or. index(line, '_f64') == 0) cycle
+      if (index(line, 'Ok(') == 0) cycle
+      at = index(line, '_f64')
+      read (line(14:at-1), *) value
+      at = index(line, 'Ok(')
+      read (line(at+3:len_trim(line)-1), *) expected
+      code = rm_convert_table([value], [character(len=4) :: "mi/h"], "m/s", out, status, summary)
+      if (code /= 0 .or. status(1) /= 0 .or. summary%converted /= 1) call fail("table replay status")
+      if (abs(out(1)-expected) > 1e-14_c_double) call fail("table replay value")
+      n = n + 1
+    end do
+10  close (io)
+    if (n == 0) call fail("no table replay")
+    if (rm_bulk_shape(rm_bulk_find("convert")) /= 259) call fail("bulk shape")
+    if (rm_bulk_shape(-1_c_int32_t) /= -1) call fail("unknown bulk shape")
+  end subroutine
 
   subroutine fail(msg)
     character(len=*), intent(in) :: msg
