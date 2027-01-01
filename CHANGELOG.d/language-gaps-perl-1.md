@@ -1,0 +1,1 @@
+- Add the fourteen Perl bulk, table and statistics functions, with standalone replay tests and API documentation.

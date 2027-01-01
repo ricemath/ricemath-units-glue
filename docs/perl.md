@@ -125,6 +125,20 @@ Nothing is exported by default. The type argument is the optional word `'f64'` (
 | [`arguments`](#arguments) | Lists the arguments of one function of another ricemath library, with the unit that its spec states for each |
 | [`find_argument`](#find_argument) | Finds one argument of a function of another ricemath library by its name |
 | [`check_argument`](#check_argument) | Tells you if the unit of your value fits an argument, and how to convert it |
+| [`bulk_find`](#bulk_find) | Finds a bulk function id by its exact name. |
+| [`bulk_shape`](#bulk_shape) | Gives the input and output counts of a bulk function. |
+| [`call_batch`](#call_batch) | Runs one formula on columns of values. |
+| [`call_batch_stats`](#call_batch_stats) | Runs columns and records statistics of the results in the same pass. |
+| [`convert_table`](#convert_table) | Converts values with different source unit texts to one target unit. |
+| [`summary_init`](#summary_init) | Makes an empty running summary. |
+| [`summary_merge`](#summary_merge) | Adds one running summary to another. |
+| [`stats_merge`](#stats_merge) | Adds matching sets of column statistics. |
+| [`summary_count`](#summary_count) | Reads the number of good rows of a summary. |
+| [`summary_failed`](#summary_failed) | Reads the number of failed rows of a summary. |
+| [`summary_mean`](#summary_mean) | Reads the arithmetic mean of a summary. |
+| [`summary_std_dev`](#summary_std_dev) | Reads the sample standard deviation of a summary. |
+| [`summary_min`](#summary_min) | Reads the smallest result and its global row of a summary. |
+| [`summary_max`](#summary_max) | Reads the largest result and its global row of a summary. |
 
 ### `product`
 
@@ -720,6 +734,228 @@ print join(' ', $rule->ratio->to_string, $rule->zero->to_string), "\n";
 - **Method:** The method calls `conversion` from your unit to the stated unit.
 
 Not in this language: converter, convert_slice
+
+### `bulk_find`
+
+- **In plain words:** Finds a bulk function id by its exact name.
+- **Call:** `bulk_find($name)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| name | string | - | Function name. | convert, convert_u or factor_value. |
+
+- **Result:** The id 0, 1 or 2; -1 for an unknown name.
+- **Errors:** No exception; an unknown name returns -1.
+- **Example:** `bulk_find('convert')`.
+- **Method:** Looks up the three bulk table names.
+
+### `bulk_shape`
+
+- **In plain words:** Gives the input and output counts of a bulk function.
+- **Call:** `bulk_shape($id)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| id | integer | - | Bulk function id. | 0, 1 or 2. |
+
+- **Result:** The input count plus 256 times the output count; -1 for an unknown id.
+- **Errors:** No exception; an unknown id returns -1.
+- **Example:** `bulk_shape(0)`.
+- **Method:** Reads the bulk table shape. Shapes are 259, 516 and 257.
+
+### `call_batch`
+
+- **In plain words:** Runs one formula on columns of values.
+- **Call:** `call_batch($id, $inputs, $outputs, $status)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| id | integer | - | Function id. | 0 to 2. |
+| inputs | array reference | - | Input columns. | Each column has one element or the row count. |
+| outputs | array reference | - | Result columns. | Each column has the row count. |
+| status | array reference | - | One code per row. | Its length determines the row count. |
+
+- **Result:** Writes output columns and row statuses; returns no value. Failed rows have NaN results.
+- **Errors:** InvalidInput for a bad call, before anything is written. Row status: 0 success, 1 invalid input, 2 dimension mismatch, 3 no value, 4 unknown unit index, 5 other.
+- **Example:** `call_batch(2, [[0,1]], [[0,0]], [0,0])`.
+- **Method:** Calls the existing scalar functions in row order. Unit inputs are zero-based indices of Math::RiceMath::UnitsGlue::Lookup::units(). Input order is value/from/to, value/std_dev/from/to, or unit; output order is result, value/std_dev, or value.
+
+### `call_batch_stats`
+
+- **In plain words:** Converts a whole column and gives a summary of the results, for example the mean, the smallest and the largest value with their rows, the rows below and above limits, a histogram and a summary for each group. The result column need not be stored.
+- **Call:** `call_batch_stats($id, $inputs, $outputs, $status, $options)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| id | integer | - | Function id. | 0 to 2. |
+| inputs | array reference | - | Input columns. | As for call_batch. |
+| outputs | array reference or undef | - | Result columns. | As for call_batch; undef omits values. |
+| status | array reference or undef | - | Row codes. | As for call_batch; undef omits codes. |
+| options | hash reference | - | rows, first_row and statistics. | rows is required if status is undef; first_row defaults to 0. |
+
+- **Result:** Updates each requested statistics record and optional output arrays; returns no value. statistics is an array with one hash or undef per result column.
+- **Errors:** InvalidInput for a bad shape, histogram or group number, before anything is written.
+- **Example:** `call_batch_stats(2, [[0,1]], undef, undef, {rows=>2, statistics=>[{summary=>summary_init()}]})`.
+- **Method:** Runs the scalar functions and updates statistics in row order. A failed row counts in summary and group failed counts and contributes to no other statistic. Chunked calls retain equal bits when they reuse the records and advance first_row.
+
+### `convert_table`
+
+- **In plain words:** Changes a table of values, each with its own unit text, to one target unit in one call.
+- **Call:** `convert_table($values, $from_units, $to_unit)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| values | array reference | - | Values to convert. | Finite real numbers. |
+| from_units | array reference | - | Source unit texts. | One per value. |
+| to_unit | string | - | Target unit expression. | Accepted by parse_unit. |
+
+- **Result:** A hash with values, errors, status, converted, failed, first_failed and dimension. Failed rows have NaN, an Error object and the C error kind. first_failed is undef when every row succeeds.
+- **Errors:** InvalidInput for a length mismatch; target parser errors before any row runs. A source or value error is recorded per row.
+- **Example:** `convert_table([3], ['ft'], 'm')`.
+- **Method:** Parses the target once and calls the existing converter for each source text. The dimension is a Dimension object.
+
+### `summary_init`
+
+- **In plain words:** Makes an empty running summary.
+- **Call:** `summary_init()`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| - | - | - | No inputs. | - |
+
+- **Result:** A new hash reference for counts, mean, sum of squares and extrema.
+- **Errors:** None.
+- **Example:** `summary_init()`.
+- **Method:** Initializes all counts and sums to zero and leaves extrema absent.
+
+### `summary_merge`
+
+- **In plain words:** Adds one running summary to another.
+- **Call:** `summary_merge($into, $other)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| into | hash reference | - | Destination summary. | Made by summary_init. |
+| other | hash reference | - | Source summary. | Made by summary_init. |
+
+- **Result:** The destination hash, updated in place. The source stays unchanged unless it is also the destination.
+- **Errors:** None for valid summary records.
+- **Example:** `summary_merge(summary_init(), summary_init())`.
+- **Method:** Uses the pairwise count, mean and sum-of-squares update of the shared number crate. Counts and extrema agree with an ordered pass; final mean and deviation bits may differ. Extreme ties choose the smaller row number.
+
+### `stats_merge`
+
+- **In plain words:** Adds matching sets of column statistics.
+- **Call:** `stats_merge($into, $other)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| into | hash reference | - | Destination statistics. | Same parts as source. |
+| other | hash reference | - | Source statistics. | Same limits, histogram edges and bins, and group count. |
+
+- **Result:** The destination statistics hash, updated in place; source is unchanged.
+- **Errors:** InvalidInput if parts differ, before any part changes.
+- **Example:** `stats_merge({summary=>summary_init()}, {summary=>summary_init()})`.
+- **Method:** Merges summaries with summary_merge and adds limit and histogram counts. Group ids need not match; each group summary is merged by its group index.
+
+### `summary_count`
+
+- **In plain words:** Reads the number of good rows of a summary.
+- **Call:** `summary_count($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A nonnegative integer.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_count(summary_init())`.
+- **Method:** Reads the stored count.
+
+### `summary_failed`
+
+- **In plain words:** Reads the number of failed rows of a summary.
+- **Call:** `summary_failed($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A nonnegative integer.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_failed(summary_init())`.
+- **Method:** Reads the stored count.
+
+### `summary_mean`
+
+- **In plain words:** Reads the arithmetic mean of a summary.
+- **Call:** `summary_mean($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A number, or undef when there are no good rows.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_mean(summary_init())`.
+- **Method:** Reads the running mean.
+
+### `summary_std_dev`
+
+- **In plain words:** Reads the sample standard deviation of a summary.
+- **Call:** `summary_std_dev($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A number, or undef when fewer than two good rows exist.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_std_dev(summary_init())`.
+- **Method:** Takes the square root of the sum of squared deviations divided by count minus one.
+
+### `summary_min`
+
+- **In plain words:** Reads the smallest result and its global row of a summary.
+- **Call:** `summary_min($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A new array reference [row, value], or undef when there are no good rows. Changing that array does not change the summary.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_min(summary_init())`.
+- **Method:** Reads the stored extreme. In an ordered pass the first row wins a tie; a merge chooses the smaller row number.
+
+### `summary_max`
+
+- **In plain words:** Reads the largest result and its global row of a summary.
+- **Call:** `summary_max($summary)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| summary | hash reference | - | Running summary. | Made by summary_init. |
+
+- **Result:** A new array reference [row, value], or undef when there are no good rows. Changing that array does not change the summary.
+- **Errors:** None for a valid summary record.
+- **Example:** `summary_max(summary_init())`.
+- **Method:** Reads the stored extreme. In an ordered pass the first row wins a tie; a merge chooses the smaller row number.
+
 
 ## Errors
 

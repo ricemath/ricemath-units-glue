@@ -8,8 +8,8 @@ algebra	conversion	-	-	-	-	-			no real number
 batch	converter	yes	native	-	-	-			no real parameter
 batch	convert_slice	-	native	-	-	-			no real number
 bulk	status_code	-	-	-	-	-			no real number
-bulk	call_batch	yes	-	-	-	-			f32: existing call_batch_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
-bulk	call_batch_stats	yes	-	-	-	-			f32: existing call_batch_stats_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
+bulk	call_batch	yes	-	-	-	-			f32: existing call_batch_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: bulk form of functions chosen by name at run time; the forms with uncertainty are the _u forms of those functions
+bulk	call_batch_stats	yes	-	-	-	-			f32: existing call_batch_stats_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: bulk form of functions chosen by name at run time; the forms with uncertainty are the _u forms of those functions
 bulk	merge_statistics	-	-	-	-	-			Statistics are structured records; numeric forms apply to their observations, not to merging records
 convert	convert	yes	native	yes	rounded	yes		32.0, &crate::parse_unit("degF").unwrap(), &crate::parse_unit("degC").unwrap()	
 convert	convert_exact	-	-	-	-	-			exact Fraction input and result; integers use Fraction::from_int; floating-point and measured values use convert and convert_u

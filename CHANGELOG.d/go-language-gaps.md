@@ -1,0 +1,1 @@
+- Added Go ConvertTable with shared replay coverage; documented existing Go names for bulk shapes, summary access and statistics merge.

@@ -398,3 +398,18 @@ merge_statistics <- function(a, b) {
   }
   new_statistics(check_result(.Call(C_stats_merge, unclass(a), unclass(b))))
 }
+
+#' Convert values with individual unit texts to one target unit.
+#' @param values Numeric values, one for each source unit.
+#' @param from A character vector of unit texts with the same length as values.
+#' @param to One target unit text.
+#' @return A list with values (NaN for failed rows), integer status, converted, failed,
+#'   first_failed (zero-based, NA when absent), dimension and has_first_failed.
+#' @export
+convert_table <- function(values, from, to) {
+  values <- number_arg(values)
+  if (!is.character(from) || anyNA(from) || length(from) != length(values)) {
+    stop("from must contain one unit text per value", call. = FALSE)
+  }
+  check_result(.Call(C_convert_table, values, enc2utf8(from), enc2utf8(text_arg(to))))
+}
