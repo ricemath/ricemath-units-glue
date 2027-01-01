@@ -1,0 +1,36 @@
+namespace ricemath_units_glue
+
+@derive(Copy, Eq, Show)
+pub struct Dimension { exponents: [i32; 7] = [0, 0, 0, 0, 0, 0, 0] }
+pub const BASE_UNITS: [str; 7] = ["kg", "m", "s", "A", "K", "mol", "cd"]
+pub fn Dimension.new(m: i32, l: i32, t: i32, i: i32, theta: i32, n: i32, j: i32) -> Dimension {
+    Dimension { exponents: [m, l, t, i, theta, n, j] }
+}
+pub fn Dimension.is_dimensionless(d: Dimension) -> bool {
+    d.exponents == [0, 0, 0, 0, 0, 0, 0]
+}
+priv fn exponent(v: i64) -> i32 fails { Error } {
+    if v < -2147483648 || v > 2147483647 { fail too_large() }
+    v.to_i32()
+}
+// Widen only to detect checked i32 overflow; check the product before division.
+priv fn dimension_step(x: i32, y: i32, op: u8, p: i32, q: i32) -> i32 fails { Error } {
+    if op == 0 { return exponent(x.to_i64() + y.to_i64())? }
+    if op == 1 { return exponent(x.to_i64() - y.to_i64())? }
+    let e = exponent(x.to_i64() * p.to_i64())?
+    if e == -2147483648 && q == -1 { fail too_large() }
+    if e % q != 0 { fail invalid("self", "the power is not integral for this dimension") }
+    exponent(e.to_i64() / q.to_i64())?
+}
+priv fn dimension_apply(a: Dimension, b: Dimension, op: u8, p: i32, q: i32) -> Dimension fails { Error } {
+    let d = Dimension {}
+    for i in 0..7 { d.exponents[i] = dimension_step(a.exponents[i], b.exponents[i], op, p, q)? }
+    d
+}
+pub fn Dimension.mul(a: Dimension, b: Dimension) -> Dimension fails { Error } { dimension_apply(a, b, 0, 0, 1)? }
+pub fn Dimension.div(a: Dimension, b: Dimension) -> Dimension fails { Error } { dimension_apply(a, b, 1, 0, 1)? }
+pub fn Dimension.powi(a: Dimension, p: i32) -> Dimension fails { Error } { a.pow_ratio(p, 1)? }
+pub fn Dimension.pow_ratio(a: Dimension, p: i32, q: i32) -> Dimension fails { Error } {
+    if q == 0 { fail invalid("q", "must not be 0") }
+    dimension_apply(a, Dimension {}, 2, p, q)?
+}

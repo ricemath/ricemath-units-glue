@@ -1,0 +1,116 @@
+namespace ricemath_units_glue
+
+// Text adapters for the native reference checker retain private wide/Fraction types.
+priv fn replay_integer(s: str) -> Wide fails { Error } {
+    let neg = s.starts_with("-")
+    let v = wide(0)
+    let start = if neg { 1u64 } else { 0u64 }
+    if start == s.len() { fail invalid("table", "empty integer") }
+    for i in start..s.len() {
+        let digit = s.byte(i)
+        if digit < 48 || digit > 57 { fail invalid("table", "invalid integer") }
+        let .Some(next) = wmul(v, wide(10)) else { fail too_large() }
+        let d = wide((digit - 48).to_u64())
+        let .Some(sum) = wadd(next, d) else { fail too_large() }
+        if wless(sum, next) { fail too_large() }
+        v = sum
+    }
+    let .Some(out) = sbuild(neg, v) else { fail too_large() }
+    out
+}
+priv fn replay_fraction(s: str) -> Fraction fails { Error } {
+    let parts = s.split("/")
+    if parts.len() != 2 { fail invalid("table", "invalid fraction") }
+    let .Some(f) = fnew(replay_integer(parts[0])?, replay_integer(parts[1])?) else { fail too_large() }
+    f
+}
+priv fn replay_signed(v: Wide) -> str {
+    let n = sabs(v)
+    let text = ""
+    loop {
+        let (q, rem) = wdivrem(n, wide(10))
+        text = "${rem.lo}$text"
+        n = q
+        if wz(n) { break }
+    }
+    if sneg(v) { "-$text" } else { text }
+}
+priv fn replay_frac(f: Fraction) -> str { "${replay_signed(f.num)}/${replay_signed(f.den)}" }
+priv fn replay_dim(s: str) -> Dimension fails { Error } {
+    let parts = s.split(",")
+    if parts.len() != 7 { fail invalid("table", "invalid dimension") }
+    let d = Dimension {}
+    for i in 0..7 {
+        let n = std.num.parse_i64(parts[i]) catch { _ => { fail invalid("table", "invalid exponent") } }
+        d.exponents[i] = exponent(n)?
+    }
+    Dimension.new(d.exponents[0], d.exponents[1], d.exponents[2], d.exponents[3], d.exponents[4], d.exponents[5], d.exponents[6])
+}
+priv fn replay_dims(d: Dimension) -> str {
+    let a = d.exponents
+    "${a[0]},${a[1]},${a[2]},${a[3]},${a[4]},${a[5]},${a[6]}"
+}
+priv fn replay_i32(s: str) -> i32 fails { Error } {
+    let n = std.num.parse_i64(s) catch { _ => { fail invalid("table", "invalid exponent") } }
+    exponent(n)?
+}
+priv fn replay_hex(v: u64, width: u64) -> str {
+    let digits = "0123456789abcdef"
+    let out = ""
+    let n = v
+    for _ in 0..width {
+        let digit = n & 15
+        out = "${digits[digit..digit + 1]}$out"
+        n = n >> 4
+    }
+    out
+}
+priv fn replay_value(name: str, args: str) -> str fails { Error } {
+    let a = args.split(";")
+    let arity = match name {
+        "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
+        "Dimension.pow_ratio" => 3u64
+        _ => 1u64
+    }
+    if a.len() != arity { fail invalid("table", "wrong argument count") }
+    match name {
+        "Dimension.new" => replay_dims(replay_dim(a[0])?)
+        "Dimension.is_dimensionless" => "${replay_dim(a[0])?.is_dimensionless()}"
+        "Dimension.mul" => replay_dims(replay_dim(a[0])?.mul(replay_dim(a[1])?)?)
+        "Dimension.div" => replay_dims(replay_dim(a[0])?.div(replay_dim(a[1])?)?)
+        "Dimension.powi" => replay_dims(replay_dim(a[0])?.powi(replay_i32(a[1])?)?)
+        "Dimension.pow_ratio" => replay_dims(replay_dim(a[0])?.pow_ratio(replay_i32(a[1])?, replay_i32(a[2])?)?)
+        "new" => replay_frac(new(replay_integer(a[0])?, replay_integer(a[1])?)?)
+        "from_int" => replay_frac(from_int(replay_integer(a[0])?)?)
+        "mul" => replay_frac(mul(replay_fraction(a[0])?, replay_fraction(a[1])?)?)
+        "div" => replay_frac(div(replay_fraction(a[0])?, replay_fraction(a[1])?)?)
+        "sub" => replay_frac(sub(replay_fraction(a[0])?, replay_fraction(a[1])?)?)
+        "recip" => replay_frac(recip(replay_fraction(a[0])?)?)
+        "powi" => replay_frac(powi(replay_fraction(a[0])?, replay_i32(a[1])?)?)
+        "raw" => {
+            replay_frac(raw(replay_integer(a[0])?, replay_integer(a[1])?))
+        }
+        "Fraction.to_float" => match to_float(replay_fraction(a[0])?) { .Some(v) => replay_hex(v.to_bits(), 16), .None => "None" }
+        "Fraction.to_float_f32" => match to_float_f32(replay_fraction(a[0])?) { .Some(v) => replay_hex(v.to_bits().to_u64(), 8), .None => "None" }
+        "Error.InvalidInput" => invalid("q", "must not be 0").text()
+        "Error.Syntax" => Error.Syntax { position: 3, reason: "expected a unit" }.text()
+        "Error.UnknownUnit" => Error.UnknownUnit { position: 0 }.text()
+        "Error.PrefixNotAllowed" => Error.PrefixNotAllowed { position: 1 }.text()
+        "Error.AffineInCompound" => Error.AffineInCompound { position: 2 }.text()
+        "Error.DimensionMismatch" => Error.DimensionMismatch { from: Dimension.new(0, 1, 0, 0, 0, 0, 0), to: Dimension.new(0, 0, 1, 0, 0, 0, 0) }.text()
+        "Error.NoValue" => too_large().text()
+        _ => { fail invalid("table", "unknown function") }
+    }
+}
+// This adapter exposes text only; no host capabilities or foreign linkage.
+pub fn replay_result(function: str, args: str) -> str {
+    replay_value(function, args) catch {
+        Error.InvalidInput { name, reason } => "InvalidInput:$name:$reason"
+        Error.NoValue { reason } => "NoValue:$reason"
+        Error.Syntax { position, reason } => "Syntax:$position:$reason"
+        Error.UnknownUnit { position } => "UnknownUnit:$position"
+        Error.PrefixNotAllowed { position } => "PrefixNotAllowed:$position"
+        Error.AffineInCompound { position } => "AffineInCompound:$position"
+        Error.DimensionMismatch { .. } => "DimensionMismatch"
+    }
+}
