@@ -185,6 +185,12 @@ After a merge of the base that stops in a joined file or in a `_frame` file: tak
 git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
 A Rust test that reads a joined file gets the text at run time from `python3 -I tools/parts.py --show NAME` (`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`); never `include_str!` and never `read_to_string` of a joined file, because `cargo test --offline` must pass in a fresh clone where `tools/parts.py --write` never ran. A test that reads files outside of the package gets a line `"!/tests/NAME.rs"` in `include` of Cargo.toml when it cannot pass in the package.
 
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`. After a merge conflict in
+`tools/language_gaps.txt` or in this folder: take the version of the base (when the base does not have
+the file, `git rm` it), then run the same command. Never join both sides: this brings back lines of
+finished functions.
+
 ## Number forms
 
 Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio`

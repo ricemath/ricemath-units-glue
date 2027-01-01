@@ -1074,6 +1074,16 @@ Each necessary nonzero coefficient must be normal in the selected type.
 The method gives exact zero at the rounded zero point.
 `Rational` holds exact fractions with `i128` parts.
 
+Each function `name` takes `f64`. The form `name_f32` takes `f32` and rounds the result one time. The form `name_u` takes measured numbers, each with its standard deviation. The form `name_ratio` takes integers and exact ratios.
+
+The `name_ratio` result is exact when the exact result is a number that `f64` holds. Otherwise it is rounded one time. A 64-bit integer that `f64` cannot hold, such as 9007199254740993, is an error, not a rounded number. The file `docs/number-forms.tsv` has the list of all forms.
+
+Examples, with `from` = `parse_unit("degF")` and `to` = `parse_unit("degC")`:
+
+- `f64`: `convert(32.0, &from, &to)` gives `Ok(0.0)`.
+- `f32`: `convert(32.0_f32, &from, &to)` gives `Ok(0.0)`.
+- `ratio`: `convert_ratio(32, &from, &to)` gives `Ok(0.0)`.
+
 ## Accuracy
 
 The [validation report](https://github.com/ricemath/ricemath-units-glue/blob/main/docs/validation-report.json) records 3,662 replayed rows.

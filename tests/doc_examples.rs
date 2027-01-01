@@ -1,5 +1,7 @@
 //! Runnable README and guide examples, with checks for documentation coverage.
 
+mod generated_forms;
+
 const BASE: &str = "https://github.com/ricemath/ricemath-units-glue/blob/main/";
 
 /// The printed result block that follows the first Rust block of a function section of the README.
@@ -42,12 +44,14 @@ fn readme_indexes_every_root_function() {
     // Given root re-exports, when reading the README, then every function has an index row.
     let root = include_str!("../src/lib.rs");
     let readme = include_str!("../README.md");
+    // Generated forms follow their plain functions in the documentation.
+    let generated = generated_forms::names();
     for line in root.lines().filter(|line| line.starts_with("pub use ")) {
         let Some((_, names)) = line.split_once('{') else {
             continue;
         };
         for name in names.trim_end_matches("};").split(',').map(str::trim) {
-            if name.starts_with(char::is_lowercase) {
+            if name.starts_with(char::is_lowercase) && !generated.contains(name) {
                 assert!(
                     readme.contains(&format!("- [`{name}`](#{name}): ")),
                     "missing {name}"

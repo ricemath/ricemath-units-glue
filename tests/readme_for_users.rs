@@ -1,5 +1,7 @@
 //! The README is the crates.io page: checks that it is written for users of the crate.
 
+mod generated_forms;
+
 const README: &str = include_str!("../README.md");
 
 fn line_of(heading: &str) -> Option<usize> {
@@ -80,12 +82,14 @@ fn readme_has_release_notes_with_dates_and_the_footer() {
 fn readme_has_a_full_section_for_each_function() {
     // Given the root functions, when the README is read, then each has a section with every part.
     let root = include_str!("../src/lib.rs");
+    // Generated number forms share the plain function's user documentation.
+    let generated = generated_forms::names();
     for line in root.lines().filter(|line| line.starts_with("pub use ")) {
         let Some((_, names)) = line.split_once('{') else {
             continue;
         };
         for name in names.trim_end_matches("};").split(',').map(str::trim) {
-            if !name.starts_with(char::is_lowercase) {
+            if !name.starts_with(char::is_lowercase) || generated.contains(name) {
                 continue;
             }
             let (_, rest) = README

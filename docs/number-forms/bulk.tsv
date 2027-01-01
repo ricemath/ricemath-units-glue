@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+status_code	-	-	-	-	-			no real number
+call_batch	yes	-	-	-	-			f32: existing call_batch_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
+call_batch_stats	yes	-	-	-	-			f32: existing call_batch_stats_f32; ratio and integer: nested columns and CallError are not supported by the generator; uncertain: to do
+merge_statistics	-	-	-	-	-			Statistics are structured records; numeric forms apply to their observations, not to merging records

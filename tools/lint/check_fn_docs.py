@@ -79,7 +79,9 @@ def main() -> int:
     """Check all Rust sources in deterministic path order."""
     faults = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
-        faults.extend(check_source(path.relative_to(ROOT), path.read_text(encoding="utf-8")))
+        # Generated forms inherit documentation from their plain functions.
+        if "generated" not in path.relative_to(ROOT / "src").parts:
+            faults.extend(check_source(path.relative_to(ROOT), path.read_text(encoding="utf-8")))
     print("\n".join(faults) if faults else "public function docs: OK")
     return int(bool(faults))
 

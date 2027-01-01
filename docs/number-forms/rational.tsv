@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+new	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+from_int	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+mul	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+recip	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+div	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+sub	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types
+powi	-	-	-	-	-			exact Fraction arithmetic already accepts ratios; integers use new or from_int; floating-point and measured arithmetic belong to their number types

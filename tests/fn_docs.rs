@@ -23,6 +23,9 @@ fn missing_sections_fail_with_location() {
         return;
     }
     // Given an undocumented function, when checked, then list missing sections at its location.
+    // Hand-written suffix forms still need all documentation sections.
+    assert!(!check("pub fn manual_ratio() {}\n").status.success());
+    assert!(!check("pub fn manual_f32() {}\n").status.success());
     let output = check("pub fn missing() -> Result<(), Error> {}\n");
     assert!(!output.status.success());
     let text = String::from_utf8_lossy(&output.stdout);

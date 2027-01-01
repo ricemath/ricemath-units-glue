@@ -300,3 +300,8 @@ pub fn convert_text<T: Float>(value: T, from: &str, to: &str) -> Result<T, Error
     let b = parse_unit(to)?;
     convert(value, &a, &b)
 }
+
+#[rustfmt::skip]
+#[path = "generated/parse.rs"]
+mod forms;
+pub use forms::*;
