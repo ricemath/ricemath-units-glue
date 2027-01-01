@@ -47,6 +47,16 @@ pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let table = if args.len() == 1 { std.sys.Fs.read_text(args[0])? } else { "" }
+        for row in table.lines() {
+            let f = row.split("\t")
+            if f.len() == 3 && expected(f[0]) != 0 {
+                let got = ricemath_units_glue.replay_result(f[0], f[1])
+                if got != f[2] {
+                    std.sys.Stdio.write_out("mismatch ${f[0]}(${f[1]}): expected ${f[2]}, received $got\n")?
+                    break
+                }
+            }
+        }
         if !verify(table) {
             std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ or case coverage is incomplete\n")?
             return 1
