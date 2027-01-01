@@ -36,13 +36,24 @@ fn workspace_declarations() {
 fn compiler_fault_record() {
     let record = text("blood/COMPILER-BUGS.md");
     assert!(record.starts_with("# Blood compiler faults\n\n"));
-    assert!(record.contains("This file records compiler faults found by the port for Blood developers.\n"));
+    assert!(
+        record.contains(
+            "This file records compiler faults found by the port for Blood developers.\n"
+        )
+    );
     assert!(record.contains("Each fault section contains a complete reproducer"));
     assert!(!record.contains("<!-- user-page -->"));
     for part in [
-        "Smallest complete reproducer", "package.blood", "Exact commands",
-        "blood --version", "Operating system and version", "Processor architecture",
-        "Expected output", "Actual output", "Workaround", "attempted sizes",
+        "Smallest complete reproducer",
+        "package.blood",
+        "Exact commands",
+        "blood --version",
+        "Operating system and version",
+        "Processor architecture",
+        "Expected output",
+        "Actual output",
+        "Workaround",
+        "attempted sizes",
     ] {
         assert!(record.contains(part), "missing fault record part: {part}");
     }
@@ -53,7 +64,9 @@ fn native_library_and_gate_guardrails() {
     let library = Path::new(env!("CARGO_MANIFEST_DIR")).join("blood/units_glue");
     for entry in fs::read_dir(library).unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().is_none_or(|ext| ext != "blood") { continue; }
+        if path.extension().is_none_or(|ext| ext != "blood") {
+            continue;
+        }
         let source = fs::read_to_string(&path).unwrap();
         if path.file_name().is_some_and(|name| name == "package.blood") {
             assert!(!source.contains("ffi"));
@@ -63,9 +76,9 @@ fn native_library_and_gate_guardrails() {
         assert!(!source.contains("extern "));
         assert!(!source.contains("std.sys."));
         for forbidden in [
-            "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow",
-            "sin", "cos", "sin_cos", "tan", "asin", "acos", "atan", "atan2",
-            "sinh", "cosh", "tanh", "cbrt", "hypot", "erf", "erfc",
+            "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos", "sin_cos",
+            "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt", "hypot", "erf",
+            "erfc",
         ] {
             assert!(!source.contains(&format!(".{forbidden}(")));
         }
@@ -75,10 +88,19 @@ fn native_library_and_gate_guardrails() {
     assert!(!wide.contains("pub fn"));
     let gate = text("tools/gate.d/58-blood.sh");
     for required in [
-        "shutil.rmtree(work)", "shutil.ignore_patterns(\".blood\")",
-        "ulimit -v 8388608", "BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1",
-        "nice -n 10 blood check", "nice -n 10 blood test --engine native",
-        "nice -n 10 blood lint", "MISSING TOOL: blood",
-    ] { assert!(gate.contains(required), "missing native gate rule: {required}"); }
+        "shutil.rmtree(work)",
+        "shutil.ignore_patterns(\".blood\")",
+        "ulimit -v 8388608",
+        "BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1",
+        "nice -n 10 blood check",
+        "nice -n 10 blood test --engine native",
+        "nice -n 10 blood lint",
+        "MISSING TOOL: blood",
+    ] {
+        assert!(
+            gate.contains(required),
+            "missing native gate rule: {required}"
+        );
+    }
     assert!(!gate.contains("skipped"));
 }

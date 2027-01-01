@@ -13,3 +13,20 @@ test "wide carry borrow largest and division" {
     assert wdivrem(Wide { hi: 1, lo: 0 }, wide(7)) == (wide(2635249153387078802), wide(2))
     assert wdivrem(max, Wide { hi: 9223372036854775808, lo: 0 }) == (one, Wide { hi: 9223372036854775807, lo: 18446744073709551615 })
 }
+
+test "wide signed limits and small division property" {
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    let max = wsub(min, wide(1))
+    assert smul(min, signed(-1)) == .None
+    assert smul(min, wide(1)) == .Some(min)
+    assert ssub(min, wide(1)) == .None
+    assert ssub(max, signed(-1)) == .None
+    assert ssub(min, min) == .Some(wide(0))
+    assert ssub(wide(0), min) == .None
+    for a in 0u64..32u64 {
+        for b in 1u64..17u64 {
+            assert wdivrem(wide(a), wide(b)) == (wide(a / b), wide(a % b))
+            assert wmul(wide(a), wide(b)) == .Some(wide(a * b))
+        }
+    }
+}

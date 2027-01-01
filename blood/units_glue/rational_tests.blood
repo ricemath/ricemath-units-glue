@@ -65,3 +65,31 @@ test "rational powers boundary exponents" {
         Fraction {} }, _ => ? }
     assert caught
 }
+
+test "subtraction refuses intermediate overflow in Rust order" {
+    let max = Wide { hi: 9223372036854775807, lo: 18446744073709551615 }
+    // Rust refuses the first overflowing product before forming the difference.
+    let caught = false
+    let _ = sub(new(max, wide(2))?, new(max, wide(3))?) catch {
+        Error.NoValue { reason } => { caught = reason == "an exact result does not fit in its integer type"
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    caught = false
+    let _ = sub(r(1, 3)?, new(max, wide(2))?) catch {
+        Error.NoValue { .. } => { caught = true
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    caught = false
+    let _ = sub(new(wide(1), max)?, new(wide(1), wsub(max, wide(1)))?) catch {
+        Error.NoValue { .. } => { caught = true
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    assert powi(Fraction {}, 0)? == r(1, 1)?
+    assert powi(Fraction {}, 1)? == Fraction {}
+    assert powi(r(10, 1)?, 38)? == mul(powi(r(10, 1)?, 19)?, powi(r(10, 1)?, 19)?)?
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    assert sub(raw(min, wide(1)), raw(min, wide(1)))? == Fraction {}
+}
