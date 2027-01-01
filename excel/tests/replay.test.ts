@@ -17,7 +17,8 @@ const unavailable: Record<string, string> = {
   factorValueF32: "The worksheet functions use double precision numbers.",
   convertF32: "The worksheet functions use double precision numbers.",
   convertTextF32: "The worksheet functions use double precision numbers.",
-  convertTableF32: "The worksheet functions use double precision numbers and have no table result cell.",
+  convertTableF32:
+    "The worksheet functions use double precision numbers and have no table result cell.",
   convertRatio: "Office.js cells cannot carry bigint ratio parts.",
   convertTextRatio: "Office.js cells cannot carry bigint ratio parts.",
   convertI64: "Office.js cells cannot carry signed 64-bit bigint values.",

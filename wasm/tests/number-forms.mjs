@@ -77,3 +77,21 @@ test('Given linear units, when every scalar form runs, then the plain result is 
     assert.throws(() => p.convertI64({num: 1n, den: 1n}, from, to), UnitsGlueError);
   }
 });
+
+test('Given ratios at binary rounding boundaries, when converted, then ties round to even once', () => {
+  const p = m.f64;
+  const values = [
+    [{num: 1n, den: 10n}, 0.1],
+    [{num: (1n << 53n) + 1n, den: 2n}, 2 ** 52],
+    [{num: (1n << 53n) + 3n, den: 2n}, 2 ** 52 + 2],
+    [{num: -((1n << 53n) + 1n), den: 2n}, -(2 ** 52)],
+    [{num: 1n, den: -(1n << 63n)}, -(2 ** -63)],
+    [{num: -(1n << 63n), den: -(1n << 63n)}, 1],
+    [-(1n << 63n), -(2 ** 63)],
+    [1n << 53n, 2 ** 53],
+    [0n, 0],
+  ];
+  for (const [value, expected] of values) {
+    assert.equal(p.convertTextRatio(value, 'm', 'm'), expected);
+  }
+});
