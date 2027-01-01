@@ -50,7 +50,7 @@ fn evaluate(name: &str, args: &str) -> Result<String, Failure> {
         "sub" => result(rational::sub(fraction(a)?, fraction(b)?), frac),
         "recip" => result(rational::recip(fraction(a)?), frac),
         "powi" => result(rational::powi(fraction(a)?, b.parse()?), frac),
-        "raw" => frac(fraction(a)?),
+        "raw" => frac(Fraction::new(a.parse()?, b.parse()?).unwrap_or(Fraction::ZERO)),
         "Fraction.to_float" => fraction(a)?
             .to_float::<f64>()
             .map_or_else(|| "None".into(), |v| format!("{:016x}", v.to_bits())),
@@ -189,7 +189,16 @@ fn cases() -> Vec<(&'static str, &'static str)> {
     ] {
         out.push(("powi", a));
     }
-    for name in ["raw", "Fraction.to_float", "Fraction.to_float_f32"] {
+    for a in [
+        "6;-4",
+        "1;0",
+        "-170141183460469231731687303715884105728;1",
+        "1;-170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105728;-170141183460469231731687303715884105728",
+    ] {
+        out.push(("raw", a));
+    }
+    for name in ["Fraction.to_float", "Fraction.to_float_f32"] {
         for a in [
             "0/1",
             "-1/3",
@@ -198,6 +207,10 @@ fn cases() -> Vec<(&'static str, &'static str)> {
             "1/170141183460469231731687303715884105727",
             "16777217/16777216",
             "9007199254740993/9007199254740992",
+            "1/10",
+            "-127/5000",
+            "9007199254740993/1",
+            "9007199254740995/1",
         ] {
             out.push((name, a));
         }
@@ -258,7 +271,7 @@ mod tests {
             }
         }
         assert_eq!(rows.len(), cases().len());
-        assert_eq!(rows.len(), 102);
+        assert_eq!(rows.len(), 108);
         assert_eq!(counts.len(), 23);
         for (name, count) in counts {
             assert!(

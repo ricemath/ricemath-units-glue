@@ -1,13 +1,13 @@
 //! Given the native Blood sources, when the repository contract is inspected, then
 //! manifests, private arithmetic, fault records and native gate restrictions agree.
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 
 fn absent() -> bool {
     if Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
         return false;
     }
-    use std::io::Write;
     let _ = writeln!(
         std::io::stdout(),
         "Blood repository sources are absent from the crate package"
@@ -124,4 +124,35 @@ fn native_library_and_gate_guardrails() {
         );
     }
     assert!(!gate.contains("skipped"));
+}
+
+#[test]
+fn dimension_and_replay_contract() {
+    if absent() {
+        return;
+    }
+    let dimension = text("blood/units_glue/dimension.blood");
+    for function in ["new", "is_dimensionless", "mul", "div", "powi", "pow_ratio"] {
+        assert!(dimension.contains(&format!("pub fn Dimension.{function}(")));
+    }
+    let source = text("examples/blood_table.rs");
+    for forbidden in ["read_to_string", "include_str!", "std::fs", "std::process"] {
+        assert!(!source.contains(forbidden));
+    }
+    let replay = text("blood/check/main.blood");
+    assert!(replay.contains("identities.insert(key)"));
+    assert!(replay.contains("count != expected(name)"));
+    assert!(replay.contains("return 1"));
+    let gate = text("tools/gate.d/58-blood.sh");
+    for variant in [
+        "removed",
+        "duplicated",
+        "changed-bit",
+        "unknown",
+        "missing-function",
+    ] {
+        assert!(gate.contains(variant));
+    }
+    assert!(gate.contains("--example blood_table"));
+    assert!(gate.contains("timeout=60"));
 }

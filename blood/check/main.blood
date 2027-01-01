@@ -5,11 +5,11 @@ priv fn expected(name: str) -> u64 {
     match name {
         "Dimension.new" | "Dimension.is_dimensionless" => 3
         "Dimension.mul" | "Dimension.div" | "from_int" | "recip" => 4
-        "Dimension.powi" | "mul" | "div" => 5
+        "Dimension.powi" | "mul" | "div" | "raw" => 5
         "Dimension.pow_ratio" | "powi" => 11
         "new" => 6
         "sub" => 9
-        "raw" | "Fraction.to_float" | "Fraction.to_float_f32" => 7
+        "Fraction.to_float" | "Fraction.to_float_f32" => 11
         "Error.InvalidInput" | "Error.Syntax" | "Error.UnknownUnit" | "Error.PrefixNotAllowed" | "Error.AffineInCompound" | "Error.DimensionMismatch" | "Error.NoValue" => 1
         _ => 0
     }
@@ -33,7 +33,7 @@ priv fn verify(table: str) -> bool {
     if counts.len() != 23 { return false }
     let ok = true
     counts.for_each { name, count => if count != expected(name) { ok = false } }
-    ok && total == 102
+    ok && total == 108
 }
 
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
