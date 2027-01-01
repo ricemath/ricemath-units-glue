@@ -97,3 +97,18 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| excel-xll | bulk_find | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | bulk_shape | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | call_batch | the call takes a table of rows and gives a record of results; the cell functions of the add-in take one row each |
+| excel-xll | call_batch_stats | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | convert_table | the result is a record or an array of cells; a cell holds one value, and the add-in registers single-result unit functions |
+| excel-xll | stats_merge | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_count | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_failed | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_init | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_max | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_mean | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_merge | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_min | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | summary_std_dev | the result is a summary record with no cell form; a worksheet cell cannot hold it |
+| excel-xll | version | the add-in registers only functions with unit arguments, which tests/data replays; a build string has no replay data and no unit argument |
