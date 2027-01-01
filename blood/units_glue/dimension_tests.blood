@@ -10,6 +10,8 @@ test "dimension construction and derived values" {
     assert length.powi(3)?.pow_ratio(2, 3)? == length.powi(2)?
     assert length.powi(2)?.pow_ratio(-3, -2)? == length.powi(3)?
     assert length.div(time)?.mul(time)? == length
+    assert Dimension.new(1, 1, -2, 0, 0, 0, 0).div(length.powi(2)?)? == Dimension.new(1, -1, -2, 0, 0, 0, 0)
+    assert Dimension.new(1, 2, -2, 0, 0, 0, 0).div(time)? == Dimension.new(1, 2, -3, 0, 0, 0, 0)
 }
 
 test "dimension checked bounds and check order" {
