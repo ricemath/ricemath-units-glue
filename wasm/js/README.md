@@ -611,6 +611,8 @@ converter handle or caller-owned slice interface, so their single precision
 forms have no JavaScript member. `call_batch` and `call_batch_stats` have no
 suffix in the list; the present bulk binding carries Float64Array columns.
 `merge_statistics` takes structured statistics rather than real inputs.
+The existing Unit decoder rejects affine offsets in Unit arguments; use
+`convertText` for temperature scales. The suffix forms preserve that behavior.
 Measured scalar inputs keep the existing `{ value, stdDev }` calls on each
 precision object; the suffixes here describe plain numbers only.
 
