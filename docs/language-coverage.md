@@ -53,18 +53,29 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | Swift | rm_unitsglue_convert_table | It gives a record of several results; the single functions that it joins are in this language. |
 | Swift | rm_unitsglue_convert_table_f32 | It gives a record of several results; the single functions that it joins are in this language. |
 
+| Kotlin | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+
 ## Bulk functions that are missing
 
-Ada, Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
+Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
 listed here as missing for each of them. The statistics names of the bulk call (`call_batch_stats` and
-`stats_merge`) are listed as missing in the same way. They can come later. The other seven languages (R, MATLAB, Go,
+`stats_merge`) are listed as missing in the same way. They can come later.
+Ada now offers native bulk calls and statistics. The other seven languages (R, MATLAB, Go,
 JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and_parity.rs` checks.
 
 | Language | Bulk function | Reason |
 |---|---|---|
-| Ada | convert | missing; can come later |
-| Ada | convert_u | missing; can come later |
-| Ada | factor_value | missing; can come later |
 | Perl | convert | missing; can come later |
 | Perl | convert_u | missing; can come later |
 | Perl | factor_value | missing; can come later |
@@ -74,8 +85,6 @@ JavaScript (wasm), Java, C# and Fortran) have all three, as `tests/bulk_wasm_and
 | Excel | convert | missing; can come later |
 | Excel | convert_u | missing; can come later |
 | Excel | factor_value | missing; can come later |
-| Ada | call_batch_stats | missing; can come later |
-| Ada | stats_merge | missing; can come later |
 | Perl | call_batch_stats | missing; can come later |
 | Perl | stats_merge | missing; can come later |
 | COBOL | call_batch_stats | missing; can come later |
@@ -107,3 +116,65 @@ finished functions.
 | go | summary_merge | the name is MergeBulkStats; use one column for one summary |
 | go | summary_min | the name is BulkStats.Column(i).Min and BulkStats.Column(i).MinRow |
 | go | summary_std_dev | the name is BulkStats.Column(i).StdDev |
+| cobol | bulk_find | the id it returns is only used by call_batch, which COBOL cannot call (see call_batch); a function that has no caller has no use in COBOL |
+| cobol | bulk_shape | the shape it returns is only used by call_batch, which COBOL cannot call (see call_batch) |
+| cobol | call_batch | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell cannot hold |
+| cobol | call_batch_stats | a column table is an array of pointers to arrays of doubles (`const double **`); COBOL has no pointer-to-pointer argument form in the CALL syntax of this library, and the batch result needs a record that a COBOL cell cannot hold; the statistics argument is also an array of pointers to nested C structs |
+| cobol | convert_table | the call takes an array of pointers to unit texts (`const uint8_t *const *`) and fills a summary record; COBOL has no pointer-to-pointer argument form, and the single convert function that it joins is in this language |
+| cobol | stats_merge | the statistics structure holds pointers to limits, histogram edges and groups in the layout of the C struct; COBOL cannot declare that layout |
+| cobol | summary_count | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_failed | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_init | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_max | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_mean | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_merge | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_min | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| cobol | summary_std_dev | the summary is an opaque caller-owned block with the layout of the C struct; COBOL has no way to declare that layout, so a COBOL program cannot make or read it |
+| wasm | convert_ratio | the forms of this language come with its own task |
+| wasm | convert_i64 | the forms of this language come with its own task |
+| wasm | convert_text_ratio | the forms of this language come with its own task |
+| wasm | convert_text_i64 | the forms of this language come with its own task |
+| go | convert_ratio | the forms of this language come with its own task |
+| go | convert_i64 | the forms of this language come with its own task |
+| go | convert_text_ratio | the forms of this language come with its own task |
+| go | convert_text_i64 | the forms of this language come with its own task |
+| ada | convert_ratio | the forms of this language come with its own task |
+| ada | convert_i64 | the forms of this language come with its own task |
+| ada | convert_text_ratio | the forms of this language come with its own task |
+| ada | convert_text_i64 | the forms of this language come with its own task |
+| r | convert_ratio | the forms of this language come with its own task |
+| r | convert_i64 | the forms of this language come with its own task |
+| r | convert_text_ratio | the forms of this language come with its own task |
+| r | convert_text_i64 | the forms of this language come with its own task |
+| java | convert_ratio | the forms of this language come with its own task |
+| java | convert_i64 | the forms of this language come with its own task |
+| java | convert_text_ratio | the forms of this language come with its own task |
+| java | convert_text_i64 | the forms of this language come with its own task |
+| csharp | convert_ratio | the forms of this language come with its own task |
+| csharp | convert_i64 | the forms of this language come with its own task |
+| csharp | convert_text_ratio | the forms of this language come with its own task |
+| csharp | convert_text_i64 | the forms of this language come with its own task |
+| fortran | convert_ratio | the forms of this language come with its own task |
+| fortran | convert_i64 | the forms of this language come with its own task |
+| fortran | convert_text_ratio | the forms of this language come with its own task |
+| fortran | convert_text_i64 | the forms of this language come with its own task |
+| cobol | convert_ratio | the forms of this language come with its own task |
+| cobol | convert_i64 | the forms of this language come with its own task |
+| cobol | convert_text_ratio | the forms of this language come with its own task |
+| cobol | convert_text_i64 | the forms of this language come with its own task |
+| perl | convert_ratio | the forms of this language come with its own task |
+| perl | convert_i64 | the forms of this language come with its own task |
+| perl | convert_text_ratio | the forms of this language come with its own task |
+| perl | convert_text_i64 | the forms of this language come with its own task |
+| matlab | convert_ratio | the forms of this language come with its own task |
+| matlab | convert_i64 | the forms of this language come with its own task |
+| matlab | convert_text_ratio | the forms of this language come with its own task |
+| matlab | convert_text_i64 | the forms of this language come with its own task |
+| excel | convert_ratio | the forms of this language come with its own task |
+| excel | convert_i64 | the forms of this language come with its own task |
+| excel | convert_text_ratio | the forms of this language come with its own task |
+| excel | convert_text_i64 | the forms of this language come with its own task |
+| excel-xll | convert_ratio | the forms of this language come with its own task |
+| excel-xll | convert_i64 | the forms of this language come with its own task |
+| excel-xll | convert_text_ratio | the forms of this language come with its own task |
+| excel-xll | convert_text_i64 | the forms of this language come with its own task |
