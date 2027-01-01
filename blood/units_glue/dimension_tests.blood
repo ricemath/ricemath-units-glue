@@ -1,0 +1,54 @@
+namespace ricemath_units_glue
+
+test "dimension construction and derived values" {
+    assert Dimension.new(1, 2, 3, 4, 5, 6, 7).exponents == [1, 2, 3, 4, 5, 6, 7]
+    assert Dimension {}.is_dimensionless()
+    assert !Dimension.new(0, 1, 0, 0, 0, 0, 0).is_dimensionless()
+    let length = Dimension.new(0, 1, 0, 0, 0, 0, 0)
+    let time = Dimension.new(0, 0, 1, 0, 0, 0, 0)
+    assert length.mul(length)? == length.powi(2)?
+    assert length.powi(3)?.pow_ratio(2, 3)? == length.powi(2)?
+    assert length.powi(2)?.pow_ratio(-3, -2)? == length.powi(3)?
+    assert length.div(time)?.mul(time)? == length
+}
+
+test "dimension checked bounds and check order" {
+    let max = Dimension.new(2147483647, 0, 0, 0, 0, 0, 0)
+    let min = Dimension.new(-2147483648, 0, 0, 0, 0, 0, 0)
+    let one = Dimension.new(1, 0, 0, 0, 0, 0, 0)
+    let caught = false
+    let _ = max.mul(one) catch { Error.NoValue { .. } => { caught = true
+        Dimension {} }, _ => ? }
+    assert caught
+    caught = false
+    let _ = min.div(one) catch { Error.NoValue { .. } => { caught = true
+        Dimension {} }, _ => ? }
+    assert caught
+    caught = false
+    let _ = one.powi(2)?.powi(2147483647) catch { Error.NoValue { .. } => { caught = true
+        Dimension {} }, _ => ? }
+    assert caught
+    assert one.pow_ratio(-2147483648, 1)? == min
+    assert one.pow_ratio(2147483647, 1)? == max
+    caught = false
+    let _ = one.pow_ratio(-2147483648, -1) catch { Error.NoValue { .. } => { caught = true
+        Dimension {} }, _ => ? }
+    assert caught
+    caught = false
+    let _ = max.pow_ratio(2, 2) catch { Error.NoValue { .. } => { caught = true
+        Dimension {} }, _ => ? }
+    assert caught
+    caught = false
+    let _ = max.pow_ratio(2, 0) catch { Error.InvalidInput { name, reason } => { caught = name == "q" && reason == "must not be 0"
+        Dimension {} }, _ => ? }
+    assert caught
+    caught = false
+    let _ = one.pow_ratio(1, 2) catch { Error.InvalidInput { name, reason } => { caught = name == "self" && reason == "the power is not integral for this dimension"
+        Dimension {} }, _ => ? }
+    assert caught
+    // Exponents are visited in SI order: nonintegral first precedes later overflow.
+    caught = false
+    let _ = Dimension.new(1, 2147483647, 0, 0, 0, 0, 0).pow_ratio(1, 2) catch { Error.InvalidInput { name, .. } => { caught = name == "self"
+        Dimension {} }, _ => ? }
+    assert caught
+}

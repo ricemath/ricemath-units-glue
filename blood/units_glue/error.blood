@@ -1,9 +1,5 @@
 namespace ricemath_units_glue
 
-// The error retains the dimension representation; arithmetic belongs to its module.
-@derive(Copy, Eq, Show)
-pub struct Dimension { exponents: [i32; 7] = [0, 0, 0, 0, 0, 0, 0] }
-
 @derive(Eq, Show)
 pub enum Error {
     InvalidInput { name: str, reason: str }
