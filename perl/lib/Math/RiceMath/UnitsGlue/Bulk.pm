@@ -169,14 +169,26 @@ sub call_batch {
         { rows => scalar @{$status}, first_row => 0 } );
 }
 
+sub _check_summary {
+    my ($s) = @_;
+    _invalid( 'summary', 'must be made by summary_init' )
+        if ref $s ne 'HASH' || grep { !exists $s->{$_} } qw(count failed mean m2 min max);
+    return;
+}
+
 sub _check_stats {
     my ( $s, $first, $rows ) = @_;
     return                                               if !defined $s;
     _invalid( 'statistics', 'must be a hash reference' ) if ref $s ne 'HASH';
+    _check_summary( $s->{summary} )                      if defined $s->{summary};
+    _invalid( 'limits', 'must be an array reference' )
+        if defined $s->{limits} && ref $s->{limits} ne 'ARRAY';
     for my $limit ( @{ $s->{limits} // [] } ) {
-        _invalid( 'limits', 'limit must be finite' ) if !_finite( $limit->{limit} );
+        _invalid( 'limits', 'each limit must be a hash reference' ) if ref $limit ne 'HASH';
+        _invalid( 'limits', 'limit must be finite' )                if !_finite( $limit->{limit} );
     }
     if ( my $h = $s->{histogram} ) {
+        _invalid( 'histogram', 'must be a hash reference' ) if ref $h ne 'HASH';
         _invalid( 'histogram', 'finite ordered edges and nonempty counts required' )
             if !_finite( $h->{low} )
             || !_finite( $h->{high} )
@@ -186,10 +198,12 @@ sub _check_stats {
             || !@{ $h->{counts} };
     }
     if ( my $g = $s->{groups} ) {
+        _invalid( 'groups', 'must be a hash reference' ) if ref $g ne 'HASH';
         _invalid( 'groups', 'ids and summaries must be arrays' )
             if ref $g->{ids} ne 'ARRAY' || ref $g->{summaries} ne 'ARRAY';
         _invalid( 'groups', 'too few group numbers' ) if @{ $g->{ids} } < $first + $rows;
-        for my $index ( $first .. $first + $rows - 1 ) {
+        _check_summary($_) for @{ $g->{summaries} };
+        for my $index ( 0 .. $#{ $g->{ids} } ) {
             my $id = $g->{ids}[$index];
             _invalid( 'groups', 'group out of range' )
                 if !_finite($id) || $id != int($id) || $id < 0 || $id >= @{ $g->{summaries} };
@@ -229,6 +243,9 @@ sub _record {
 sub call_batch_stats {
     my ( $id, $inputs, $outputs, $status, $options ) = @_;
     $options //= {};
+    _invalid( 'options',    'must be a hash reference' ) if ref $options ne 'HASH';
+    _invalid( 'row_status', 'must be an array reference' )
+        if defined $status && ref $status ne 'ARRAY';
     my $rows  = $options->{rows}      // ( defined $status ? scalar @{$status} : undef );
     my $first = $options->{first_row} // 0;
     my $stats = $options->{statistics};

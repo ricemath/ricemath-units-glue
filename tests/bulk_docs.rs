@@ -363,7 +363,7 @@ mod statistics_languages {
                 );
             }
         }
-        if root().join("perl").is_dir() {
+        if super::root().join("perl").is_dir() {
             let perl = text("perl/lib/Math/RiceMath/UnitsGlue.pm");
             let perl_page = text("docs/perl.md");
             for name in ["call_batch_stats", "stats_merge"] {
