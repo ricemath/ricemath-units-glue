@@ -37,3 +37,4 @@ lib/Math/RiceMath/UnitsGlue/data/signatures.rs
 t/22-pod.t
 lib/Math/RiceMath/UnitsGlue/Bulk.pm
 t/19-bulk.t
+t/fixtures/plain_api.tsv
