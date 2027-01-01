@@ -487,6 +487,18 @@ fn input_kinds_give_equal_arrays_and_status() {
 }
 
 #[test]
+fn input_kinds_work_without_pandas() {
+    // Given Python without pandas, when both bindings convert lists and NumPy arrays,
+    // then both input kinds give equal arrays and status without requiring pandas.
+    for compiled in [false, true] {
+        let Some(out) = drive("kinds-nopandas", compiled, "") else {
+            return;
+        };
+        assert_eq!(out.trim(), "NOPANDAS\nEQUAL 2");
+    }
+}
+
+#[test]
 fn python_unknown_name_raises_and_writes_nothing() {
     // Given a name that is not in the table, when call_batch or call_array runs, then Python
     // raises ValueError and nothing is written.
