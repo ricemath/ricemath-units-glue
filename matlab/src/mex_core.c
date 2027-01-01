@@ -320,6 +320,45 @@ static mxArray *stats_merge_command(Context *ctx, const mxArray **a, int count) 
     if (code != 0) { finish(ctx, 1, &(RmUnitsglueErrorDetail){0}); return mxCreateDoubleMatrix(0, 0, mxREAL); }
     finish(ctx, 0, NULL);
     return column_export(&into); }
+/* A heterogeneous unit column; the C call supplies row failures and table counts. */
+static mxArray *convert_table_command(Context *ctx, const mxArray **a, int count) {
+    require(count == 3, "Expected values, source unit texts and target unit text");
+    require(mxIsDouble(a[0]) && !mxIsComplex(a[0]) && !mxIsSparse(a[0]), "Expected full real double values");
+    size_t rows = mxGetNumberOfElements(a[0]);
+    require(mxIsCell(a[1]) && mxGetNumberOfElements(a[1]) == rows, "Expected one unit text per value");
+    char *target = read_text(ctx, a[2]);
+    const uint8_t **texts = mxMalloc((rows + 1) * sizeof(*texts));
+    size_t *lens = mxMalloc((rows + 1) * sizeof(*lens));
+    for (size_t i = 0; i < rows; ++i) {
+        const mxArray *text = mxGetCell(a[1], (mwIndex)i);
+        require(text != NULL && mxIsChar(text) && mxGetM(text) <= 1, "Expected a unit text row");
+        Context item = {{NULL}, 0, ctx->error};
+        texts[i] = (const uint8_t *)read_text(&item, text);
+        lens[i] = strlen((const char *)texts[i]);
+    }
+    const char *fields[] = {"values", "status", "converted", "failed", "first_failed", "dimension"};
+    mxArray *result = mxCreateStructMatrix(1, 1, 6, fields);
+    mwSize nd = mxGetNumberOfDimensions(a[0]);
+    const mwSize *dims = mxGetDimensions(a[0]);
+    mxArray *values = mxCreateNumericArray(nd, dims, mxDOUBLE_CLASS, mxREAL);
+    mxArray *status = mxCreateNumericArray(nd, dims, mxINT32_CLASS, mxREAL);
+    RmUnitsglueTableSummary summary = {0};
+    RmUnitsglueErrorDetail detail = {0};
+    int32_t code = rm_unitsglue_convert_table(mxGetData(a[0]), rows, texts, lens,
+        (const uint8_t *)target, strlen(target), mxGetData(values), mxGetData(status), &summary, &detail);
+    for (size_t i = 0; i < rows; ++i) { mxFree((void *)texts[i]); }
+    mxFree(texts); mxFree(lens);
+    mxSetField(result, 0, "values", values);
+    mxSetField(result, 0, "status", status);
+    mxSetField(result, 0, "converted", mxCreateDoubleScalar((double)summary.converted));
+    mxSetField(result, 0, "failed", mxCreateDoubleScalar((double)summary.failed));
+    mxSetField(result, 0, "first_failed", mxCreateDoubleScalar(summary.has_first_failed ? (double)summary.first_failed : mxGetNaN()));
+    mxArray *dimension = mxCreateNumericMatrix(1, 7, mxINT32_CLASS, mxREAL);
+    memcpy(mxGetData(dimension), summary.dimension, sizeof(summary.dimension));
+    mxSetField(result, 0, "dimension", dimension);
+    finish(ctx, code, &detail);
+    return result;
+}
 static mxArray *functions_list(int nrhs) {
     require(nrhs == 1, "functions takes no inputs");
     mxArray *out = mxCreateCellMatrix(1, (mwSize)(sizeof(entries) / sizeof(entries[0])));
@@ -329,7 +368,9 @@ static mxArray *functions_list(int nrhs) {
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) { require(nlhs <= 2 && nrhs >= 1, "Expected a command and at most two outputs");
     mxArray *err = NULL; mxArray **error = &err;
     Context ctx = {{NULL}, 0, error}; char *name = read_text(&ctx, prhs[0]); mxArray *out = NULL;
-    if (strcmp(name, "version") == 0) {
+    if (strcmp(name, "convert_table") == 0) {
+        Context inner = {{NULL}, 0, error};
+        out = convert_table_command(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "version") == 0) {
         require(nrhs == 1, "version takes no inputs"); out = mxCreateString(rm_unitsglue_version()); } else if (strcmp(name, "convert_text_u") == 0) {
         Context inner = {{NULL}, 0, error};
         out = convert_text_u(&inner, prhs + 1, nrhs - 1); } else if (strcmp(name, "call_batch") == 0) {

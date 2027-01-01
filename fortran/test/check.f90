@@ -22,7 +22,8 @@ contains
     ! Given the shared scalar case, when replayed as a table, then its value and status agree.
     integer :: io, at, n
     character(len=2048) :: line
-    real(c_double) :: value, expected, out(1)
+    real(c_double) :: value, expected, out(1), mixed(4)
+    integer(c_int32_t) :: mixed_status(4)
     integer(c_int32_t) :: status(1), code
     type(rm_table_summary) :: summary
     open (newunit=io, file="../tests/data/plain_api.tsv", status="old", action="read")
@@ -42,6 +43,21 @@ contains
     end do
 10  close (io)
     if (n == 0) call fail("no table replay")
+    code = rm_convert_table([32.0_c_double, 1.0_c_double, 2.0_c_double, 300.0_c_double], &
+        [character(len=4) :: "degF", "kg", "xyz", "K"], "K", mixed, mixed_status, summary)
+    if (code /= 0 .or. summary%converted /= 2 .or. summary%failed /= 2) call fail("mixed table")
+    if (summary%has_first_failed /= 1 .or. summary%first_failed /= 1) call fail("table first failure")
+    out = 7.0_c_double
+    status = -1
+    summary%converted = 99
+    code = rm_convert_table([1.0_c_double], [character(len=1) :: "m"], "unknown", out, status, summary)
+    if (code == 0 .or. abs(out(1) - 7.0_c_double) > 0.0_c_double .or. status(1) /= -1 .or. summary%converted /= 99) &
+        call fail("table whole-call atomicity")
+    code = rm_convert_table([real(c_double) ::], [character(len=1) ::], "m", &
+        mixed(:0), mixed_status(:0), summary)
+    if (code /= 0 .or. summary%converted /= 0 .or. summary%failed /= 0) call fail("empty table")
+    code = rm_convert_table([1.0_c_double], [character(len=1) ::], "m", out, status, summary)
+    if (code /= 1) call fail("table length mismatch")
     if (rm_bulk_shape(rm_bulk_find("convert")) /= 259) call fail("bulk shape")
     if (rm_bulk_shape(-1_c_int32_t) /= -1) call fail("unknown bulk shape")
   end subroutine
