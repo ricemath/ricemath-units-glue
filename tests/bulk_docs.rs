@@ -4,8 +4,8 @@
 
 mod joined;
 
-use ricemath_units_glue::bulk::{call_batch, BULK_FUNCTIONS};
-use ricemath_units_glue::{convert, find_unit, UNITS};
+use ricemath_units_glue::bulk::{BULK_FUNCTIONS, call_batch};
+use ricemath_units_glue::{UNITS, convert, find_unit};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -226,7 +226,7 @@ mod statistics_languages {
     //! agree with the rows that each language test replays, the old bulk call of each language keeps its
     //! signature, and the documents name the statistics call of the seven languages.
 
-    use ricemath_units_glue::bulk::{call_batch_stats, BulkStatistics, RunningSummary};
+    use ricemath_units_glue::bulk::{BulkStatistics, RunningSummary, call_batch_stats};
     use std::path::PathBuf;
 
     const ROWS: usize = 1000;
