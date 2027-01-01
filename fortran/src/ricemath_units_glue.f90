@@ -91,7 +91,30 @@ module ricemath_units_glue
     type(rm_stats_c) :: c
   end type
 
+  !> Table counts and target dimension; first_failed is a zero-based row when has_first_failed is 1.
+  type, bind(c), public :: rm_table_summary
+    integer(c_size_t) :: converted = 0, failed = 0, first_failed = 0
+    integer(c_int32_t) :: has_first_failed = 0, dimension(7) = 0
+  end type
+
   interface
+    integer(c_int32_t) function c_convert_table(values, rows, from, lens, to, n, out, status, summary, d) &
+        bind(c, name="rm_unitsglue_convert_table")
+      import
+      real(c_double), intent(in) :: values(*)
+      integer(c_size_t), value :: rows, n
+      type(c_ptr), intent(in) :: from(*)
+      integer(c_size_t), intent(in) :: lens(*)
+      character(kind=c_char), intent(in) :: to(*)
+      real(c_double), intent(out) :: out(*)
+      integer(c_int32_t), intent(out) :: status(*)
+      type(rm_table_summary), intent(out) :: summary
+      type(rm_detail), intent(out) :: d
+    end function
+    integer(c_int32_t) function rm_bulk_shape(fn) bind(c, name="rm_unitsglue_bulk_shape")
+      import
+      integer(c_int32_t), value :: fn
+    end function
     integer(c_int32_t) function c_product(a, b, out, d) bind(c, name="rm_unitsglue_product")
       import
       type(rm_unit), intent(in) :: a, b
@@ -305,7 +328,7 @@ module ricemath_units_glue
   public :: rm_find_prefix, rm_parse_unit, rm_convert_text, rm_arguments, rm_find_argument
   public :: rm_check_argument, rm_error_kind, rm_error_kind_name, rm_version, rm_detail_reason
   public :: rm_text_of, rm_bulk_find, rm_bulk_convert, rm_bulk_convert_u, rm_bulk_factor_value
-  public :: rm_stats_merge
+  public :: rm_stats_merge, rm_bulk_shape, rm_convert_table
 
   !> rm_convert_text converts a plain value, or a rm_measured with its standard deviation.
   interface rm_convert_text
@@ -313,6 +336,42 @@ module ricemath_units_glue
   end interface
 
 contains
+
+  !> Convert rows with individual unit texts. Bad rows have NaN and a status; a whole-call
+  !> error leaves all outputs unchanged. A length mismatch returns invalid_input.
+  integer(c_int32_t) function rm_convert_table(values, from, to, out, status, summary, detail)
+    real(c_double), intent(in) :: values(:)
+    character(len=*), intent(in) :: from(:), to
+    real(c_double), intent(inout) :: out(:)
+    integer(c_int32_t), intent(inout) :: status(:)
+    type(rm_table_summary), intent(inout) :: summary
+    type(rm_detail), intent(out), optional :: detail
+    character(kind=c_char), target :: texts(max(1, len(from)), size(from))
+    character(kind=c_char) :: target_text(len(to))
+    type(c_ptr) :: pointers(size(from))
+    integer(c_size_t) :: lens(size(from))
+    type(rm_detail) :: d
+    integer :: i, j
+    d = rm_detail()
+    if (size(from) /= size(values) .or. size(out) /= size(values) .or. size(status) /= size(values)) then
+      rm_convert_table = 1
+      d%code = 1
+    else
+      do i = 1, size(from)
+        lens(i) = int(len_trim(from(i)), c_size_t)
+        do j = 1, len_trim(from(i))
+          texts(j, i) = from(i)(j:j)
+        end do
+        pointers(i) = c_loc(texts(1, i))
+      end do
+      do j = 1, len(to)
+        target_text(j) = to(j:j)
+      end do
+      rm_convert_table = c_convert_table(values, size(values, kind=c_size_t), pointers, lens, &
+          target_text, int(len(to), c_size_t), out, status, summary, d)
+    end if
+    call set_detail(detail, d)
+  end function
 
   subroutine set_detail(d, dd)
     type(rm_detail), intent(out), optional :: d

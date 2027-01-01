@@ -2,3 +2,4 @@ Check the ten named language gaps against existing bindings and coverage tests.
 Document existing names or technical exclusions; implement only actual missing bindings.
 Regenerate gap lists and run focused language and parity checks; full gate belongs to factory.
 Confirmed existing C# and Java table exclusions; merge bindings need name documentation. Implement table calls for Fortran, MATLAB and R and the Fortran bulk shape query.
+Fortran replay test failed on absent table type and bulk-shape binding, as expected. Added native table wrappers for Fortran and R; MATLAB next.
