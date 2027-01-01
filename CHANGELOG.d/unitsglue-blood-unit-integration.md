@@ -1,0 +1,1 @@
+- Blood: verify the native unit and lookup integration, complete comparison coverage, scope registration and strict gate failure checks.
