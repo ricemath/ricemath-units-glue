@@ -53,6 +53,19 @@ Kotlin, PHP and Swift have a line for each bulk function, because bulk calls are
 | Swift | rm_unitsglue_convert_table | It gives a record of several results; the single functions that it joins are in this language. |
 | Swift | rm_unitsglue_convert_table_f32 | It gives a record of several results; the single functions that it joins are in this language. |
 
+| Kotlin | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| Kotlin | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| PHP | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_ratio | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_i64 | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_text_ratio | the forms of this language come with its own task |
+| Swift | rm_unitsglue_convert_text_i64 | the forms of this language come with its own task |
+
 ## Bulk functions that are missing
 
 Ada, Perl, COBOL and Excel have no bulk call in their present list; each bulk function of the C table is
@@ -97,3 +110,51 @@ finished functions.
 
 | language | function | reason |
 |---|---|---|
+| wasm | convert_ratio | the forms of this language come with its own task |
+| wasm | convert_i64 | the forms of this language come with its own task |
+| wasm | convert_text_ratio | the forms of this language come with its own task |
+| wasm | convert_text_i64 | the forms of this language come with its own task |
+| go | convert_ratio | the forms of this language come with its own task |
+| go | convert_i64 | the forms of this language come with its own task |
+| go | convert_text_ratio | the forms of this language come with its own task |
+| go | convert_text_i64 | the forms of this language come with its own task |
+| ada | convert_ratio | the forms of this language come with its own task |
+| ada | convert_i64 | the forms of this language come with its own task |
+| ada | convert_text_ratio | the forms of this language come with its own task |
+| ada | convert_text_i64 | the forms of this language come with its own task |
+| r | convert_ratio | the forms of this language come with its own task |
+| r | convert_i64 | the forms of this language come with its own task |
+| r | convert_text_ratio | the forms of this language come with its own task |
+| r | convert_text_i64 | the forms of this language come with its own task |
+| java | convert_ratio | the forms of this language come with its own task |
+| java | convert_i64 | the forms of this language come with its own task |
+| java | convert_text_ratio | the forms of this language come with its own task |
+| java | convert_text_i64 | the forms of this language come with its own task |
+| csharp | convert_ratio | the forms of this language come with its own task |
+| csharp | convert_i64 | the forms of this language come with its own task |
+| csharp | convert_text_ratio | the forms of this language come with its own task |
+| csharp | convert_text_i64 | the forms of this language come with its own task |
+| fortran | convert_ratio | the forms of this language come with its own task |
+| fortran | convert_i64 | the forms of this language come with its own task |
+| fortran | convert_text_ratio | the forms of this language come with its own task |
+| fortran | convert_text_i64 | the forms of this language come with its own task |
+| cobol | convert_ratio | the forms of this language come with its own task |
+| cobol | convert_i64 | the forms of this language come with its own task |
+| cobol | convert_text_ratio | the forms of this language come with its own task |
+| cobol | convert_text_i64 | the forms of this language come with its own task |
+| perl | convert_ratio | the forms of this language come with its own task |
+| perl | convert_i64 | the forms of this language come with its own task |
+| perl | convert_text_ratio | the forms of this language come with its own task |
+| perl | convert_text_i64 | the forms of this language come with its own task |
+| matlab | convert_ratio | the forms of this language come with its own task |
+| matlab | convert_i64 | the forms of this language come with its own task |
+| matlab | convert_text_ratio | the forms of this language come with its own task |
+| matlab | convert_text_i64 | the forms of this language come with its own task |
+| excel | convert_ratio | the forms of this language come with its own task |
+| excel | convert_i64 | the forms of this language come with its own task |
+| excel | convert_text_ratio | the forms of this language come with its own task |
+| excel | convert_text_i64 | the forms of this language come with its own task |
+| excel-xll | convert_ratio | the forms of this language come with its own task |
+| excel-xll | convert_i64 | the forms of this language come with its own task |
+| excel-xll | convert_text_ratio | the forms of this language come with its own task |
+| excel-xll | convert_text_i64 | the forms of this language come with its own task |
