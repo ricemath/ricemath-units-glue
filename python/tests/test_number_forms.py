@@ -64,8 +64,12 @@ def test_a_fraction_gives_the_rounded_exact_value(name: str) -> None:
 @pytest.mark.parametrize("name", ["convert", "convert_text"])
 def test_an_integer_that_a_float_cannot_hold_is_an_error(name: str) -> None:
     """Given 2^53 + 1, when a rounded ratio form gets it, then the result is an error."""
-    with pytest.raises(glue.UnitsGlueError):
+    with pytest.raises(glue.InvalidInputError) as caught:
         call(name, EXACT)
+    assert caught.value.kind == glue.ErrorKind.InvalidInput
+    assert caught.value.name == "value"
+    assert "whole values must fit f64 exactly" in caught.value.reason
+    assert caught.value.status & 255 == int(glue.ErrorKind.InvalidInput)
     assert call(name, 2**53) == call(name, float(2**53))
     with pytest.raises(OverflowError):
         call(name, 2**70)
