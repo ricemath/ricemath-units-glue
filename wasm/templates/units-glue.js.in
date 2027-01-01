@@ -49,7 +49,49 @@ const MEASURED = Object.freeze({convert_text_measured: 18, convert_measured: 19}
 function isMeasured(v) {
   return typeof v === 'object' && v !== null && 'value' in v && 'stdDev' in v;
 }
-// @number-forms-helpers
+/** @param {unknown} value @returns {bigint} */
+function signed64(value) {
+  if (typeof value !== 'bigint' || BigInt.asIntN(64, value) !== value) bad('expected a signed 64-bit bigint');
+  return /** @type {bigint} */ (value);
+}
+/**
+ * Round an input ratio once to binary64, with ties to even. Whole values must be exact.
+ * The signed 64-bit parts bound the exponent, so no subnormal or overflow case exists here.
+ * @param {unknown} value @param {boolean} [integerOnly] @returns {number}
+ */
+function ratioNumber(value, integerOnly = false) {
+  let num, den;
+  if (typeof value === 'bigint') { num = signed64(value); den = 1n; }
+  else {
+    if (integerOnly || typeof value !== 'object' || value === null || !('num' in value) || !('den' in value)) {
+      return bad('expected a bigint or a ratio with bigint parts');
+    }
+    num = signed64(value.num); den = signed64(value.den);
+  }
+  if (den === 0n) return bad('denominator must not be zero');
+  if (num % den === 0n) {
+    const whole = num / den, result = Number(whole);
+    if (BigInt(result) !== whole) return bad('whole value must fit double precision exactly');
+    return result;
+  }
+  const negative = (num < 0n) !== (den < 0n);
+  num = num < 0n ? -num : num; den = den < 0n ? -den : den;
+  let exponent = num.toString(2).length - den.toString(2).length;
+  if (exponent >= 0 ? num < (den << BigInt(exponent)) : (num << BigInt(-exponent)) < den) exponent--;
+  const shift = 52 - exponent;
+  const top = shift >= 0 ? num << BigInt(shift) : num;
+  const bottom = shift >= 0 ? den : den << BigInt(-shift);
+  let significand = top / bottom;
+  const twice = 2n * (top % bottom);
+  if (twice > bottom || (twice === bottom && significand % 2n !== 0n)) significand++;
+  return (negative ? -1 : 1) * Number(significand) * 2 ** (exponent - 52);
+}
+/** @param {unknown} value @returns {import('./units-glue.d.ts').TableInput} */
+function singleTable(value) {
+  const input = /** @type {import('./units-glue.d.ts').TableInput} */ (value);
+  if (!input || !input.values || typeof input.values.length !== 'number') return bad('expected table values');
+  return {...input, values: Array.from(input.values, Math.fround)};
+}
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 /** @param {string} reason @returns {never} */
