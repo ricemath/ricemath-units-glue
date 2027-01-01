@@ -111,11 +111,11 @@ def update_mark(comment: str, active: set[str]) -> tuple[bool, str | None]:
     if not (match := MARK.fullmatch(comment)):
         return False, None
     name, action, reason = match.groups()
+    if not reason.strip():
+        return False, f"mark {name}{action or ''}: requires text"
     if action == "-end":
         active.discard(name)
         return False, None
-    if not reason.strip():
-        return False, f"mark {name}{action or ''}: requires text"
     if action == "-begin":
         active.add(name)
         return False, None
@@ -211,6 +211,10 @@ def failing_cases() -> tuple[str, ...]:
         "1..0.1",
         "0.1; // cited:   ",
         "// exact-ok-begin:  ",
+        "// cited:",
+        "// exact-ok:",
+        "// cited-end:",
+        "// exact-ok-end:",
     )
 
 
