@@ -101,6 +101,14 @@ The C header has no prepared-converter function and no function for a list of va
 | `BulkFind` | `name`: text | the function id, or -1 | Finds the id of a bulk function from its name. Use it to get the id that `CallBatch` needs. |
 | `BulkShape` | `func`: the id of a bulk function | the number of inputs plus 256 times the number of results, or -1 | Tells you how many inputs and results a bulk function has. Use it to size the arrays for `CallBatch`. |
 
+Unavailable: `rm_unitsglue_convert_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_i64` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_i64` — the forms of this language come with its own task.
+
 Unavailable: `rm_unitsglue_call_batch_stats` — bulk statistics are offered in Rust and C only.
 
 Unavailable: `rm_unitsglue_stats_merge` — bulk statistics are offered in Rust and C only.
