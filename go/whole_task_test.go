@@ -1,0 +1,70 @@
+package unitsglue
+
+import (
+ "errors"
+ "fmt"
+ "math"
+ "strings"
+ "testing"
+)
+
+// Given the shared table replay, when ConvertTable runs, then results and summary match Rust.
+func TestConvertTableReplay(t *testing.T) {
+ data := string(repoFile(t, "tests/data/plain_api.tsv"))
+ var expected string
+ for _, line := range strings.Split(data, "\n") {
+  if value, ok := strings.CutPrefix(line, "table_run()\t"); ok { expected = value }
+ }
+ if expected == "" { t.Fatal("table_run replay absent") }
+ out, rowErrors := make([]float64, 3), make([]error, 3)
+ s, err := ConvertTable([]float64{310.7, -0.0453, 0.77}, []string{"ft", "kg", "in"}, "m", out, rowErrors)
+ if err != nil { t.Fatal(err) }
+ got := fmt.Sprintf("(Ok(TableSummary { converted: %d, failed: %d, first_failed: Some(%d), dimension: Dimension { exponents: %v } }), %v)", s.Converted, s.Failed, s.FirstFailed, s.Dimension.Exponents, out)
+ // Rust debug arrays separate entries with commas; Go uses spaces.
+ got = strings.ReplaceAll(got, " ", "")
+ expected = strings.ReplaceAll(strings.ReplaceAll(expected, ",", ""), " ", "")
+ got = strings.ReplaceAll(got, ",", "")
+ if got != expected { t.Fatalf("got %s want %s", got, expected) }
+ if rowErrors[0] != nil || !errors.Is(rowErrors[1], ErrDimensionMismatch) || rowErrors[2] != nil { t.Fatal(rowErrors) }
+}
+
+// Given invalid call shapes or target text, when conversion starts, then output buffers stay unchanged.
+func TestConvertTableValidation(t *testing.T) {
+ for _, tc := range []struct{ name, target string; from []string; outLen, errorsLen int; field string }{
+  {"from", "bad", nil, 1, 1, "from_units"},
+  {"target", "bad", []string{"m"}, 0, 0, ""},
+  {"out", "m", []string{"m"}, 0, 0, "out"},
+  {"errors", "m", []string{"m"}, 1, 0, "errors"},
+ } {
+  t.Run(tc.name, func(t *testing.T) {
+   out, rowErrors := []float64{42}, []error{ErrNoValue}
+   _, err := ConvertTable([]float64{1}, tc.from, tc.target, out[:tc.outLen], rowErrors[:tc.errorsLen])
+   if tc.field == "" { if !errors.Is(err, ErrUnknownUnit) { t.Fatal(err) } } else {
+    var invalid *InvalidInputError
+    if !errors.As(err, &invalid) || invalid.Name != tc.field || invalid.Reason != "must have the length of values" { t.Fatal(err) }
+   }
+   if out[0] != 42 || rowErrors[0] != ErrNoValue { t.Fatal("buffers changed") }
+  })
+ }
+}
+
+// Given empty, affine, repeated invalid and nonfinite rows, when converted, then errors stay local.
+func TestConvertTableEdges(t *testing.T) {
+ s, err := ConvertTable[float64](nil, nil, "m", nil, nil)
+ if err != nil || s.Converted != 0 || s.Failed != 0 || s.FirstFailed != -1 { t.Fatalf("%+v %v", s, err) }
+ values := []float64{32, 212, 1, 2, math.NaN(), 1.7e308}
+ from := []string{"degF", "degF", "bad", "bad", "K", "K"}
+ out, rowErrors := make([]float64, len(values)), make([]error, len(values))
+ s, err = ConvertTable(values, from, "degC", out, rowErrors)
+ if err != nil || s.Converted != 3 || s.Failed != 3 || s.FirstFailed != 2 { t.Fatalf("%+v %v", s, err) }
+ for i, value := range values {
+  unit, parseErr := ParseUnit(from[i])
+  target, targetErr := ParseUnit("degC")
+  if targetErr != nil { t.Fatal(targetErr) }
+  want, wantErr := Convert(value, &unit, &target)
+  if parseErr != nil { wantErr = parseErr }
+  if wantErr != nil {
+   if rowErrors[i] == nil || rowErrors[i].Error() != wantErr.Error() || !math.IsNaN(out[i]) { t.Fatalf("row %d: %v", i, rowErrors[i]) }
+  } else if rowErrors[i] != nil || math.Float64bits(out[i]) != math.Float64bits(want) { t.Fatalf("row %d", i) }
+ }
+}
