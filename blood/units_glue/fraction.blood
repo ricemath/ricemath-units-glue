@@ -1,0 +1,126 @@
+namespace ricemath_units_glue
+
+// Private counterpart of num_core.Fraction; num and den are signed bit patterns.
+@derive(Copy, Eq, Show)
+priv struct Fraction { num: Wide = Wide { hi: 0, lo: 0 }, den: Wide = Wide { hi: 0, lo: 1 } }
+priv fn fbuild(neg: bool, n: Wide, d: Wide) -> Option<Fraction> {
+    if wz(n) { return .Some(Fraction {}) }
+    if sneg(d) { return .None }
+    let .Some(num) = sbuild(neg, n) else { return .None }
+    .Some(Fraction { num, den: d })
+}
+priv fn fnew(num: Wide, den: Wide) -> Option<Fraction> {
+    if wz(den) { return .None }
+    let n = sabs(num)
+    let d = sabs(den)
+    let g = wgcd(n, d)
+    fbuild(sneg(num) != sneg(den), wdivrem(n, g).0, wdivrem(d, g).0)
+}
+priv fn fmul(a: Fraction, b: Fraction) -> Option<Fraction> {
+    let an = sabs(a.num)
+    let bn = sabs(b.num)
+    let g = wgcd(an, b.den)
+    let h = wgcd(bn, a.den)
+    let .Some(n) = wmul(wdivrem(an, g).0, wdivrem(bn, h).0) else { return .None }
+    let .Some(d) = wmul(wdivrem(a.den, h).0, wdivrem(b.den, g).0) else { return .None }
+    fbuild(sneg(a.num) != sneg(b.num), n, d)
+}
+priv fn frecip(a: Fraction) -> Option<Fraction> {
+    if wz(a.num) { .None } else { fbuild(sneg(a.num), a.den, sabs(a.num)) }
+}
+priv fn fpowi(a: Fraction, k: i32) -> Option<Fraction> {
+    if k < 0 && wz(a.num) { return .None }
+    let base_n = if k < 0 { a.den } else { sabs(a.num) }
+    let base_d = if k < 0 { sabs(a.num) } else { a.den }
+    let left = if k < 0 { (0i64 - k.to_i64()).to_u32() } else { k.to_u32() }
+    let n = wide(1)
+    let d = wide(1)
+    while left > 0 {
+        if (left & 1) != 0 {
+            let .Some(nn) = wmul(n, base_n) else { return .None }
+            n = nn
+            let .Some(dd) = wmul(d, base_d) else { return .None }
+            d = dd
+        }
+        left = left >> 1
+        if left > 0 {
+            let .Some(nn) = wmul(base_n, base_n) else { return .None }
+            base_n = nn
+            let .Some(dd) = wmul(base_d, base_d) else { return .None }
+            base_d = dd
+        }
+    }
+    fbuild(sneg(a.num) && (k & 1) == 1, n, d)
+}
+
+// Rounding mirrors the shared crate's integer division, including the normal-range
+// check before rounding. The temporary pair is 256 bits, not another integer API.
+priv fn wbits(a: Wide) -> i64 {
+    let v = a
+    let n: i64 = 0
+    while !wz(v) { n = n + 1
+        v = wshr(v) }
+    n
+}
+priv fn wshift(a: Wide, k: u64) -> Wide {
+    let v = a
+    for _ in 0..k { v = wshl(v) }
+    v
+}
+priv fn round_bits(n: Wide, d: Wide, p: i64) -> (u64, i64, i64) {
+    let k = p - (wbits(n) - wbits(d))
+    let high = wide(0)
+    let low = n
+    let divisor = d
+    if k >= 0 {
+        for _ in 0..k.to_u64() {
+            high = wshl(high)
+            high.lo = high.lo | (low.hi >> 63)
+            low = wshl(low)
+        }
+    } else { divisor = wshift(d, (0i64 - k).to_u64()) }
+    let whole = wide(0)
+    let rem = wide(0)
+    let i: u64 = 256
+    while i > 0 {
+        i = i - 1
+        let a = if i >= 128 { high } else { low }
+        let j = i % 128
+        let bit = if j >= 64 { (a.hi >> (j - 64)) & 1 } else { (a.lo >> j) & 1 }
+        let carry = rem.hi >> 63
+        rem = wshl(rem)
+        rem.lo = rem.lo | bit
+        whole = wshl(whole)
+        if carry != 0 || !wless(rem, divisor) {
+            rem = wsub(rem, divisor)
+            whole.lo = whole.lo | 1
+        }
+    }
+    let extra = wbits(whole) - p
+    let q = whole.lo
+    let up = false
+    if extra == 1 {
+        q = q >> 1
+        up = (whole.lo & 1) == 1 && (!wz(rem) || (q & 1) == 1)
+    } else {
+        let half = wsub(divisor, rem)
+        up = wless(half, rem) || (rem == half && (q & 1) == 1)
+    }
+    let before = p - 1 - (k - extra)
+    if up { q = q + 1 }
+    if q == (1u64 << p.to_u64()) { (q >> 1, before, before + 1) } else { (q, before, before) }
+}
+priv fn to_float(a: Fraction) -> Option<f64> {
+    if wz(a.num) { return .Some(0.0) }
+    let (q, before, after) = round_bits(sabs(a.num), a.den, 53)
+    if before < -1022 || after > 1023 { return .None }
+    let sign = if sneg(a.num) { 1u64 << 63 } else { 0u64 }
+    .Some(std.f64.from_bits(sign | ((after + 1023).to_u64() << 52) | (q - (1u64 << 52))))
+}
+priv fn to_float_f32(a: Fraction) -> Option<f32> {
+    if wz(a.num) { return .Some(0.0f32) }
+    let (q, before, after) = round_bits(sabs(a.num), a.den, 24)
+    if before < -126 || after > 127 { return .None }
+    let sign = if sneg(a.num) { 1u32 << 31 } else { 0u32 }
+    .Some(std.f32.from_bits(sign | ((after + 127).to_u32() << 23) | (q.to_u32() - (1u32 << 23))))
+}

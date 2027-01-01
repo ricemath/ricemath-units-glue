@@ -1,0 +1,88 @@
+namespace ricemath_units_glue
+
+// Unsigned bits; signed helpers interpret the same words as two's complement.
+@derive(Copy, Eq, Show)
+priv struct Wide { hi: u64 = 0, lo: u64 = 0 }
+
+priv fn wide(n: u64) -> Wide { Wide { lo: n } }
+priv fn wz(a: Wide) -> bool { a.hi == 0 && a.lo == 0 }
+priv fn wless(a: Wide, b: Wide) -> bool {
+    a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo)
+}
+@overflow(wrap)
+priv fn wadd_wrap(a: Wide, b: Wide) -> Wide {
+    let lo = a.lo + b.lo
+    Wide { hi: a.hi + b.hi + (if lo < a.lo { 1u64 } else { 0u64 }), lo }
+}
+priv fn wadd(a: Wide, b: Wide) -> Option<Wide> {
+    let c = wadd_wrap(a, b)
+    if wless(c, a) { .None } else { .Some(c) }
+}
+@overflow(wrap)
+priv fn wsub(a: Wide, b: Wide) -> Wide {
+    Wide { hi: a.hi - b.hi - (if a.lo < b.lo { 1u64 } else { 0u64 }), lo: a.lo - b.lo }
+}
+priv fn wshl(a: Wide) -> Wide { Wide { hi: (a.hi << 1) | (a.lo >> 63), lo: a.lo << 1 } }
+priv fn wshr(a: Wide) -> Wide { Wide { hi: a.hi >> 1, lo: (a.lo >> 1) | (a.hi << 63) } }
+priv fn wmul(a: Wide, b: Wide) -> Option<Wide> {
+    let x = a
+    let y = b
+    let acc = wide(0)
+    while !wz(y) {
+        if (y.lo & 1) != 0 {
+            let .Some(sum) = wadd(acc, x) else { return .None }
+            acc = sum
+        }
+        y = wshr(y)
+        if !wz(y) && (x.hi >> 63) != 0 { return .None }
+        x = wshl(x)
+    }
+    .Some(acc)
+}
+priv fn wdivrem(a: Wide, d: Wide) -> (Wide, Wide) {
+    // Callers prove a nonzero divisor. Carry records a 129th remainder bit.
+    let q = wide(0)
+    let rem = wide(0)
+    let i: u64 = 128
+    while i > 0 {
+        i = i - 1
+        let bit = if i >= 64 { (a.hi >> (i - 64)) & 1 } else { (a.lo >> i) & 1 }
+        let carry = rem.hi >> 63
+        rem = wshl(rem)
+        rem.lo = rem.lo | bit
+        q = wshl(q)
+        if carry != 0 || !wless(rem, d) {
+            rem = wsub(rem, d)
+            q.lo = q.lo | 1
+        }
+    }
+    (q, rem)
+}
+priv fn wgcd(a: Wide, b: Wide) -> Wide {
+    let x = a
+    let y = b
+    while !wz(y) {
+        let rem = wdivrem(x, y).1
+        x = y
+        y = rem
+    }
+    x
+}
+priv fn sneg(a: Wide) -> bool { (a.hi >> 63) != 0 }
+priv fn sabs(a: Wide) -> Wide { if sneg(a) { wsub(wide(0), a) } else { a } }
+priv fn signed(n: i64) -> Wide {
+    Wide { hi: if n < 0 { 18446744073709551615u64 } else { 0u64 }, lo: n.to_u64() }
+}
+priv fn sbuild(neg: bool, n: Wide) -> Option<Wide> {
+    let limit = Wide { hi: 9223372036854775808, lo: 0 }
+    if wless(limit, n) || (!neg && n == limit) { return .None }
+    .Some(if neg { wsub(wide(0), n) } else { n })
+}
+priv fn smul(a: Wide, b: Wide) -> Option<Wide> {
+    let .Some(n) = wmul(sabs(a), sabs(b)) else { return .None }
+    sbuild(sneg(a) != sneg(b), n)
+}
+priv fn ssub(a: Wide, b: Wide) -> Option<Wide> {
+    let c = wsub(a, b)
+    if sneg(a) != sneg(b) && sneg(c) != sneg(a) { .None } else { .Some(c) }
+}

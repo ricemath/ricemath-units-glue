@@ -1,0 +1,4 @@
+namespace ricemath_units_glue
+
+// A generated reduced pair uses the shared constructor, falling back to ZERO.
+priv fn raw(num: Wide, den: Wide) -> Fraction { fnew(num, den) ?? Fraction {} }

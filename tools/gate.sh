@@ -66,7 +66,7 @@ require_tools() {
 }
 
 require_tools \
-  ar as awk bash basename c++ cargo cat cc chmod clang-tidy cmp cobc cp cppcheck cut \
+  ar as awk bash basename blood c++ cargo cat cc chmod clang-tidy cmp cobc cp cppcheck cut \
   diff dirname dotnet env eslint find fpm g++ gcc gfortran git gnatcheck gnatformat \
   gnatprove go gofmt gofumpt goimports golangci-lint gprbuild gprls grep gzip head \
   jar java javac javadoc kotlinc ld ln make maturin mh_lint mh_metric mh_style mkdir \

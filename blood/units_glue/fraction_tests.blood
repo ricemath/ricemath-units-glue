@@ -1,0 +1,24 @@
+namespace ricemath_units_glue
+
+test "fraction float rounding and normal range" {
+    assert to_float(raw(wide(1), wide(10))) == .Some(0.1)
+    assert to_float_f32(raw(wide(1), wide(10))) == .Some(0.1f32)
+    assert to_float(raw(signed(-127), wide(5000))) == .Some(-0.0254)
+    assert to_float_f32(Fraction {}) == .Some(0.0f32)
+    assert to_float(raw(wide(9007199254740993), wide(1))) == .Some(9007199254740992.0)
+    assert to_float(raw(wide(9007199254740995), wide(1))) == .Some(9007199254740996.0)
+    let max = Wide { hi: 9223372036854775807, lo: 18446744073709551615 }
+    assert to_float(raw(max, wide(1))) == .Some(1.7014118346046923e38)
+    assert to_float_f32(raw(max, wide(1))) == .Some(1.7014118e38f32)
+    assert to_float(raw(wide(1), max)) != .None
+    assert to_float_f32(raw(wide(1), max)) == .None
+}
+
+test "fraction defaults and denominator limits" {
+    assert Fraction {} == raw(wide(0), wide(1))
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    assert fnew(wide(1), min) == .None
+    assert fnew(wide(2), min) == .Some(raw(signed(-1), Wide { hi: 4611686018427387904, lo: 0 }))
+    assert frecip(raw(min, wide(1))) == .None
+    assert fmul(raw(min, wide(1)), raw(signed(-1), wide(1))) == .None
+}

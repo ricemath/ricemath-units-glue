@@ -1,0 +1,95 @@
+namespace ricemath_units_glue
+
+priv fn r(n: i64, d: i64) -> Fraction fails { Error } { new(signed(n), signed(d))? }
+
+test "rational reduced form and constructor errors" {
+    assert r(6, -4)? == r(-3, 2)?
+    assert r(0, -5)? == Fraction {}
+    assert from_int(signed(-7))? == r(-14, 2)?
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    let max = wsub(min, wide(1))
+    assert new(min, min)? == r(1, 1)?
+    assert new(max, wsub(wide(0), max))? == r(-1, 1)?
+    let den_error = false
+    let _ = new(min, wide(0)) catch { Error.InvalidInput { name, reason } => { den_error = name == "den" && reason == "must not be 0"
+        Fraction {} }, _ => ? }
+    assert den_error
+    let min_error = false
+    let _ = from_int(min) catch { Error.NoValue { reason } => { min_error = reason == "an exact result does not fit in its integer type"
+        Fraction {} }, _ => ? }
+    assert min_error
+}
+
+test "rational arithmetic cancellation and errors" {
+    let a = r(1, 2)?
+    let b = r(-2, 3)?
+    assert mul(a, b)? == r(-1, 3)?
+    assert div(a, b)? == r(-3, 4)?
+    assert sub(a, b)? == r(7, 6)?
+    assert recip(b)? == r(-3, 2)?
+    assert mul(a, Fraction {})? == Fraction {}
+    let max = Wide { hi: 9223372036854775807, lo: 18446744073709551615 }
+    let big = from_int(max)?
+    assert mul(big, new(wide(1), max)?)? == r(1, 1)?
+    let caught = false
+    let _ = mul(big, r(2, 1)?) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => ? }
+    assert caught
+    let caught = false
+    let _ = sub(big, r(-1, 1)?) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => ? }
+    assert caught
+    let caught = false
+    let _ = recip(Fraction {}) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => ? }
+    assert caught
+    let caught = false
+    let _ = div(a, Fraction {}) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => ? }
+    assert caught
+}
+
+test "rational powers boundary exponents" {
+    assert powi(r(2, 3)?, 3)? == r(8, 27)?
+    assert powi(r(2, 3)?, -2)? == r(9, 4)?
+    assert powi(r(-2, 1)?, 3)? == r(-8, 1)?
+    assert powi(r(5, 7)?, 0)? == r(1, 1)?
+    assert powi(r(1, 1)?, -2147483648)? == r(1, 1)?
+    assert powi(r(2, 1)?, 126)?.num == Wide { hi: 4611686018427387904, lo: 0 }
+    let caught = false
+    let _ = powi(r(2, 1)?, 127) catch { Error.NoValue { .. } => { caught = true
+        Fraction {} }, _ => ? }
+    assert caught
+    let caught = false
+    let _ = powi(Fraction {}, -1) catch { Error.InvalidInput { name, reason } => { caught = name == "divisor" && reason == "must not be 0"
+        Fraction {} }, _ => ? }
+    assert caught
+}
+
+test "subtraction refuses intermediate overflow in Rust order" {
+    let max = Wide { hi: 9223372036854775807, lo: 18446744073709551615 }
+    // Rust refuses the first overflowing product before forming the difference.
+    let caught = false
+    let _ = sub(new(max, wide(2))?, new(max, wide(3))?) catch {
+        Error.NoValue { reason } => { caught = reason == "an exact result does not fit in its integer type"
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    caught = false
+    let _ = sub(r(1, 3)?, new(max, wide(2))?) catch {
+        Error.NoValue { .. } => { caught = true
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    caught = false
+    let _ = sub(new(wide(1), max)?, new(wide(1), wsub(max, wide(1)))?) catch {
+        Error.NoValue { .. } => { caught = true
+            Fraction {} }, _ => ?
+    }
+    assert caught
+    assert powi(Fraction {}, 0)? == r(1, 1)?
+    assert powi(Fraction {}, 1)? == Fraction {}
+    assert powi(r(10, 1)?, 38)? == mul(powi(r(10, 1)?, 19)?, powi(r(10, 1)?, 19)?)?
+    let min = Wide { hi: 9223372036854775808, lo: 0 }
+    assert sub(raw(min, wide(1)), raw(min, wide(1)))? == Fraction {}
+}

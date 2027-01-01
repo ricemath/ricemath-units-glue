@@ -1,0 +1,4 @@
+namespace check
+
+// Fixture replay is added by the next module row.
+pub fn main() { }

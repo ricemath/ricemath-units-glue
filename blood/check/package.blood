@@ -1,0 +1,6 @@
+Package {
+    name: "check"
+    entry: "check.main"
+    deps: [Dep { name: "ricemath_units_glue" }]
+    caps: [.Env, .Fs, .Stdio]
+}
