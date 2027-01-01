@@ -31,7 +31,9 @@ History of recheck 1. The current state is in "Findings" and in "Recheck 3" at t
 - No source implementation, protected fixture, spec, manifest, dependency, task plan or Petri net changed.
   No board/service reads, remote writes or publishing. No new dependency or lint exception.
 
-## Findings
+## Historical findings (recheck 3)
+
+For the current repair dispositions, see the final section and docs/sverif/followups.md.
 Current state (recheck 3). Sections below that are dated earlier are history.
 - F1 (grade B, OPEN, narrowed to documentation). No numerical or binding defect was shown, so no test is ignored.
   - CLOSED in recheck 3: D5.2, D5.3, D5.4, D5.8, D5.13 (evidence in the table).
@@ -451,86 +453,90 @@ Limits: the test adds no tolerance beyond 1e-12 (f64) and 1e-6 (f32) relative; D
 
 ### C public-item example map (D6.5 C part)
 
-Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate, or to a named gap with the test file that exercises it.
+Each name declared in capi/include/ricemath_unitsglue.h maps to a file that calls it and compiles in the gate.
 `tests/sverif.rs` `r3_3_c_and_go_items_map_to_example_or_gap` reads the header, docs/go.md and each named file. It fails on a missing item, a false example or a false exercise file.
 Units, ranges, failures and precision of these items are in the binding text audit and the core checklist above (D6.1, D6.2, D6.4).
 
 | C item | Compiling example or gap |
 |---|---|
-| rm_unitsglue_arguments | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_arguments_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_check_argument | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_check_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_conversion | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_conversion_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_arguments | capi/examples/example.c |
+| rm_unitsglue_arguments_f32 | capi/examples/example.c |
+| rm_unitsglue_check_argument | capi/examples/example.c |
+| rm_unitsglue_check_argument_f32 | capi/examples/example.c |
+| rm_unitsglue_conversion | capi/examples/example.c |
+| rm_unitsglue_conversion_f32 | capi/examples/example.c |
 | rm_unitsglue_convert | capi/examples/example.c |
-| rm_unitsglue_convert_exact | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_convert_exact_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_convert_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_convert_text | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_convert_exact | capi/examples/example.c |
+| rm_unitsglue_convert_exact_f32 | capi/examples/example.c |
+| rm_unitsglue_convert_f32 | capi/examples/example.c |
+| rm_unitsglue_convert_text | capi/examples/example.c |
 | rm_unitsglue_convert_text_f32 | capi/examples/example.c |
-| rm_unitsglue_convert_table | gap: no documented example; exercised by capi/tests/convert_table.rs |
-| rm_unitsglue_convert_table_f32 | gap: no documented example; exercised by capi/tests/convert_table.rs |
+| rm_unitsglue_convert_table | capi/examples/example.c |
+| rm_unitsglue_convert_table_f32 | capi/examples/example.c |
+| rm_unitsglue_convert_ratio | capi/examples/example.c |
+| rm_unitsglue_convert_i64 | capi/examples/example.c |
+| rm_unitsglue_convert_text_ratio | capi/examples/example.c |
+| rm_unitsglue_convert_text_i64 | capi/examples/example.c |
 | rm_unitsglue_error_kind | capi/examples/example.c |
 | rm_unitsglue_error_kind_name | capi/examples/example.c |
-| rm_unitsglue_factor_value | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_factor_value_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_find_argument | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_find_argument_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_find_prefix | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_find_prefix_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_factor_value | capi/examples/example.c |
+| rm_unitsglue_factor_value_f32 | capi/examples/example.c |
+| rm_unitsglue_find_argument | capi/examples/example.c |
+| rm_unitsglue_find_argument_f32 | capi/examples/example.c |
+| rm_unitsglue_find_prefix | capi/examples/example.c |
+| rm_unitsglue_find_prefix_f32 | capi/examples/example.c |
 | rm_unitsglue_find_unit | capi/examples/example.c |
-| rm_unitsglue_find_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_format_base | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_format_base_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_find_unit_f32 | capi/examples/example.c |
+| rm_unitsglue_format_base | capi/examples/example.c |
+| rm_unitsglue_format_base_f32 | capi/examples/example.c |
 | rm_unitsglue_parse_unit | capi/examples/example.c |
-| rm_unitsglue_parse_unit_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_parse_unit_f32 | capi/examples/example.c |
 | rm_unitsglue_power | capi/examples/example.c |
-| rm_unitsglue_power_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_product | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_product_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_quotient | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_quotient_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_power_f32 | capi/examples/example.c |
+| rm_unitsglue_product | capi/examples/example.c |
+| rm_unitsglue_product_f32 | capi/examples/example.c |
+| rm_unitsglue_quotient | capi/examples/example.c |
+| rm_unitsglue_quotient_f32 | capi/examples/example.c |
 | rm_unitsglue_root | capi/examples/example.c |
-| rm_unitsglue_root_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_symbol_of | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_symbol_of_f32 | gap: no documented example; exercised by capi/tests/smoke.c |
-| rm_unitsglue_bulk_find | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
-| rm_unitsglue_bulk_shape | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
-| rm_unitsglue_call_batch | gap: no documented example; exercised by capi/tests/bulk_bindings.rs |
-| rm_unitsglue_call_batch_stats | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_stats_merge | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_count | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_failed | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_init | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_max | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_mean | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_merge | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_min | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_summary_std_dev | gap: no documented example; exercised by capi/tests/bulk_statistics_c.rs |
-| rm_unitsglue_version | gap: no documented example; exercised by capi/tests/smoke.c |
+| rm_unitsglue_root_f32 | capi/examples/example.c |
+| rm_unitsglue_symbol_of | capi/examples/example.c |
+| rm_unitsglue_symbol_of_f32 | capi/examples/example.c |
+| rm_unitsglue_bulk_find | capi/examples/example.c |
+| rm_unitsglue_bulk_shape | capi/examples/example.c |
+| rm_unitsglue_call_batch | capi/examples/example.c |
+| rm_unitsglue_call_batch_stats | capi/examples/example.c |
+| rm_unitsglue_stats_merge | capi/examples/example.c |
+| rm_unitsglue_summary_count | capi/examples/example.c |
+| rm_unitsglue_summary_failed | capi/examples/example.c |
+| rm_unitsglue_summary_init | capi/examples/example.c |
+| rm_unitsglue_summary_max | capi/examples/example.c |
+| rm_unitsglue_summary_mean | capi/examples/example.c |
+| rm_unitsglue_summary_merge | capi/examples/example.c |
+| rm_unitsglue_summary_min | capi/examples/example.c |
+| rm_unitsglue_summary_std_dev | capi/examples/example.c |
+| rm_unitsglue_version | capi/examples/example.c |
 
 ### Go public-item example map (D6.5 Go part)
 
 | Go item | Compiling example or gap |
 |---|---|
 | Product | go/example_test.go |
-| Quotient | gap: no Example function; exercised by go/replay_test.go |
-| Power | gap: no Example function; exercised by go/replay_test.go |
-| Root | gap: no Example function; exercised by go/replay_test.go |
-| FactorValue | gap: no Example function; exercised by go/algebra_test.go |
-| NewConversion | gap: no Example function; exercised by go/replay_test.go |
+| Quotient | go/example_test.go |
+| Power | go/example_test.go |
+| Root | go/example_test.go |
+| FactorValue | go/example_test.go |
+| NewConversion | go/example_test.go |
 | Convert | go/example_test.go |
-| ConvertExact | gap: no Example function; exercised by go/convert_test.go |
+| ConvertExact | go/example_test.go |
 | FindUnit | go/example_test.go |
-| FindPrefix | gap: no Example function; exercised by go/lookup_test.go |
-| FormatBase | gap: no Example function; exercised by go/format_test.go |
-| SymbolOf | gap: no Example function; exercised by go/format_test.go |
+| FindPrefix | go/example_test.go |
+| FormatBase | go/example_test.go |
+| SymbolOf | go/example_test.go |
 | ParseUnit | go/example_test.go |
-| ConvertText | gap: no Example function; exercised by go/parse_test.go |
-| Arguments | gap: no Example function; exercised by go/replay_test.go |
-| FindArgument | gap: no Example function; exercised by go/replay_test.go |
-| CheckArgument | gap: no Example function; exercised by go/replay_test.go |
+| ConvertText | go/example_test.go |
+| Arguments | go/example_test.go |
+| FindArgument | go/example_test.go |
+| CheckArgument | go/example_test.go |
 
 ### D7.3 row tolerance check
 
@@ -583,3 +589,43 @@ the workflows and the wheel document; no source of the library or of a binding c
   interpreter was again not permitted, so the oracle points stay as committed.
 
 SVERIF: B 2026-12-08 867bf6721d300588e2ebec1ee0ce8bc60736a067
+
+
+## Open-finding repair dispositions
+
+This section records repairs, not a new grade. Earlier dated sections remain historical evidence.
+`docs/sverif/followups.md` gives the disposition of every currently open or skipped statement.
+
+- D6.1 repaired: docs/perl.md, docs/matlab.md, docs/excel.md and docs/excel-xll.md
+  now have an operation-by-operation units checklist, including dimensionless metadata and
+  the measured temperature conversion. Signature item docs now state SI/IP unit semantics.
+- D6.2 repaired: Prefix construction is explicitly not table-validated; Float::from_mantissa
+  documents staged f64-to-target rounding above its exact-integer range, including double
+  rounding for f32. `repaired_range_and_precision_documentation` checks both descriptions.
+- D6.4 repaired: docs/c-api.md states exact Rational operations, staged rational/pi rounding,
+  source-unit zero and caller-type arithmetic, distinguishing the cached double scale.
+- D6.5 repaired: the C example calls all header exports, including both precision forms and
+  column/statistics helpers; silent calls preserve the documented printed output. The Go
+  example file gives each of the seventeen scalar operations an executable Example.
+  Rustdoc examples cover the missing core types, enums and variants, constants, Float items,
+  table re-exports and pi tables. f32 examples now accompany factor_value and convert_text.
+  Fraction is the current shared exact type; the old Rational alias is deprecated.
+- D6.6 cannot be closed by editing PLAN: the owner's standing rule prohibits changing an
+  accepted plan. The proposed correction table above remains the precise list of obsolete
+  historical sentences. None waives a D5 binding check.
+- D1.13 cannot be closed here: the pinned upstream inventories/spec inputs are absent from
+  this offline checkout. The retained extraction metadata is not the missing source text.
+- D6.3 external-source confirmation cannot be closed here: original pinned signature inputs
+  are absent. Historical direct-read provenance is not independent confirmation. No citation
+  locator or read state has been invented or changed by this repair.
+
+No numerical implementation changed; no test was ignored or unignored, and no fixture changed.
+The next independent check determines statement results. Full-gate execution belongs to the
+factory; this session runs focused tests only.
+
+Focused repair validation: 51 SVERIF tests, 45 guide/example tests and 96 Rust doctests
+passed with zero ignored tests. Go tests/vet, strict C99 example build/run, clang-tidy,
+cppcheck, strict Rust Clippy, page validation, bibliography, fixture hashes, specs,
+public-function documentation, basics and lint-baseline checks passed. The new example-map
+assertion failed on the pre-repair gap entries and passes after the examples were added.
+The factory must verify the full gate on this head; no GATE GREEN is claimed for this run.

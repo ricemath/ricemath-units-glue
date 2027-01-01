@@ -283,6 +283,15 @@ The C statistics functions have no method of the same name. C# reaches them thro
 - `rm_unitsglue_convert_table`
 - `rm_unitsglue_convert_table_f32`
 
+Unavailable: `rm_unitsglue_convert_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_i64` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_ratio` — the forms of this language come with its own task.
+
+Unavailable: `rm_unitsglue_convert_text_i64` — the forms of this language come with its own task.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
