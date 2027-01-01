@@ -13,7 +13,6 @@ fn algebra_replay_covers_all_fixture_inputs() {
         return;
     }
     let source = text("examples/blood_table.rs");
-    let (_, cases) = source.split_once("// Algebra fixture inputs;").unwrap();
     for file in ["exact.tsv", "values.tsv", "values_f32.tsv"] {
         for row in text(&format!("tests/fixtures/{file}")).lines() {
             let fields: Vec<_> = row.split('\t').collect();
@@ -25,6 +24,14 @@ fn algebra_replay_covers_all_fixture_inputs() {
                 "factor_value" => fields[2].to_owned(),
                 _ => continue,
             };
+            let form = if function == "factor_value" && file == "values_f32.tsv" {
+                "factor_value_f32"
+            } else {
+                function
+            };
+            let marker = format!("const {}_INPUTS: &[&str] = &[", form.to_uppercase());
+            let (_, tail) = source.split_once(&marker).unwrap();
+            let (cases, _) = tail.split_once("\n];").unwrap();
             assert!(
                 cases.contains(&format!("\"{input}\"")),
                 "{file}: {function} {input}"
