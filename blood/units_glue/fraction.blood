@@ -1,0 +1,51 @@
+namespace ricemath_units_glue
+
+// Private counterpart of num_core.Fraction; num and den are signed bit patterns.
+@derive(Copy, Eq, Show)
+priv struct Fraction { num: Wide = Wide { hi: 0, lo: 0 }, den: Wide = Wide { hi: 0, lo: 1 } }
+priv fn fbuild(neg: bool, n: Wide, d: Wide) -> Option<Fraction> {
+    if wz(n) { return .Some(Fraction {}) }
+    if sneg(d) { return .None }
+    let .Some(num) = sbuild(neg, n) else { return .None }
+    .Some(Fraction { num, den: d })
+}
+priv fn fnew(num: Wide, den: Wide) -> Option<Fraction> {
+    if wz(den) { return .None }
+    let n = sabs(num)
+    let d = sabs(den)
+    let g = wgcd(n, d)
+    fbuild(sneg(num) != sneg(den), wdivrem(n, g).0, wdivrem(d, g).0)
+}
+priv fn fmul(a: Fraction, b: Fraction) -> Option<Fraction> {
+    let an = sabs(a.num)
+    let bn = sabs(b.num)
+    let g = wgcd(an, b.den)
+    let h = wgcd(bn, a.den)
+    let .Some(n) = wmul(wdivrem(an, g).0, wdivrem(bn, h).0) else { return .None }
+    let .Some(d) = wmul(wdivrem(a.den, h).0, wdivrem(b.den, g).0) else { return .None }
+    fbuild(sneg(a.num) != sneg(b.num), n, d)
+}
+priv fn frecip(a: Fraction) -> Option<Fraction> {
+    if wz(a.num) { .None } else { fbuild(sneg(a.num), a.den, sabs(a.num)) }
+}
+priv fn fpowi(a: Fraction, k: i32) -> Option<Fraction> {
+    let base = a
+    if k < 0 {
+        let .Some(r) = frecip(a) else { return .None }
+        base = r
+    }
+    let n = if k < 0 { (0u32 - k.to_u32()) } else { k.to_u32() }
+    let out = Fraction { num: wide(1) }
+    while n != 0 {
+        if (n & 1) != 0 {
+            let .Some(v) = fmul(out, base) else { return .None }
+            out = v
+        }
+        n = n >> 1
+        if n != 0 {
+            let .Some(v) = fmul(base, base) else { return .None }
+            base = v
+        }
+    }
+    .Some(out)
+}

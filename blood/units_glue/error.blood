@@ -1,0 +1,16 @@
+namespace ricemath_units_glue
+
+// Dimensions are retained as exponent arrays until the dimension module is ported.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    InvalidInput { name: str, reason: str }
+    Syntax { position: u64, reason: str }
+    UnknownUnit { position: u64 }
+    PrefixNotAllowed { position: u64 }
+    AffineInCompound { position: u64 }
+    DimensionMismatch { from: [i32; 7], to: [i32; 7] }
+    NoValue { reason: str }
+}
+priv fn invalid(name: str, reason: str) -> Error { .InvalidInput { name, reason } }
+priv fn too_large() -> Error { .NoValue { reason: "an exact result does not fit in its integer type" } }
+priv fn not_finite() -> Error { .NoValue { reason: "the result is not a finite normal value of the type" } }
