@@ -327,7 +327,7 @@ static mxArray *convert_table_command(Context *ctx, const mxArray **a, int count
     size_t rows = mxGetNumberOfElements(a[0]);
     require(mxIsCell(a[1]) && mxGetNumberOfElements(a[1]) == rows, "Expected one unit text per value");
     char *target = read_text(ctx, a[2]);
-    uint8_t **texts = mxMalloc((rows + 1) * sizeof(*texts));
+    uint8_t **texts = (uint8_t **)mxMalloc((rows + 1) * sizeof(*texts));
     size_t *lens = mxMalloc((rows + 1) * sizeof(*lens));
     for (size_t i = 0; i < rows; ++i) {
         const mxArray *text = mxGetCell(a[1], (mwIndex)i);
@@ -347,7 +347,7 @@ static mxArray *convert_table_command(Context *ctx, const mxArray **a, int count
     int32_t code = rm_unitsglue_convert_table(mxGetData(a[0]), rows, (const uint8_t *const *)texts, lens,
         (const uint8_t *)target, strlen(target), mxGetData(values), mxGetData(status), &summary, &detail);
     for (size_t i = 0; i < rows; ++i) { mxFree(texts[i]); }
-    mxFree(texts); mxFree(lens);
+    mxFree((void *)texts); mxFree(lens);
     mxSetField(result, 0, "values", values);
     mxSetField(result, 0, "status", status);
     mxSetField(result, 0, "converted", mxCreateDoubleScalar((double)summary.converted));

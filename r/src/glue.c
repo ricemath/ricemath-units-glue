@@ -693,8 +693,8 @@ SEXP C_convert_table(SEXP values, SEXP from, SEXP to) {
   if (TYPEOF(values) != REALSXP || TYPEOF(from) != STRSXP ||
       XLENGTH(values) != XLENGTH(from) || !get_text(to, &target, &target_len)) return bad_argument();
   size_t rows = (size_t)XLENGTH(values);
-  const uint8_t **texts = (const uint8_t **)R_alloc(rows, sizeof(*texts));
-  size_t *lens = (size_t *)R_alloc(rows, sizeof(*lens));
+  const uint8_t **texts = (const uint8_t **)R_alloc(rows + 1, sizeof(*texts));
+  size_t *lens = (size_t *)R_alloc(rows + 1, sizeof(*lens));
   for (size_t i = 0; i < rows; ++i) {
     SEXP text = STRING_ELT(from, (R_xlen_t)i);
     if (text == NA_STRING) return bad_argument();

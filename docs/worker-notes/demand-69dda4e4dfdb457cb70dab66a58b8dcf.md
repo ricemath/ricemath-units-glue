@@ -6,3 +6,4 @@ Fortran replay test failed on absent table type and bulk-shape binding, as expec
 MATLAB replay failed on the missing public table helper. Added native MEX table command and helper; Fortran tests also check mixed rows, empty input, length mismatch and atomic whole-call failure.
 All ten target gaps removed by the generator, with no checker weakening. MATLAB table replay passed; parity and native language suites are running.
 Fortran scalar/table replay passed (506 rows); full suite needed its measured-data environment. Fixed page wording and MATLAB line length; mw-test requires --full for Rust selection.
+Fortran suite and seven Rust parity tests passed. R exposed a null allocation for an empty source array; allocated a sentinel slot. Fixing MEX pointer casts required by clang-tidy.

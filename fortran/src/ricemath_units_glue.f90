@@ -106,9 +106,9 @@ module ricemath_units_glue
       type(c_ptr), intent(in) :: from(*)
       integer(c_size_t), intent(in) :: lens(*)
       character(kind=c_char), intent(in) :: to(*)
-      real(c_double), intent(out) :: out(*)
-      integer(c_int32_t), intent(out) :: status(*)
-      type(rm_table_summary), intent(out) :: summary
+      real(c_double), intent(inout) :: out(*)
+      integer(c_int32_t), intent(inout) :: status(*)
+      type(rm_table_summary), intent(inout) :: summary
       type(rm_detail), intent(out) :: d
     end function
     integer(c_int32_t) function rm_bulk_shape(fn) bind(c, name="rm_unitsglue_bulk_shape")
