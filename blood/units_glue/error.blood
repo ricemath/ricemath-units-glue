@@ -1,6 +1,9 @@
 namespace ricemath_units_glue
 
-// Dimensions are retained as exponent arrays until the dimension module is ported.
+// The error retains the dimension representation; arithmetic belongs to its module.
+@derive(Copy, Eq, Show)
+pub struct Dimension { exponents: [i32; 7] = [0, 0, 0, 0, 0, 0, 0] }
+
 @derive(Eq, Show)
 pub enum Error {
     InvalidInput { name: str, reason: str }
@@ -8,7 +11,7 @@ pub enum Error {
     UnknownUnit { position: u64 }
     PrefixNotAllowed { position: u64 }
     AffineInCompound { position: u64 }
-    DimensionMismatch { from: [i32; 7], to: [i32; 7] }
+    DimensionMismatch { from: Dimension, to: Dimension }
     NoValue { reason: str }
 }
 priv fn invalid(name: str, reason: str) -> Error { .InvalidInput { name: name.clone(), reason: reason.clone() } }
@@ -21,7 +24,7 @@ pub fn Error.text(e: Error) -> str {
         .UnknownUnit { position } => "unknown unit at byte $position"
         .PrefixNotAllowed { position } => "the unit at byte $position takes no prefix"
         .AffineInCompound { position } => "the affine unit at byte $position is in a compound expression (use delta_degC or delta_degF)"
-        .DimensionMismatch { from, to } => "dimension mismatch: ${dimension_text(from)} and ${dimension_text(to)}"
+        .DimensionMismatch { from, to } => "dimension mismatch: ${dimension_text(from.exponents)} and ${dimension_text(to.exponents)}"
         .NoValue { reason } => "no value: $reason"
     }
 }
