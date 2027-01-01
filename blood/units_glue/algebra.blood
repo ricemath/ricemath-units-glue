@@ -1,0 +1,77 @@
+namespace ricemath_units_glue
+
+// Native unit algebra. Exact arithmetic and checks follow src/algebra.rs.
+priv fn linear(u: Unit, name: str) fails { Error } {
+    if u.is_affine() {
+        fail invalid(name, "an affine unit (degC, degF) cannot enter a product, quotient, power or root")
+    }
+}
+priv fn make(dimension: Dimension, factor: Fraction, pi: i32) -> Unit fails { Error } {
+    Unit.new(dimension, factor, pi)?
+}
+pub fn product(a: Unit, b: Unit) -> Unit fails { Error } {
+    linear(a, "a")?
+    linear(b, "b")?
+    let d = a.dimension().mul(b.dimension())?
+    let f = mul(a.factor(), b.factor())?
+    let pi = exponent(a.pi().to_i64() + b.pi().to_i64())?
+    make(d, f, pi)?
+}
+pub fn quotient(a: Unit, b: Unit) -> Unit fails { Error } {
+    linear(a, "a")?
+    linear(b, "b")?
+    let d = a.dimension().div(b.dimension())?
+    let f = div(a.factor(), b.factor())?
+    let pi = exponent(a.pi().to_i64() - b.pi().to_i64())?
+    make(d, f, pi)?
+}
+pub fn power(u: Unit, k: i32) -> Unit fails { Error } {
+    linear(u, "u")?
+    let d = u.dimension().powi(k)?
+    let f = powi(u.factor(), k)?
+    let pi = exponent(u.pi().to_i64() * k.to_i64())?
+    make(d, f, pi)?
+}
+priv fn exact_root(x: Wide, n: u32) -> Option<Wide> {
+    if n == 1 { return .Some(x) }
+    let bound = wbits(x).to_u64() / n.to_u64() + 1
+    let shift = if bound < 127 { bound } else { 127u64 }
+    let lo = wide(0)
+    let hi = wshift(wide(1), shift)
+    while wless(lo, hi) {
+        let mid = wadd_wrap(lo, wshr(wsub(hi, lo)))
+        match wpow(mid, n) {
+            .Some(p) if wless(p, x) => { lo = wadd_wrap(mid, wide(1)) }
+            _ => { hi = mid }
+        }
+    }
+    if wpow(lo, n) == .Some(x) { .Some(lo) } else { .None }
+}
+pub fn root(u: Unit, n: i32) -> Unit fails { Error } {
+    linear(u, "u")?
+    if n < 1 { fail invalid("n", "must be 1 or greater") }
+    let d = u.dimension().pow_ratio(1, n) catch { _ => { fail invalid("u", "the root of the unit is not exact") } }
+    if u.pi() % n != 0 { fail invalid("u", "the root of the unit is not exact") }
+    let f = u.factor()
+    let .Some(num) = exact_root(sabs(f.num), n.to_u32()) else { fail invalid("u", "the root of the unit is not exact") }
+    let .Some(den) = exact_root(sabs(f.den), n.to_u32()) else { fail invalid("u", "the root of the unit is not exact") }
+    let .Some(num) = sbuild(false, num) else { fail too_large() }
+    let .Some(den) = sbuild(false, den) else { fail too_large() }
+    make(d, new(num, den)?, u.pi() / n)?
+}
+pub fn factor_value(u: Unit) -> f64 fails { Error } { unit_factor_value(u.factor(), u.pi())? }
+pub fn factor_value_f32(u: Unit) -> f32 fails { Error } { unit_factor_value_f32(u.factor(), u.pi())? }
+pub fn conversion(from: Unit, to: Unit) -> Conversion fails { Error } {
+    if from.dimension() != to.dimension() {
+        fail Error.DimensionMismatch { from: from.dimension(), to: to.dimension() }
+    }
+    let ratio = div(from.factor(), to.factor())?
+    let pi = exponent(from.pi().to_i64() - to.pi().to_i64())?
+    if pi != 0 && (from.is_affine() || to.is_affine()) {
+        fail Error.NoValue { reason: "the zero point of the conversion is not rational" }
+    }
+    let zero = mul(to.offset(), to.factor())?
+    let zero = div(zero, from.factor())?
+    let zero = sub(zero, from.offset())?
+    conversion_parts(ratio, pi, zero)
+}

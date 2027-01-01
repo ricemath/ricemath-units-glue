@@ -17,7 +17,7 @@ priv fn from_parts(dimension: Dimension, factor: Fraction, pi: i32, offset: Frac
 
 pub fn Unit.new(dimension: Dimension, factor: Fraction, pi: i32) -> Unit fails { Error } {
     if wz(factor.num) || sneg(factor.num) { fail invalid("factor", "must be greater than 0") }
-    let value = factor_value(factor, pi)?
+    let value = unit_factor_value(factor, pi)?
     from_parts(dimension, factor, pi, Fraction {}, value)
 }
 pub fn Unit.dimension(u: Unit) -> Dimension { u.dimension }
@@ -27,11 +27,11 @@ pub fn Unit.offset(u: Unit) -> Fraction { u.offset }
 pub fn Unit.value(u: Unit) -> f64 { u.value }
 pub fn Unit.is_affine(u: Unit) -> bool { !wz(u.offset.num) }
 
-priv fn factor_value(r: Fraction, pi: i32) -> f64 fails { Error } {
+priv fn unit_factor_value(r: Fraction, pi: i32) -> f64 fails { Error } {
     if pi < -4 || pi > 4 { fail Error.NoValue { reason: "the power of pi of the unit is larger than 4" } }
     scaled_value(r, pi)?
 }
-priv fn factor_value_f32(r: Fraction, pi: i32) -> f32 fails { Error } {
+priv fn unit_factor_value_f32(r: Fraction, pi: i32) -> f32 fails { Error } {
     if pi < -4 || pi > 4 { fail Error.NoValue { reason: "the power of pi of the unit is larger than 4" } }
     scaled_value_f32(r, pi)?
 }

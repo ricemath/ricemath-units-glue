@@ -27,10 +27,10 @@ test "unit rejects factors before pi and preserves reasons" {
 
 test "unit pi range errors and scaled values at both precisions" {
     let one = raw(wide(1), wide(1))
-    assert factor_value(one, 1)?.to_bits() == pi_powers_f64()[9].to_bits()
-    assert factor_value_f32(one, 1)?.to_bits() == pi_powers_f32()[9].to_bits()
+    assert unit_factor_value(one, 1)?.to_bits() == pi_powers_f64()[9].to_bits()
+    assert unit_factor_value_f32(one, 1)?.to_bits() == pi_powers_f32()[9].to_bits()
     assert scaled_value_f32(one, -8)? > 0.0f32
-    let v = factor_value_f32(one, -5) catch { e => {
+    let v = unit_factor_value_f32(one, -5) catch { e => {
         assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }
         return
     } }
