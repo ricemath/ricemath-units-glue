@@ -4,7 +4,7 @@ namespace ricemath_units_glue
 // functions and the comparison table integration belong to the next task.
 pub const MAX_UNIT_PI: i32 = 4
 
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub struct Unit {
     dimension: Dimension = Dimension {},
     factor: Fraction = Fraction {},
