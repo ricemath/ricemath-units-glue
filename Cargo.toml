@@ -20,6 +20,10 @@ include = [
 [lib]
 name = "ricemath_units_glue"
 
+[[example]]
+name = "blood_table"
+path = "examples/blood_table.rs"
+
 [[bench]]
 name = "bulk"
 harness = false
