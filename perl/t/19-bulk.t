@@ -44,7 +44,9 @@ sub fails {
 
 # Given bundled plain API rows, when the bulk/table calls run, then Rust results replay.
 open my $fh, '<', File::Spec->catfile( $Bin, 'fixtures', 'plain_api.tsv' ) or croak "plain API: $!";
-my %replay = map { chomp; split /\t/xms, $_, 2 } <$fh>;
+my @lines = <$fh>;
+chomp @lines;
+my %replay = map { split /\t/xms, $_, 2 } @lines;
 close $fh or croak "close plain API: $!";
 my ( @out, @status );
 @out    = (0) x 3;
@@ -54,9 +56,10 @@ my ( $values, $codes ) = $replay{'bulk_run64()'} =~ m/\[([^]]+)\],\s\[([^]]+)\]/
 is( \@out,    [ map { 0 + $_ } split /,\s*/xms, $values ], 'bulk result replay' );
 is( \@status, [ map { 0 + $_ } split /,\s*/xms, $codes ],  'bulk status replay' );
 my $table = convert_table( [ 310.7, -45.3, 0.77 ], [ 'ft', 'nope', 'in' ], 'm' );
-my ( $converted, $failed, $first, $a, $b )
+my ( $converted, $failed, $first )
     = $replay{'table_run()'}
-    =~ m/converted:\s(\d+),\sfailed:\s(\d+),\sfirst_failed:\sSome\((\d+)\).*?\[([\d.]+),\sNaN,\s([\d.]+)\]/xms;
+    =~ m/converted:\s(\d+),\sfailed:\s(\d+),\sfirst_failed:\sSome\((\d+)\)/xms;
+my ( $a, $b ) = $replay{'table_run()'} =~ m/\[([\d.]+),\sNaN,\s([\d.]+)\]/xms;
 is( [ @{$table}{qw(converted failed first_failed)} ],
     [ 0 + $converted, 0 + $failed, 0 + $first ],
     'table summary replay'
@@ -74,10 +77,10 @@ for my $name (qw(convert convert_u factor_value)) {
         = $id == 2 ? ( [ $index{ft}, $index{m} ] )
         : $id == 1 ? ( [ 32, 68 ], [ 0, 1.8 ], [ $index{degF} ], [ $index{degC} ] )
         :            ( [ 32, 68 ], [ $index{degF} ], [ $index{degC} ] );
-    my @outputs = map { [ (0) x 2 ] } 1 .. ( $id == 1 ? 2 : 1 );
-    my @status  = (0) x 2;
-    call_batch( $id, \@cols, \@outputs, \@status );
-    is( \@status, [ 0, 0 ], "$name broadcast statuses" );
+    my @outputs   = map { [ (0) x 2 ] } 1 .. ( $id == 1 ? 2 : 1 );
+    my @row_codes = (0) x 2;
+    call_batch( $id, \@cols, \@outputs, \@row_codes );
+    is( \@row_codes, [ 0, 0 ], "$name broadcast statuses" );
     for my $row ( 0 .. 1 ) {
         my $plain
             = $id == 2
@@ -133,14 +136,33 @@ for my $run (
     sub { call_batch( 0,  [ [1] ],      [ \@out ], \@status ) },
     sub { call_batch( 2,  [ [ 1, 2 ] ], [ \@out ], \@status ) },
     sub { call_batch( 2,  [ [1] ],      [],        \@status ) },
-    sub { call_batch_stats( 2, [ [1] ], [ \@out ], \@status, 1, -1, $stats ) },
     sub {
-        call_batch_stats( 2, [ [1] ], [ \@out ], \@status, 1, 0,
-            [ { histogram => { low => 2, high => 1, counts => [0] } } ] );
+        call_batch_stats( 2, [ [1] ], [ \@out ], \@status,
+            { rows => 1, first_row => -1, statistics => $stats } );
     },
     sub {
-        call_batch_stats( 2, [ [1] ], [ \@out ], \@status, 1, 0,
-            [ { groups => { ids => [2], summaries => [$s] } } ] );
+        call_batch_stats(
+            2,
+            [ [1] ],
+            [ \@out ],
+            \@status,
+            {   rows       => 1,
+                first_row  => 0,
+                statistics => [ { histogram => { low => 2, high => 1, counts => [0] } } ]
+            }
+        );
+    },
+    sub {
+        call_batch_stats(
+            2,
+            [ [1] ],
+            [ \@out ],
+            \@status,
+            {   rows       => 1,
+                first_row  => 0,
+                statistics => [ { groups => { ids => [2], summaries => [$s] } } ]
+            }
+        );
     }
     )
 {
@@ -167,11 +189,12 @@ sub statistics {
 my @numbers = ( 1, 2, 3, $inf, 4 );
 my $whole   = statistics();
 my $chunks  = statistics();
-call_batch_stats( 0, [ \@numbers, [ $index{m} ], [ $index{m} ] ], undef, undef, 5, 0, [$whole] );
+call_batch_stats( 0, [ \@numbers, [ $index{m} ], [ $index{m} ] ],
+    undef, undef, { rows => 5, first_row => 0, statistics => [$whole] } );
 call_batch_stats( 0, [ [ @numbers[ 0 .. 1 ] ], [ $index{m} ], [ $index{m} ] ],
-    undef, undef, 2, 0, [$chunks] );
+    undef, undef, { rows => 2, first_row => 0, statistics => [$chunks] } );
 call_batch_stats( 0, [ [ @numbers[ 2 .. 4 ] ], [ $index{m} ], [ $index{m} ] ],
-    undef, undef, 3, 2, [$chunks] );
+    undef, undef, { rows => 3, first_row => 2, statistics => [$chunks] } );
 is( $chunks, $whole, 'chunked statistics equal ordered pass' );
 my $summary = $whole->{summary};
 is( summary_count($summary),  4,   'summary good count' );
@@ -186,36 +209,38 @@ is( $whole->{histogram},
     'histogram edge rules'
 );
 is( summary_failed( $whole->{groups}{summaries}[1] ), 1, 'failed row counted in group' );
-my $left  = statistics();
-my $right = statistics();
+my $part_a = statistics();
+my $part_b = statistics();
 call_batch_stats( 0, [ [ @numbers[ 0 .. 1 ] ], [ $index{m} ], [ $index{m} ] ],
-    undef, undef, 2, 0, [$left] );
+    undef, undef, { rows => 2, first_row => 0, statistics => [$part_a] } );
 call_batch_stats( 0, [ [ @numbers[ 2 .. 4 ] ], [ $index{m} ], [ $index{m} ] ],
-    undef, undef, 3, 2, [$right] );
-stats_merge( $left, $right );
-is( $left, $whole, 'statistics merge equals reference for exact test numbers' );
+    undef, undef, { rows => 3, first_row => 2, statistics => [$part_b] } );
+stats_merge( $part_a, $part_b );
+is( $part_a, $whole, 'statistics merge equals reference for exact test numbers' );
 my $tie = summary_init();
 call_batch_stats( 0, [ [ 1, 4 ], [ $index{m} ], [ $index{m} ] ],
-    undef, undef, 2, 20, [ { summary => $tie } ] );
+    undef, undef, { rows => 2, first_row => 20, statistics => [ { summary => $tie } ] } );
 summary_merge( $tie, $summary );
 is( summary_min($tie), [ 0, 1 ], 'merge min tie uses earliest row' );
 is( summary_max($tie), [ 4, 4 ], 'merge max tie uses earliest row' );
 is( summary_merge( summary_init(), $empty ), $empty, 'empty merge' );
 my $one = summary_init();
-call_batch_stats( 2, [ [0] ], undef, undef, 1, 0, [ { summary => $one } ] );
+call_batch_stats( 2, [ [0] ], undef, undef,
+    { rows => 1, first_row => 0, statistics => [ { summary => $one } ] } );
 is( summary_std_dev($one), undef, 'one good row has no sample deviation' );
 my $copy = summary_min($one);
 $copy->[1] = 100;
 is( summary_min($one), [ 0, 1 ], 'getter does not expose stored array' );
 my $wrong = statistics();
 $wrong->{limits}[0]{limit} = 9;
-fails( sub { stats_merge( $left, $wrong ) }, 'different limits rejected' );
-is( $left, $whole, 'rejected merge is atomic' );
+fails( sub { stats_merge( $part_a, $wrong ) }, 'different limits rejected' );
+is( $part_a, $whole, 'rejected merge is atomic' );
 
 # Given the stats replay with no requested parts, when called, then values and statuses match.
 @out    = ( 0, 0 );
 @status = ( 0, 0 );
-call_batch_stats( 2, [ [ 0, 1 ] ], [ \@out ], \@status, 2, 0, [undef] );
+call_batch_stats( 2, [ [ 0, 1 ] ],
+    [ \@out ], \@status, { rows => 2, first_row => 0, statistics => [undef] } );
 ( $values, $codes ) = $replay{'stats_run()'} =~ m/\[([^]]+)\],\s\[([^]]+)\]/xms;
 is( \@out,    [ map { 0 + $_ } split /,\s*/xms, $values ], 'stats value replay' );
 is( \@status, [ map { 0 + $_ } split /,\s*/xms, $codes ],  'stats status replay' );

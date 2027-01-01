@@ -3,6 +3,7 @@ package Math::RiceMath::UnitsGlue::Bulk;
 use strict;
 use warnings;
 use Exporter 'import';
+use Carp         qw(croak);
 use Scalar::Util qw(blessed looks_like_number);
 use Math::RiceMath::UnitsGlue::Error;
 use Math::RiceMath::UnitsGlue::Lookup;
@@ -144,7 +145,7 @@ sub _row {
 
 sub _status {
     my ( $error, $table ) = @_;
-    die $error if !blessed($error) || !$error->isa($ERR);
+    croak $error if !blessed($error) || !$error->isa($ERR);
     my %codes
         = $table
         ? (
@@ -164,7 +165,8 @@ sub call_batch {
     my ( $id, $inputs, $outputs, $status ) = @_;
     _invalid( 'outputs',    'must be an array reference' ) if ref $outputs ne 'ARRAY';
     _invalid( 'row_status', 'must be an array reference' ) if ref $status ne 'ARRAY';
-    return call_batch_stats( $id, $inputs, $outputs, $status, scalar @{$status}, 0, undef );
+    return call_batch_stats( $id, $inputs, $outputs, $status,
+        { rows => scalar @{$status}, first_row => 0 } );
 }
 
 sub _check_stats {
@@ -224,13 +226,18 @@ sub _record {
 }
 
 sub call_batch_stats {
-    my ( $id, $inputs, $outputs, $status, $rows, $first, $stats ) = @_;
+    my ( $id, $inputs, $outputs, $status, $options ) = @_;
+    $options //= {};
+    my $rows  = $options->{rows}      // ( defined $status ? scalar @{$status} : undef );
+    my $first = $options->{first_row} // 0;
+    my $stats = $options->{statistics};
     _validate_call( $id, $inputs, $outputs, $status, $rows );
     _invalid( 'first_row', 'must be a nonnegative integer' )
         if !_finite($first) || $first < 0 || $first != int($first);
     _invalid( 'statistics', 'wrong number of result columns' )
         if defined $stats && ( ref $stats ne 'ARRAY' || @{$stats} != $OUTPUTS[$id] );
     _check_stats( $_, $first, $rows ) for @{ $stats // [] };
+
     for my $row ( 0 .. $rows - 1 ) {
         my @args   = map { $_->[ @{$_} == 1 ? 0 : $row ] } @{$inputs};
         my $values = eval { _row( $id, \@args ) };
