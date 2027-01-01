@@ -6,38 +6,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from dataclasses import dataclass as _dataclass
-    from enum import IntEnum as _IntEnum
     from fractions import Fraction as _Fraction
     from typing import overload as _overload
 
     import numpy as np
 
-    # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
-    # which the wheel does not hold, so the run-time names come from the backend below.
-    class ErrorKind(_IntEnum):
-        """Error kinds of the binding, in status order from 0."""
-
-        Ok = 0
-        InvalidInput = 1
-        Syntax = 2
-        UnknownUnit = 3
-        PrefixNotAllowed = 4
-        AffineInCompound = 5
-        DimensionMismatch = 6
-        NoValue = 7
-        NullPointer = 8
-        Panic = 9
-        UnknownError = 10
-
-    class UnitsGlueError(Exception):
-        """Base error of the binding."""
-
-        status: int
-        kind: ErrorKind | int
-        kind_name: str
-        name: str
-        reason: str
-        position: int | None
+    from ._native_pyo3 import ErrorKind as ErrorKind, UnitsGlueError as UnitsGlueError
 
     __all__ = [
         "AffineInCompoundError",
