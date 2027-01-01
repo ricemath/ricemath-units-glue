@@ -71,7 +71,7 @@ def render() -> dict[Path, str]:
         ]
     )
     return {
-        ROOT / "wasm/js/units-glue.js": FIRST + source.replace("// @number-forms-members", code),
+        ROOT / "wasm/js/units-glue.js": FIRST + source.replace("    // @number-forms-members", code),
         ROOT / "wasm/js/units-glue.d.ts": FIRST
         + types.replace(
             "// @number-forms-types",

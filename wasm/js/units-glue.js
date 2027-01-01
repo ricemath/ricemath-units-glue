@@ -292,7 +292,7 @@ export async function load(source) {
         dimension: Object.freeze(out.slice(4, 11)),
       });
     };
-        if (withForms) {
+    if (withForms) {
       const singleForms = /** @type {Record<string, Function>} */ (/** @type {unknown} */ (functions(true, false)));
       const doubleForms = /** @type {Record<string, Function>} */ (/** @type {unknown} */ (functions(false, false)));
       members.factorValueF32 = (...args) => singleForms["factorValue"](...args.map(v => typeof v === "number" ? Math.fround(v) : v));
