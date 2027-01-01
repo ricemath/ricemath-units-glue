@@ -21,6 +21,8 @@ FUNCTIONS = (
     ('ARGUMENTS', 'arguments', 'UNITSGLUE_ARGUMENTS', (('krate', 'krate', 'string', 'scalar'), ('functionName', 'fn', 'string', 'scalar'), ('variant', 'variant', 'string', 'scalar')), 'matrix'),
     ('FIND_ARGUMENT', 'findArgument', 'UNITSGLUE_FIND_ARGUMENT', (('krate', 'krate', 'string', 'scalar'), ('functionName', 'fn', 'string', 'scalar'), ('variant', 'variant', 'string', 'scalar'), ('name', 'name', 'string', 'scalar')), 'matrix'),
     ('CHECK_ARGUMENT', 'checkArgument', 'UNITSGLUE_CHECK_ARGUMENT', (('argument', 'argument', 'any', 'matrix'), ('unit', 'unit', 'any', 'scalar')), 'matrix'),
+    ('BULK_FIND', 'bulkFind', 'UNITSGLUE_BULK_FIND', (('name', 'name', 'string', 'scalar'),), 'scalar'),
+    ('BULK_SHAPE', 'bulkShape', 'UNITSGLUE_BULK_SHAPE', (('functionId', 'functionId', 'number', 'scalar'),), 'scalar'),
 )
 
 # (id, reason): functions that cannot be offered

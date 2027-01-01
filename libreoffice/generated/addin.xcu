@@ -280,6 +280,30 @@
       </node>
      </node>
     </node>
+    <node oor:name="bulkFind" oor:op="replace">
+     <prop oor:name="DisplayName" oor:type="xs:string"><value xml:lang="en">UNITSGLUE_BULK_FIND</value></prop>
+     <prop oor:name="Description" oor:type="xs:string"><value xml:lang="en">Find the id of a bulk function by its exact name.</value></prop>
+     <prop oor:name="Category" oor:type="xs:string"><value>Add-In</value></prop>
+     <prop oor:name="CompatibilityName" oor:type="xs:string"><value xml:lang="en">UNITSGLUE_BULK_FIND</value></prop>
+     <node oor:name="Parameters">
+      <node oor:name="name" oor:op="replace">
+       <prop oor:name="DisplayName" oor:type="xs:string"><value xml:lang="en">name</value></prop>
+       <prop oor:name="Description" oor:type="xs:string"><value xml:lang="en">Exact bulk function name; see BULK_FIND in the guide.</value></prop>
+      </node>
+     </node>
+    </node>
+    <node oor:name="bulkShape" oor:op="replace">
+     <prop oor:name="DisplayName" oor:type="xs:string"><value xml:lang="en">UNITSGLUE_BULK_SHAPE</value></prop>
+     <prop oor:name="Description" oor:type="xs:string"><value xml:lang="en">Read the packed column counts of a bulk function.</value></prop>
+     <prop oor:name="Category" oor:type="xs:string"><value>Add-In</value></prop>
+     <prop oor:name="CompatibilityName" oor:type="xs:string"><value xml:lang="en">UNITSGLUE_BULK_SHAPE</value></prop>
+     <node oor:name="Parameters">
+      <node oor:name="functionId" oor:op="replace">
+       <prop oor:name="DisplayName" oor:type="xs:string"><value xml:lang="en">functionId</value></prop>
+       <prop oor:name="Description" oor:type="xs:string"><value xml:lang="en">Bulk function id as an unsigned 32-bit integer.</value></prop>
+      </node>
+     </node>
+    </node>
    </node>
   </node>
  </node>
