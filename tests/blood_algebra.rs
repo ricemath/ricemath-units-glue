@@ -13,7 +13,7 @@ fn algebra_replay_covers_all_fixture_inputs() {
         return;
     }
     let source = text("examples/blood_table.rs");
-    let (_, cases) = source.split_once("fn algebra_cases(").unwrap();
+    let (_, cases) = source.split_once("// Algebra fixture inputs;").unwrap();
     for file in ["exact.tsv", "values.tsv", "values_f32.tsv"] {
         for row in text(&format!("tests/fixtures/{file}")).lines() {
             let fields: Vec<_> = row.split("\t").collect();

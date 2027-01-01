@@ -106,7 +106,7 @@ test "algebra product quotient power root properties" {
             assert quotient(a, b)? == product(a, power(b, -1)?)?
         }
         for n in [1i32, 2, 3] {
-            let p = power(a, n) catch { Error.NoValue { .. } => { continue }; _ => ? }
+            let p = power(a, n) catch { Error.NoValue { .. } => { continue }, _ => ? }
             assert root(p, n)? == a
         }
         assert power(a, 0)? == Unit {}
