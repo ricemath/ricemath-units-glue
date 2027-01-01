@@ -101,3 +101,21 @@ func TestConvertTableEdges(t *testing.T) {
 		}
 	}
 }
+
+// Given invalid source units, dimensions and an overflowing result, when a table runs, then later good rows still succeed.
+func TestConvertTableFailuresAndErrorReset(t *testing.T) {
+	values := []float64{1, 1.7e308, 1, 2}
+	from := []string{"kg", "km", "m", "m"}
+	out := make([]float64, len(values))
+	rowErrors := []error{ErrNoValue, ErrNoValue, ErrNoValue, ErrNoValue}
+	s, err := ConvertTable(values, from, "m", out, rowErrors)
+	if err != nil || s.Converted != 2 || s.Failed != 2 || s.FirstFailed != 0 {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if !errors.Is(rowErrors[0], ErrDimensionMismatch) || !errors.Is(rowErrors[1], ErrNoValue) {
+		t.Fatal(rowErrors)
+	}
+	if !math.IsNaN(out[0]) || !math.IsNaN(out[1]) || out[2] != 1 || out[3] != 2 || rowErrors[2] != nil || rowErrors[3] != nil {
+		t.Fatalf("%v %v", out, rowErrors)
+	}
+}
