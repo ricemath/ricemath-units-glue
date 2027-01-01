@@ -36,15 +36,16 @@ priv fn verify(table: str) -> bool {
     ok && total == 102
 }
 
-pub fn main() fails { std.sys.IoError, std.Malformed } {
-    provide { std.sys.Host, std.os.Libc } {
+pub fn main() -> i32 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
         let args = std.os.args()
         let table = if args.len() == 1 { std.sys.Fs.read_text(args[0])? } else { "" }
         if !verify(table) {
             std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ or case coverage is incomplete\n")?
-            std.os.exit(1)
+            return 1
         }
         std.sys.Stdio.write_out("compared ${table.lines().len()} lines\n")?
+        0
     }
 }
 
