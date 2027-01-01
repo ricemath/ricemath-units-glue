@@ -1,0 +1,2 @@
+- Python: `convert` and `convert_text` take an `int`, a `Fraction` or a `numpy.float32` and pick the integer, ratio or `f32` form from the type (`python/README.md`, section Number types).
+- Python: exact-input errors keep the active backend's public exception classes and C error details; PyO3 backend checks follow the number-type and measured-value adapters.

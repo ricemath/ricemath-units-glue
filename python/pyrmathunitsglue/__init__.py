@@ -6,16 +6,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from dataclasses import dataclass as _dataclass
-    from enum import IntEnum as _IntEnum
+    from fractions import Fraction as _Fraction
     from typing import overload as _overload
 
-    # Declared for type checkers only: at run time _errors loads the C library (ctypes layer),
-    # which the wheel does not hold, so the run-time names come from the backend below.
-    class ErrorKind(_IntEnum):
-        """Error kinds of the binding, in status order from 0."""
+    import numpy as np
 
-    class UnitsGlueError(Exception):
-        """Base error of the binding."""
+    from . import _native_pyo3
+
+    ErrorKind = _native_pyo3.ErrorKind
+    UnitsGlueError = _native_pyo3.UnitsGlueError
 
     __all__ = [
         "AffineInCompoundError",
@@ -142,39 +141,51 @@ if TYPE_CHECKING:
 
     def product(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_product."""
+        ...
 
     def product_f32(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_product_f32."""
+        ...
 
     def quotient(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_quotient."""
+        ...
 
     def quotient_f32(a: Unit, b: Unit) -> Unit:
         """Call the C function rm_unitsglue_quotient_f32."""
+        ...
 
     def power(u: Unit, k: int) -> Unit:
         """Call the C function rm_unitsglue_power."""
+        ...
 
     def power_f32(u: Unit, k: int) -> Unit:
         """Call the C function rm_unitsglue_power_f32."""
+        ...
 
     def root(u: Unit, n: int) -> Unit:
         """Call the C function rm_unitsglue_root."""
+        ...
 
     def root_f32(u: Unit, n: int) -> Unit:
         """Call the C function rm_unitsglue_root_f32."""
+        ...
 
     def factor_value(u: Unit) -> float:
         """Call the C function rm_unitsglue_factor_value."""
+        ...
 
     def factor_value_f32(u: Unit) -> float:
         """Call the C function rm_unitsglue_factor_value_f32."""
+        ...
 
     def conversion(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion."""
+        ...
 
     def conversion_f32(from_: Unit, to: Unit) -> Conversion:
         """Call the C function rm_unitsglue_conversion_f32."""
+        ...
 
     @_dataclass(frozen=True)
     class Measured:
@@ -184,21 +195,28 @@ if TYPE_CHECKING:
         std_dev: float
 
     @_overload
-    def convert(value: float, from_: Unit, to: Unit) -> float: ...
+    def convert(value: float | _Fraction, from_: Unit, to: Unit) -> float: ...
+    @_overload
+    def convert(value: np.float32, from_: Unit, to: Unit) -> np.float32: ...
     @_overload
     def convert(value: Measured, from_: Unit, to: Unit) -> Measured: ...
-    def convert(value: float | Measured, from_: Unit, to: Unit) -> float | Measured:
+    def convert(
+        value: float | _Fraction | np.float32 | Measured, from_: Unit, to: Unit
+    ) -> float | np.float32 | Measured:
         """Call the C function rm_unitsglue_convert."""
         raise NotImplementedError
 
     def convert_f32(value: float, from_: Unit, to: Unit) -> float:
         """Call the C function rm_unitsglue_convert_f32."""
+        ...
 
     def convert_exact(value: Rational, from_: Unit, to: Unit) -> Rational:
         """Call the C function rm_unitsglue_convert_exact."""
+        ...
 
     def convert_exact_f32(value: Rational, from_: Unit, to: Unit) -> Rational:
         """Call the C function rm_unitsglue_convert_exact_f32."""
+        ...
 
     @_dataclass(frozen=True)
     class Prefix:
@@ -223,62 +241,83 @@ if TYPE_CHECKING:
 
     def format_base(d: tuple[int, ...], buf: bytearray) -> str:
         """Call the C function rm_unitsglue_format_base."""
+        ...
 
     def format_base_f32(d: tuple[int, ...], buf: bytearray) -> str:
         """Call the C function rm_unitsglue_format_base_f32."""
+        ...
 
     def symbol_of(u: Unit) -> str:
         """Call the C function rm_unitsglue_symbol_of."""
+        ...
 
     def symbol_of_f32(u: Unit) -> str:
         """Call the C function rm_unitsglue_symbol_of_f32."""
+        ...
 
     def find_unit(symbol: str) -> Unit:
         """Call the C function rm_unitsglue_find_unit."""
+        ...
 
     def find_unit_f32(symbol: str) -> Unit:
         """Call the C function rm_unitsglue_find_unit_f32."""
+        ...
 
     def find_prefix(symbol: str) -> Prefix:
         """Call the C function rm_unitsglue_find_prefix."""
+        ...
 
     def find_prefix_f32(symbol: str) -> Prefix:
         """Call the C function rm_unitsglue_find_prefix_f32."""
+        ...
 
     def parse_unit(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit."""
+        ...
 
     def parse_unit_f32(text: str) -> Unit:
         """Call the C function rm_unitsglue_parse_unit_f32."""
+        ...
 
     @_overload
-    def convert_text(value: float, from_: str, to: str) -> float: ...
+    def convert_text(value: float | _Fraction, from_: str, to: str) -> float: ...
+    @_overload
+    def convert_text(value: np.float32, from_: str, to: str) -> np.float32: ...
     @_overload
     def convert_text(value: Measured, from_: str, to: str) -> Measured: ...
-    def convert_text(value: float | Measured, from_: str, to: str) -> float | Measured:
+    def convert_text(
+        value: float | _Fraction | np.float32 | Measured, from_: str, to: str
+    ) -> float | np.float32 | Measured:
         """Call the C function rm_unitsglue_convert_text."""
         raise NotImplementedError
 
     def convert_text_f32(value: float, from_: str, to: str) -> float:
         """Call the C function rm_unitsglue_convert_text_f32."""
+        ...
 
     def arguments(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
         """Call the C function rm_unitsglue_arguments."""
+        ...
 
     def arguments_f32(krate: str, function: str, variant: str) -> tuple[Argument, ...]:
         """Call the C function rm_unitsglue_arguments_f32."""
+        ...
 
     def find_argument(krate: str, function: str, variant: str, name: str) -> Argument:
         """Call the C function rm_unitsglue_find_argument."""
+        ...
 
     def find_argument_f32(krate: str, function: str, variant: str, name: str) -> Argument:
         """Call the C function rm_unitsglue_find_argument_f32."""
+        ...
 
     def check_argument(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument."""
+        ...
 
     def check_argument_f32(argument: Argument, unit: Unit) -> Conversion:
         """Call the C function rm_unitsglue_check_argument_f32."""
+        ...
 
     @_dataclass(frozen=True, slots=True)
     class TableResult:
@@ -374,8 +413,11 @@ else:
         _exports["convert"] = _lazy(_exports["convert"], "convert_measured")
         _exports["convert_text"] = _lazy(_exports["convert_text"], "convert_text_measured")
     from ._bulk import call_array, with_statistics
+    from ._forms import accept_forms
     from ._table import TableResult, convert_table
 
+    for _name in ("convert", "convert_text"):
+        _exports[_name] = accept_forms(_exports[_name], _exports[_name + "_f32"], _name)
     _exports["call_batch"] = with_statistics(_exports["call_batch"])
     _exports["call_array"] = call_array
     _exports["convert_table"] = convert_table

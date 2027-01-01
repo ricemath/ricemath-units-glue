@@ -5,6 +5,7 @@ The gate runs this file in a fresh virtual environment with the wheel installed,
 outside the checkout, with RICEMATH_UNITS_GLUE_WHEEL naming the wheel file.
 """
 
+import inspect
 import os
 import sys
 import zipfile
@@ -34,7 +35,8 @@ def test_installed_wheel_uses_pyo3() -> None:
     assert vars(glue)["_backend"] is backend
     assert Path(backend.__file__).resolve().parent == location.parent
     assert glue.Unit is backend.Unit
-    assert vars(glue.convert)["__wrapped__"] is backend.convert
+    assert inspect.unwrap(glue.convert) is backend.convert
+    assert inspect.unwrap(glue.convert_text) is backend.convert_text
     assert glue.UnitsGlueError is backend.UnitsGlueError
 
 

@@ -750,9 +750,56 @@ InvalidInputError invalid_input value must be finite 0
 
 ## Number types
 
-- A value to convert is a `float` or an `int`. The result is a `float`.
+`convert` and `convert_text` look at the type of the value. The name stays the same.
+
+- A `float` gives the plain form. The bits are the same as before.
+- An `int` or a `fractions.Fraction` gives the integer or ratio form. The library checks the number and rounds the result to a `float`. An `int` that a `float` cannot hold, such as 2^53 + 1, is an error. A number that does not fit in 64 bits is an `OverflowError`.
+- A `numpy.float32` gives the `f32` form, and the result is a `numpy.float32`. The package does not import numpy: it only looks for it when you have imported it.
+- A `bool` is refused with a `TypeError`.
+
+```python
+from fractions import Fraction
+
+import numpy
+import pyrmathunitsglue as glue
+
+m, km = glue.parse_unit("m"), glue.parse_unit("km")
+print(glue.convert(1500.0, m, km))
+print(glue.convert(1500, m, km))
+print(glue.convert(Fraction(3, 2), m, km))
+print(glue.convert(numpy.float32(1500.0), m, km))
+```
+
+```text
+1.5
+1.5
+0.0015
+1.5000001
+```
+
+An integer that a `float` cannot hold is an error:
+
+```python
+import pyrmathunitsglue as glue
+
+try:
+    glue.convert(2**53 + 1, glue.parse_unit("m"), glue.parse_unit("km"))
+except glue.UnitsGlueError as error:
+    print(type(error).__name__)
+```
+
+```text
+InvalidInputError
+```
+
+Functions with no such form:
+
+- `converter`: it has no real-number form other than the `_f32` form of `convert`.
+- `convert_table`: it takes a list of `float` values and has the `_f32` form only in the table of the C library. The ratio and integer forms need a list that the library would have to allocate, so it has none.
+- `convert_slice`: it writes into an output slice that the caller owns. Python has `convert_table` for lists, so it has no form of its own.
+- `call_batch` and `call_batch_stats`: their columns are nested lists of `float`, and the library has no ratio or integer form for them.
+- `convert_exact` already takes and returns a `Rational`.
 - An `_f32` function rounds to binary32 and returns that value as a `float`.
-- `convert_exact` takes and returns a `Rational`. Its `num` and `den` are integers that fit i128.
 - The exponent of `power` and the degree of `root` are integers.
 - `Rational` has the fields `num` and `den`. `Conversion` has `ratio`, `pi` and `zero`. See the sections of `convert_exact` and `conversion`.
 

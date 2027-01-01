@@ -3,6 +3,7 @@
 
 import importlib
 import inspect
+import struct
 import sys
 from pathlib import Path
 
@@ -37,10 +38,20 @@ def fallback() -> tuple[str, dict[str, object]]:
 
 
 def test_package_uses_pyo3_when_present() -> None:
-    """Given the pyo3 module, when the package is imported, then its names come from pyo3."""
+    """Given pyo3, when float calls pass through the adapters, then pyo3 supplies their bits."""
     assert vars(glue)["_backend"] is native
-    assert vars(glue.convert)["__wrapped__"] is native.convert
+    assert inspect.unwrap(glue.convert) is native.convert
+    assert inspect.unwrap(glue.convert_text) is native.convert_text
     assert glue.Unit is native.Unit
+    from_unit, to_unit = glue.parse_unit("m"), glue.parse_unit("km")
+    native_from, native_to = native.parse_unit("m"), native.parse_unit("km")
+    for value in (0.0, -459.67, 98.6):
+        assert struct.pack("!d", glue.convert(value, from_unit, to_unit)) == struct.pack(
+            "!d", native.convert(value, native_from, native_to)
+        )
+        assert struct.pack("!d", glue.convert_text(value, "m", "km")) == struct.pack(
+            "!d", native.convert_text(value, "m", "km")
+        )
 
 
 def test_fallback_to_ctypes_has_the_same_names_signatures_and_errors() -> None:
