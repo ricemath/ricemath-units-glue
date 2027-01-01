@@ -38,7 +38,10 @@ export interface Measured {
   readonly value: number;
   readonly stdDev: number;
 }
+/** Integer and ratio inputs use signed 64-bit bigint parts. */
+export type RatioInput = bigint | Rational;
 export interface Functions {
+// @number-forms-types
   call(name: string, args: readonly number[]): readonly number[];
   product(a: Unit, b: Unit): Unit;
   quotient(a: Unit, b: Unit): Unit;
