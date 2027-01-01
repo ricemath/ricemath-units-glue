@@ -81,7 +81,7 @@ def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
     if name.startswith(NEUTRAL):
         return ""
-    if name.startswith("tests/") or PAGES.fullmatch(name) and not named(name):
+    if name.startswith("tests/") or (PAGES.fullmatch(name) and not named(name)):
         return RUST
     if name.startswith(PARTS):
         return named(name.split("/", 2)[2])
