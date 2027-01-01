@@ -9,10 +9,11 @@ import re
 import sys
 from pathlib import Path
 
-MATH = (
-    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 "
-    "sinh cosh tanh cbrt hypot erf erfc"
-).split()
+MATH = [
+    "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos",
+    "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh",
+    "cbrt", "hypot", "erf", "erfc",
+]
 WORKSPACE = 'Workspace { members: ["units_glue", "check"], toolchain: "0.0.25" }'
 
 
@@ -24,14 +25,15 @@ def code(text):
 def test_count(root):
     total = 0
     for path in sorted((root / "blood").rglob("*.blood")):
-        total += len(re.findall(r'^\s*test\s+"', code(path.read_text(encoding="utf-8")), re.M))
+        total += len(re.findall(r'^\s*test\s+"', code(path.read_text(encoding="utf-8")), re.MULTILINE))
     return total
 
 
-def check(root):
+def manifest_problems(root, blood):
     out = []
-    blood = root / "blood"
-    version = re.search(r'^version\s*=\s*"([^"]+)"', (root / "Cargo.toml").read_text(), re.M)
+    version = re.search(
+        r'^version\s*=\s*"([^"]+)"', (root / "Cargo.toml").read_text(), re.MULTILINE
+    )
     workspace = blood / "workspace.blood"
     if not workspace.is_file() or workspace.read_text().strip() != WORKSPACE:
         out.append(f"{workspace}: the workspace must be exactly {WORKSPACE}")
@@ -48,17 +50,30 @@ def check(root):
     for path in sorted(blood.rglob("package.blood")):
         if re.search(r"\bffi\b", code(path.read_text())):
             out.append(f"{path}: the manifest has an ffi entry")
+    return out
+
+
+def source_problems(path, body):
+    out = []
+    if re.search(r"\bextern\b", body):
+        out.append(f"{path}: extern outside a comment")
+    if "units_glue" not in path.parts:
+        return out
+    if not path.name.endswith("_tests.blood") and "std.sys." in body:
+        out.append(f"{path}: std.sys. in non-test library source")
+    out.extend(
+        f"{path}: standard library call {name}"
+        for name in MATH
+        if re.search(rf"\.{name}\s*\(", body)
+    )
+    return out
+
+
+def check(root):
+    blood = root / "blood"
+    out = manifest_problems(root, blood)
     for path in sorted(blood.rglob("*.blood")):
-        body = code(path.read_text())
-        if re.search(r"\bextern\b", body):
-            out.append(f"{path}: extern outside a comment")
-        in_library = "units_glue" in path.parts
-        if in_library and not path.name.endswith("_tests.blood") and "std.sys." in body:
-            out.append(f"{path}: std.sys. in non-test library source")
-        if in_library:
-            for name in MATH:
-                if re.search(rf"\.{name}\s*\(", body):
-                    out.append(f"{path}: standard library call {name}")
+        out.extend(source_problems(path, code(path.read_text())))
     return out
 
 
