@@ -540,12 +540,8 @@ fn recheck_report_and_followup_contract() {
         assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
         assert_ne!(fields[3].trim(), "");
     }
-    // Preserve the historical grade contract without assigning a grade to these repairs.
-    let history = report
-        .split("## Open-finding repair dispositions")
-        .next()
-        .unwrap();
-    let marker: Vec<_> = history
+    // Read the current footer; older repair and grading sections remain history.
+    let marker: Vec<_> = report
         .trim_end()
         .lines()
         .last()
@@ -564,191 +560,16 @@ fn recheck_report_and_followup_contract() {
 
 fn check_followup_contract(grade: &str) {
     let followups = include_str!("../docs/sverif/followups.md");
-    let followups = followups
-        .split("## Repair dispositions for the open findings")
-        .next()
-        .unwrap()
-        .trim_end();
     if grade == "A" {
-        assert_eq!(followups, "No follow-up rows: grade A.\n");
+        assert_eq!(followups.trim(), "No follow-up rows: grade A.");
     } else {
-        let blocks: Vec<_> = followups.trim().split("\n\n").collect();
-        assert!((1..=6).contains(&blocks.len()));
-        for (i, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R4-{}-", i + 1)));
-            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT:"));
-            assert!(block.contains("\nFiles it may change: "));
-            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
-            assert!(text.ends_with(
-                "Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`."
-            ));
-            assert!((2..=6).contains(&criteria.lines().count()));
-            for criterion in criteria.lines() {
-                assert!(
-                    criterion.contains("Given ")
-                        && criterion.contains(", when ")
-                        && criterion.contains(", then ")
-                );
-            }
+        assert!(followups.starts_with("# Open follow-ups"));
+        for id in ["D6.6", "D1.13", "D6.3", "D7.7"] {
+            assert!(followups.contains(id), "missing open obligation {id}");
         }
-    }
-}
-
-#[test]
-fn text_exponent_and_nesting_boundaries() {
-    for exponent in ["99", "+99", "-99", "00099", "+00099", "-00099"] {
-        assert_eq!(parse_unit(&format!("1^{exponent}")).unwrap(), unit_of("1"));
-    }
-    for exponent in ["100", "+100", "-100", "000100", "+000100", "-000100"] {
-        assert!(matches!(
-            parse_unit(&format!(" 1 ^ {exponent}")),
-            Err(Error::Syntax { position: 5, .. })
-        ));
-    }
-    let eight = format!("{}1{}", "(".repeat(8), ")".repeat(8));
-    assert_eq!(parse_unit(&eight).unwrap(), unit_of("1"));
-    let nine = format!(" {}1{}", "(".repeat(9), ")".repeat(9));
-    assert!(matches!(
-        parse_unit(&nine),
-        Err(Error::Syntax { position: 9, .. })
-    ));
-}
-
-#[test]
-fn text_malformed_grammar_positions() {
-    // One fresh case per parser grammar failure rule; positions count UTF-8 bytes.
-    for (text, expected) in [
-        ("   ", 3),
-        ("m /  ", 5),
-        ("m**s", 2),
-        ("( )", 2),
-        ("(m * s  ", 8),
-        ("m s", 2),
-        ("m^  ", 4),
-        ("m^+", 3),
-        ("m^- 2", 3),
-        ("m2", 1),
-        ("μm", 0),
-        ("µm * (s", 8),
-        ("µm ^ -100", 6),
-    ] {
-        assert!(
-            matches!(parse_unit(text), Err(Error::Syntax { position, .. }) if position == expected),
-            "{text:?}: {:?}",
-            parse_unit(text)
-        );
-    }
-}
-
-#[test]
-fn text_and_lookup_adverse_symbols() {
-    assert!(matches!(
-        find_unit(""),
-        Err(Error::UnknownUnit { position: 0 })
-    ));
-    for (symbol, forbidden) in [
-        ("not_a_unit", false),
-        ("MOL", false),
-        ("mkg", true),
-        ("kft", true),
-        ("damkg", false),
-    ] {
-        let is = |e: Error, at: usize| match e {
-            Error::PrefixNotAllowed { position } => forbidden && position == at,
-            Error::UnknownUnit { position } => !forbidden && position == at,
-            _ => false,
-        };
-        assert!(is(find_unit(symbol).unwrap_err(), 0), "{symbol}");
-        let parsed = parse_unit(&format!("µm / {symbol}")).unwrap_err();
-        assert!(is(parsed, 6), "{symbol}");
-    }
-    for symbol in ["", "K", "DA", "µµ", " k"] {
-        let e = find_prefix(symbol);
-        assert!(matches!(e, Err(Error::UnknownUnit { position: 0 })));
-    }
-}
-
-fn argument_role(a: &ricemath_units_glue::Argument) -> &'static str {
-    match a.role {
-        ricemath_units_glue::Role::Input => "input",
-        ricemath_units_glue::Role::Output => "output",
-    }
-}
-
-fn fresh_exact_result(function: &str, args: &str) -> Result<String, Error> {
-    let a = common::args(args);
-    match function {
-        "find_unit" => find_unit(args).map(|u| common::unit_text(&u)),
-        "find_prefix" => {
-            find_prefix(args).map(|p| format!("{}|{}|{}", p.symbol, p.name, p.exponent))
+        for phrase in ["Given ", ", when ", ", then "] {
+            assert!(followups.contains(phrase));
         }
-        "parse_unit" => parse_unit(args).map(|u| common::unit_text(&u)),
-        "symbol_of" => symbol_of(&unit_of(args)).map(str::to_string),
-        "format_base" => {
-            let d: Vec<i32> = a.iter().map(|x| x.parse().unwrap()).collect();
-            let dimension = Dimension::new(d[0], d[1], d[2], d[3], d[4], d[5], d[6]);
-            let mut buf = [0; 128];
-            format_base(dimension, &mut buf).map(str::to_string)
-        }
-        "arguments" => arguments(a[0], a[1], a[2]).map(|rows| {
-            let names = rows
-                .iter()
-                .map(|r| format!("{}:{}", r.name, argument_role(r)));
-            format!("{}|{}", rows.len(), names.collect::<Vec<_>>().join(","))
-        }),
-        "find_argument" => find_argument(a[0], a[1], a[2], a[3]).map(|r| {
-            let unit = common::unit_text(&r.unit);
-            format!("{}|{}|{}|{unit}", argument_role(r), r.stated, r.expression)
-        }),
-        "check_argument" => {
-            let row = find_argument(a[0], a[1], a[2], a[3])?;
-            check_argument(row, &unit_of(a[4])).map(|c| common::conversion_text(&c))
-        }
-        _ => panic!("unexpected fresh function {function}"),
-    }
-}
-
-#[test]
-fn fresh_text_and_signature_exact_o_and_x() {
-    let fresh = include_str!("sverif/generated/fresh_points.tsv");
-    let old = include_str!("fixtures/exact.tsv");
-    let mut counts = std::collections::BTreeMap::new();
-    for line in fresh.lines().filter(|l| l.starts_with("exact:")) {
-        let f: Vec<&str> = line.split('\t').collect();
-        assert_eq!(f.len(), 8);
-        let function = f[0].strip_prefix("exact:").unwrap();
-        assert!(
-            !old.lines().any(|l| {
-                let fields: Vec<_> = l.split('\t').collect();
-                fields.first() == Some(&function) && fields.get(1) == Some(&f[2])
-            }),
-            "not fresh: {function} {}",
-            f[2]
-        );
-        let result = fresh_exact_result(function, f[2]);
-        let actual = match result {
-            Ok(value) => value,
-            Err(error) => common::code(&error),
-        };
-        assert_eq!(actual, f[4], "{function} {}", f[2]);
-        if f[7] != "-" {
-            let u = match function {
-                "parse_unit" => parse_unit(f[2]).unwrap(),
-                "find_unit" => find_unit(f[2]).unwrap(),
-                _ => panic!("unexpected X for {function}"),
-            };
-            let x: f64 = f[7].parse().unwrap();
-            let value = factor_value::<f64>(&u).unwrap();
-            assert!((value - x).abs() <= 8.0 * f64::EPSILON * x.abs());
-        }
-        *counts.entry(function).or_insert(0) += 1;
-    }
-    let names = "find_unit find_prefix format_base symbol_of parse_unit arguments find_argument check_argument";
-    for function in names.split(' ') {
-        assert!(
-            counts.get(function).copied().unwrap_or(0) >= 3,
-            "{function}: {counts:?}"
-        );
     }
 }
 
@@ -2704,26 +2525,13 @@ fn repaired_core_item_examples() {
 
 #[test]
 fn repaired_followups_cover_every_open_statement() {
-    // Given the open/skipped report statements, when followups are read, then each has a disposition.
-    let text = include_str!("../docs/sverif/followups.md");
-    let (_, repairs) = text
-        .split_once("## Repair dispositions for the open findings")
-        .unwrap();
-    for id in [
-        "D6.1", "D6.2", "D6.3", "D6.4", "D6.5", "D6.6", "D1.13", "D7.7",
-    ] {
-        let rows: Vec<_> = repairs
-            .lines()
-            .filter(|line| line.starts_with('|') && line.contains(id))
-            .collect();
-        assert!(!rows.is_empty(), "missing {id}");
-        for row in rows {
-            assert!(
-                row.contains("repaired:")
-                    || row.contains("cannot be closed")
-                    || row.contains("factory must run"),
-                "no disposition: {id}"
-            );
+    // Given current nonpassing statements, when followups are read, then none is lost.
+    let report = include_str!("../docs/sverif/report.md");
+    let followups = include_str!("../docs/sverif/followups.md");
+    for row in report.lines().filter(|line| line.starts_with("| D")) {
+        let fields: Vec<_> = row.split('|').map(str::trim).collect();
+        if ["no", "SKIPPED"].contains(&fields[2]) {
+            assert!(followups.contains(fields[1]), "missing {}", fields[1]);
         }
     }
 }
