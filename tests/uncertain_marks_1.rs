@@ -20,7 +20,10 @@ fn no_function_of_this_task_has_to_do() {
             .lines()
             .find(|l| l.split('\t').next() == Some(name))
             .unwrap_or_else(|| panic!("{module}::{name}: line is absent"));
-        let reason = line.split('\t').last().unwrap_or("");
-        assert!(!reason.contains("to do"), "{module}::{name}: reason has `to do`");
+        let reason = line.split('\t').next_back().unwrap_or("");
+        assert!(
+            !reason.contains("to do"),
+            "{module}::{name}: reason has `to do`"
+        );
     }
 }
