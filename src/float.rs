@@ -17,11 +17,41 @@ mod private {
 }
 
 /// The largest `|k|` of the tables of `pi^k`.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_units_glue::MAX_PI_POWER, 8);
+/// use ricemath_units_glue::generated::units::{PI_POWERS_F32, PI_POWERS_F64};
+/// assert_eq!(PI_POWERS_F32.len(), 17);
+/// assert_eq!(PI_POWERS_F64.len(), 17);
+/// ```
 pub const MAX_PI_POWER: i32 = 8;
 
 /// A binary floating-point type that the functions accept: `f32` or `f64`.
 ///
 /// The trait is sealed: other crates cannot implement it.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_units_glue::{Float, Fraction};
+/// assert_eq!(<f32 as Float>::ZERO, 0.0);
+/// assert_eq!(<f64 as Float>::ONE, 1.0);
+/// assert_eq!(<f32 as Float>::EPSILON, f32::EPSILON);
+/// assert_eq!(<f64 as Float>::MAX, f64::MAX);
+/// assert_eq!(<f32 as Float>::MIN_POSITIVE, f32::MIN_POSITIVE);
+/// assert_eq!(<f32 as Float>::MANTISSA_DIGITS, 24);
+/// assert_eq!(<f64 as Float>::MIN_NORMAL_EXP, -1022);
+/// assert_eq!(<f64 as Float>::MAX_FINITE_EXP, 1023);
+/// let value = <f32 as Float>::from_f64(-2.0);
+/// assert_eq!(Float::to_f64(Float::abs(value)), 2.0);
+/// assert_eq!(<f64 as Float>::from_mantissa(3), 3.0);
+/// assert_eq!(Float::ldexp(1.0_f32, 2), 4.0);
+/// assert!(Float::is_finite(value));
+/// assert_eq!(<f32 as Float>::pi_power(0), Some(1.0));
+/// assert_eq!(<f64 as Float>::from_fraction(Fraction::ONE), Some(1.0));
+/// ```
 pub trait Float:
     Copy
     + Debug
@@ -59,6 +89,9 @@ pub trait Float:
     #[must_use]
     fn to_f64(self) -> f64;
     /// The integer `m` as a value of the type; exact for `m < 2^MANTISSA_DIGITS`.
+    /// For `m` at or above `2^MANTISSA_DIGITS`, first round to `f64` (ties to even),
+    /// then round that value to the target type. Thus `f32` can undergo two roundings;
+    /// callers requiring exactness must keep `m` below the stated limit.
     #[must_use]
     fn from_mantissa(m: u64) -> Self;
     /// The absolute value.

@@ -838,6 +838,22 @@ Report a fault or ask a question on [the issues page](https://github.com/ricemat
 
 ## Technical notes
 
+**Exact fields and staged rounding**
+A Rational stores an exact signed integer numerator and positive denominator; unit algebra,
+conversion records and `convert_exact` use checked exact arithmetic. Representation overflow
+is an error. An irrational pi ratio cannot be returned by `convert_exact`.
+For the floating functions, staged rounding follows the Rust core: the rational factor is
+rounded to the caller's type, to nearest with ties to even. The separately rounded table
+value of pi raised to the required power is multiplied in that type, with another rounding.
+The zero point is rounded to that type in the source unit. Conversion evaluates
+`(value - zero) * rounded_factor` with subtraction and multiplication in that type.
+The `_f32` functions use `float` throughout this calculation; their coefficients are not
+obtained by narrowing the cached `double` in a Unit. That cache is for the `double` value
+of the unit's linear scale, excluding its offset. Exact rational fields remain authoritative.
+See the Rust `factor_value` and `convert` method documentation for the error bounds and
+normal-coefficient and finite-result requirements. No bound is inferred from display digits.
+
+
 The header is generated from `capi/src/lib.rs`. It is not written by hand:
 
 ```sh
