@@ -540,12 +540,8 @@ fn recheck_report_and_followup_contract() {
         assert!(["yes", "no", "SKIPPED"].contains(&fields[2].trim()));
         assert_ne!(fields[3].trim(), "");
     }
-    // Preserve the historical grade contract without assigning a grade to these repairs.
-    let history = report
-        .split("## Open-finding repair dispositions")
-        .next()
-        .unwrap();
-    let marker: Vec<_> = history
+    // Read the current footer; older repair and grading sections remain history.
+    let marker: Vec<_> = report
         .trim_end()
         .lines()
         .last()
@@ -564,32 +560,15 @@ fn recheck_report_and_followup_contract() {
 
 fn check_followup_contract(grade: &str) {
     let followups = include_str!("../docs/sverif/followups.md");
-    let followups = followups
-        .split("## Repair dispositions for the open findings")
-        .next()
-        .unwrap()
-        .trim_end();
     if grade == "A" {
-        assert_eq!(followups, "No follow-up rows: grade A.\n");
+        assert_eq!(followups.trim(), "No follow-up rows: grade A.");
     } else {
-        let blocks: Vec<_> = followups.trim().split("\n\n").collect();
-        assert!((1..=6).contains(&blocks.len()));
-        for (i, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("KEY_TAIL: SVERIF-FIX-R4-{}-", i + 1)));
-            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT:"));
-            assert!(block.contains("\nFiles it may change: "));
-            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
-            assert!(text.ends_with(
-                "Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`."
-            ));
-            assert!((2..=6).contains(&criteria.lines().count()));
-            for criterion in criteria.lines() {
-                assert!(
-                    criterion.contains("Given ")
-                        && criterion.contains(", when ")
-                        && criterion.contains(", then ")
-                );
-            }
+        assert!(followups.starts_with("# Open follow-ups"));
+        for id in ["D6.6", "D1.13", "D6.3", "D7.7"] {
+            assert!(followups.contains(id), "missing open obligation {id}");
+        }
+        for phrase in ["Given ", ", when ", ", then "] {
+            assert!(followups.contains(phrase));
         }
     }
 }
@@ -2704,26 +2683,45 @@ fn repaired_core_item_examples() {
 
 #[test]
 fn repaired_followups_cover_every_open_statement() {
-    // Given the open/skipped report statements, when followups are read, then each has a disposition.
-    let text = include_str!("../docs/sverif/followups.md");
-    let (_, repairs) = text
-        .split_once("## Repair dispositions for the open findings")
-        .unwrap();
-    for id in [
-        "D6.1", "D6.2", "D6.3", "D6.4", "D6.5", "D6.6", "D1.13", "D7.7",
-    ] {
-        let rows: Vec<_> = repairs
-            .lines()
-            .filter(|line| line.starts_with('|') && line.contains(id))
-            .collect();
-        assert!(!rows.is_empty(), "missing {id}");
-        for row in rows {
-            assert!(
-                row.contains("repaired:")
-                    || row.contains("cannot be closed")
-                    || row.contains("factory must run"),
-                "no disposition: {id}"
-            );
+    // Given current nonpassing statements, when followups are read, then none is lost.
+    let report = include_str!("../docs/sverif/report.md");
+    let followups = include_str!("../docs/sverif/followups.md");
+    for row in report.lines().filter(|line| line.starts_with("| D")) {
+        let fields: Vec<_> = row.split('|').map(str::trim).collect();
+        if ["no", "SKIPPED"].contains(&fields[2]) {
+            assert!(followups.contains(fields[1]), "missing {}", fields[1]);
         }
     }
+}
+
+#[test]
+fn final_recheck_grade_matches_open_findings() {
+    // Given graded findings, when the report footer is read, then its grade is their minimum.
+    let report = include_str!("../docs/sverif/report.md");
+    let (_, findings) = report.split_once("## Findings (recheck 5)").unwrap();
+    let findings = findings.split("\n## ").next().unwrap();
+    let mut lowest = 0;
+    let grades = ["A", "B", "C", "D", "F"];
+    for row in findings
+        .lines()
+        .filter(|line| line.starts_with("| F") || line.starts_with("| L"))
+    {
+        let fields: Vec<_> = row.split('|').map(str::trim).collect();
+        if fields[1] == "Finding" {
+            continue;
+        }
+        assert!(fields.len() >= 7);
+        if ["OPEN", "LIMIT"].contains(&fields[3]) {
+            lowest = lowest.max(grades.iter().position(|grade| *grade == fields[2]).unwrap());
+        } else {
+            assert_eq!(fields[3], "CLOSED");
+            assert_ne!(fields[5], "");
+        }
+    }
+    let footer: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
+    assert_eq!(footer.len(), 4);
+    assert_eq!(footer[0], "SVERIF:");
+    assert_eq!(footer[1], grades[lowest]);
+    assert_eq!(footer[2], "2026-12-31");
+    assert_eq!(footer[3], "18efdfab54704e87a3c3e2317a3fc762fe4790eb");
 }

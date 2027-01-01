@@ -1,0 +1,1 @@
+- Independently recheck SVERIF documentation repairs, close D6.1/D6.2/D6.4/D6.5 with executable evidence, and retain grade B for obsolete plan wording and unavailable pinned-source confirmation; mark current full-gate validation pending factory execution.
