@@ -257,6 +257,9 @@ The result is an immutable `List<Argument>`, or `List<ArgumentF32>` for `argumen
 
 `Version()` gives the version of the C library as a string. `KindName(kind)` gives the name of an error kind as the C library writes it.
 
+`BulkStatistics.Merge` provides the statistics merge for the summary-only statistics that
+this binding exposes. It returns a new object and leaves both inputs unchanged.
+
 ## Release notes
 
 Version 0.1.2 adds the C# and .NET assembly `RiceMath.UnitsGlue`: all C functions, both floating-point precisions,
