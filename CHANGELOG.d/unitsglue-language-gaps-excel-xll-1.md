@@ -1,0 +1,1 @@
+- Excel (XLL): 15 functions of the C header that the add-in cannot offer now have a reason in docs/language-coverage.md.

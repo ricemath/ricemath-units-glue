@@ -12,10 +12,55 @@ program check
   call replay_values()
   call replay_exact()
   call direct_cases()
+  call table_cases()
   print "(a,i0,a,i0,a)", "fortran check: ", replayed, " rows replayed, ", failures, " failures"
   if (replayed < 400 .or. failures > 0) error stop 1
 
 contains
+
+  subroutine table_cases()
+    ! Given the shared scalar case, when replayed as a table, then its value and status agree.
+    integer :: io, at, n
+    character(len=2048) :: line
+    real(c_double) :: value, expected, out(1), mixed(4)
+    integer(c_int32_t) :: mixed_status(4)
+    integer(c_int32_t) :: status(1), code
+    type(rm_table_summary) :: summary
+    open (newunit=io, file="../tests/data/plain_api.tsv", status="old", action="read")
+    n = 0
+    do
+      read (io, "(a)", end=10) line
+      if (index(line, 'convert_text(') /= 1 .or. index(line, '_f64') == 0) cycle
+      if (index(line, 'Ok(') == 0) cycle
+      at = index(line, '_f64')
+      read (line(14:at-1), *) value
+      at = index(line, 'Ok(')
+      read (line(at+3:len_trim(line)-1), *) expected
+      code = rm_convert_table([value], [character(len=4) :: "mi/h"], "m/s", out, status, summary)
+      if (code /= 0 .or. status(1) /= 0 .or. summary%converted /= 1) call fail("table replay status")
+      if (abs(out(1)-expected) > 1e-14_c_double) call fail("table replay value")
+      n = n + 1
+    end do
+10  close (io)
+    if (n == 0) call fail("no table replay")
+    code = rm_convert_table([32.0_c_double, 1.0_c_double, 2.0_c_double, 300.0_c_double], &
+        [character(len=4) :: "degF", "kg", "xyz", "K"], "K", mixed, mixed_status, summary)
+    if (code /= 0 .or. summary%converted /= 2 .or. summary%failed /= 2) call fail("mixed table")
+    if (summary%has_first_failed /= 1 .or. summary%first_failed /= 1) call fail("table first failure")
+    out = 7.0_c_double
+    status = -1
+    summary%converted = 99
+    code = rm_convert_table([1.0_c_double], [character(len=1) :: "m"], "unknown", out, status, summary)
+    if (code == 0 .or. abs(out(1) - 7.0_c_double) > 0.0_c_double .or. status(1) /= -1 .or. summary%converted /= 99) &
+        call fail("table whole-call atomicity")
+    code = rm_convert_table([real(c_double) ::], [character(len=1) ::], "m", &
+        mixed(:0), mixed_status(:0), summary)
+    if (code /= 0 .or. summary%converted /= 0 .or. summary%failed /= 0) call fail("empty table")
+    code = rm_convert_table([1.0_c_double], [character(len=1) ::], "m", out, status, summary)
+    if (code /= 1) call fail("table length mismatch")
+    if (rm_bulk_shape(rm_bulk_find("convert")) /= 259) call fail("bulk shape")
+    if (rm_bulk_shape(-1_c_int32_t) /= -1) call fail("unknown bulk shape")
+  end subroutine
 
   subroutine fail(msg)
     character(len=*), intent(in) :: msg

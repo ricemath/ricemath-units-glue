@@ -1,0 +1,1 @@
+- Run and verify every Python code block on the worked examples page in the Python gate tests.
