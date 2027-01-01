@@ -4,3 +4,4 @@ I will add missing Perl behavior and focused tests if required, then regenerate 
 I will run focused gate checks only; the factory owns the full gate run.
 - 2027-01-01T00:07:18Z launcher: no commit for 61 s; 93 s elapsed. Files changed so far: docs/worker-notes/demand-ef4d837fb4f84510a04aab7c89e3b7ed.md.
 Inspection found no existing aliases for the fourteen functions; implement pure-Perl bulk/table/statistics APIs and replay existing plain API data.
+- 2027-01-01T00:08:54Z launcher: no commit for 60 s; 189 s elapsed. Files changed so far: docs/worker-notes/demand-ef4d837fb4f84510a04aab7c89e3b7ed.md, perl/t/19-bulk.t.
