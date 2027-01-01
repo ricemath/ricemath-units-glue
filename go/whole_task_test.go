@@ -62,7 +62,7 @@ func TestConvertTableValidation(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if out[0] != 42 || rowErrors[0] != ErrNoValue {
+			if out[0] != 42 || !errors.Is(rowErrors[0], ErrNoValue) {
 				t.Fatal("buffers changed")
 			}
 		})
