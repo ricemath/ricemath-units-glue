@@ -1,0 +1,79 @@
+namespace ricemath_units_glue
+
+test "float narrowing rounds midpoints and neighbours to even" {
+    for exponent in 0..255 {
+        for fraction in [0u32, 1, 2, 4194303, 8388606, 8388607] {
+            let lower_bits = (exponent.to_u32() << 23) | fraction
+            let lower = std.f32.from_bits(lower_bits)
+            let upper = std.f32.from_bits(lower_bits + 1)
+            if !f32_is_finite(upper) { continue }
+            let midpoint = lower.to_f64() * 0.5 + upper.to_f64() * 0.5
+            let tie = if lower_bits & 1 == 0 { lower_bits } else { lower_bits + 1 }
+            let mb = std.f64.to_bits(midpoint)
+            assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(mb - 1))) == lower_bits
+            assert std.f32.to_bits(f32_from_f64(midpoint)) == tie
+            assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(mb + 1))) == lower_bits + 1
+            assert std.f32.to_bits(f32_from_f64(-midpoint)) == (tie | 2147483648)
+        }
+    }
+}
+
+test "float narrowing extremes and NaN payloads" {
+    let inf = 2139095040u32
+    let tie = 3.4028234663852886e38 + ldexp(1.0, 103)
+    let tb = std.f64.to_bits(tie)
+    let maxf = std.f32.to_bits(f32_from_f64(3.4028234663852886e38))
+    assert maxf == 2139095039
+    assert std.f32.to_bits(f32_from_f64(0.0)) == 0
+    assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(1))) == 0
+    assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(4503599627370496))) == 0
+    assert std.f32.to_bits(f32_from_f64(1.7976931348623157e308)) == inf
+    assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(0x7ff0000000000000))) == inf
+    assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(tb - 1))) == maxf
+    assert std.f32.to_bits(f32_from_f64(tie)) == inf
+    assert std.f32.to_bits(f32_from_f64(std.f64.from_bits(tb + 1))) == inf
+    assert std.f32.to_bits(f32_from_f64(-tie)) == (inf | 2147483648)
+    for payload in [1u64, (1u64 << 29) - 1, 1u64 << 29, 1u64 << 51, (1u64 << 52) - 1] {
+        let input = std.f64.from_bits(0x7ff0000000000000 | payload)
+        let expected = 2143289344u32 | (payload >> 29).to_u32()
+        assert std.f32.to_bits(f32_from_f64(input)) == expected
+        assert std.f32.to_bits(f32_from_f64(-input)) == (expected | 2147483648)
+    }
+}
+
+test "float ldexp, abs and pi tables match Rust" {
+    assert std.f64.to_bits(ldexp(0.75, 4)) == std.f64.to_bits(12.0)
+    assert std.f32.to_bits(ldexp_f32(0.5f32, 129)) == 2139095040
+    assert std.f64.to_bits(ldexp(1.0, -1022)) == 4503599627370496
+    assert std.f32.to_bits(ldexp_f32(1.0f32, -126)) == 8388608
+    assert std.f64.to_bits(ldexp(1.0, -1074)) == 1
+    assert std.f64.to_bits(ldexp(1.0, 5000)) == 0x7ff0000000000000
+    assert std.f64.to_bits(ldexp(1.0, -5000)) == 0
+    assert std.f32.to_bits(ldexp_f32(1.0f32, -149)) == 1
+    assert std.f64.to_bits(f64_abs(-0.0)) == 0
+    assert std.f32.to_bits(f32_abs(-2.5f32)) == std.f32.to_bits(2.5f32)
+    assert std.f64.to_bits(pi_power(1)??0.0) == 4614256656552045848
+    assert std.f32.to_bits(pi_power_f32(1)??0.0f32) == 1078530011
+    assert std.f64.to_bits(pi_power(0)??0.0) == std.f64.to_bits(1.0)
+    assert pi_power(9) is .None
+    assert pi_power_f32(-9) is .None
+    assert pi_power_f32(-8) is .Some(_)
+    assert pi_power(-8) is .Some(_)
+    assert pi_index(8) == .Some(16)
+    assert pi_index(-8) == .Some(0)
+}
+
+test "float conversions and flags" {
+    assert std.f32.to_bits(f32_from_f64(0.1)) == std.f32.to_bits(0.1f32)
+    assert to_f64_f32(0.5f32) == 0.5
+    assert from_mantissa((1u64 << 53) - 1) == 9007199254740991.0
+    assert from_mantissa_f32((1u64 << 24) - 1) == 16777215.0f32
+    assert !f64_is_finite(std.f64.from_bits(0x7ff8000000000000))
+    assert !f32_is_finite(std.f32.from_bits(2139095040))
+    assert f64_is_finite(1.5)
+    assert f32_is_finite(1.5f32)
+    assert ldexp(1.0, -1022) == std.f64.from_bits(4503599627370496)
+    assert MAX_PI_POWER == 8
+    assert pi_powers_f64().len() == 17
+    assert pi_powers_f32().len() == 17
+}

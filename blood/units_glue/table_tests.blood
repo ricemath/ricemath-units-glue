@@ -1,0 +1,56 @@
+namespace ricemath_units_glue
+
+test "generated tables have the Rust sizes and rows" {
+    let u = units()
+    assert u.len() == 58
+    assert prefixes().len() == 25
+    assert arguments().len() == 314
+    assert u[0].symbol == "m"
+    assert u[0].kind == Kind.SiBase
+    assert u[0].prefixable
+    assert u[0].unit.dimension == Dimension.new(0, 1, 0, 0, 0, 0, 0)
+    assert u[1].symbol == "kg"
+    assert !u[1].prefixable
+    assert u[2].unit.factor == raw(wide(1), wide(1000))
+    assert std.f64.to_bits(u[2].unit.value) == 0x3f50624dd2f1a9fc
+}
+
+test "generated unit symbols and prefixes are unique and consistent" {
+    let u = units()
+    for i in 0..58 {
+        for j in (i + 1)..58 { assert u[i].symbol != u[j].symbol }
+    }
+    let p = prefixes()
+    assert p[0].symbol == "Q"
+    assert p[0].exponent == 30
+    assert p[9].symbol == "k"
+    assert p[9].exponent == 3
+    assert p[15].exponent == p[16].exponent
+    assert p[24].symbol == "q"
+    assert p[24].exponent == -30
+}
+
+test "generated signature rows" {
+    let a = arguments()
+    assert a[0].krate == "ricemath-psychro"
+    assert a[0].function == "calc_from_rel_hum"
+    assert a[0].variant == "ip"
+    assert a[0].role == Role.Input
+    assert a[0].name == "t_dry_bulb"
+    assert a[0].stated == "degF"
+    assert a[0].unit.offset == raw(wide(45967), wide(100))
+    assert a[0].unit.factor == raw(wide(5), wide(9))
+    assert a[3].role == Role.Output
+    assert a[9].expression == "1"
+}
+
+test "generated precision forms of the pi powers" {
+    let d = pi_powers_f64()
+    let s = pi_powers_f32()
+    assert d[8] == 1.0
+    assert s[8] == 1.0f32
+    assert std.f64.to_bits(d[9]) == 4614256656552045848
+    assert std.f32.to_bits(s[9]) == 1078530011
+    assert std.f32.to_bits(s[9]) == std.f32.to_bits(f32_from_f64(d[9]))
+    assert d[7] * d[9] > 0.99999999 && d[7] * d[9] < 1.00000001
+}
