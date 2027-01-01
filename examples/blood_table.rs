@@ -1,13 +1,16 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::{Dimension, Error, Fraction, rational};
 
-fn dimension(s: &str) -> Dimension {
-    let v: Vec<i32> = s.split(',').map(|x| x.parse().unwrap()).collect();
-    Dimension::new(v[0], v[1], v[2], v[3], v[4], v[5], v[6])
+type Failure = Box<dyn core::error::Error>;
+
+fn dimension(s: &str) -> Result<Dimension, Failure> {
+    let values = s.split(',').map(str::parse).collect::<Result<Vec<i32>, _>>()?;
+    let [m, l, t, i, theta, n, j]: [i32; 7] = values.try_into().map_err(|_| "invalid dimension")?;
+    Ok(Dimension::new(m, l, t, i, theta, n, j))
 }
-fn fraction(s: &str) -> Fraction {
-    let (n, d) = s.split_once('/').unwrap();
-    Fraction::new(n.parse().unwrap(), d.parse().unwrap()).unwrap()
+fn fraction(s: &str) -> Result<Fraction, Failure> {
+    let (n, d) = s.split_once('/').ok_or("invalid fraction")?;
+    Ok(Fraction::new(n.parse()?, d.parse()?).ok_or("invalid fraction")?)
 }
 fn dims(d: Dimension) -> String {
     d.exponents.map(|v| v.to_string()).join(",")
@@ -25,25 +28,28 @@ fn error(e: Error) -> String {
 fn result<T>(r: Result<T, Error>, encode: impl FnOnce(T) -> String) -> String {
     r.map_or_else(error, encode)
 }
-fn evaluate(name: &str, args: &str) -> String {
-    let a: Vec<&str> = args.split(';').collect();
-    match name {
-        "Dimension.new" => dims(dimension(a[0])),
-        "Dimension.is_dimensionless" => dimension(a[0]).is_dimensionless().to_string(),
-        "Dimension.mul" => result(dimension(a[0]).mul(dimension(a[1])), dims),
-        "Dimension.div" => result(dimension(a[0]).div(dimension(a[1])), dims),
-        "Dimension.powi" => result(dimension(a[0]).powi(a[1].parse().unwrap()), dims),
-        "Dimension.pow_ratio" => result(dimension(a[0]).pow_ratio(a[1].parse().unwrap(), a[2].parse().unwrap()), dims),
-        "new" => result(rational::new(a[0].parse().unwrap(), a[1].parse().unwrap()), frac),
-        "from_int" => result(rational::from_int(a[0].parse().unwrap()), frac),
-        "mul" => result(rational::mul(fraction(a[0]), fraction(a[1])), frac),
-        "div" => result(rational::div(fraction(a[0]), fraction(a[1])), frac),
-        "sub" => result(rational::sub(fraction(a[0]), fraction(a[1])), frac),
-        "recip" => result(rational::recip(fraction(a[0])), frac),
-        "powi" => result(rational::powi(fraction(a[0]), a[1].parse().unwrap()), frac),
-        "raw" => frac(fraction(a[0])),
-        "Fraction.to_float" => fraction(a[0]).to_float::<f64>().map_or_else(|| "None".into(), |v| format!("{:016x}", v.to_bits())),
-        "Fraction.to_float_f32" => fraction(a[0]).to_float::<f32>().map_or_else(|| "None".into(), |v| format!("{:08x}", v.to_bits())),
+fn evaluate(name: &str, args: &str) -> Result<String, Failure> {
+    let mut parts = args.split(';');
+    let a = parts.next().unwrap_or_default();
+    let b = parts.next().unwrap_or_default();
+    let c = parts.next().unwrap_or_default();
+    Ok(match name {
+        "Dimension.new" => dims(dimension(a)?),
+        "Dimension.is_dimensionless" => dimension(a)?.is_dimensionless().to_string(),
+        "Dimension.mul" => result(dimension(a)?.mul(dimension(b)?), dims),
+        "Dimension.div" => result(dimension(a)?.div(dimension(b)?), dims),
+        "Dimension.powi" => result(dimension(a)?.powi(b.parse()?), dims),
+        "Dimension.pow_ratio" => result(dimension(a)?.pow_ratio(b.parse()?, c.parse()?), dims),
+        "new" => result(rational::new(a.parse()?, b.parse()?), frac),
+        "from_int" => result(rational::from_int(a.parse()?), frac),
+        "mul" => result(rational::mul(fraction(a)?, fraction(b)?), frac),
+        "div" => result(rational::div(fraction(a)?, fraction(b)?), frac),
+        "sub" => result(rational::sub(fraction(a)?, fraction(b)?), frac),
+        "recip" => result(rational::recip(fraction(a)?), frac),
+        "powi" => result(rational::powi(fraction(a)?, b.parse()?), frac),
+        "raw" => frac(fraction(a)?),
+        "Fraction.to_float" => fraction(a)?.to_float::<f64>().map_or_else(|| "None".into(), |v| format!("{:016x}", v.to_bits())),
+        "Fraction.to_float_f32" => fraction(a)?.to_float::<f32>().map_or_else(|| "None".into(), |v| format!("{:08x}", v.to_bits())),
         "Error.InvalidInput" => Error::InvalidInput { name: "q", reason: "must not be 0" }.to_string(),
         "Error.Syntax" => Error::Syntax { position: 3, reason: "expected a unit" }.to_string(),
         "Error.UnknownUnit" => Error::UnknownUnit { position: 0 }.to_string(),
@@ -51,8 +57,8 @@ fn evaluate(name: &str, args: &str) -> String {
         "Error.AffineInCompound" => Error::AffineInCompound { position: 2 }.to_string(),
         "Error.DimensionMismatch" => Error::DimensionMismatch { from: Dimension::LENGTH, to: Dimension::TIME }.to_string(),
         "Error.NoValue" => Error::NoValue { reason: "an exact result does not fit in its integer type" }.to_string(),
-        _ => panic!("unknown reference function"),
-    }
+        _ => return Err("unknown reference function".into()),
+    })
 }
 
 // Only inputs live here. Results always come from the Rust API on this run.
@@ -80,39 +86,45 @@ fn cases() -> Vec<(&'static str, &'static str)> {
     for name in ["Error.InvalidInput", "Error.Syntax", "Error.UnknownUnit", "Error.PrefixNotAllowed", "Error.AffineInCompound", "Error.DimensionMismatch", "Error.NoValue"] { out.push((name, "-")); }
     out
 }
-fn rows() -> Vec<String> {
-    cases().into_iter().map(|(name, args)| format!("{name}\t{args}\t{}", evaluate(name, args))).collect()
+fn rows() -> Result<Vec<String>, Failure> {
+    cases().into_iter().map(|(name, args)| Ok(format!("{name}\t{args}\t{}", evaluate(name, args)?))).collect()
 }
-fn main() {
-    for row in rows() { println!("{row}"); }
+fn main() -> Result<(), Failure> {
+    use std::io::Write;
+    let stdout = std::io::stdout();
+    let mut output = stdout.lock();
+    for row in rows()? { writeln!(output, "{row}")?; }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{cases, rows};
+    use super::{Failure, cases, rows};
     use std::collections::{BTreeMap, BTreeSet};
 
     #[test]
-    fn reference_coverage_and_encoding() {
-        let rows = rows();
+    fn reference_coverage_and_encoding() -> Result<(), Failure> {
+        let rows = rows()?;
         let mut counts = BTreeMap::new();
         let mut identities = BTreeSet::new();
         for row in &rows {
             let fields: Vec<_> = row.split('\t').collect();
-            assert_eq!(fields.len(), 3);
-            assert!(identities.insert((fields[0], fields[1])));
-            *counts.entry(fields[0]).or_insert(0) += 1;
-            let width = match fields[0] { "Fraction.to_float" => 16, "Fraction.to_float_f32" => 8, _ => 0 };
-            if width > 0 && fields[2] != "None" {
-                assert_eq!(fields[2].len(), width);
-                assert!(fields[2].bytes().all(|b| b.is_ascii_hexdigit()));
+            let [name, args, value]: [&str; 3] = fields.try_into().map_err(|_| "invalid reference row")?;
+            assert!(identities.insert((name, args)));
+            *counts.entry(name).or_insert(0) += 1;
+            let width = match name { "Fraction.to_float" => 16, "Fraction.to_float_f32" => 8, _ => 0 };
+            if width > 0 && value != "None" {
+                assert_eq!(value.len(), width);
+                assert!(value.bytes().all(|b| b.is_ascii_hexdigit()));
             }
         }
         assert_eq!(rows.len(), cases().len());
+        assert_eq!(rows.len(), 102);
         assert_eq!(counts.len(), 23);
         for (name, count) in counts { assert!(count >= if name.starts_with("Error.") { 1 } else { 3 }, "{name}"); }
         assert!(rows.iter().any(|r| r.contains("InvalidInput:q:must not be 0")));
         assert!(rows.iter().any(|r| r.contains("InvalidInput:self:the power is not integral")));
         assert!(rows.iter().any(|r| r.contains("NoValue:an exact result does not fit")));
+        Ok(())
     }
 }
