@@ -1,9 +1,10 @@
 # SVERIF rechecks: code against docs/sverif/dod.md
-Date: 2026-12-06. Recheck base: 6182817b0f7a75077d4528f649ae137e7f80a014.
+Current recheck: 2026-12-31. Assigned base: 18efdfab54704e87a3c3e2317a3fc762fe4790eb.
+Earlier dated sections below are historical; the statement table and recheck 5 findings are current.
 Original audit base: 36a8f685b582a3b2dbeb5c71343737ba823aa1e3.
 
 ## Recheck evidence
-History of recheck 1. The current state is in "Findings" and in "Recheck 3" at the end.
+History of recheck 1. Current findings and evidence are in recheck 5 at the end.
 - `cargo test --offline --locked -j 2 --test sverif`: 24 passed, 0 failed, 0 ignored, 0.02 s.
   `-- --ignored`: 0 tests. No ignore attribute needed removal. Fresh convert checks now include convert_text.
   New tests cover float input errors, signed zeros/extremes, subnormal identity neighbors and all allowed prefixes.
@@ -34,7 +35,7 @@ History of recheck 1. The current state is in "Findings" and in "Recheck 3" at t
 ## Historical findings (recheck 3)
 
 For the current repair dispositions, see the final section and docs/sverif/followups.md.
-Current state (recheck 3). Sections below that are dated earlier are history.
+Historical state at recheck 3; superseded by the current statement table and recheck 5.
 - F1 (grade B, OPEN, narrowed to documentation). No numerical or binding defect was shown, so no test is ignored.
   - CLOSED in recheck 3: D5.2, D5.3, D5.4, D5.8, D5.13 (evidence in the table).
   - CLOSED before and still passing: D3.3, D3.6, D3.7, D3.9, D3.10 (r3_d3_* tests), D7.3 (r3_3 tolerance test).
@@ -63,7 +64,7 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D1.10 | yes | stub grep empty; spec status implemented in 7 files |
 | D1.11 | yes | Cargo.toml core dependency is libm only; src/lib.rs has no typed wrappers or pint adapter; D-U1 exclusions retained. |
 | D1.12 | yes | PLAN Later excludes extra units, decimal factors, rational exponents, calculators, platform matrix and more spec units; present bindings remain graded under D5. |
-| D1.13 | SKIPPED | Pinned external public-name inventories and signature input spec repositories are not supplied; no network permitted. No complete upstream inventory claimed. |
+| D1.13 | SKIPPED | LIMIT L1 (grade B): original pinned upstream public-name inventories and signature input specs remain absent; inspected repository source inventory and extraction headers again. Local generated names cannot prove upstream completeness. No outside source was requested or read. |
 | D1.14 | yes | Gate host no-default-features tests and thumbv7em-none-eabihf build pass; src audit has forbid(unsafe_code), no production allocation, libm-only dependency. |
 | D2.1 | yes | tests/sverif.rs d2_1_product_quotient_exact |
 | D2.2 | yes | tests/sverif.rs d2_2_power_root_exact |
@@ -128,19 +129,19 @@ All previously SKIPPED statements were reconsidered against the available tests,
 | D5.12 | yes | Same test: all ten classes (InvalidInput, UnitSyntax, UnknownUnit, PrefixNotAllowed, AffineInCompound, DimensionMismatch, NoValue, NullPointer, Panic, UnknownError) have the stated names and bases (ValueError; ArithmeticError for NoValue), status/position/name/reason and the five marked native detail fields appear only when their set bit is on; unknown code 77 maps to UnknownErrorError; a missing library raises LibraryNotFoundError (an OSError naming the path). Four real C failures (mismatch, unknown unit, syntax, invalid input) are raised in both precisions. |
 | D5.13 | yes | tests/sverif.rs r3_2 tests for C, Go, wasm and Python ctypes compare unit, conversion, rational, prefix and argument records (both roles) with the core; signed i128 limits: r3_2_fresh_go_against_oracle_and_core (Go), capi replay (C), wasm boundaryRecords, ctypes limit round trip. |
 | D5.14 | yes | Present surfaces: C, wasm, Go, ctypes; pyo3/SIMD absent and excluded. Batch APIs absent from these binding inventories are excluded, while core batch remains graded. |
-| D6.1 | no | Core, wasm, Go, ctypes and C items are mapped (R3-3 C and Go maps, tests/sverif.rs r3_3_c_and_go_items_map_to_example_or_gap). Perl, MATLAB/Octave and Excel item checklists are not written yet. |
-| D6.2 | no | Item ranges and failures are mapped; named gaps remain: Prefix record construction is not table-validated in its docs, and the Float::from_mantissa doc states exactness below 2^MANTISSA_DIGITS but nothing for a larger m. |
-| D6.3 | SKIPPED | SI/NIST citations truthfully retain missing/none; signature spec claims direct read of external spec inputs unavailable here; that claim cannot be independently confirmed. |
-| D6.4 | no | Exact operations, caller-type arithmetic and cached f64 Unit::value are mapped per item; named gap: docs/c-api.md has no explicit staged Rational/pi reference. |
-| D6.5 | no | Every C and Go item maps to a compiling example or a named gap (R3-3 maps, checked by r3_3_c_and_go_items_map_to_example_or_gap); named gaps: 29 C names, 13 Go functions and the core record/enum/constant/trait items listed above have no own example. |
-| D6.6 | no | Proposed corrections table names the obsolete Later, stub and CI sentences; PLAN is outside this row's files, so the finding stays open for an owner-authorized documentation row. |
+| D6.1 | yes | CLOSED F1a: repaired_binding_item_checklists checks every scalar item in Perl, MATLAB/Octave, Excel and XLL guides; inspected explicit units, dimensionless metadata and SI/IP signature summaries. Other scoped item maps remain in the audit below. |
+| D6.2 | yes | CLOSED F1b: repaired_range_and_precision_documentation checks Prefix is not table-validated and Float::from_mantissa states rounding at/above 2^MANTISSA_DIGITS; read both policies including staged f64-to-f32 rounding. |
+| D6.3 | SKIPPED | LIMIT L2 (grade B): signature.yaml still claims historical direct read of pinned external specs; original specs are absent, so this cannot be independently confirmed. Read states and locators were not changed; no new citation is inferred. |
+| D6.4 | yes | CLOSED F1c: repaired_range_and_precision_documentation checks docs/c-api.md staged rounding, ties to even, source-unit zero and cached double policy; read the exact Rational versus caller-type pi arithmetic explanation. |
+| D6.5 | yes | CLOSED F1d: repaired_core_item_examples, repaired_c_and_go_examples_have_no_gaps and r3_3_c_and_go_items_map_to_example_or_gap; 96 Rust doctests, all 17 Go scalar Examples and C static/shared examples rerun. Current example maps contain no gap rows. |
+| D6.6 | no | OPEN F1e (grade B): PLAN still says no code exists, no CI workflow, and defers present bindings; compared the proposed corrections with PLAN and present files. Owner standing rule forbids changing an accepted plan. Historical deferrals do not waive any D5 check. |
 | D7.1 | yes | check_fixtures reports 10 hashes match; formulas -> rustgen/gen_fixtures constructs definitions and O/S/X values without calling crate code; main owns writes. |
 | D7.2 | yes | Pinned oracle imports and units_rs checks ran at 60 digits; Fraction O, independent route_s, libmp rounding S, scipy calls X; no crate calls in those routes. |
 | D7.3 | yes | tests/sverif.rs r3_3_fixture_row_tolerance_matches_spec_bound: every float row of values.tsv and values_f32.tsv has k = 0.5/2 (factor_value) or 4/8 (conversions) by pi, error rows have no k, exact.tsv has no k column. float_checks adds abs(x-o) only for X; Go, ctypes, wasm and C binding bounds are listed in the R3-3 D7.3 section. |
 | D7.4 | yes | All seven module O/X/P test files inspected; tests/fixtures.rs rejects perturbed float/exact/error/position results; format/signature X counts legitimately zero; X_NONE excludes mmHg. |
 | D7.5 | yes | Ignored-test inventory empty; --ignored runs zero tests; C replay skips nonexported batch rows and affine inputs unconstructible by linear Unit constructor; unavailable source checks named here. |
-| D7.6 | yes | 46 SVERIF tests finish in about 13 s in total (recheck 3), each under one minute; every D1-D7 statement has a result and evidence or an unavailable explanation. |
-| D7.7 | yes | 2026-12-07 run: TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh exits 0; the Wine XLL harness starts (0 failures, 17 UDFs) and the last line is GATE GREEN. |
+| D7.6 | yes | Current SVERIF suite and guide/example tests rerun with zero ignored tests; each executed test finishes under one minute. Current nonpassing statements retain named limits or a specific unavailable explanation. |
+| D7.7 | SKIPPED | Current-head full gate belongs to factory merge tests and is explicitly forbidden in this session. Earlier GATE GREEN runs are historical, not proof for this head. Focused recheck commands are recorded below; factory must run tools/gate.sh and require exit 0 with final line GATE GREEN. |
 
 ## R2-1 core numeric additions (D3.2-D3.7, D3.9-D3.10, D3.17, D4.5, D4.7, D4.9, D4.16, D6.1-D6.5)
 - New tests in tests/sverif.rs: r2_algebra_and_conversion_exact_fields, r2_conversion_fields_and_factor_values,
@@ -223,6 +224,8 @@ root name in the following checklist is in scope; excluded functionality remains
 PLAN Later list apart from the obsolete binding deferrals identified below.
 
 ### D6.1-D6.5 public item checklist
+
+Historical pre-repair checklist: gap wording below describes recheck 2, not the current statement results. Recheck 5 independently checks the subsequent repairs.
 
 In this table “doctest” means the item's Rustdoc Examples block, compiled by the gate.
 A prose audit and an ordinary test are distinguished from a compiling documented example.
@@ -589,6 +592,8 @@ SVERIF: B 2026-12-08 867bf6721d300588e2ebec1ee0ce8bc60736a067
 
 ## Open-finding repair dispositions
 
+Historical repair author statements, independently reassessed in recheck 5 below.
+
 This section records repairs, not a new grade. Earlier dated sections remain historical evidence.
 `docs/sverif/followups.md` gives the disposition of every currently open or skipped statement.
 
@@ -625,3 +630,44 @@ cppcheck, strict Rust Clippy, page validation, bibliography, fixture hashes, spe
 public-function documentation, basics and lint-baseline checks passed. The new example-map
 assertion failed on the pre-repair gap entries and passes after the examples were added.
 The factory must verify the full gate on this head; no GATE GREEN is claimed for this run.
+
+## Findings (recheck 5)
+
+Grade B is the lowest grade of the open findings and source limits. No numerical defect
+was demonstrated. Source limits retain B rather than receiving an unsupported A.
+D7.7 is pending factory validation, separate from the scientific/documentation grade.
+Closed findings below were checked by commands and source inspection, not by accepting
+the earlier repair dispositions. No implementation or accepted plan was changed.
+
+| Finding | Grade | State | Statements | Evidence |
+|---|---|---|---|---|
+| F1a | B | CLOSED | D6.1 | repaired_binding_item_checklists; read the four operation-by-operation binding checklists and signature SI/IP summaries. |
+| F1b | B | CLOSED | D6.2 | repaired_range_and_precision_documentation; Prefix construction and large-mantissa rounding policies explicitly state their limits. |
+| F1c | B | CLOSED | D6.4 | repaired_range_and_precision_documentation; C guide distinguishes exact Rational fields from staged caller-type pi rounding and cached double. |
+| F1d | B | CLOSED | D6.5 | repaired_core_item_examples, repaired_c_and_go_examples_have_no_gaps, r3_3_c_and_go_items_map_to_example_or_gap; Rust doctests, Go Examples and strict C99 static/shared examples executed. |
+| F1e | B | OPEN | D6.6 | PLAN retains obsolete sentences at lines 197-209; proposed corrections above remain applicable. Standing rule prohibits changing an accepted task plan. Present D5 surfaces remain required. |
+| L1 | B | LIMIT | D1.13 | Only extracted signature metadata is present; pinned upstream public inventories and original specs are absent. Permitted upstream sources cannot be retrieved offline. No completeness claim is made. |
+| L2 | B | LIMIT | D6.3 | The original pinned signature inputs needed to confirm the historical direct-read claim are absent. Independent confirmation requires those permitted inputs; prohibited unit-library sources or paid standards would not substitute for them. |
+
+## Independent recheck 5 evidence
+
+Assigned base: 18efdfab54704e87a3c3e2317a3fc762fe4790eb. Inspected checkout head:
+d076d620536ced96efe6ccd3323aed12f6271076. The assigned base is retained in the
+footer as required by this task; the focused checks execute on this checkout with
+the verification document/test changes. Earlier gate successes are not reused as
+current-head gate evidence.
+
+- System isolated Python imports mpmath 1.3.0; the fresh oracle rejects its versions.
+  The permitted pinned interpreter imports mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1.
+  `<oracle-python> -I tools/sverif/fresh_points.py --out target/sverif-recheck-points.tsv`
+  exits 0. No protected reference output was overwritten and no package source was read.
+- The grade/footer regression `final_recheck_grade_matches_open_findings` failed before
+  the report update because no current findings section existed. It checks the final
+  footer against every OPEN/LIMIT grade, date and assigned base after the update.
+- `recheck_report_and_followup_contract` now reads the current final footer instead of
+  the historical grade before the repair section. `repaired_followups_cover_every_open_statement`
+  requires a follow-up for each current no/SKIPPED statement rather than retaining closed work.
+- Full `tools/gate.sh` was not run: the session expressly delegates it to factory merge
+  tests. D7.7 is SKIPPED for this head until exit 0 and final line GATE GREEN are observed.
+
+SVERIF: B 2026-12-31 18efdfab54704e87a3c3e2317a3fc762fe4790eb
