@@ -204,6 +204,174 @@ C<check_argument($argument, $unit)> returns a Conversion from a caller Unit to a
 C<DimensionMismatch> for unequal dimensions or C<NoValue> for unrepresentable conversions. Example:
 C<check_argument($arg, find_unit('degF'));>.
 
+=head2 bulk_find
+
+Finds a bulk function id by its exact name.
+
+C<bulk_find($name)>. The id 0, 1 or 2; -1 for an unknown name.
+
+No exception; an unknown name returns -1.
+
+Example: C<bulk_find('convert')>.
+
+Looks up the three bulk table names.
+
+=head2 bulk_shape
+
+Gives the input and output counts of a bulk function.
+
+C<bulk_shape($id)>. The input count plus 256 times the output count; -1 for an unknown id.
+
+No exception; an unknown id returns -1.
+
+Example: C<bulk_shape(0)>.
+
+Reads the bulk table shape. Shapes are 259, 516 and 257.
+
+=head2 call_batch
+
+Runs one formula on columns of values.
+
+C<call_batch($id, $inputs, $outputs, $status)>. Writes output columns and row statuses; returns no value. Failed rows have NaN results.
+
+InvalidInput for a bad call, before anything is written. Row status: 0 success, 1 invalid input, 2 dimension mismatch, 3 no value, 4 unknown unit index, 5 other.
+
+Example: C<call_batch(2, [[0,1]], [[0,0]], [0,0])>.
+
+Calls the existing scalar functions in row order. Unit inputs are zero-based indices of Math::RiceMath::UnitsGlue::Lookup::units(). Input order is value/from/to, value/std_dev/from/to, or unit; output order is result, value/std_dev, or value.
+
+=head2 call_batch_stats
+
+Runs columns and records statistics of the results in the same pass.
+
+C<call_batch_stats($id, $inputs, $outputs, $status, $options)>. Updates each requested statistics record and optional output arrays; returns no value. statistics is an array with one hash or undef per result column.
+
+InvalidInput for a bad shape, histogram or group number, before anything is written.
+
+Example: C<call_batch_stats(2, [[0,1]], undef, undef, {rows=E<gt>2, statistics=E<gt>[{summary=E<gt>summary_init()}]})>.
+
+Runs the scalar functions and updates statistics in row order. A failed row counts in summary and group failed counts and contributes to no other statistic. Chunked calls retain equal bits when they reuse the records and advance first_row.
+
+=head2 convert_table
+
+Converts values with different source unit texts to one target unit.
+
+C<convert_table($values, $from_units, $to_unit)>. A hash with values, errors, status, converted, failed, first_failed and dimension. Failed rows have NaN, an Error object and the C error kind. first_failed is undef when every row succeeds.
+
+InvalidInput for a length mismatch; target parser errors before any row runs. A source or value error is recorded per row.
+
+Example: C<convert_table([3], ['ft'], 'm')>.
+
+Parses the target once and calls the existing converter for each source text. The dimension is a Dimension object.
+
+=head2 summary_init
+
+Makes an empty running summary.
+
+C<summary_init()>. A new hash reference for counts, mean, sum of squares and extrema.
+
+None.
+
+Example: C<summary_init()>.
+
+Initializes all counts and sums to zero and leaves extrema absent.
+
+=head2 summary_merge
+
+Adds one running summary to another.
+
+C<summary_merge($into, $other)>. The destination hash, updated in place. The source stays unchanged unless it is also the destination.
+
+None for valid summary records.
+
+Example: C<summary_merge(summary_init(), summary_init())>.
+
+Uses the pairwise count, mean and sum-of-squares update of the shared number crate. Counts and extrema agree with an ordered pass; final mean and deviation bits may differ. Extreme ties choose the smaller row number.
+
+=head2 stats_merge
+
+Adds matching sets of column statistics.
+
+C<stats_merge($into, $other)>. The destination statistics hash, updated in place; source is unchanged.
+
+InvalidInput if parts differ, before any part changes.
+
+Example: C<stats_merge({summary=E<gt>summary_init()}, {summary=E<gt>summary_init()})>.
+
+Merges summaries with summary_merge and adds limit and histogram counts. Group ids need not match; each group summary is merged by its group index.
+
+=head2 summary_count
+
+Reads the number of good rows of a summary.
+
+C<summary_count($summary)>. A nonnegative integer.
+
+None for a valid summary record.
+
+Example: C<summary_count(summary_init())>.
+
+Reads the stored count.
+
+=head2 summary_failed
+
+Reads the number of failed rows of a summary.
+
+C<summary_failed($summary)>. A nonnegative integer.
+
+None for a valid summary record.
+
+Example: C<summary_failed(summary_init())>.
+
+Reads the stored count.
+
+=head2 summary_mean
+
+Reads the arithmetic mean of a summary.
+
+C<summary_mean($summary)>. A number, or undef when there are no good rows.
+
+None for a valid summary record.
+
+Example: C<summary_mean(summary_init())>.
+
+Reads the running mean.
+
+=head2 summary_std_dev
+
+Reads the sample standard deviation of a summary.
+
+C<summary_std_dev($summary)>. A number, or undef when fewer than two good rows exist.
+
+None for a valid summary record.
+
+Example: C<summary_std_dev(summary_init())>.
+
+Takes the square root of the sum of squared deviations divided by count minus one.
+
+=head2 summary_min
+
+Reads the smallest result and its global row of a summary.
+
+C<summary_min($summary)>. A new array reference [row, value], or undef when there are no good rows. Changing that array does not change the summary.
+
+None for a valid summary record.
+
+Example: C<summary_min(summary_init())>.
+
+Reads the stored extreme. In an ordered pass the first row wins a tie; a merge chooses the smaller row number.
+
+=head2 summary_max
+
+Reads the largest result and its global row of a summary.
+
+C<summary_max($summary)>. A new array reference [row, value], or undef when there are no good rows. Changing that array does not change the summary.
+
+None for a valid summary record.
+
+Example: C<summary_max(summary_init())>.
+
+Reads the stored extreme. In an ordered pass the first row wins a tie; a merge chooses the smaller row number.
+
 =head2 Error
 
 C<Error()> returns C<Math::RiceMath::UnitsGlue::Error>. Example: C<Error();>.
