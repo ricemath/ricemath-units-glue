@@ -104,10 +104,14 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
     }
 }
 // This adapter exposes text only; no host capabilities or foreign linkage.
-pub fn replay_result(name: str, args: str) -> str {
-    replay_value(name, args) catch {
+pub fn replay_result(function: str, args: str) -> str {
+    replay_value(function, args) catch {
         Error.InvalidInput { name, reason } => "InvalidInput:$name:$reason"
         Error.NoValue { reason } => "NoValue:$reason"
-        _ => "invalid table"
+        Error.Syntax { position, reason } => "Syntax:$position:$reason"
+        Error.UnknownUnit { position } => "UnknownUnit:$position"
+        Error.PrefixNotAllowed { position } => "PrefixNotAllowed:$position"
+        Error.AffineInCompound { position } => "AffineInCompound:$position"
+        Error.DimensionMismatch { .. } => "DimensionMismatch"
     }
 }
