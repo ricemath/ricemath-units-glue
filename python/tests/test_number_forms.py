@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pytest
-
 import pyrmathunitsglue as glue
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 EXACT = 2**53 + 1
@@ -53,7 +52,11 @@ def test_each_form_matches_the_plain_function(name: str) -> None:
     assert call(name, Fraction(int(EXAMPLE[name]))) == plain
     single = call(name, np.float32(EXAMPLE[name]))
     assert type(single) is np.float32
-    args = (glue.parse_unit("m"), glue.parse_unit("km")) if name == "convert" else ("m", "km")
+    args = (
+        (glue.parse_unit("m"), glue.parse_unit("km"))
+        if name == "convert"
+        else ("m", "km")
+    )
     assert single == np.float32(SINGLE[name](EXAMPLE[name], *args))
 
 
