@@ -1,0 +1,1 @@
+- Blood: port `bulk` (`status_code`, `call_batch`, `call_batch_f32`) with table rows and tests; the statistics functions and the `convert_u` row are named `Not ported`.
