@@ -1,6 +1,7 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::parse::{convert_text, parse_unit};
 use ricemath_units_glue::signature::{arguments, find_argument};
+use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
@@ -253,6 +254,62 @@ fn table<T: ricemath_units_glue::Float>(
         },
     )
 }
+fn batch_converter<T: ricemath_units_glue::Float>(
+    args: &str,
+    _bits: fn(&str) -> Result<T, Failure>,
+    hex: fn(T) -> String,
+) -> Result<String, Failure> {
+    let (a, b) = args.split_once(';').ok_or("invalid converter arguments")?;
+    Ok(result(
+        converter::<T>(&algebra_unit(a)?, &algebra_unit(b)?),
+        |c| format!("{},{}", hex(c.ratio()), hex(c.zero())),
+    ))
+}
+fn batch_part<T: ricemath_units_glue::Float>(
+    args: &str,
+    part: fn(&ricemath_units_glue::batch::Converter<T>) -> T,
+    hex: fn(T) -> String,
+) -> Result<String, Failure> {
+    let (a, b) = args.split_once(';').ok_or("invalid converter arguments")?;
+    Ok(result(
+        converter::<T>(&algebra_unit(a)?, &algebra_unit(b)?),
+        |c| hex(part(&c)),
+    ))
+}
+fn batch_apply<T: ricemath_units_glue::Float>(
+    a: &str,
+    b: &str,
+    c: &str,
+    bits: fn(&str) -> Result<T, Failure>,
+    hex: fn(T) -> String,
+) -> Result<String, Failure> {
+    let value = bits(a)?;
+    let map = converter::<T>(&algebra_unit(b)?, &algebra_unit(c)?);
+    Ok(result(map.and_then(|m| m.apply(value)), hex))
+}
+fn batch_slice<T: ricemath_units_glue::Float>(
+    a: &str,
+    b: &str,
+    c: &str,
+    bits: fn(&str) -> Result<T, Failure>,
+    hex: fn(T) -> String,
+) -> Result<String, Failure> {
+    let mut values = if a.is_empty() {
+        Vec::new()
+    } else {
+        a.split(',').map(bits).collect::<Result<Vec<T>, _>>()?
+    };
+    Ok(result(
+        convert_slice(&mut values, &algebra_unit(b)?, &algebra_unit(c)?),
+        |()| {
+            values
+                .iter()
+                .map(|v| hex(*v))
+                .collect::<Vec<_>>()
+                .join(",")
+        },
+    ))
+}
 fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
     let a = parts.next().unwrap_or_default();
@@ -293,6 +350,16 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
         "convert_table_f32" => {
             table::<f32>(a, b, c, args, bits32, |v| format!("{:08x}", v.to_bits()))?
         }
+        "converter" => batch_converter::<f64>(args, bits64, |v| format!("{:016x}", v.to_bits()))?,
+        "converter_f32" => batch_converter::<f32>(args, bits32, |v| format!("{:08x}", v.to_bits()))?,
+        "Converter.ratio" => batch_part::<f64>(args, |c| c.ratio(), |v| format!("{:016x}", v.to_bits()))?,
+        "Converter.zero" => batch_part::<f64>(args, |c| c.zero(), |v| format!("{:016x}", v.to_bits()))?,
+        "Converter.ratio_f32" => batch_part::<f32>(args, |c| c.ratio(), |v| format!("{:08x}", v.to_bits()))?,
+        "Converter.zero_f32" => batch_part::<f32>(args, |c| c.zero(), |v| format!("{:08x}", v.to_bits()))?,
+        "Converter.apply" => batch_apply::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?,
+        "Converter.apply_f32" => batch_apply::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?,
+        "convert_slice" => batch_slice::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?,
+        "convert_slice_f32" => batch_slice::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?,
         "arguments" => {
             let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
             result(arguments(k, f, v), |rows| {
@@ -1420,6 +1487,52 @@ const CONVERT_TABLE_F32_INPUTS: &[&str] = &[
     "3f800000;m;(;0;0",
 ];
 
+const CONVERTER_INPUTS: &[&str] = &["m;ft", "ft;m", "degF;K", "degC;degF", "m;s", "deg;rad"];
+const CONVERTER_F32_INPUTS: &[&str] = CONVERTER_INPUTS;
+const CONVERTER_PART_INPUTS: &[&str] = &["m;ft", "degF;K", "m;s", "deg;rad"];
+const APPLY_INPUTS: &[&str] = &[
+    "3ff0000000000000;m;ft",
+    "0000000000000000;m;ft",
+    "c004000000000000;ft;m",
+    "4059000000000000;degF;K",
+    "7fefffffffffffff;m;ft",
+    "7ff8000000000000;m;ft",
+    "7ff0000000000000;m;ft",
+    "3ff0000000000000;m;s",
+];
+const APPLY_F32_INPUTS: &[&str] = &[
+    "3f800000;m;ft",
+    "00000000;m;ft",
+    "c0200000;ft;m",
+    "42c80000;degF;K",
+    "7f7fffff;m;ft",
+    "7fc00000;m;ft",
+    "7f800000;m;ft",
+    "3f800000;m;s",
+];
+const SLICE_INPUTS: &[&str] = &[
+    "3ff0000000000000,c004000000000000,0000000000000000;m;ft",
+    "3fb999999999999a,7e37e43c8800759c;ft;m",
+    "4059000000000000,0000000000000000;degF;K",
+    ";m;ft",
+    ";m;s",
+    "3ff0000000000000,7ff8000000000000;m;ft",
+    "3ff0000000000000,7ff0000000000000;m;s",
+    "3ff0000000000000,7fefffffffffffff;m;ft",
+    "3ff0000000000000;m;s",
+];
+const SLICE_F32_INPUTS: &[&str] = &[
+    "3f800000,c0200000,00000000;m;ft",
+    "3dcccccd,7149f2ca;ft;m",
+    "42c80000,00000000;degF;K",
+    ";m;ft",
+    ";m;s",
+    "3f800000,7fc00000;m;ft",
+    "3f800000,7f800000;m;s",
+    "3f800000,7f7fffff;m;ft",
+    "3f800000;m;s",
+];
+
 fn glue_cases(out: &mut Cases) {
     for (name, inputs) in [
         ("format_base", FORMAT_BASE_INPUTS),
@@ -1432,6 +1545,16 @@ fn glue_cases(out: &mut Cases) {
         ("convert_text_f32", CONVERT_TEXT_F32_INPUTS),
         ("convert_table", CONVERT_TABLE_INPUTS),
         ("convert_table_f32", CONVERT_TABLE_F32_INPUTS),
+        ("converter", CONVERTER_INPUTS),
+        ("converter_f32", CONVERTER_F32_INPUTS),
+        ("Converter.ratio", CONVERTER_PART_INPUTS),
+        ("Converter.zero", CONVERTER_PART_INPUTS),
+        ("Converter.ratio_f32", CONVERTER_PART_INPUTS),
+        ("Converter.zero_f32", CONVERTER_PART_INPUTS),
+        ("Converter.apply", APPLY_INPUTS),
+        ("Converter.apply_f32", APPLY_F32_INPUTS),
+        ("convert_slice", SLICE_INPUTS),
+        ("convert_slice_f32", SLICE_F32_INPUTS),
         ("arguments", ARGUMENTS_INPUTS),
         ("find_argument", FIND_ARGUMENT_INPUTS),
         ("check_argument", CHECK_ARGUMENT_INPUTS),
@@ -1485,9 +1608,12 @@ mod tests {
             assert!(identities.insert((name, args)));
             *counts.entry(name).or_insert(0) += 1;
             let width = match name {
-                "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value"
+                "Converter.ratio" | "Converter.zero" | "Converter.apply" | "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value"
                 | "ldexp" => 16,
-                "factor_value_f32"
+                "Converter.ratio_f32"
+                | "Converter.zero_f32"
+                | "Converter.apply_f32"
+                | "factor_value_f32"
                 | "Fraction.to_float_f32"
                 | "unit.factor_value_f32"
                 | "ldexp_f32" => 8,
