@@ -7,7 +7,7 @@ namespace ricemath_units_glue
 priv struct Step { unit: Unit, pos: u64 }
 priv struct IntStep { value: i32, pos: u64 }
 
-priv fn syntax(position: u64, reason: str) -> Error { Error.Syntax { position, reason } }
+priv fn syntax(position: u64, reason: str) -> Error { Error.Syntax { position, reason: reason.clone() } }
 
 // 256 marks the end of the text.
 priv fn peek(text: str, pos: u64) -> u64 { if pos >= text.len() { 256 } else { text.byte(pos).to_u64() } }

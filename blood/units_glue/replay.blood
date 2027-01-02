@@ -97,10 +97,11 @@ priv fn replay_bits(s: str) -> u64 fails { Error } {
     n
 }
 priv fn replay_value(name: str, args: str) -> str fails { Error } {
+    if name == "parse_unit" { return replay_unit(parse_unit(args)?) }
     let a = args.split(";")
     let arity = match name {
         "product" | "quotient" | "power" | "root" | "conversion" | "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
-        "Dimension.pow_ratio" | "Unit.new" | "convert" | "convert_f32" | "convert_exact" => 3u64
+        "Dimension.pow_ratio" | "Unit.new" | "convert" | "convert_f32" | "convert_exact" | "convert_text" | "convert_text_f32" => 3u64
         "format_base" => 2u64
         "Conversion.ratio" | "Conversion.pi" | "Conversion.zero" | "unit.factor_value" | "unit.factor_value_f32" | "ldexp" | "ldexp_f32" => 2u64
         _ => 1u64
@@ -153,6 +154,8 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
         "convert" => replay_hex(convert(std.f64.from_bits(replay_bits(a[0])?), replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.to_bits(), 16)
         "convert_f32" => replay_hex(convert_f32(std.f32.from_bits(replay_bits(a[0])?.to_u32()), replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.to_bits().to_u64(), 8)
         "convert_exact" => replay_frac(convert_exact(replay_fraction(a[0])?, replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?)
+        "convert_text" => replay_hex(convert_text(std.f64.from_bits(replay_bits(a[0])?), a[1], a[2])?.to_bits(), 16)
+        "convert_text_f32" => replay_hex(convert_text_f32(std.f32.from_bits(replay_bits(a[0])?.to_u32()), a[1], a[2])?.to_bits().to_u64(), 8)
         "arguments" => {
             let k = a[0].split(",")
             if k.len() != 3 { fail invalid("table", "invalid argument key") }
