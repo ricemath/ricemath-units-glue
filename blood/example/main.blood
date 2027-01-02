@@ -1,0 +1,17 @@
+namespace example
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let feet = ricemath_units_glue.convert_text(3.0, "ft", "m") catch { _ => 0.0 }
+        std.sys.Stdio.write_out("3 ft in m: $feet\n")?
+        let zero = ricemath_units_glue.convert_text(32.0, "degF", "degC") catch { _ => 1.0 }
+        std.sys.Stdio.write_out("32 degF in degC: $zero\n")?
+        let bad = ricemath_units_glue.convert_text(1.0, "m", "kg") catch {
+            e => {
+                std.sys.Stdio.write_out("Error: ${e.text()}\n")?
+                0.0
+            }
+        }
+        0
+    }
+}

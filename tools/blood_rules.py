@@ -14,7 +14,7 @@ MATH = [
     "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh",
     "cbrt", "hypot", "erf", "erfc",
 ]
-WORKSPACE = 'Workspace { members: ["units_glue", "check"], toolchain: "0.0.25" }'
+WORKSPACE = 'Workspace { members: ["units_glue", "check", "example"], toolchain: "0.0.25" }'
 
 
 def code(text: str) -> str:
