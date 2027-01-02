@@ -2,7 +2,7 @@ namespace bench
 
 // Fixed inputs come from the cases of examples/blood_table.rs. Each result leaves through the return value.
 priv fn unit(symbol: str) -> ricemath_units_glue.Unit {
-    ricemath_units_glue.find_unit(symbol) catch { e => ricemath_units_glue.Unit {} }
+    ricemath_units_glue.find_unit(symbol) catch { e => { assert e.text().len() == 0; ricemath_units_glue.Unit {} } }
 }
 priv fn bits(x: f64) -> u64 { x.to_bits() }
 
@@ -14,110 +14,110 @@ pub fn bench_find_unit(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_find_prefix(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let p = ricemath_units_glue.find_prefix("k") catch { e => return acc }
+        let p = ricemath_units_glue.find_prefix("k") catch { e => return e.text().len() }
         acc = acc.wrapping_add(p.symbol.len())
     }
     acc
 }
 pub fn bench_parse_unit(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.parse_unit("kg*m/s^2") catch { e => return acc }).value())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.parse_unit("kg*m/s^2") catch { e => return e.text().len() }).value())) }
     acc
 }
 pub fn bench_convert_text(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert_text(3.0, "ft", "m") catch { e => return acc })) }
+    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert_text(3.0, "ft", "m") catch { e => return e.text().len() })) }
     acc
 }
 pub fn bench_convert_text_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.convert_text_f32(3.0f32, "ft", "m") catch { e => return acc }).to_bits().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.convert_text_f32(3.0f32, "ft", "m") catch { e => return e.text().len() }).to_bits().to_u64()) }
     acc
 }
 pub fn bench_convert(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let m = unit("m")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert(3.0, ft, m) catch { e => return acc })) }
+    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert(3.0, ft, m) catch { e => return e.text().len() })) }
     acc
 }
 pub fn bench_convert_affine(mut b: std.perf.Bencher) -> u64 {
     let f = unit("degF")
     let c = unit("degC")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert(32.0, f, c) catch { e => return acc })) }
+    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.convert(32.0, f, c) catch { e => return e.text().len() })) }
     acc
 }
 pub fn bench_convert_f32(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let m = unit("m")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.convert_f32(3.0f32, ft, m) catch { e => return acc }).to_bits().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.convert_f32(3.0f32, ft, m) catch { e => return e.text().len() }).to_bits().to_u64()) }
     acc
 }
 pub fn bench_conversion(mut b: std.perf.Bencher) -> u64 {
     let f = unit("degF")
     let c = unit("degC")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.conversion(f, c) catch { e => return acc }).pi().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.conversion(f, c) catch { e => return e.text().len() }).pi().to_u64()) }
     acc
 }
 pub fn bench_product(mut b: std.perf.Bencher) -> u64 {
     let n = unit("N")
     let m = unit("m")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.product(n, m) catch { e => return acc }).value())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.product(n, m) catch { e => return e.text().len() }).value())) }
     acc
 }
 pub fn bench_quotient(mut b: std.perf.Bencher) -> u64 {
     let m = unit("m")
     let s = unit("s")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.quotient(m, s) catch { e => return acc }).value())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.quotient(m, s) catch { e => return e.text().len() }).value())) }
     acc
 }
 pub fn bench_power(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.power(ft, 2) catch { e => return acc }).value())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.power(ft, 2) catch { e => return e.text().len() }).value())) }
     acc
 }
 pub fn bench_root(mut b: std.perf.Bencher) -> u64 {
-    let sq = ricemath_units_glue.power(unit("ft"), 2) catch { e => return 0u64 }
+    let sq = ricemath_units_glue.power(unit("ft"), 2) catch { e => return e.text().len() }
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.root(sq, 2) catch { e => return acc }).value())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.root(sq, 2) catch { e => return e.text().len() }).value())) }
     acc
 }
 pub fn bench_factor_value(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.factor_value(ft) catch { e => return acc })) }
+    while b.step() { acc = acc.wrapping_add(bits(ricemath_units_glue.factor_value(ft) catch { e => return e.text().len() })) }
     acc
 }
 pub fn bench_factor_value_f32(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.factor_value_f32(ft) catch { e => return acc }).to_bits().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.factor_value_f32(ft) catch { e => return e.text().len() }).to_bits().to_u64()) }
     acc
 }
 pub fn bench_converter(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let m = unit("m")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.converter(ft, m) catch { e => return acc }).ratio())) }
+    while b.step() { acc = acc.wrapping_add(bits((ricemath_units_glue.converter(ft, m) catch { e => return e.text().len() }).ratio())) }
     acc
 }
 pub fn bench_converter_apply(mut b: std.perf.Bencher) -> u64 {
-    let c = ricemath_units_glue.converter(unit("ft"), unit("m")) catch { e => return 0u64 }
+    let c = ricemath_units_glue.converter(unit("ft"), unit("m")) catch { e => return e.text().len() }
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add(bits(c.apply(3.0) catch { e => return acc })) }
+    while b.step() { acc = acc.wrapping_add(bits(c.apply(3.0) catch { e => return e.text().len() })) }
     acc
 }
 pub fn bench_converter_f32(mut b: std.perf.Bencher) -> u64 {
     let ft = unit("ft")
     let m = unit("m")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.converter_f32(ft, m) catch { e => return acc }).ratio().to_bits().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.converter_f32(ft, m) catch { e => return e.text().len() }).ratio().to_bits().to_u64()) }
     acc
 }
 pub fn bench_convert_slice(mut b: std.perf.Bencher) -> u64 {
@@ -125,7 +125,7 @@ pub fn bench_convert_slice(mut b: std.perf.Bencher) -> u64 {
     let m = unit("m")
     let values = [1.0f64, 2.0, 3.0, 4.0].to_vec()
     while b.step() {
-        ricemath_units_glue.convert_slice(mut values, ft, m) catch { e => return 0u64 }
+        ricemath_units_glue.convert_slice(mut values, ft, m) catch { e => return e.text().len() }
     }
     bits(values[0])
 }
@@ -133,42 +133,42 @@ pub fn bench_dimension_mul(mut b: std.perf.Bencher) -> u64 {
     let l = unit("m").dimension()
     let t = unit("s").dimension()
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((l.mul(t) catch { e => return acc }).exponents[1].to_u64()) }
+    while b.step() { acc = acc.wrapping_add((l.mul(t) catch { e => return e.text().len() }).exponents[1].to_u64()) }
     acc
 }
 pub fn bench_dimension_pow_ratio(mut b: std.perf.Bencher) -> u64 {
     let l = unit("m").dimension()
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((l.pow_ratio(2, 1) catch { e => return acc }).exponents[1].to_u64()) }
+    while b.step() { acc = acc.wrapping_add((l.pow_ratio(2, 1) catch { e => return e.text().len() }).exponents[1].to_u64()) }
     acc
 }
 pub fn bench_format_base(mut b: std.perf.Bencher) -> u64 {
     let d = unit("N").dimension()
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.format_base(d, 64) catch { e => return acc }).len()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.format_base(d, 64) catch { e => return e.text().len() }).len()) }
     acc
 }
 pub fn bench_symbol_of(mut b: std.perf.Bencher) -> u64 {
     let n = unit("N")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.symbol_of(n) catch { e => return acc }).len()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.symbol_of(n) catch { e => return e.text().len() }).len()) }
     acc
 }
 pub fn bench_arguments(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.arguments("ricemath-psychro", "calc_from_rel_hum", "ip") catch { e => return acc }).len()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.arguments("ricemath-psychro", "calc_from_rel_hum", "ip") catch { e => return e.text().len() }).len()) }
     acc
 }
 pub fn bench_find_argument(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb") catch { e => return acc }).stated.len()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb") catch { e => return e.text().len() }).stated.len()) }
     acc
 }
 pub fn bench_check_argument(mut b: std.perf.Bencher) -> u64 {
-    let arg = ricemath_units_glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb") catch { e => return 0u64 }
+    let arg = ricemath_units_glue.find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb") catch { e => return e.text().len() }
     let c = unit("degC")
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.check_argument(arg, c) catch { e => return acc }).pi().to_u64()) }
+    while b.step() { acc = acc.wrapping_add((ricemath_units_glue.check_argument(arg, c) catch { e => return e.text().len() }).pi().to_u64()) }
     acc
 }
 pub fn bench_status_code(mut b: std.perf.Bencher) -> u64 {
