@@ -1,0 +1,96 @@
+namespace ricemath_units_glue
+
+// Port of src/whole_task.rs. The Rust function convert_table<T: Float> is convert_table (f64) and convert_table_f32 (f32).
+// Not ported: convert_table_u: a form with uncertainty (Measured) needs src/uncertain.rs, which has no Blood file.
+pub struct TableSummary { converted: u64 = 0, failed: u64 = 0, first_failed: Option<u64> = .None, dimension: Dimension = Dimension {} }
+
+// Check the lengths and parse the target unit, in the order of the signature.
+priv fn table_prepare(rows: u64, from_len: u64, to_unit: str, out_len: u64, errors_len: u64) -> Unit fails { Error } {
+    let reason = "must have the length of values"
+    if from_len != rows { fail invalid("from_units", reason) }
+    let target = parse_unit(to_unit)?
+    if out_len != rows { fail invalid("out", reason) }
+    if errors_len != rows { fail invalid("errors", reason) }
+    target
+}
+priv fn table_row(value: f64, from: Unit, to: Unit) -> f64 fails { Error } {
+    if !f64_is_finite(value) { fail invalid("value", "must be finite") }
+    convert(value, from, to)?
+}
+priv fn table_row_f32(value: f32, from: Unit, to: Unit) -> f32 fails { Error } {
+    if !f32_is_finite(value) { fail invalid("value", "must be finite") }
+    convert_f32(value, from, to)?
+}
+pub fn convert_table(values: Vec<f64>, from_units: Vec<str>, to_unit: str, mut out: Vec<f64>, mut errors: Vec<Option<Error>>) -> TableSummary fails { Error } {
+    let target = table_prepare(values.len(), from_units.len(), to_unit, out.len(), errors.len())?
+    let bad = std.f64.from_bits(0x7ff8000000000000)
+    let summary = TableSummary { dimension: target.dimension() }
+    let last_text = ""
+    let last_unit = Unit {}
+    let last_error: Option<Error> = .None
+    let have_last = false
+    for index in 0..values.len() {
+        let text = from_units[index].clone()
+        if !(have_last && last_text == text) {
+            have_last = true
+            last_text = text.clone()
+            try { last_unit = parse_unit(text)?; last_error = .None } catch { e => { last_error = .Some(e) } }
+        }
+        let outcome: Option<Error> = match last_error {
+            .Some(e) => .Some(e.clone())
+            .None => .None
+        }
+        let result = 0.0
+        let failure = outcome
+        if failure is .None {
+            result = table_row(values[index], last_unit.clone(), target.clone()) catch { e => { failure = .Some(e); bad } }
+        }
+        match failure {
+            .None => { out[index] = result; errors[index] = .None; summary.converted = summary.converted + 1 }
+            .Some(e) => {
+                out[index] = bad
+                errors[index] = .Some(e)
+                summary.failed = summary.failed + 1
+                if summary.first_failed is .None { summary.first_failed = .Some(index) }
+            }
+        }
+    }
+    summary
+}
+
+pub fn convert_table_f32(values: Vec<f32>, from_units: Vec<str>, to_unit: str, mut out: Vec<f32>, mut errors: Vec<Option<Error>>) -> TableSummary fails { Error } {
+    let target = table_prepare(values.len(), from_units.len(), to_unit, out.len(), errors.len())?
+    let bad = std.f32.from_bits(0x7fc00000)
+    let summary = TableSummary { dimension: target.dimension() }
+    let last_text = ""
+    let last_unit = Unit {}
+    let last_error: Option<Error> = .None
+    let have_last = false
+    for index in 0..values.len() {
+        let text = from_units[index].clone()
+        if !(have_last && last_text == text) {
+            have_last = true
+            last_text = text.clone()
+            try { last_unit = parse_unit(text)?; last_error = .None } catch { e => { last_error = .Some(e) } }
+        }
+        let outcome: Option<Error> = match last_error {
+            .Some(e) => .Some(e.clone())
+            .None => .None
+        }
+        let result = 0.0f32
+        let failure = outcome
+        if failure is .None {
+            result = table_row_f32(values[index], last_unit.clone(), target.clone()) catch { e => { failure = .Some(e); bad } }
+        }
+        match failure {
+            .None => { out[index] = result; errors[index] = .None; summary.converted = summary.converted + 1 }
+            .Some(e) => {
+                out[index] = bad
+                errors[index] = .Some(e)
+                summary.failed = summary.failed + 1
+                if summary.first_failed is .None { summary.first_failed = .Some(index) }
+            }
+        }
+    }
+    summary
+}

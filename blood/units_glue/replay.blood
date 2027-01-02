@@ -102,6 +102,7 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
     let arity = match name {
         "product" | "quotient" | "power" | "root" | "conversion" | "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
         "Dimension.pow_ratio" | "Unit.new" | "convert" | "convert_f32" | "convert_exact" | "convert_text" | "convert_text_f32" => 3u64
+        "convert_table" | "convert_table_f32" => 5u64
         "format_base" => 2u64
         "Conversion.ratio" | "Conversion.pi" | "Conversion.zero" | "unit.factor_value" | "unit.factor_value_f32" | "ldexp" | "ldexp_f32" => 2u64
         _ => 1u64
@@ -156,6 +157,8 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
         "convert_exact" => replay_frac(convert_exact(replay_fraction(a[0])?, replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?)
         "convert_text" => replay_hex(convert_text(std.f64.from_bits(replay_bits(a[0])?), a[1], a[2])?.to_bits(), 16)
         "convert_text_f32" => replay_hex(convert_text_f32(std.f32.from_bits(replay_bits(a[0])?.to_u32()), a[1], a[2])?.to_bits().to_u64(), 8)
+        "convert_table" => replay_table(a, false)?
+        "convert_table_f32" => replay_table(a, true)?
         "arguments" => {
             let k = a[0].split(",")
             if k.len() != 3 { fail invalid("table", "invalid argument key") }
@@ -186,9 +189,8 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
         _ => { fail invalid("table", "unknown function") }
     }
 }
-// This adapter exposes text only; no host capabilities or foreign linkage.
-pub fn replay_result(function: str, args: str) -> str {
-    replay_value(function, args) catch {
+priv fn replay_error(e: Error) -> str {
+    match e {
         Error.InvalidInput { name, reason } => "InvalidInput:$name:$reason"
         Error.NoValue { reason } => "NoValue:$reason"
         Error.Syntax { position, reason } => "Syntax:$position:$reason"
@@ -197,4 +199,42 @@ pub fn replay_result(function: str, args: str) -> str {
         Error.AffineInCompound { position } => "AffineInCompound:$position"
         Error.DimensionMismatch { .. } => "DimensionMismatch"
     }
+}
+// Table arguments: value bits and unit texts are comma lists (empty text = no items); then the target unit, the length of out and the length of errors.
+// Result: converted|failed|first failed or -|dimension|out bits|errors (- for none).
+priv fn replay_table(a: Vec<str>, narrow: bool) -> str fails { Error } {
+    let bits = if a[0].len() == 0 { Vec.new<str>() } else { a[0].split(",") }
+    let units = if a[1].len() == 0 { Vec.new<str>() } else { a[1].split(",") }
+    let out_len = replay_i32(a[3])?.to_u64()
+    let errors_len = replay_i32(a[4])?.to_u64()
+    let errors: Vec<Option<Error>> = Vec.new<Option<Error>>()
+    for _ in 0..errors_len { errors.push(.Some(too_large())) }
+    let summary = TableSummary {}
+    let outs = ""
+    if narrow {
+        let values: Vec<f32> = Vec.new<f32>()
+        for b in bits { values.push(std.f32.from_bits(replay_bits(b)?.to_u32())) }
+        let out: Vec<f32> = Vec.new<f32>()
+        for _ in 0..out_len { out.push(0.0f32) }
+        summary = convert_table_f32(values, units, a[2], mut out, mut errors)?
+        for v in out { outs = "$outs${if outs.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits().to_u64(), 8)}" }
+    } else {
+        let values: Vec<f64> = Vec.new<f64>()
+        for b in bits { values.push(std.f64.from_bits(replay_bits(b)?)) }
+        let out: Vec<f64> = Vec.new<f64>()
+        for _ in 0..out_len { out.push(0.0) }
+        summary = convert_table(values, units, a[2], mut out, mut errors)?
+        for v in out { outs = "$outs${if outs.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits(), 16)}" }
+    }
+    let texts = ""
+    for e in errors {
+        let one = match e { .None => "-", .Some(x) => replay_error(x) }
+        texts = "$texts${if texts.len() == 0 { "" } else { "," }}$one"
+    }
+    let first = match summary.first_failed { .None => "-", .Some(i) => "$i" }
+    "${summary.converted}|${summary.failed}|$first|${replay_dims(summary.dimension)}|$outs|$texts"
+}
+// This adapter exposes text only; no host capabilities or foreign linkage.
+pub fn replay_result(function: str, args: str) -> str {
+    replay_value(function, args) catch { e => replay_error(e) }
 }
