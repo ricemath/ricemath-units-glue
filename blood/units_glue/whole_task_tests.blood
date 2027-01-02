@@ -1,16 +1,16 @@
 namespace ricemath_units_glue
 
 test "convert_table converts a normal table and reuses a repeated text" {
-    let out = [0.0, 0.0, 0.0].to_vec()
+    let out = [0.0f64, 0.0, 0.0].to_vec()
     let errors: Vec<Option<Error>> = [Option<Error>.None, .None, .None].to_vec()
-    let s = convert_table([12.0, 3.0, 250.0].to_vec(), ["in", "ft", "cm"].to_vec(), "m", mut out, mut errors)?
+    let s = convert_table([12.0f64, 3.0, 250.0].to_vec(), ["in", "ft", "cm"].to_vec(), "m", mut out, mut errors)?
     assert s.converted == 3 && s.failed == 0 && s.first_failed == .None
     assert s.dimension == find_unit("m")?.dimension()
     assert (out[0] - 0.3048).abs() < 1e-12
     assert errors[0] == .None
-    let again = [0.0, 0.0].to_vec()
+    let again = [0.0f64, 0.0].to_vec()
     let e2: Vec<Option<Error>> = [Option<Error>.None, .None].to_vec()
-    let s2 = convert_table([1.0, 2.0].to_vec(), ["m", "m"].to_vec(), "m", mut again, mut e2)?
+    let s2 = convert_table([1.0f64, 2.0].to_vec(), ["m", "m"].to_vec(), "m", mut again, mut e2)?
     assert s2.converted == 2 && again[1].to_bits() == 0x4000000000000000
 }
 
