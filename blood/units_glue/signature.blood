@@ -1,0 +1,31 @@
+namespace ricemath_units_glue
+
+// Port of src/signature.rs. The Rust table ARGUMENTS is the Blood function argument_rows().
+pub fn arguments(krate: str, function: str, variant: str) -> Vec<Argument> fails { Error } {
+    let rows = argument_rows()
+    let has_krate = false
+    let has_function = false
+    for row in rows {
+        if row.krate == krate {
+            has_krate = true
+            if row.function == function { has_function = true }
+        }
+    }
+    if !has_krate { fail invalid("krate", "not in the signature table") }
+    if !has_function { fail invalid("function", "not in the signature table") }
+    let out = Vec.new<Argument>()
+    for row in rows {
+        if row.krate == krate && row.function == function && row.variant == variant { out.push(row.clone()) }
+    }
+    if out.len() == 0 { fail invalid("variant", "not in the signature table") }
+    out
+}
+pub fn find_argument(krate: str, function: str, variant: str, name: str) -> Argument fails { Error } {
+    for row in arguments(krate, function, variant)? {
+        if row.name == name { return row.clone() }
+    }
+    fail invalid("name", "not in the signature table")
+}
+pub fn check_argument(argument: Argument, unit: Unit) -> Conversion fails { Error } {
+    conversion(unit, argument.unit)?
+}

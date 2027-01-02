@@ -1,0 +1,37 @@
+namespace ricemath_units_glue
+
+test "arguments returns the run of one crate function and variant" {
+    let run = arguments("ricemath-psychro", "calc_from_rel_hum", "ip")?
+    assert run.len() == 10
+    assert run[0].name == "t_dry_bulb"
+    assert run[0].role == Role.Input
+    assert run[9].name == "degree_of_saturation"
+    assert run[9].role == Role.Output
+    assert arguments("ricemath-psychro", "dry_air_density", "si")?.len() == 3
+}
+
+test "arguments errors keep the check order" {
+    assert replay_result("arguments", "nope,calc_from_rel_hum,ip") == "InvalidInput:krate:not in the signature table"
+    assert replay_result("arguments", "nope,nope,nope") == "InvalidInput:krate:not in the signature table"
+    assert replay_result("arguments", "ricemath-psychro,nope,ip") == "InvalidInput:function:not in the signature table"
+    assert replay_result("arguments", "ricemath-psychro,calc_from_rel_hum,nope") == "InvalidInput:variant:not in the signature table"
+}
+
+test "find_argument finds the first row of the name and reports the errors" {
+    let a = find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb")?
+    assert a.stated == "degF"
+    assert a.unit == find_unit("degF")?
+    assert find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "pressure")?.role == Role.Input
+    assert replay_result("find_argument", "ricemath-psychro,calc_from_rel_hum,ip,nope") == "InvalidInput:name:not in the signature table"
+    assert replay_result("find_argument", "ricemath-psychro,calc_from_rel_hum,nope,x") == "InvalidInput:variant:not in the signature table"
+    assert replay_result("find_argument", "x,y,z,w") == "InvalidInput:krate:not in the signature table"
+}
+
+test "check_argument converts the caller unit to the stated unit" {
+    let a = find_argument("ricemath-psychro", "calc_from_rel_hum", "ip", "t_dry_bulb")?
+    let c = check_argument(a, find_unit("degC")?)?
+    assert c.ratio() == new(wide(9), wide(5))?
+    assert c.pi() == 0
+    assert replay_result("check_argument", "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,m") == "DimensionMismatch"
+    assert check_argument(a, find_unit("degF")?)?.ratio() == from_int(wide(1))?
+}

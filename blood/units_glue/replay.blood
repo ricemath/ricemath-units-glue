@@ -65,6 +65,7 @@ priv fn replay_hex(v: u64, width: u64) -> str {
     }
     out
 }
+priv fn replay_role(r: Role) -> str { match r { .Input => "input", .Output => "output" } }
 priv fn replay_unit(u: Unit) -> str {
     "${replay_dims(u.dimension())};${replay_frac(u.factor())};${u.pi()};${replay_frac(u.offset())};${replay_hex(u.value().to_bits(), 16)}"
 }
@@ -99,7 +100,8 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
     let a = args.split(";")
     let arity = match name {
         "product" | "quotient" | "power" | "root" | "conversion" | "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
-        "Dimension.pow_ratio" | "Unit.new" => 3u64
+        "Dimension.pow_ratio" | "Unit.new" | "convert" | "convert_f32" | "convert_exact" => 3u64
+        "format_base" => 2u64
         "Conversion.ratio" | "Conversion.pi" | "Conversion.zero" | "unit.factor_value" | "unit.factor_value_f32" | "ldexp" | "ldexp_f32" => 2u64
         _ => 1u64
     }
@@ -146,6 +148,31 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
         }
         "Fraction.to_float" => match to_float(replay_fraction(a[0])?) { .Some(v) => replay_hex(v.to_bits(), 16), .None => "None" }
         "Fraction.to_float_f32" => match to_float_f32(replay_fraction(a[0])?) { .Some(v) => replay_hex(v.to_bits().to_u64(), 8), .None => "None" }
+        "format_base" => format_base(replay_dim(a[0])?, replay_i32(a[1])?.to_u64())?
+        "symbol_of" => symbol_of(replay_algebra_unit(a[0])?)?
+        "convert" => replay_hex(convert(std.f64.from_bits(replay_bits(a[0])?), replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.to_bits(), 16)
+        "convert_f32" => replay_hex(convert_f32(std.f32.from_bits(replay_bits(a[0])?.to_u32()), replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.to_bits().to_u64(), 8)
+        "convert_exact" => replay_frac(convert_exact(replay_fraction(a[0])?, replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?)
+        "arguments" => {
+            let k = a[0].split(",")
+            if k.len() != 3 { fail invalid("table", "invalid argument key") }
+            let run = arguments(k[0], k[1], k[2])?
+            let items = ""
+            for row in run { items = "$items${if items.len() == 0 { "" } else { "," }}${row.name}:${replay_role(row.role)}" }
+            "${run.len()}|$items"
+        }
+        "find_argument" => {
+            let k = a[0].split(",")
+            if k.len() != 4 { fail invalid("table", "invalid argument key") }
+            let row = find_argument(k[0], k[1], k[2], k[3])?
+            "${replay_role(row.role)}|${row.stated}|${row.expression}|${replay_dims(row.unit.dimension())};${replay_frac(row.unit.factor())};${row.unit.pi()};${replay_frac(row.unit.offset())}"
+        }
+        "check_argument" => {
+            let k = a[0].split(",")
+            if k.len() != 5 { fail invalid("table", "invalid argument key") }
+            let c = check_argument(find_argument(k[0], k[1], k[2], k[3])?, replay_algebra_unit(k[4])?)?
+            "${replay_frac(c.ratio())};${c.pi()};${replay_frac(c.zero())}"
+        }
         "Error.InvalidInput" => invalid("q", "must not be 0").text()
         "Error.Syntax" => Error.Syntax { position: 3, reason: "expected a unit" }.text()
         "Error.UnknownUnit" => Error.UnknownUnit { position: 0 }.text()

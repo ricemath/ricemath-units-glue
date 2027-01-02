@@ -1,8 +1,10 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
+use ricemath_units_glue::signature::{arguments, find_argument};
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
     product, quotient, rational, root,
 };
+use ricemath_units_glue::{Role, check_argument, convert, convert_exact, format_base, symbol_of};
 
 type Failure = Box<dyn core::error::Error>;
 
@@ -183,6 +185,87 @@ fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
             "{:08x}",
             libm::ldexpf(f32::from_bits(u32::from_str_radix(a, 16)?), b.parse()?).to_bits()
         ),
+        _ => return evaluate_glue(name, args),
+    })
+}
+
+fn role(r: Role) -> &'static str {
+    match r {
+        Role::Input => "input",
+        Role::Output => "output",
+    }
+}
+fn bits64(s: &str) -> Result<f64, Failure> {
+    Ok(f64::from_bits(u64::from_str_radix(s, 16)?))
+}
+fn bits32(s: &str) -> Result<f32, Failure> {
+    Ok(f32::from_bits(u32::from_str_radix(s, 16)?))
+}
+fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
+    let mut parts = args.split(';');
+    let a = parts.next().unwrap_or_default();
+    let b = parts.next().unwrap_or_default();
+    let c = parts.next().unwrap_or_default();
+    let key: Vec<&str> = a.split(',').collect();
+    Ok(match name {
+        "format_base" => {
+            let mut buf = vec![0_u8; b.parse()?];
+            result(
+                format_base(dimension(a)?, &mut buf).map(str::to_owned),
+                |s| s,
+            )
+        }
+        "symbol_of" => result(symbol_of(&algebra_unit(a)?), str::to_owned),
+        "convert" => result(
+            convert::<f64>(bits64(a)?, &algebra_unit(b)?, &algebra_unit(c)?),
+            |v| format!("{:016x}", v.to_bits()),
+        ),
+        "convert_f32" => result(
+            convert::<f32>(bits32(a)?, &algebra_unit(b)?, &algebra_unit(c)?),
+            |v| format!("{:08x}", v.to_bits()),
+        ),
+        "convert_exact" => result(
+            convert_exact(fraction(a)?, &algebra_unit(b)?, &algebra_unit(c)?),
+            frac,
+        ),
+        "arguments" => {
+            let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
+            result(arguments(k, f, v), |rows| {
+                let items: Vec<String> = rows
+                    .iter()
+                    .map(|r| format!("{}:{}", r.name, role(r.role)))
+                    .collect();
+                format!("{}|{}", rows.len(), items.join(","))
+            })
+        }
+        "find_argument" => {
+            let [k, f, v, n]: [&str; 4] = key.try_into().map_err(|_| "invalid argument key")?;
+            result(find_argument(k, f, v, n), |r| {
+                format!(
+                    "{}|{}|{}|{};{};{};{}",
+                    role(r.role),
+                    r.stated,
+                    r.expression,
+                    dims(r.unit.dimension()),
+                    frac(r.unit.factor()),
+                    r.unit.pi(),
+                    frac(r.unit.offset())
+                )
+            })
+        }
+        "check_argument" => {
+            let [k, f, v, n, u]: [&str; 5] = key.try_into().map_err(|_| "invalid argument key")?;
+            let row = find_argument(k, f, v, n);
+            result(
+                row.and_then(|r| {
+                    check_argument(
+                        r,
+                        &algebra_unit(u).map_err(|_| Error::NoValue { reason: "bad unit" })?,
+                    )
+                }),
+                |c| format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero())),
+            )
+        }
         _ => return evaluate_algebra(name, args),
     })
 }
@@ -942,6 +1025,129 @@ fn algebra_cases(out: &mut Cases) {
     }
 }
 
+const FORMAT_BASE_INPUTS: &[&str] = &[
+    "1,-1,-2,0,0,0,0;32",
+    "0,1,0,0,0,0,0;1",
+    "1,1,-2,0,0,0,0;9",
+    "0,0,0,0,0,0,0;1",
+    "1,1,1,1,1,1,1;32",
+    "0,-2147483648,0,0,0,0,0;32",
+    "0,2147483647,0,0,0,0,0;32",
+    "0,0,0,0,0,0,0;0",
+    "0,1,0,0,0,0,0;0",
+    "1,1,-2,0,0,0,0;8",
+    "0,-1,0,0,0,0,0;2",
+    "0,-1,0,0,0,0,0;3",
+    "0,0,2,0,0,0,0;3",
+];
+const SYMBOL_OF_INPUTS: &[&str] = &[
+    "m",
+    "kg",
+    "sr",
+    "L",
+    "l",
+    "lb",
+    "lbm",
+    "BTU_IT",
+    "Btu",
+    "Pa",
+    "degC",
+    "degF",
+    "k|m",
+    "m s^-1",
+    "BTU_IT h^-1",
+];
+const CONVERT_INPUTS: &[&str] = &[
+    "3ff0000000000000;m;ft",
+    "0000000000000000;m;ft",
+    "c004000000000000;m;ft",
+    "3fb999999999999a;ft;m",
+    "4040000000000000;degF;degC",
+    "4071126666666666;K;degC",
+    "7ff8000000000000;m;ft",
+    "7ff0000000000000;m;ft",
+    "fff0000000000000;ft;m",
+    "7fefffffffffffff;m;ft",
+    "3ff0000000000000;m;s",
+    "7ff8000000000000;m;s",
+    "3ff0000000000000;deg;rad",
+    "4056800000000000;deg;rad",
+    "0000000000000001;m;ft",
+    "4000000000000000;degC;K",
+];
+const CONVERT_F32_INPUTS: &[&str] = &[
+    "3f800000;m;ft",
+    "00000000;m;ft",
+    "c0200000;m;ft",
+    "3dcccccd;ft;m",
+    "42000000;degF;degC",
+    "43889333;K;degC",
+    "7fc00000;m;ft",
+    "7f800000;m;ft",
+    "7f7fffff;m;ft",
+    "3f800000;m;s",
+    "42b40000;deg;rad",
+    "00000001;m;ft",
+];
+const CONVERT_EXACT_INPUTS: &[&str] = &[
+    "32/1;degF;degC",
+    "0/1;degC;degF",
+    "-40/1;degC;degF",
+    "27315/100;K;degC",
+    "1/1;m;ft",
+    "1/3;ft;m",
+    "1/1;m;s",
+    "1/1;deg;rad",
+    "0/1;deg;rad",
+    "170141183460469231731687303715884105727/1;m;ft",
+];
+const ARGUMENTS_INPUTS: &[&str] = &[
+    "ricemath-psychro,calc_from_rel_hum,ip",
+    "ricemath-psychro,calc_from_t_dew_point,si",
+    "ricemath-psychro,dry_air_density,si",
+    "ricemath-psychro,degree_of_saturation,ip",
+    "nope,calc_from_rel_hum,ip",
+    "nope,nope,nope",
+    "ricemath-psychro,nope,ip",
+    "ricemath-psychro,calc_from_rel_hum,nope",
+];
+const FIND_ARGUMENT_INPUTS: &[&str] = &[
+    "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb",
+    "ricemath-psychro,calc_from_rel_hum,ip,rel_hum",
+    "ricemath-psychro,calc_from_rel_hum,ip,pressure",
+    "ricemath-psychro,calc_from_rel_hum,ip,hum_ratio",
+    "ricemath-psychro,calc_from_rel_hum,ip,nope",
+    "ricemath-psychro,calc_from_rel_hum,nope,t_dry_bulb",
+    "ricemath-psychro,nope,ip,t_dry_bulb",
+    "nope,calc_from_rel_hum,ip,t_dry_bulb",
+];
+const CHECK_ARGUMENT_INPUTS: &[&str] = &[
+    "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,degC",
+    "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,K",
+    "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,degF",
+    "ricemath-psychro,calc_from_rel_hum,ip,rel_hum,1",
+    "ricemath-psychro,calc_from_rel_hum,ip,pressure,Pa",
+    "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,m",
+    "ricemath-psychro,calc_from_rel_hum,ip,nope,m",
+];
+
+fn glue_cases(out: &mut Cases) {
+    for (name, inputs) in [
+        ("format_base", FORMAT_BASE_INPUTS),
+        ("symbol_of", SYMBOL_OF_INPUTS),
+        ("convert", CONVERT_INPUTS),
+        ("convert_f32", CONVERT_F32_INPUTS),
+        ("convert_exact", CONVERT_EXACT_INPUTS),
+        ("arguments", ARGUMENTS_INPUTS),
+        ("find_argument", FIND_ARGUMENT_INPUTS),
+        ("check_argument", CHECK_ARGUMENT_INPUTS),
+    ] {
+        for &args in inputs {
+            out.push((name, args));
+        }
+    }
+}
+
 fn cases() -> Cases {
     let mut out = Vec::new();
     dimension_cases(&mut out);
@@ -949,6 +1155,7 @@ fn cases() -> Cases {
     shared_cases(&mut out);
     unit_cases(&mut out);
     algebra_cases(&mut out);
+    glue_cases(&mut out);
     out
 }
 fn rows() -> Result<Vec<String>, Failure> {
@@ -998,8 +1205,8 @@ mod tests {
             }
         }
         assert_eq!(rows.len(), cases().len());
-        assert_eq!(rows.len(), 703);
-        assert_eq!(counts.len(), 46);
+        assert_eq!(rows.len(), 792);
+        assert_eq!(counts.len(), 54);
         for (name, count) in counts {
             assert!(
                 count >= if name.starts_with("Error.") { 1 } else { 3 },

@@ -1,0 +1,31 @@
+namespace ricemath_units_glue
+
+// Port of src/format.rs. Blood has no caller buffer: format_base takes the buffer length
+// `buf_len` in bytes, and returns the text. The private helpers exponent_text and write_bytes
+// are replaced by string interpolation, which prints the i32 minimum exactly.
+pub fn format_base(d: Dimension, buf_len: u64) -> str fails { Error } {
+    let needed: u64 = 0
+    for i in 0..7 {
+        let e = d.exponents[i]
+        if e != 0 {
+            needed = needed + (if needed != 0 { 1u64 } else { 0u64 }) + BASE_UNITS[i].len()
+            if e != 1 { needed = needed + 1 + "$e".len() }
+        }
+    }
+    if needed < 1 { needed = 1 }
+    if buf_len < needed { fail invalid("buf", "is too short for the text") }
+    let out = ""
+    for i in 0..7 {
+        let e = d.exponents[i]
+        if e == 0 { continue }
+        if out.len() != 0 { out = "$out*" }
+        out = "$out${BASE_UNITS[i]}"
+        if e != 1 { out = "$out^$e" }
+    }
+    if out.len() == 0 { out = "1" }
+    out
+}
+pub fn symbol_of(u: Unit) -> str fails { Error } {
+    for row in units() { if row.unit == u { return row.symbol.clone() } }
+    fail invalid("u", "no unit of the table is equal")
+}

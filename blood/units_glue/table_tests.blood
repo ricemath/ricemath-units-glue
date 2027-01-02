@@ -4,7 +4,7 @@ test "generated tables have the Rust sizes and rows" {
     let u = units()
     assert u.len() == 58
     assert prefixes().len() == 25
-    assert arguments().len() == 314
+    assert argument_rows().len() == 314
     assert u[0].symbol == "m"
     assert u[0].kind == Kind.SiBase
     assert u[0].prefixable
@@ -31,7 +31,7 @@ test "generated unit symbols and prefixes are unique and consistent" {
 }
 
 test "generated signature rows" {
-    let a = arguments()
+    let a = argument_rows()
     assert a[0].krate == "ricemath-psychro"
     assert a[0].function == "calc_from_rel_hum"
     assert a[0].variant == "ip"
