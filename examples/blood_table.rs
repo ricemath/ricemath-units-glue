@@ -1,7 +1,7 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::parse::{convert_text, parse_unit};
-use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue::signature::{arguments, find_argument};
+use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
     product, quotient, rational, root,
@@ -231,28 +231,27 @@ fn table<T: ricemath_units_glue::Float>(
     let units: Vec<&str> = texts.iter().map(String::as_str).collect();
     let mut out = vec![T::ZERO; out_len.parse()?];
     let mut errors = vec![Some(Error::NoValue { reason: "unset" }); errors_len.parse()?];
-    Ok(match convert_table(&values, &units, c, &mut out, &mut errors) {
-        Err(e) => error(e),
-        Ok(s) => {
-            let first = s.first_failed.map_or("-".to_owned(), |i| i.to_string());
-            let outs: Vec<String> = out
-                .iter()
-                .map(|v| hex(*v))
-                .collect();
-            let errs: Vec<String> = errors
-                .iter()
-                .map(|e| e.map_or("-".to_owned(), error))
-                .collect();
-            format!(
-                "{}|{}|{first}|{}|{}|{}",
-                s.converted,
-                s.failed,
-                dims(s.dimension),
-                outs.join(","),
-                errs.join(",")
-            )
-        }
-    })
+    Ok(
+        match convert_table(&values, &units, c, &mut out, &mut errors) {
+            Err(e) => error(e),
+            Ok(s) => {
+                let first = s.first_failed.map_or("-".to_owned(), |i| i.to_string());
+                let outs: Vec<String> = out.iter().map(|v| hex(*v)).collect();
+                let errs: Vec<String> = errors
+                    .iter()
+                    .map(|e| e.map_or("-".to_owned(), error))
+                    .collect();
+                format!(
+                    "{}|{}|{first}|{}|{}|{}",
+                    s.converted,
+                    s.failed,
+                    dims(s.dimension),
+                    outs.join(","),
+                    errs.join(",")
+                )
+            }
+        },
+    )
 }
 fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
@@ -288,12 +287,12 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
             convert_exact(fraction(a)?, &algebra_unit(b)?, &algebra_unit(c)?),
             frac,
         ),
-        "convert_table" => table::<f64>(a, b, c, args, bits64, |v| {
-            format!("{:016x}", v.to_bits())
-        })?,
-        "convert_table_f32" => table::<f32>(a, b, c, args, bits32, |v| {
-            format!("{:08x}", v.to_bits())
-        })?,
+        "convert_table" => {
+            table::<f64>(a, b, c, args, bits64, |v| format!("{:016x}", v.to_bits()))?
+        }
+        "convert_table_f32" => {
+            table::<f32>(a, b, c, args, bits32, |v| format!("{:08x}", v.to_bits()))?
+        }
         "arguments" => {
             let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
             result(arguments(k, f, v), |rows| {
