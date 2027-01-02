@@ -23,6 +23,7 @@ expected_tests=$(python3 -I tools/blood_rules.py . --count)
     cat ../test.out
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../check-program
+    nice -n 10 blood build example.main -o ../example-program
 )
 python3 -I - "$expected_tests" <<'PY_COUNT'
 import re
@@ -80,3 +81,14 @@ for name, variant in variants.items():
         raise SystemExit(f"Blood accepted faulty table {name}: {run.stdout}{run.stderr}")
     print(f"Blood rejected {name}")
 PY_REPLAY
+
+python3 -I tools/check_blood_names.py
+python3 -I tools/check_blood_names.py --self-test
+# The page holds the program as its first blood block and the output as the text block after "Output:".
+awk '/^```blood$/ { block = 1; next } block && /^```$/ { exit } block { print }' blood/README.md > target/blood/program-expected.txt
+awk '$0 == "Output:" { marker = 1; next } marker && $0 == "```text" { block = 1; next } block && $0 == "```" { exit } block { print }' blood/README.md > target/blood/example-expected.txt
+test -s target/blood/program-expected.txt
+test -s target/blood/example-expected.txt
+diff -u target/blood/program-expected.txt blood/example/main.blood
+target/blood/example-program > target/blood/example-actual.txt
+diff -u target/blood/example-expected.txt target/blood/example-actual.txt

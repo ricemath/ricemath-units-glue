@@ -1,0 +1,1 @@
+- Blood: user page blood/README.md, the example blood/example/, the check of the public names, and Blood in the Languages line of each user page.
