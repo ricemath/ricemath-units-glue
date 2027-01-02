@@ -21,6 +21,7 @@ _LINKS = (  # (name, page) pairs: a page that starts with "#" is a section of UC
     *("C# and .NET|csharp/README.md", "Excel|docs/excel.md"),
     *("PHP|php/README.md", "Swift|swift/README.md"),
     *("Visual Basic|vb/README.md", "COBOL|cobol/README.md"),
+    "Blood|blood/README.md",
 )
 _PAIRS = [x.split("|") for x in _LINKS]
 LANGUAGES = "**Languages:** " + " | ".join(
@@ -60,6 +61,7 @@ PAGES = (
     "php/README.md",
     "csharp/README.md",
     "r/README.md",
+    "blood/README.md",
 )
 
 
