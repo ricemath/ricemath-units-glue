@@ -1,11 +1,11 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
+use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::parse::{convert_text, parse_unit};
 use ricemath_units_glue::signature::{arguments, find_argument};
-use ricemath_units_glue::batch::{convert_slice, converter};
 use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue::{
-    Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
-    product, quotient, rational, root,
+    Converter, Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit,
+    power, product, quotient, rational, root,
 };
 use ricemath_units_glue::{Role, check_argument, convert, convert_exact, format_base, symbol_of};
 
@@ -267,7 +267,7 @@ fn batch_converter<T: ricemath_units_glue::Float>(
 }
 fn batch_part<T: ricemath_units_glue::Float>(
     args: &str,
-    part: fn(&ricemath_units_glue::batch::Converter<T>) -> T,
+    part: fn(&Converter<T>) -> T,
     hex: fn(T) -> String,
 ) -> Result<String, Failure> {
     let (a, b) = args.split_once(';').ok_or("invalid converter arguments")?;
@@ -301,14 +301,45 @@ fn batch_slice<T: ricemath_units_glue::Float>(
     };
     Ok(result(
         convert_slice(&mut values, &algebra_unit(b)?, &algebra_unit(c)?),
-        |()| {
-            values
-                .iter()
-                .map(|v| hex(*v))
-                .collect::<Vec<_>>()
-                .join(",")
-        },
+        |()| values.iter().map(|v| hex(*v)).collect::<Vec<_>>().join(","),
     ))
+}
+fn evaluate_batch(name: &str, args: &str) -> Result<String, Failure> {
+    let mut parts = args.split(';');
+    let a = parts.next().unwrap_or_default();
+    let b = parts.next().unwrap_or_default();
+    let c = parts.next().unwrap_or_default();
+    Ok(match name {
+        "converter" => batch_converter::<f64>(args, bits64, |v| format!("{:016x}", v.to_bits()))?,
+        "converter_f32" => {
+            batch_converter::<f32>(args, bits32, |v| format!("{:08x}", v.to_bits()))?
+        }
+        "Converter.ratio" => {
+            batch_part::<f64>(args, Converter::ratio, |v| format!("{:016x}", v.to_bits()))?
+        }
+        "Converter.zero" => {
+            batch_part::<f64>(args, Converter::zero, |v| format!("{:016x}", v.to_bits()))?
+        }
+        "Converter.ratio_f32" => {
+            batch_part::<f32>(args, Converter::ratio, |v| format!("{:08x}", v.to_bits()))?
+        }
+        "Converter.zero_f32" => {
+            batch_part::<f32>(args, Converter::zero, |v| format!("{:08x}", v.to_bits()))?
+        }
+        "Converter.apply" => {
+            batch_apply::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?
+        }
+        "Converter.apply_f32" => {
+            batch_apply::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?
+        }
+        "convert_slice" => {
+            batch_slice::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?
+        }
+        "convert_slice_f32" => {
+            batch_slice::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?
+        }
+        _ => return evaluate_algebra(name, args),
+    })
 }
 fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
@@ -350,16 +381,6 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
         "convert_table_f32" => {
             table::<f32>(a, b, c, args, bits32, |v| format!("{:08x}", v.to_bits()))?
         }
-        "converter" => batch_converter::<f64>(args, bits64, |v| format!("{:016x}", v.to_bits()))?,
-        "converter_f32" => batch_converter::<f32>(args, bits32, |v| format!("{:08x}", v.to_bits()))?,
-        "Converter.ratio" => batch_part::<f64>(args, |c| c.ratio(), |v| format!("{:016x}", v.to_bits()))?,
-        "Converter.zero" => batch_part::<f64>(args, |c| c.zero(), |v| format!("{:016x}", v.to_bits()))?,
-        "Converter.ratio_f32" => batch_part::<f32>(args, |c| c.ratio(), |v| format!("{:08x}", v.to_bits()))?,
-        "Converter.zero_f32" => batch_part::<f32>(args, |c| c.zero(), |v| format!("{:08x}", v.to_bits()))?,
-        "Converter.apply" => batch_apply::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?,
-        "Converter.apply_f32" => batch_apply::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?,
-        "convert_slice" => batch_slice::<f64>(a, b, c, bits64, |v| format!("{:016x}", v.to_bits()))?,
-        "convert_slice_f32" => batch_slice::<f32>(a, b, c, bits32, |v| format!("{:08x}", v.to_bits()))?,
         "arguments" => {
             let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
             result(arguments(k, f, v), |rows| {
@@ -398,7 +419,7 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
                 |c| format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero())),
             )
         }
-        _ => return evaluate_algebra(name, args),
+        _ => return evaluate_batch(name, args),
     })
 }
 
@@ -1608,8 +1629,8 @@ mod tests {
             assert!(identities.insert((name, args)));
             *counts.entry(name).or_insert(0) += 1;
             let width = match name {
-                "Converter.ratio" | "Converter.zero" | "Converter.apply" | "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value"
-                | "ldexp" => 16,
+                "Converter.ratio" | "Converter.zero" | "Converter.apply" | "factor_value"
+                | "Fraction.to_float" | "Unit.value" | "unit.factor_value" | "ldexp" => 16,
                 "Converter.ratio_f32"
                 | "Converter.zero_f32"
                 | "Converter.apply_f32"
@@ -1619,7 +1640,8 @@ mod tests {
                 | "ldexp_f32" => 8,
                 _ => 0,
             };
-            if width > 0 && value != "None" && !value.contains(':') {
+            if width > 0 && value != "None" && value != "DimensionMismatch" && !value.contains(':')
+            {
                 assert_eq!(value.len(), width);
                 assert!(value.bytes().all(|b| b.is_ascii_hexdigit()));
             }
