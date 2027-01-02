@@ -109,7 +109,7 @@ def signatures_text(src: str) -> str:
     """Return the text of signatures.blood."""
     out = [HEADER.format("src/generated/signatures.rs")]
     rows = body(src, "ARGUMENTS")
-    out.append(f"pub fn arguments() -> [Argument; {len(rows)}] {{\n    [\n")
+    out.append(f"pub fn argument_rows() -> [Argument; {len(rows)}] {{\n    [\n")
     for line in rows:
         m = re.fullmatch(
             r'\s*Argument \{ krate: "([^"]*)", function: "([^"]*)", variant: "([^"]*)", '
