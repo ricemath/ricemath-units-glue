@@ -1,10 +1,10 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
+use ricemath_units_glue::signature::{arguments, find_argument};
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
     product, quotient, rational, root,
 };
 use ricemath_units_glue::{Role, check_argument, convert, convert_exact, format_base, symbol_of};
-use ricemath_units_glue::signature::{arguments, find_argument};
 
 type Failure = Box<dyn core::error::Error>;
 
@@ -210,7 +210,10 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
     Ok(match name {
         "format_base" => {
             let mut buf = vec![0_u8; b.parse()?];
-            result(format_base(dimension(a)?, &mut buf).map(str::to_owned), |s| s)
+            result(
+                format_base(dimension(a)?, &mut buf).map(str::to_owned),
+                |s| s,
+            )
         }
         "symbol_of" => result(symbol_of(&algebra_unit(a)?), str::to_owned),
         "convert" => result(
@@ -254,7 +257,12 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
             let [k, f, v, n, u]: [&str; 5] = key.try_into().map_err(|_| "invalid argument key")?;
             let row = find_argument(k, f, v, n);
             result(
-                row.and_then(|r| check_argument(r, &algebra_unit(u).map_err(|_| Error::NoValue { reason: "bad unit" })?)),
+                row.and_then(|r| {
+                    check_argument(
+                        r,
+                        &algebra_unit(u).map_err(|_| Error::NoValue { reason: "bad unit" })?,
+                    )
+                }),
                 |c| format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero())),
             )
         }
@@ -1018,37 +1026,89 @@ fn algebra_cases(out: &mut Cases) {
 }
 
 const FORMAT_BASE_INPUTS: &[&str] = &[
-    "1,-1,-2,0,0,0,0;32", "0,1,0,0,0,0,0;1", "1,1,-2,0,0,0,0;9", "0,0,0,0,0,0,0;1",
-    "1,1,1,1,1,1,1;32", "0,-2147483648,0,0,0,0,0;32", "0,2147483647,0,0,0,0,0;32",
-    "0,0,0,0,0,0,0;0", "0,1,0,0,0,0,0;0", "1,1,-2,0,0,0,0;8", "0,-1,0,0,0,0,0;2",
-    "0,-1,0,0,0,0,0;3", "0,0,2,0,0,0,0;3",
+    "1,-1,-2,0,0,0,0;32",
+    "0,1,0,0,0,0,0;1",
+    "1,1,-2,0,0,0,0;9",
+    "0,0,0,0,0,0,0;1",
+    "1,1,1,1,1,1,1;32",
+    "0,-2147483648,0,0,0,0,0;32",
+    "0,2147483647,0,0,0,0,0;32",
+    "0,0,0,0,0,0,0;0",
+    "0,1,0,0,0,0,0;0",
+    "1,1,-2,0,0,0,0;8",
+    "0,-1,0,0,0,0,0;2",
+    "0,-1,0,0,0,0,0;3",
+    "0,0,2,0,0,0,0;3",
 ];
 const SYMBOL_OF_INPUTS: &[&str] = &[
-    "m", "kg", "sr", "L", "l", "lb", "lbm", "BTU_IT", "Btu", "Pa", "degC", "degF", "k|m",
-    "m s^-1", "BTU_IT h^-1",
+    "m",
+    "kg",
+    "sr",
+    "L",
+    "l",
+    "lb",
+    "lbm",
+    "BTU_IT",
+    "Btu",
+    "Pa",
+    "degC",
+    "degF",
+    "k|m",
+    "m s^-1",
+    "BTU_IT h^-1",
 ];
 const CONVERT_INPUTS: &[&str] = &[
-    "3ff0000000000000;m;ft", "0000000000000000;m;ft", "c004000000000000;m;ft",
-    "3fb999999999999a;ft;m", "4040000000000000;degF;degC", "4071126666666666;K;degC",
-    "7ff8000000000000;m;ft", "7ff0000000000000;m;ft", "fff0000000000000;ft;m",
-    "7fefffffffffffff;m;ft", "3ff0000000000000;m;s", "7ff8000000000000;m;s",
-    "3ff0000000000000;deg;rad", "4056800000000000;deg;rad", "0000000000000001;m;ft",
+    "3ff0000000000000;m;ft",
+    "0000000000000000;m;ft",
+    "c004000000000000;m;ft",
+    "3fb999999999999a;ft;m",
+    "4040000000000000;degF;degC",
+    "4071126666666666;K;degC",
+    "7ff8000000000000;m;ft",
+    "7ff0000000000000;m;ft",
+    "fff0000000000000;ft;m",
+    "7fefffffffffffff;m;ft",
+    "3ff0000000000000;m;s",
+    "7ff8000000000000;m;s",
+    "3ff0000000000000;deg;rad",
+    "4056800000000000;deg;rad",
+    "0000000000000001;m;ft",
     "4000000000000000;degC;K",
 ];
 const CONVERT_F32_INPUTS: &[&str] = &[
-    "3f800000;m;ft", "00000000;m;ft", "c0200000;m;ft", "3dcccccd;ft;m", "42000000;degF;degC",
-    "43889333;K;degC", "7fc00000;m;ft", "7f800000;m;ft", "7f7fffff;m;ft", "3f800000;m;s",
-    "42b40000;deg;rad", "00000001;m;ft",
+    "3f800000;m;ft",
+    "00000000;m;ft",
+    "c0200000;m;ft",
+    "3dcccccd;ft;m",
+    "42000000;degF;degC",
+    "43889333;K;degC",
+    "7fc00000;m;ft",
+    "7f800000;m;ft",
+    "7f7fffff;m;ft",
+    "3f800000;m;s",
+    "42b40000;deg;rad",
+    "00000001;m;ft",
 ];
 const CONVERT_EXACT_INPUTS: &[&str] = &[
-    "32/1;degF;degC", "0/1;degC;degF", "-40/1;degC;degF", "27315/100;K;degC", "1/1;m;ft",
-    "1/3;ft;m", "1/1;m;s", "1/1;deg;rad", "0/1;deg;rad",
+    "32/1;degF;degC",
+    "0/1;degC;degF",
+    "-40/1;degC;degF",
+    "27315/100;K;degC",
+    "1/1;m;ft",
+    "1/3;ft;m",
+    "1/1;m;s",
+    "1/1;deg;rad",
+    "0/1;deg;rad",
     "170141183460469231731687303715884105727/1;m;ft",
 ];
 const ARGUMENTS_INPUTS: &[&str] = &[
-    "ricemath-psychro,calc_from_rel_hum,ip", "ricemath-psychro,calc_from_t_dew_point,si",
-    "ricemath-psychro,dry_air_density,si", "ricemath-psychro,degree_of_saturation,ip",
-    "nope,calc_from_rel_hum,ip", "nope,nope,nope", "ricemath-psychro,nope,ip",
+    "ricemath-psychro,calc_from_rel_hum,ip",
+    "ricemath-psychro,calc_from_t_dew_point,si",
+    "ricemath-psychro,dry_air_density,si",
+    "ricemath-psychro,degree_of_saturation,ip",
+    "nope,calc_from_rel_hum,ip",
+    "nope,nope,nope",
+    "ricemath-psychro,nope,ip",
     "ricemath-psychro,calc_from_rel_hum,nope",
 ];
 const FIND_ARGUMENT_INPUTS: &[&str] = &[
@@ -1058,7 +1118,8 @@ const FIND_ARGUMENT_INPUTS: &[&str] = &[
     "ricemath-psychro,calc_from_rel_hum,ip,hum_ratio",
     "ricemath-psychro,calc_from_rel_hum,ip,nope",
     "ricemath-psychro,calc_from_rel_hum,nope,t_dry_bulb",
-    "ricemath-psychro,nope,ip,t_dry_bulb", "nope,calc_from_rel_hum,ip,t_dry_bulb",
+    "ricemath-psychro,nope,ip,t_dry_bulb",
+    "nope,calc_from_rel_hum,ip,t_dry_bulb",
 ];
 const CHECK_ARGUMENT_INPUTS: &[&str] = &[
     "ricemath-psychro,calc_from_rel_hum,ip,t_dry_bulb,degC",
