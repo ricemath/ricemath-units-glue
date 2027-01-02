@@ -1,0 +1,148 @@
+namespace ricemath_units_glue
+
+// Port of src/parse.rs. The Rust function convert_text<T: Float> is convert_text (f64) and convert_text_f32 (f32).
+// The Rust parser keeps a mutable cursor; here each rule takes the position and returns the new one.
+// The open-parenthesis depth is the same after each complete rule, so it is passed down only.
+
+priv struct Step { unit: Unit, pos: u64 }
+priv struct IntStep { value: i32, pos: u64 }
+
+priv fn syntax(position: u64, reason: str) -> Error { Error.Syntax { position, reason } }
+
+// 256 marks the end of the text.
+priv fn peek(text: str, pos: u64) -> u64 { if pos >= text.len() { 256 } else { text.byte(pos).to_u64() } }
+
+priv fn symbol_byte(b: u64) -> bool { (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b == 194 }
+
+priv fn skip_ws(text: str, pos: u64) -> u64 {
+    let p = pos
+    loop {
+        if peek(text, p) != 32 { break }
+        p = p + 1
+    }
+    p
+}
+
+priv fn symbol_end(text: str, pos: u64) -> u64 {
+    let end = pos
+    loop {
+        let b = peek(text, end)
+        if b == 194 && peek(text, end + 1) == 181 {
+            end = end + 2
+        } else if b != 194 && symbol_byte(b) {
+            end = end + 1
+        } else {
+            break
+        }
+    }
+    end
+}
+
+priv fn symbol(text: str, pos: u64) -> Step fails { Error } {
+    let end = symbol_end(text, pos)
+    let name = text[pos..end]
+    let found = find_unit(name) catch {
+        Error.UnknownUnit { position } => { fail Error.UnknownUnit { position: position + pos } }
+        Error.PrefixNotAllowed { position } => { fail Error.PrefixNotAllowed { position: position + pos } }
+        other => { fail other }
+    }
+    if found.is_affine() { fail Error.AffineInCompound { position: pos } }
+    Step { unit: found, pos: end }
+}
+
+priv fn atom(text: str, pos: u64, depth: u64) -> Step fails { Error } {
+    let p = skip_ws(text, pos)
+    let b = peek(text, p)
+    if b == 49 { return Step { unit: Unit {}, pos: p + 1 } }
+    if b == 40 {
+        if depth >= 8 { fail syntax(p, "more than 8 open parentheses") }
+        let inner = expr(text, p + 1, depth + 1)?
+        let q = skip_ws(text, inner.pos)
+        if peek(text, q) != 41 { fail syntax(q, "missing ')'") }
+        return Step { unit: inner.unit, pos: q + 1 }
+    }
+    if symbol_byte(b) && symbol_end(text, p) > p { return symbol(text, p)? }
+    fail syntax(p, "a unit, '1' or '(' is expected")
+}
+
+priv fn int_at(text: str, pos: u64) -> IntStep fails { Error } {
+    let first = pos
+    let p = pos
+    let negative = peek(text, p) == 45
+    if negative || peek(text, p) == 43 { p = p + 1 }
+    let value: u64 = 0
+    let digits: u64 = 0
+    loop {
+        let b = peek(text, p)
+        if b < 48 || b > 57 { break }
+        value = value * 10 + (b - 48)
+        if value > 100 { value = 100 }
+        digits = digits + 1
+        p = p + 1
+    }
+    if digits == 0 { fail syntax(p, "an integer exponent is expected") }
+    if value > 99 { fail syntax(first, "the exponent is larger than 99") }
+    let k = value.to_i32()
+    IntStep { value: if negative { 0 - k } else { k }, pos: p }
+}
+
+priv fn term(text: str, pos: u64, depth: u64) -> Step fails { Error } {
+    let base = atom(text, pos, depth)?
+    let p = skip_ws(text, base.pos)
+    if peek(text, p) != 94 { return Step { unit: base.unit, pos: p } }
+    let q = skip_ws(text, p + 1)
+    let k = int_at(text, q)?
+    Step { unit: power(base.unit, k.value)?, pos: k.pos }
+}
+
+priv fn expr(text: str, pos: u64, depth: u64) -> Step fails { Error } {
+    let first = term(text, pos, depth)?
+    let acc = first.unit
+    let p = first.pos
+    loop {
+        p = skip_ws(text, p)
+        let c = peek(text, p)
+        if c == 42 {
+            let right = term(text, p + 1, depth)?
+            acc = product(acc, right.unit)?
+            p = right.pos
+        } else if c == 47 {
+            let right = term(text, p + 1, depth)?
+            acc = quotient(acc, right.unit)?
+            p = right.pos
+        } else {
+            break
+        }
+    }
+    Step { unit: acc, pos: p }
+}
+
+pub fn parse_unit(text: str) -> Unit fails { Error } {
+    let s: u64 = 0
+    let e = text.len()
+    loop {
+        if s < e && text.byte(s) == 32 { s = s + 1 } else { break }
+    }
+    loop {
+        if e > s && text.byte(e - 1) == 32 { e = e - 1 } else { break }
+    }
+    let trimmed = text[s..e]
+    for row in units() { if row.unit.is_affine() && row.symbol == trimmed { return row.unit } }
+    let run = expr(text, 0, 0)?
+    let p = skip_ws(text, run.pos)
+    if p < text.len() { fail syntax(p, "unexpected byte after the expression") }
+    run.unit
+}
+
+pub fn convert_text(value: f64, from: str, to: str) -> f64 fails { Error } {
+    if !f64_is_finite(value) { fail invalid("value", "must be finite") }
+    let a = parse_unit(from)?
+    let b = parse_unit(to)?
+    convert(value, a, b)?
+}
+pub fn convert_text_f32(value: f32, from: str, to: str) -> f32 fails { Error } {
+    if !f32_is_finite(value) { fail invalid("value", "must be finite") }
+    let a = parse_unit(from)?
+    let b = parse_unit(to)?
+    convert_f32(value, a, b)?
+}
