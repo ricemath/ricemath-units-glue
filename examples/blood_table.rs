@@ -1,6 +1,7 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::{
-    Dimension, Error, Fraction, Unit, conversion, find_prefix, find_unit, rational,
+    Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
+    product, quotient, rational, root,
 };
 
 type Failure = Box<dyn core::error::Error>;
@@ -37,6 +38,7 @@ fn error(e: Error) -> String {
     match e {
         Error::InvalidInput { name, reason } => format!("InvalidInput:{name}:{reason}"),
         Error::NoValue { reason } => format!("NoValue:{reason}"),
+        Error::DimensionMismatch { .. } => "DimensionMismatch".into(),
         Error::UnknownUnit { position } => format!("UnknownUnit:{position}"),
         Error::PrefixNotAllowed { position } => format!("PrefixNotAllowed:{position}"),
         _ => e.to_string(),
@@ -97,6 +99,46 @@ fn evaluate(name: &str, args: &str) -> Result<String, Failure> {
     })
 }
 
+fn algebra_unit(spec: &str) -> Result<Unit, Failure> {
+    if let Some(parts) = spec.strip_prefix('@') {
+        let fields: Vec<_> = parts.split(':').collect();
+        let [d, f, pi]: [&str; 3] = fields.try_into().map_err(|_| "invalid unit parts")?;
+        return Ok(Unit::new(dimension(d)?, fraction(f)?, pi.parse()?)?);
+    }
+    let mut out = Unit::ONE;
+    for item in spec.split_whitespace() {
+        let (symbol, k) = item.split_once('^').unwrap_or((item, "1"));
+        let symbol = symbol.replace('|', "");
+        let u = if symbol == "1" {
+            Unit::ONE
+        } else {
+            find_unit(&symbol)?
+        };
+        // A standalone affine unit must reach the function under test unchanged.
+        if spec == item && k == "1" {
+            return Ok(u);
+        }
+        out = product(&out, &power(&u, k.parse()?)?)?;
+    }
+    Ok(out)
+}
+fn evaluate_algebra(name: &str, args: &str) -> Result<String, Failure> {
+    let (a, b) = args.split_once(';').unwrap_or((args, ""));
+    let a = algebra_unit(a)?;
+    Ok(match name {
+        "product" => result(product(&a, &algebra_unit(b)?), unit),
+        "quotient" => result(quotient(&a, &algebra_unit(b)?), unit),
+        "power" => result(power(&a, b.parse()?), unit),
+        "root" => result(root(&a, b.parse()?), unit),
+        "factor_value" => result(factor_value::<f64>(&a), |v| format!("{:016x}", v.to_bits())),
+        "factor_value_f32" => result(factor_value::<f32>(&a), |v| format!("{:08x}", v.to_bits())),
+        "conversion" => result(conversion(&a, &algebra_unit(b)?), |c| {
+            format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero()))
+        }),
+        _ => return Err("unknown algebra function".into()),
+    })
+}
+
 fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
     let a = parts.next().unwrap_or_default();
@@ -125,12 +167,12 @@ fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
         }),
         "unit.factor_value" => result(
             Unit::new(Dimension::DIMENSIONLESS, fraction(a)?, b.parse()?)
-                .and_then(|u| ricemath_units_glue::factor_value::<f64>(&u)),
+                .and_then(|u| factor_value::<f64>(&u)),
             |v| format!("{:016x}", v.to_bits()),
         ),
         "unit.factor_value_f32" => result(
             Unit::new(Dimension::DIMENSIONLESS, fraction(a)?, b.parse()?)
-                .and_then(|u| ricemath_units_glue::factor_value::<f32>(&u)),
+                .and_then(|u| factor_value::<f32>(&u)),
             |v| format!("{:08x}", v.to_bits()),
         ),
         "ldexp" => format!(
@@ -141,7 +183,7 @@ fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
             "{:08x}",
             libm::ldexpf(f32::from_bits(u32::from_str_radix(a, 16)?), b.parse()?).to_bits()
         ),
-        _ => return Err("unknown reference function".into()),
+        _ => return evaluate_algebra(name, args),
     })
 }
 
@@ -537,12 +579,376 @@ fn unit_cases(out: &mut Cases) {
     }
 }
 
+// Algebra fixture inputs; only the inputs are stored here.
+const PRODUCT_INPUTS: &[&str] = &[
+    "lbf;in^-2",
+    "kg;m s^-2",
+    "N;m",
+    "W;s",
+    "J;s^-1",
+    "BTU_IT;h^-1 ft^-2 delta_degF^-1",
+    "k|m;h^-1",
+    "deg;deg",
+    "deg^3;deg",
+    "deg^3;deg^2",
+    "Q|m;Y|m",
+    "q|m;y|m",
+    "degC;m",
+    "m;degF",
+    "m^2147483647;m",
+    "gal;min^-1",
+    "lb;ft^-3",
+    "ohm;S",
+    "V;A",
+    "Wb;m^-2",
+    "cd;sr",
+    "mol;s^-1",
+    "Pa;s",
+    "rad;m",
+    "degC;degF",
+    "@0,0,0,0,0,0,0:1/1:4;deg",
+];
+const QUOTIENT_INPUTS: &[&str] = &[
+    "lbf;in^-2",
+    "kg;m s^-2",
+    "N;m",
+    "W;s",
+    "J;s^-1",
+    "BTU_IT;h^-1 ft^-2 delta_degF^-1",
+    "k|m;h^-1",
+    "deg;deg",
+    "deg^3;deg",
+    "deg^3;deg^2",
+    "Q|m;Y|m",
+    "q|m;y|m",
+    "degC;m",
+    "m;degF",
+    "m^2147483647;m",
+    "gal;min^-1",
+    "lb;ft^-3",
+    "ohm;S",
+    "V;A",
+    "Wb;m^-2",
+    "cd;sr",
+    "mol;s^-1",
+    "Pa;s",
+    "rad;m",
+    "m^-2147483648;m",
+    "deg^-4;deg",
+    "degC;degF",
+];
+const POWER_INPUTS: &[&str] = &[
+    "in;-2",
+    "ft;3",
+    "deg;4",
+    "deg;5",
+    "deg;-4",
+    "m;0",
+    "Q|m;2",
+    "Q|m;1",
+    "degF;2",
+    "degC;1",
+    "mi;-1",
+    "L;-3",
+    "g;12",
+    "g;13",
+    "m^1000000000;3",
+    "psi;2",
+    "BTU_IT;-1",
+    "k|W h;1",
+    "u|s;-2",
+    "lbf;7",
+    "lbf;8",
+    "degC;0",
+    "1;-2147483648",
+    "m;-2147483648",
+    "deg;2147483647",
+];
+const ROOT_INPUTS: &[&str] = &[
+    "m^2;2",
+    "ft^2;2",
+    "ft;2",
+    "in^3;3",
+    "L;3",
+    "m;0",
+    "m;-1",
+    "degC;2",
+    "deg^2;2",
+    "deg;2",
+    "gal;3",
+    "m^-4;4",
+    "k|m^2;2",
+    "psi^2;2",
+    "m;1",
+    "h^2;2",
+    "c|m^6;3",
+    "k|g^2 m^-6;2",
+    "1;2147483647",
+    "degC;0",
+    "@0,0,0,0,0,0,0:2/1:0;2",
+    "@0,0,0,0,0,0,0:1/2:0;2",
+];
+const CONVERSION_INPUTS: &[&str] = &[
+    "degF;degC",
+    "degC;degF",
+    "K;degC",
+    "degC;K",
+    "degF;K",
+    "K;degF",
+    "degR;degF",
+    "degF;degR",
+    "atm;torr",
+    "psi;k|Pa",
+    "deg;rad",
+    "rad;deg",
+    "m;s",
+    "degC;delta_degC",
+    "degC;K deg",
+    "Q|m;q|m",
+    "mi;ft",
+    "BTU_IT;cal_IT",
+    "kWh;BTU_IT",
+    "hp;W",
+    "gal;in^3",
+    "deg^2;sr",
+    "degC;degC",
+    "@0,1,0,0,0,0,0:170141183460469231731687303715884105727/1:0;qm",
+];
+const FACTOR_VALUE_INPUTS: &[&str] = &[
+    "m",
+    "kg",
+    "g",
+    "s",
+    "A",
+    "K",
+    "mol",
+    "cd",
+    "rad",
+    "sr",
+    "Hz",
+    "N",
+    "Pa",
+    "J",
+    "W",
+    "C",
+    "V",
+    "F",
+    "ohm",
+    "S",
+    "Wb",
+    "T",
+    "H",
+    "degC",
+    "lm",
+    "lx",
+    "Bq",
+    "Gy",
+    "Sv",
+    "kat",
+    "L",
+    "l",
+    "bar",
+    "min",
+    "h",
+    "d",
+    "deg",
+    "in",
+    "ft",
+    "mi",
+    "lb",
+    "lbm",
+    "lbf",
+    "psi",
+    "atm",
+    "torr",
+    "Torr",
+    "mmHg",
+    "BTU_IT",
+    "Btu",
+    "cal_IT",
+    "kWh",
+    "hp",
+    "gal",
+    "degR",
+    "degF",
+    "delta_degC",
+    "delta_degF",
+    "Q|m",
+    "R|m",
+    "Y|m",
+    "Z|m",
+    "E|m",
+    "P|m",
+    "T|m",
+    "G|m",
+    "M|m",
+    "k|m",
+    "h|m",
+    "da|m",
+    "d|m",
+    "c|m",
+    "m|m",
+    "u|m",
+    "µ|m",
+    "n|m",
+    "p|m",
+    "f|m",
+    "a|m",
+    "z|m",
+    "y|m",
+    "r|m",
+    "q|m",
+    "deg^2",
+    "deg^-1",
+    "deg^-4",
+    "deg^3 m",
+    "lbf in^-2",
+    "BTU_IT h^-1 ft^-2 delta_degF^-1",
+    "n|m^4 c|m",
+    "q|g",
+    "q|m q|g^-1",
+    "Q|m^1 k|g",
+    "gal min^-1",
+    "mi h^-1",
+    "k|m h^-1",
+    "ft^3 lb^-1",
+    "lb ft^-3",
+    "@0,0,0,0,0,0,0:1/170141183460469231731687303715884105727:-4",
+];
+const FACTOR_VALUE_F32_INPUTS: &[&str] = &[
+    "m",
+    "kg",
+    "g",
+    "s",
+    "A",
+    "K",
+    "mol",
+    "cd",
+    "rad",
+    "sr",
+    "Hz",
+    "N",
+    "Pa",
+    "J",
+    "W",
+    "C",
+    "V",
+    "F",
+    "ohm",
+    "S",
+    "Wb",
+    "T",
+    "H",
+    "degC",
+    "lm",
+    "lx",
+    "Bq",
+    "Gy",
+    "Sv",
+    "kat",
+    "L",
+    "l",
+    "bar",
+    "min",
+    "h",
+    "d",
+    "deg",
+    "in",
+    "ft",
+    "mi",
+    "lb",
+    "lbm",
+    "lbf",
+    "psi",
+    "atm",
+    "torr",
+    "Torr",
+    "mmHg",
+    "BTU_IT",
+    "Btu",
+    "cal_IT",
+    "kWh",
+    "hp",
+    "gal",
+    "degR",
+    "degF",
+    "delta_degC",
+    "delta_degF",
+    "Q|m",
+    "R|m",
+    "Y|m",
+    "Z|m",
+    "E|m",
+    "P|m",
+    "T|m",
+    "G|m",
+    "M|m",
+    "k|m",
+    "h|m",
+    "da|m",
+    "d|m",
+    "c|m",
+    "m|m",
+    "u|m",
+    "µ|m",
+    "n|m",
+    "p|m",
+    "f|m",
+    "a|m",
+    "z|m",
+    "y|m",
+    "r|m",
+    "q|m",
+    "deg^2",
+    "deg^-1",
+    "deg^-4",
+    "deg^3 m",
+    "lbf in^-2",
+    "BTU_IT h^-1 ft^-2 delta_degF^-1",
+    "n|m^4 c|m",
+    "q|g",
+    "q|m q|g^-1",
+    "Q|m^1 k|g",
+    "gal min^-1",
+    "mi h^-1",
+    "k|m h^-1",
+    "ft^3 lb^-1",
+    "lb ft^-3",
+    "@0,0,0,0,0,0,0:170141183460469231731687303715884105727/1:4",
+    "@0,0,0,0,0,0,0:1/170141183460469231731687303715884105727:-4",
+];
+
+fn algebra_cases(out: &mut Cases) {
+    for &args in PRODUCT_INPUTS {
+        out.push(("product", args));
+    }
+    for &args in QUOTIENT_INPUTS {
+        out.push(("quotient", args));
+    }
+    for &args in POWER_INPUTS {
+        out.push(("power", args));
+    }
+    for &args in ROOT_INPUTS {
+        out.push(("root", args));
+    }
+    for &args in CONVERSION_INPUTS {
+        out.push(("conversion", args));
+    }
+    for &args in FACTOR_VALUE_INPUTS {
+        out.push(("factor_value", args));
+    }
+    for &args in FACTOR_VALUE_F32_INPUTS {
+        out.push(("factor_value_f32", args));
+    }
+}
+
 fn cases() -> Cases {
     let mut out = Vec::new();
     dimension_cases(&mut out);
     rational_cases(&mut out);
     shared_cases(&mut out);
     unit_cases(&mut out);
+    algebra_cases(&mut out);
     out
 }
 fn rows() -> Result<Vec<String>, Failure> {
@@ -578,8 +984,12 @@ mod tests {
             assert!(identities.insert((name, args)));
             *counts.entry(name).or_insert(0) += 1;
             let width = match name {
-                "Fraction.to_float" | "Unit.value" | "unit.factor_value" | "ldexp" => 16,
-                "Fraction.to_float_f32" | "unit.factor_value_f32" | "ldexp_f32" => 8,
+                "factor_value" | "Fraction.to_float" | "Unit.value" | "unit.factor_value"
+                | "ldexp" => 16,
+                "factor_value_f32"
+                | "Fraction.to_float_f32"
+                | "unit.factor_value_f32"
+                | "ldexp_f32" => 8,
                 _ => 0,
             };
             if width > 0 && value != "None" && !value.contains(':') {
@@ -588,8 +998,8 @@ mod tests {
             }
         }
         assert_eq!(rows.len(), cases().len());
-        assert_eq!(rows.len(), 380);
-        assert_eq!(counts.len(), 39);
+        assert_eq!(rows.len(), 703);
+        assert_eq!(counts.len(), 46);
         for (name, count) in counts {
             assert!(
                 count >= if name.starts_with("Error.") { 1 } else { 3 },

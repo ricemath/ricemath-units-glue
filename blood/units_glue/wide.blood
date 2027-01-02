@@ -86,3 +86,22 @@ priv fn ssub(a: Wide, b: Wide) -> Option<Wide> {
     let c = wsub(a, b)
     if sneg(a) != sneg(b) && sneg(c) != sneg(a) { .None } else { .Some(c) }
 }
+
+// Checked unsigned power for the exact-root binary search.
+priv fn wpow(a: Wide, n: u32) -> Option<Wide> {
+    let base = a
+    let left = n
+    let acc = wide(1)
+    while left > 0 {
+        if (left & 1) != 0 {
+            let .Some(p) = wmul(acc, base) else { return .None }
+            acc = p
+        }
+        left = left >> 1
+        if left > 0 {
+            let .Some(p) = wmul(base, base) else { return .None }
+            base = p
+        }
+    }
+    .Some(acc)
+}

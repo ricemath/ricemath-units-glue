@@ -1,0 +1,114 @@
+namespace ricemath_units_glue
+
+test "algebra normal cases both precisions and affine conversion" {
+    let m = find_unit("m")?
+    let ft = find_unit("ft")?
+    assert product(find_unit("N")?, m)?.dimension() == find_unit("J")?.dimension()
+    assert quotient(m, m)? == Unit {}
+    assert root(power(ft, 2)?, 2)? == ft
+    assert power(m, 0)? == Unit {}
+    assert factor_value(ft)?.to_bits() == ft.value().to_bits()
+    assert factor_value_f32(m)? == 1.0f32
+    let c = conversion(find_unit("degF")?, find_unit("degC")?)?
+    assert c.ratio() == new(wide(5), wide(9))?
+    assert c.zero() == from_int(wide(32))?
+}
+
+test "exact roots Rust edges including unsigned largest" {
+    assert exact_root(wide(0), 2) == .Some(wide(0))
+    assert exact_root(wide(1), 5) == .Some(wide(1))
+    assert exact_root(wide(1000000), 3) == .Some(wide(100))
+    assert exact_root(wide(999999), 3) == .None
+    let .Some(big) = wpow(wide(10), 38) else { assert false; return }
+    assert exact_root(big, 2) == .Some(wide(10000000000000000000))
+    assert exact_root(big, 19) == .Some(wide(100))
+    let max = Wide { hi: 18446744073709551615, lo: 18446744073709551615 }
+    assert exact_root(max, 1) == .Some(max)
+    assert exact_root(max, 2) == .None
+    assert exact_root(wide(1), 2147483647) == .Some(wide(1))
+}
+
+test "algebra affine errors preserve argument and check order" {
+    let reason = "an affine unit (degC, degF) cannot enter a product, quotient, power or root"
+    for name in ["product", "quotient"] {
+        assert replay_result(name, "degC;degF") == "InvalidInput:a:$reason"
+        assert replay_result(name, "m;degF") == "InvalidInput:b:$reason"
+    }
+    assert replay_result("power", "degC;0") == "InvalidInput:u:$reason"
+    assert replay_result("root", "degC;0") == "InvalidInput:u:$reason"
+    for n in ["0", "-1", "-2147483648"] {
+        assert replay_result("root", "m;$n") == "InvalidInput:n:must be 1 or greater"
+    }
+}
+
+test "algebra rejects nonintegral dimension pi numerator and denominator roots" {
+    for args in ["ft;2", "deg;2", "gal;3", "@0,0,0,0,0,0,0:2/1:0;2", "@0,0,0,0,0,0,0:1/2:0;2"] {
+        assert replay_result("root", args) == "InvalidInput:u:the root of the unit is not exact"
+    }
+    assert root(Unit {}, 2147483647)? == Unit {}
+    assert power(Unit {}, -2147483648)? == Unit {}
+    assert power(find_unit("m")?, -2147483648)?.dimension().exponents[1] == -2147483648
+}
+
+test "algebra overflow dimension factors and pi" {
+    let exact = "NoValue:an exact result does not fit in its integer type"
+    for args in ["Qm;Ym", "qm;ym", "m^2147483647;m"] {
+        assert replay_result("product", args) == exact
+    }
+    assert replay_result("quotient", "m^-2147483648;m") == exact
+    for args in ["Qm;2", "g;13", "m^1000000000;3", "deg;2147483647"] {
+        assert replay_result("power", args) == exact
+    }
+    let pi = "NoValue:the power of pi of the unit is larger than 4"
+    assert replay_result("product", "deg^3;deg^2") == pi
+    assert replay_result("quotient", "deg^-4;deg") == pi
+    assert replay_result("power", "deg;5") == pi
+}
+
+test "conversion errors mismatch irrational zero and exact overflow" {
+    assert replay_result("conversion", "m;s") == "DimensionMismatch"
+    assert replay_result("conversion", "degC;K deg") == "NoValue:the zero point of the conversion is not rational"
+    assert replay_result("conversion", "Qm;qm") == "NoValue:an exact result does not fit in its integer type"
+    assert replay_result("conversion", "@0,1,0,0,0,0,0:170141183460469231731687303715884105727/1:0;qm") == "NoValue:an exact result does not fit in its integer type"
+    let a = find_unit("deg")?
+    let b = find_unit("rad")?
+    assert conversion(a, b)?.pi() == 1
+    assert conversion(b, a)?.pi() == -1
+}
+
+test "factor value normal boundary errors and exact comparisons" {
+    let tiny = new(wide(1), Wide { hi: 9223372036854775807, lo: 18446744073709551615 })?
+    let u = Unit.new(Dimension {}, tiny, -4)?
+    assert factor_value(u)?.to_bits() == u.value().to_bits()
+    let caught = false
+    let _ = factor_value_f32(u) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
+    assert caught
+    let huge = Unit.new(Dimension {}, recip(tiny)?, 4)?
+    caught = false
+    let _ = factor_value_f32(huge) catch { e => { assert e == not_finite(); caught = true; 0.0f32 } }
+    assert caught
+    // Unit internals are private; this probe checks delegated pi rejection as well.
+    let invalid_pi = from_parts(Dimension {}, new(wide(1), wide(1))?, 5, Fraction {}, 1.0)
+    caught = false
+    let _ = factor_value(invalid_pi) catch { e => { assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }; caught = true; 0.0f64 } }
+    assert caught
+    caught = false
+    let _ = factor_value_f32(invalid_pi) catch { e => { assert e == Error.NoValue { reason: "the power of pi of the unit is larger than 4" }; caught = true; 0.0f32 } }
+    assert caught
+}
+
+test "algebra product quotient power root properties" {
+    for symbol in ["lbf", "in", "BTU_IT", "h", "km", "deg", "gal", "psi", "us", "mol"] {
+        let a = find_unit(symbol)?
+        for other in ["lbf", "in", "BTU_IT", "h", "km", "deg", "gal", "psi", "us", "mol"] {
+            let b = find_unit(other)?
+            assert product(a, b)? == product(b, a)?
+            assert quotient(a, b)? == product(a, power(b, -1)?)?
+        }
+        for n in [1i32, 2, 3] {
+            let p = power(a, n) catch { Error.NoValue { .. } => { continue }, _ => ? }
+            assert root(p, n)? == a
+        }
+        assert power(a, 0)? == Unit {}
+    }
+}

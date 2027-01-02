@@ -30,3 +30,15 @@ test "wide signed limits and small division property" {
         }
     }
 }
+
+test "wide checked powers unsigned boundary and zero exponent" {
+    let max = Wide { hi: 18446744073709551615, lo: 18446744073709551615 }
+    assert wpow(max, 0) == .Some(wide(1))
+    assert wpow(max, 1) == .Some(max)
+    assert wpow(max, 2) == .None
+    assert wpow(wide(0), 0) == .Some(wide(1))
+    assert wpow(wide(0), 2147483647) == .Some(wide(0))
+    assert wpow(wide(1), 2147483647) == .Some(wide(1))
+    assert wpow(wide(2), 127) == .Some(Wide { hi: 9223372036854775808, lo: 0 })
+    assert wpow(wide(2), 128) == .None
+}

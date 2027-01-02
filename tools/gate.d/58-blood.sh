@@ -58,12 +58,17 @@ print(run.stdout.strip())
 changed = rows.copy()
 index = next(i for i, row in enumerate(rows) if row.startswith("Fraction.to_float\t") and not row.endswith("None"))
 changed[index] = changed[index][:-1] + ("1" if changed[index][-1] != "1" else "0")
+algebra_changed = rows.copy()
+algebra_index = next(i for i, row in enumerate(rows) if row.startswith("factor_value_f32\t") and ":" not in row.rsplit("\t", 1)[1])
+algebra_changed[algebra_index] = algebra_changed[algebra_index][:-1] + ("1" if algebra_changed[algebra_index][-1] != "1" else "0")
 unknown = rows.copy()
 unknown[0] = "unknown\t" + unknown[0].split("\t", 1)[1]
 variants = {
     "removed": rows[1:],
     "duplicated": [*rows, rows[0]],
     "changed-bit": changed,
+    "algebra-changed-bit": algebra_changed,
+    "missing-algebra": [row for row in rows if not row.startswith("root\t")],
     "unknown": unknown,
     "missing-function": [row for row in rows if not row.startswith("Dimension.pow_ratio\t")],
 }
