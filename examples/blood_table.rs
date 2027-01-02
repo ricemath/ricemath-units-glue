@@ -205,7 +205,7 @@ fn bits64(s: &str) -> Result<f64, Failure> {
 fn bits32(s: &str) -> Result<f32, Failure> {
     Ok(f32::from_bits(u32::from_str_radix(s, 16)?))
 }
-fn table<T: ricemath_units_glue::float::Float>(
+fn table<T: ricemath_units_glue::Float>(
     a: &str,
     b: &str,
     c: &str,
@@ -290,10 +290,10 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
         ),
         "convert_table" => table::<f64>(a, b, c, args, bits64, |v| {
             format!("{:016x}", v.to_bits())
-        }),
+        })?,
         "convert_table_f32" => table::<f32>(a, b, c, args, bits32, |v| {
             format!("{:08x}", v.to_bits())
-        }),
+        })?,
         "arguments" => {
             let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
             result(arguments(k, f, v), |rows| {
