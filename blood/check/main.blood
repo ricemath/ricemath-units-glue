@@ -33,6 +33,10 @@ priv fn expected(name: str) -> u64 {
         "convert_text_f32" => 29
         "arguments" | "find_argument" => 8
         "convert_table" | "convert_table_f32" => 15
+        "converter" | "converter_f32" => 6
+        "Converter.ratio" | "Converter.zero" | "Converter.ratio_f32" | "Converter.zero_f32" => 4
+        "Converter.apply" | "Converter.apply_f32" => 8
+        "convert_slice" | "convert_slice_f32" => 9
         "check_argument" => 7
         "factor_value" => 99
         "factor_value_f32" => 100
@@ -55,10 +59,10 @@ priv fn verify(table: str) -> bool {
         counts.insert(name.clone(), count + 1)
         total = total + 1
     }
-    if counts.len() != 59 { return false }
+    if counts.len() != 69 { return false }
     let ok = true
     counts.for_each { name, count => if count != expected(name) { ok = false } }
-    ok && total == 1004
+    ok && total == 1066
 }
 
 pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {

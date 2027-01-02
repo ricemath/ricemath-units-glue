@@ -1625,8 +1625,8 @@ mod tests {
             }
         }
         assert_eq!(rows.len(), cases().len());
-        assert_eq!(rows.len(), 1004);
-        assert_eq!(counts.len(), 59);
+        assert_eq!(rows.len(), 1066);
+        assert_eq!(counts.len(), 69);
         for (name, count) in counts {
             assert!(
                 count >= if name.starts_with("Error.") { 1 } else { 3 },
