@@ -27,7 +27,7 @@ fn workspace_declarations() {
     }
     assert_eq!(
         text("blood/workspace.blood").trim(),
-        "Workspace { members: [\"units_glue\", \"check\"], toolchain: \"0.0.25\" }"
+        "Workspace { members: [\"units_glue\", \"check\", \"example\"], toolchain: \"0.0.25\" }"
     );
     assert_eq!(
         text("blood/units_glue/package.blood").trim(),

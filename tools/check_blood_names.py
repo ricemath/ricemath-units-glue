@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LINE = "the line 'Not in this language:'"
 ENDINGS = ("_ratio", "_i64", "_u", "_propagate")
 
 
@@ -43,15 +44,15 @@ def page_line(text: str) -> set[str]:
 def problems(rust: set[str], public: set[str], ported: set[str], page: set[str]) -> list[str]:
     """Return one message for each name that is in neither place."""
     out = [
-        f"the function {n} of src/ is not in blood/units_glue/ and not in the line 'Not in this language:'"
+        f"the function {n} of src/ is not in blood/units_glue/ and not in {LINE}"
         for n in sorted(rust - public - page)
         if not n.endswith(ENDINGS)
     ]
     out += [
-        f"the function {n} has a line '// Not ported' and is not in the line 'Not in this language:'"
+        f"the function {n} has a line '// Not ported' and is not in {LINE}"
         for n in sorted(ported - page)
     ]
-    out += [f"the ending {e} is not in the line 'Not in this language:'" for e in ENDINGS if e not in page]
+    out += [f"the ending {e} is not in {LINE}" for e in ENDINGS if e not in page]
     return out
 
 
@@ -76,7 +77,8 @@ def main() -> int:
     words = page_line(page_text)
     # The endings are written in the line with their underscore; \w+ keeps it.
     errors = problems(rust_names(ROOT), public, ported, words)
-    print("\n".join("check_blood_names: " + e for e in errors) or "check_blood_names: names correct")
+    text = "\n".join("check_blood_names: " + e for e in errors)
+    print(text or "check_blood_names: names correct")
     return 1 if errors else 0
 
 
