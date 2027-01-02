@@ -133,13 +133,13 @@ pub fn bench_dimension_mul(mut b: std.perf.Bencher) -> u64 {
     let l = unit("m").dimension()
     let t = unit("s").dimension()
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((l.mul(t) catch { e => return acc }).l.to_u64()) }
+    while b.step() { acc = acc.wrapping_add((l.mul(t) catch { e => return acc }).exponents[1].to_u64()) }
     acc
 }
 pub fn bench_dimension_pow_ratio(mut b: std.perf.Bencher) -> u64 {
     let l = unit("m").dimension()
     let acc: u64 = 0u64
-    while b.step() { acc = acc.wrapping_add((l.pow_ratio(2, 1) catch { e => return acc }).l.to_u64()) }
+    while b.step() { acc = acc.wrapping_add((l.pow_ratio(2, 1) catch { e => return acc }).exponents[1].to_u64()) }
     acc
 }
 pub fn bench_format_base(mut b: std.perf.Bencher) -> u64 {
