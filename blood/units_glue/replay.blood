@@ -122,7 +122,7 @@ priv fn replay_bulk(a: Vec<str>, narrow: bool) -> str fails { Error } {
             for _ in 0..out_len { one.push(0.0f32) }
             outputs.push(one)
         }
-        try { call_batch_f32(id, inputs, mut outputs, mut status) } catch { e => { failed = .Some(replay_call_error(e)) } }
+        try { call_batch_f32(id, inputs, mut outputs, mut status)? } catch { e => { failed = .Some(replay_call_error(e)) } }
         for col in outputs {
             let text = ""
             for v in col { text = "$text${if text.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits().to_u64(), width)}" }
@@ -141,7 +141,7 @@ priv fn replay_bulk(a: Vec<str>, narrow: bool) -> str fails { Error } {
             for _ in 0..out_len { one.push(0.0) }
             outputs.push(one)
         }
-        try { call_batch(id, inputs, mut outputs, mut status) } catch { e => { failed = .Some(replay_call_error(e)) } }
+        try { call_batch(id, inputs, mut outputs, mut status)? } catch { e => { failed = .Some(replay_call_error(e)) } }
         for col in outputs {
             let text = ""
             for v in col { text = "$text${if text.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits(), width)}" }

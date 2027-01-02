@@ -10,11 +10,11 @@ test "status_code maps each error to its code" {
 
 test "call_batch runs factor_value and convert rows and marks bad rows" {
     let out = [0.0f64, 0.0].to_vec()
-    let status = [-1, -1].to_vec()
+    let status = [-1i32, -1i32].to_vec()
     call_batch(2, [[0.0f64, 1.0].to_vec()].to_vec(), mut [out].to_vec(), mut status)?
     assert status[0] == 0 && status[1] == 0
     let bad = [0.0f64].to_vec()
-    let code = [-1].to_vec()
+    let code = [-1i32].to_vec()
     call_batch(0, [[1.0f64].to_vec(), [58.0f64].to_vec(), [0.0f64].to_vec()].to_vec(), mut [bad].to_vec(), mut code)?
     assert code[0] == STATUS_UNKNOWN_UNIT
     assert replay_result("call_batch", "0;7ff0000000000000,4059000000000000|0000000000000000|0000000000000000;1;2;2") == "1,0|7ff8000000000000,4059000000000000"
