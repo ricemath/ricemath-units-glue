@@ -1,0 +1,46 @@
+namespace ricemath_units_glue
+
+test "converter rounds the ratio once and keeps the zero point" {
+    let c = converter(find_unit("degF")?, find_unit("K")?)?
+    assert c.ratio().to_bits() == 0x3fe1c71c71c71c72
+    assert c.zero().to_bits() == 0xc07cbab851eb851f
+    let n = converter_f32(find_unit("m")?, find_unit("ft")?)?
+    assert n.ratio().to_bits() == 0x4051f948
+    assert n.zero().to_bits() == 0
+    assert replay_result("converter", "deg;rad") == "3f91df46a2529d39,0000000000000000"
+}
+
+test "Converter.apply computes value minus zero times ratio and checks in order" {
+    let c = converter(find_unit("m")?, find_unit("ft")?)?
+    assert c.apply(1.0)?.to_bits() == 0x400a3f28fca3f290
+    assert c.apply(0.0)?.to_bits() == 0
+    assert replay_result("Converter.apply", "7ff8000000000000;m;ft") == "InvalidInput:value:must be finite"
+    assert replay_result("Converter.apply", "7fefffffffffffff;m;ft") == "NoValue:the result is not a finite normal value of the type"
+    assert replay_result("Converter.apply_f32", "7f7fffff;m;ft") == "NoValue:the result is not a finite normal value of the type"
+    assert replay_result("Converter.apply_f32", "7f800000;m;ft") == "InvalidInput:value:must be finite"
+}
+
+test "converter refuses incompatible units" {
+    assert replay_result("converter", "m;s") == "DimensionMismatch"
+    assert replay_result("converter_f32", "m;s") == "DimensionMismatch"
+    assert replay_result("Converter.ratio", "m;s") == "DimensionMismatch"
+}
+
+test "convert_slice checks finiteness first, then the units, then writes" {
+    assert replay_result("convert_slice", "3ff0000000000000,7ff8000000000000;m;s") == "InvalidInput:values:must all be finite"
+    assert replay_result("convert_slice", ";m;s") == "DimensionMismatch"
+    assert replay_result("convert_slice", ";m;ft") == ""
+    assert replay_result("convert_slice", "3ff0000000000000,7fefffffffffffff;m;ft") == "NoValue:the result is not a finite normal value of the type"
+    assert replay_result("convert_slice_f32", "3f800000,c0200000,00000000;m;ft") == "4051f948,c1033bcd,00000000"
+}
+
+test "convert_slice leaves every value unchanged on an error" {
+    let values = [1.0f64, 1.7976931348623157e308].to_vec()
+    let failed = false
+    convert_slice(mut values, find_unit("m")?, find_unit("ft")?) catch { Error.NoValue { reason } => { failed = reason.len() > 0 }, e => { fail e } }
+    assert failed
+    assert values[0].to_bits() == 0x3ff0000000000000
+    let ok = [1.0f64].to_vec()
+    convert_slice(mut ok, find_unit("m")?, find_unit("ft")?)?
+    assert ok[0].to_bits() == 0x400a3f28fca3f290
+}
