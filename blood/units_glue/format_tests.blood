@@ -1,0 +1,37 @@
+namespace ricemath_units_glue
+
+test "format_base normal cases" {
+    assert format_base(Dimension.new(1, -1, -2, 0, 0, 0, 0), 32)? == "kg*m^-1*s^-2"
+    assert format_base(Dimension.new(0, 1, 0, 0, 0, 0, 0), 1)? == "m"
+    assert format_base(Dimension.new(1, 1, -2, 0, 0, 0, 0), 9)? == "kg*m*s^-2"
+    assert format_base(Dimension {}, 1)? == "1"
+    assert format_base(Dimension.new(1, 1, 1, 1, 1, 1, 1), 32)? == "kg*m*s*A*K*mol*cd"
+}
+
+test "format_base edge exponents including i32 minimum and zero neighbors" {
+    assert format_base(Dimension.new(0, -2147483648, 0, 0, 0, 0, 0), 32)? == "m^-2147483648"
+    assert format_base(Dimension.new(0, 2147483647, 0, 0, 0, 0, 0), 32)? == "m^2147483647"
+    assert format_base(Dimension.new(0, -1, 0, 0, 0, 0, 0), 32)? == "m^-1"
+    assert format_base(Dimension.new(0, 0, 2, 0, 0, 0, 0), 32)? == "s^2"
+}
+
+test "format_base checks the capacity before writing" {
+    assert format_base(Dimension {}, 1)? == "1"
+    assert replay_result("format_base", "0,0,0,0,0,0,0;0") == "InvalidInput:buf:is too short for the text"
+    assert replay_result("format_base", "0,1,0,0,0,0,0;0") == "InvalidInput:buf:is too short for the text"
+    assert replay_result("format_base", "1,1,-2,0,0,0,0;8") == "InvalidInput:buf:is too short for the text"
+    assert replay_result("format_base", "1,1,-2,0,0,0,0;9") == "kg*m*s^-2"
+}
+
+test "symbol_of returns the first table row" {
+    assert symbol_of(find_unit("m")?)? == "m"
+    assert symbol_of(find_unit("sr")?)? == "rad"
+    assert symbol_of(find_unit("L")?)? == "L"
+    assert symbol_of(find_unit("l")?)? == "L"
+    assert symbol_of(find_unit("lbm")?)? == "lb"
+}
+
+test "symbol_of refuses a unit that no row equals" {
+    assert replay_result("symbol_of", "k|m") == "InvalidInput:u:no unit of the table is equal"
+    assert replay_result("symbol_of", "m s^-1") == "InvalidInput:u:no unit of the table is equal"
+}
