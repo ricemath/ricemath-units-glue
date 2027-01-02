@@ -192,7 +192,7 @@ fn evaluate_unit(name: &str, args: &str) -> Result<String, Failure> {
 fn role(r: Role) -> &'static str {
     match r {
         Role::Input => "input",
-        _ => "output",
+        Role::Output => "output",
     }
 }
 fn bits64(s: &str) -> Result<f64, Failure> {
