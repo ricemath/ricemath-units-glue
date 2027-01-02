@@ -1,5 +1,6 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::parse::{convert_text, parse_unit};
+use ricemath_units_glue::whole_task::convert_table;
 use ricemath_units_glue::signature::{arguments, find_argument};
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
@@ -204,6 +205,55 @@ fn bits64(s: &str) -> Result<f64, Failure> {
 fn bits32(s: &str) -> Result<f32, Failure> {
     Ok(f32::from_bits(u32::from_str_radix(s, 16)?))
 }
+fn table<T: ricemath_units_glue::float::Float>(
+    a: &str,
+    b: &str,
+    c: &str,
+    args: &str,
+    bits: fn(&str) -> Result<T, Failure>,
+    hex: fn(T) -> String,
+) -> Result<String, Failure> {
+    let parts: Vec<&str> = args.split(';').collect();
+    let [_, _, _, out_len, errors_len]: [&str; 5] =
+        parts.try_into().map_err(|_| "invalid table arguments")?;
+    let list = |s: &str| -> Vec<String> {
+        if s.is_empty() {
+            Vec::new()
+        } else {
+            s.split(',').map(str::to_owned).collect()
+        }
+    };
+    let values = list(a)
+        .iter()
+        .map(|s| bits(s))
+        .collect::<Result<Vec<T>, _>>()?;
+    let texts = list(b);
+    let units: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let mut out = vec![T::ZERO; out_len.parse()?];
+    let mut errors = vec![Some(Error::NoValue { reason: "unset" }); errors_len.parse()?];
+    Ok(match convert_table(&values, &units, c, &mut out, &mut errors) {
+        Err(e) => error(e),
+        Ok(s) => {
+            let first = s.first_failed.map_or("-".to_owned(), |i| i.to_string());
+            let outs: Vec<String> = out
+                .iter()
+                .map(|v| hex(*v))
+                .collect();
+            let errs: Vec<String> = errors
+                .iter()
+                .map(|e| e.map_or("-".to_owned(), error))
+                .collect();
+            format!(
+                "{}|{}|{first}|{}|{}|{}",
+                s.converted,
+                s.failed,
+                dims(s.dimension),
+                outs.join(","),
+                errs.join(",")
+            )
+        }
+    })
+}
 fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
     let a = parts.next().unwrap_or_default();
@@ -238,6 +288,12 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
             convert_exact(fraction(a)?, &algebra_unit(b)?, &algebra_unit(c)?),
             frac,
         ),
+        "convert_table" => table::<f64>(a, b, c, args, bits64, |v| {
+            format!("{:016x}", v.to_bits())
+        }),
+        "convert_table_f32" => table::<f32>(a, b, c, args, bits32, |v| {
+            format!("{:08x}", v.to_bits())
+        }),
         "arguments" => {
             let [k, f, v]: [&str; 3] = key.try_into().map_err(|_| "invalid argument key")?;
             result(arguments(k, f, v), |rows| {
@@ -1330,6 +1386,41 @@ const CONVERT_TEXT_F32_INPUTS: &[&str] = &[
     "bfc00000;degC;K",
 ];
 
+const CONVERT_TABLE_INPUTS: &[&str] = &[
+    "4028000000000000,4008000000000000,406f400000000000;in,ft,cm;m;3;3",
+    "3ff0000000000000,3ff0000000000000,3ff0000000000000;m,m,m;m;3;3",
+    "4040000000000000,4059000000000000;degF,degC;K;2;2",
+    "3ff0000000000000,7ff8000000000000,3ff0000000000000;m,m,s;ft;3;3",
+    "3ff0000000000000,3ff0000000000000;m,(;ft;2;2",
+    "7ff8000000000000;(;ft;1;1",
+    "7fe0000000000000,3ff0000000000000;m,m;ft;2;2",
+    "7ff0000000000000;m;ft;1;1",
+    ";;m;0;0",
+    "3ff0000000000000,3ff0000000000000;m;ft;2;2",
+    "3ff0000000000000;m;ft;0;1",
+    "3ff0000000000000;m;ft;1;0",
+    "3ff0000000000000;m;(;1;1",
+    "3ff0000000000000;m,m;(;1;1",
+    "3ff0000000000000;m;(;0;0",
+];
+const CONVERT_TABLE_F32_INPUTS: &[&str] = &[
+    "41400000,40400000,437a0000;in,ft,cm;m;3;3",
+    "3f800000,3f800000,3f800000;m,m,m;m;3;3",
+    "42000000,42c80000;degF,degC;K;2;2",
+    "3f800000,7fc00000,3f800000;m,m,s;ft;3;3",
+    "3f800000,3f800000;m,(;ft;2;2",
+    "7fc00000;(;ft;1;1",
+    "7f000000,3f800000;m,m;ft;2;2",
+    "7f800000;m;ft;1;1",
+    ";;m;0;0",
+    "3f800000,3f800000;m;ft;2;2",
+    "3f800000;m;ft;0;1",
+    "3f800000;m;ft;1;0",
+    "3f800000;m;(;1;1",
+    "3f800000;m,m;(;1;1",
+    "3f800000;m;(;0;0",
+];
+
 fn glue_cases(out: &mut Cases) {
     for (name, inputs) in [
         ("format_base", FORMAT_BASE_INPUTS),
@@ -1340,6 +1431,8 @@ fn glue_cases(out: &mut Cases) {
         ("parse_unit", PARSE_UNIT_INPUTS),
         ("convert_text", CONVERT_TEXT_INPUTS),
         ("convert_text_f32", CONVERT_TEXT_F32_INPUTS),
+        ("convert_table", CONVERT_TABLE_INPUTS),
+        ("convert_table_f32", CONVERT_TABLE_F32_INPUTS),
         ("arguments", ARGUMENTS_INPUTS),
         ("find_argument", FIND_ARGUMENT_INPUTS),
         ("check_argument", CHECK_ARGUMENT_INPUTS),
@@ -1407,8 +1500,8 @@ mod tests {
             }
         }
         assert_eq!(rows.len(), cases().len());
-        assert_eq!(rows.len(), 974);
-        assert_eq!(counts.len(), 57);
+        assert_eq!(rows.len(), 1004);
+        assert_eq!(counts.len(), 59);
         for (name, count) in counts {
             assert!(
                 count >= if name.starts_with("Error.") { 1 } else { 3 },
