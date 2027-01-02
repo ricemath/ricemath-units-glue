@@ -1,5 +1,6 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
 use ricemath_units_glue::batch::{convert_slice, converter};
+use ricemath_units_glue::bulk::{CallError, call_batch, call_batch_f32, status_code};
 use ricemath_units_glue::parse::{convert_text, parse_unit};
 use ricemath_units_glue::signature::{arguments, find_argument};
 use ricemath_units_glue::whole_task::convert_table;
@@ -304,6 +305,71 @@ fn batch_slice<T: ricemath_units_glue::Float>(
         |()| values.iter().map(|v| hex(*v)).collect::<Vec<_>>().join(","),
     ))
 }
+fn bulk_call<T: ricemath_units_glue::Float>(
+    args: &str,
+    bits: fn(&str) -> Result<T, Failure>,
+    hex: fn(T) -> String,
+    run: fn(u32, &[&[T]], &mut [&mut [T]], &mut [i32]) -> Result<(), CallError>,
+) -> Result<String, Failure> {
+    let parts: Vec<&str> = args.split(';').collect();
+    let [id, columns, outs, rows, out_len] = parts[..] else {
+        return Err("invalid bulk arguments".into());
+    };
+    let inputs = if columns == "-" {
+        Vec::new()
+    } else {
+        columns
+            .split('|')
+            .map(|c| {
+                if c.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    c.split(',').map(bits).collect::<Result<Vec<T>, _>>()
+                }
+            })
+            .collect::<Result<Vec<Vec<T>>, _>>()?
+    };
+    let mut outputs = vec![vec![T::ZERO; out_len.parse()?]; outs.parse()?];
+    let mut status = vec![-1_i32; rows.parse()?];
+    let input_refs: Vec<&[T]> = inputs.iter().map(Vec::as_slice).collect();
+    let mut output_refs: Vec<&mut [T]> = outputs.iter_mut().map(Vec::as_mut_slice).collect();
+    if let Err(e) = run(id.parse()?, &input_refs, &mut output_refs, &mut status) {
+        return Ok(format!("CallError:{e:?}"));
+    }
+    let codes: Vec<String> = status.iter().map(i32::to_string).collect();
+    let mut text = codes.join(",");
+    for column in &outputs {
+        let cells: Vec<String> = column.iter().map(|v| hex(*v)).collect();
+        text.push('|');
+        text.push_str(&cells.join(","));
+    }
+    Ok(text)
+}
+fn evaluate_bulk(name: &str, args: &str) -> Result<String, Failure> {
+    Ok(match name {
+        "call_batch" => bulk_call::<f64>(args, bits64, |v| format!("{:016x}", v.to_bits()), call_batch)?,
+        "call_batch_f32" => {
+            bulk_call::<f32>(args, bits32, |v| format!("{:08x}", v.to_bits()), call_batch_f32)?
+        }
+        "status_code" => {
+            let error = match args {
+                "InvalidInput" => Error::InvalidInput { name: "x", reason: "y" },
+                "Syntax" => Error::Syntax { position: 0, reason: "y" },
+                "UnknownUnit" => Error::UnknownUnit { position: 0 },
+                "PrefixNotAllowed" => Error::PrefixNotAllowed { position: 0 },
+                "AffineInCompound" => Error::AffineInCompound { position: 0 },
+                "DimensionMismatch" => Error::DimensionMismatch {
+                    from: Dimension::new(0, 0, 0, 0, 0, 0, 0),
+                    to: Dimension::new(0, 0, 0, 0, 0, 0, 0),
+                },
+                "NoValue" => Error::NoValue { reason: "y" },
+                _ => return Err("unknown error name".into()),
+            };
+            status_code(&error).to_string()
+        }
+        _ => return evaluate_batch(name, args),
+    })
+}
 fn evaluate_batch(name: &str, args: &str) -> Result<String, Failure> {
     let mut parts = args.split(';');
     let a = parts.next().unwrap_or_default();
@@ -419,7 +485,7 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
                 |c| format!("{};{};{}", frac(c.ratio()), c.pi(), frac(c.zero())),
             )
         }
-        _ => return evaluate_batch(name, args),
+        _ => return evaluate_bulk(name, args),
     })
 }
 
@@ -1554,6 +1620,44 @@ const SLICE_F32_INPUTS: &[&str] = &[
     "3f800000;m;s",
 ];
 
+const BULK_INPUTS: &[&str] = &[
+    "2;0000000000000000,3ff0000000000000;1;2;2",
+    "2;3ff0000000000000;1;3;3",
+    "2;404d000000000000,bff0000000000000,7ff8000000000000,3ff8000000000000,404c800000000000;1;5;5",
+    "0;4059000000000000,7ff8000000000000,4059000000000000,4059000000000000|3ff0000000000000,0000000000000000,0000000000000000,0000000000000000|4000000000000000,0000000000000000,0000000000000000,4008000000000000;1;4;4",
+    "0;7fefffffffffffff|3ff0000000000000|4000000000000000;1;1;1",
+    "0;4059000000000000|404d000000000000|0000000000000000;1;1;1",
+    "0;7ff0000000000000,4059000000000000|0000000000000000|0000000000000000;1;2;2",
+    "9;-;1;1;1",
+    "2;0000000000000000|0000000000000000;1;1;1",
+    "2;0000000000000000;2;1;1",
+    "2;0000000000000000,3ff0000000000000;1;3;3",
+    "2;0000000000000000;1;2;1",
+    "2;-;1;1;1",
+    "2;;1;0;0",
+];
+const BULK_F32_INPUTS: &[&str] = &[
+    "2;00000000,3f800000;1;2;2",
+    "2;3f800000;1;3;3",
+    "2;42680000,bf800000,7fc00000,3fc00000,42640000;1;5;5",
+    "0;42c80000,7fc00000,42c80000,42c80000|3f800000,00000000,00000000,00000000|40000000,00000000,00000000,40400000;1;4;4",
+    "0;7f7fffff|3f800000|40000000;1;1;1",
+    "0;7f800000,42c80000|00000000|00000000;1;2;2",
+    "9;-;1;1;1",
+    "2;00000000|00000000;1;1;1",
+    "2;00000000;2;1;1",
+    "2;00000000,3f800000;1;3;3",
+];
+const STATUS_INPUTS: &[&str] = &[
+    "InvalidInput",
+    "Syntax",
+    "UnknownUnit",
+    "PrefixNotAllowed",
+    "AffineInCompound",
+    "DimensionMismatch",
+    "NoValue",
+];
+
 fn glue_cases(out: &mut Cases) {
     for (name, inputs) in [
         ("format_base", FORMAT_BASE_INPUTS),
@@ -1576,6 +1680,9 @@ fn glue_cases(out: &mut Cases) {
         ("Converter.apply_f32", APPLY_F32_INPUTS),
         ("convert_slice", SLICE_INPUTS),
         ("convert_slice_f32", SLICE_F32_INPUTS),
+        ("call_batch", BULK_INPUTS),
+        ("call_batch_f32", BULK_F32_INPUTS),
+        ("status_code", STATUS_INPUTS),
         ("arguments", ARGUMENTS_INPUTS),
         ("find_argument", FIND_ARGUMENT_INPUTS),
         ("check_argument", CHECK_ARGUMENT_INPUTS),
