@@ -157,9 +157,9 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
             let k = a[0].split(",")
             if k.len() != 3 { fail invalid("table", "invalid argument key") }
             let run = arguments(k[0], k[1], k[2])?
-            let items = Vec.new<str>()
-            for row in run { items.push("${row.name}:${replay_role(row.role)}") }
-            "${run.len()}|${items.join(",")}"
+            let items = ""
+            for row in run { items = "$items${if items.len() == 0 { "" } else { "," }}${row.name}:${replay_role(row.role)}" }
+            "${run.len()}|$items"
         }
         "find_argument" => {
             let k = a[0].split(",")
