@@ -96,13 +96,92 @@ priv fn replay_bits(s: str) -> u64 fails { Error } {
     }
     n
 }
+// Bulk table arguments: function id; input columns (bit lists joined by |, or - for none); number of output columns; rows; length of each output column.
+// Result: the row status codes, then each output column as bits, joined by |; or CallError:NAME.
+priv fn replay_columns(text: str) -> Vec<str> { if text == "-" { Vec.new<str>() } else { text.split("|") } }
+priv fn replay_bulk(a: Vec<str>, narrow: bool) -> str fails { Error } {
+    let id = replay_i32(a[0])?.to_u32()
+    let rows = replay_i32(a[3])?.to_u64()
+    let out_count = replay_i32(a[2])?.to_u64()
+    let out_len = replay_i32(a[4])?.to_u64()
+    let status: Vec<i32> = Vec.new<i32>()
+    for _ in 0..rows { status.push(-1) }
+    let width: u64 = if narrow { 8 } else { 16 }
+    let outs = ""
+    let failed: Option<str> = .None
+    if narrow {
+        let inputs: Vec<Vec<f32>> = Vec.new<Vec<f32>>()
+        for col in replay_columns(a[1]) {
+            let one: Vec<f32> = Vec.new<f32>()
+            if col.len() != 0 { for b in col.split(",") { one.push(std.f32.from_bits(replay_bits(b)?.to_u32())) } }
+            inputs.push(one)
+        }
+        let outputs: Vec<Vec<f32>> = Vec.new<Vec<f32>>()
+        for _ in 0..out_count {
+            let one: Vec<f32> = Vec.new<f32>()
+            for _ in 0..out_len { one.push(0.0f32) }
+            outputs.push(one)
+        }
+        try { call_batch_f32(id, inputs, mut outputs, mut status) } catch { e => { failed = .Some(replay_call_error(e)) } }
+        for col in outputs {
+            let text = ""
+            for v in col { text = "$text${if text.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits().to_u64(), width)}" }
+            outs = "$outs|$text"
+        }
+    } else {
+        let inputs: Vec<Vec<f64>> = Vec.new<Vec<f64>>()
+        for col in replay_columns(a[1]) {
+            let one: Vec<f64> = Vec.new<f64>()
+            if col.len() != 0 { for b in col.split(",") { one.push(std.f64.from_bits(replay_bits(b)?)) } }
+            inputs.push(one)
+        }
+        let outputs: Vec<Vec<f64>> = Vec.new<Vec<f64>>()
+        for _ in 0..out_count {
+            let one: Vec<f64> = Vec.new<f64>()
+            for _ in 0..out_len { one.push(0.0) }
+            outputs.push(one)
+        }
+        try { call_batch(id, inputs, mut outputs, mut status) } catch { e => { failed = .Some(replay_call_error(e)) } }
+        for col in outputs {
+            let text = ""
+            for v in col { text = "$text${if text.len() == 0 { "" } else { "," }}${replay_hex(v.to_bits(), width)}" }
+            outs = "$outs|$text"
+        }
+    }
+    if failed is .Some(text) { return text }
+    let codes = ""
+    for c in status { codes = "$codes${if codes.len() == 0 { "" } else { "," }}$c" }
+    "$codes$outs"
+}
+priv fn replay_call_error(e: CallError) -> str {
+    match e {
+        .UnknownFunction => "CallError:UnknownFunction"
+        .InputCount => "CallError:InputCount"
+        .OutputCount => "CallError:OutputCount"
+        .Length => "CallError:Length"
+        .NotPorted => "CallError:NotPorted"
+    }
+}
+priv fn replay_status_code(name: str) -> str fails { Error } {
+    let error = match name {
+        "InvalidInput" => Error.InvalidInput { name: "x", reason: "y" }
+        "Syntax" => Error.Syntax { position: 0, reason: "y" }
+        "UnknownUnit" => Error.UnknownUnit { position: 0 }
+        "PrefixNotAllowed" => Error.PrefixNotAllowed { position: 0 }
+        "AffineInCompound" => Error.AffineInCompound { position: 0 }
+        "DimensionMismatch" => Error.DimensionMismatch { from: Dimension {}, to: Dimension {} }
+        "NoValue" => Error.NoValue { reason: "y" }
+        _ => fail invalid("table", "unknown error name")
+    }
+    "${status_code(error)}"
+}
 priv fn replay_value(name: str, args: str) -> str fails { Error } {
     if name == "parse_unit" { return replay_unit(parse_unit(args)?) }
     let a = args.split(";")
     let arity = match name {
         "product" | "quotient" | "power" | "root" | "conversion" | "Dimension.mul" | "Dimension.div" | "Dimension.powi" | "new" | "raw" | "mul" | "div" | "sub" | "powi" => 2u64
         "Dimension.pow_ratio" | "Unit.new" | "convert" | "convert_f32" | "convert_exact" | "convert_text" | "convert_text_f32" => 3u64
-        "convert_table" | "convert_table_f32" => 5u64
+        "convert_table" | "convert_table_f32" | "call_batch" | "call_batch_f32" => 5u64
         "format_base" => 2u64
         "converter" | "converter_f32" | "Converter.ratio" | "Converter.ratio_f32" | "Converter.zero" | "Converter.zero_f32" => 2u64
         "Converter.apply" | "Converter.apply_f32" | "convert_slice" | "convert_slice_f32" => 3u64
@@ -169,6 +248,9 @@ priv fn replay_value(name: str, args: str) -> str fails { Error } {
         "Converter.zero_f32" => replay_hex(converter_f32(replay_algebra_unit(a[0])?, replay_algebra_unit(a[1])?)?.zero().to_bits().to_u64(), 8)
         "Converter.apply" => replay_hex(converter(replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.apply(std.f64.from_bits(replay_bits(a[0])?))?.to_bits(), 16)
         "Converter.apply_f32" => replay_hex(converter_f32(replay_algebra_unit(a[1])?, replay_algebra_unit(a[2])?)?.apply(std.f32.from_bits(replay_bits(a[0])?.to_u32()))?.to_bits().to_u64(), 8)
+        "call_batch" => replay_bulk(a, false)?
+        "call_batch_f32" => replay_bulk(a, true)?
+        "status_code" => replay_status_code(a[0])?
         "convert_slice" => {
             let values: Vec<f64> = Vec.new<f64>()
             if a[0].len() != 0 { for b in a[0].split(",") { values.push(std.f64.from_bits(replay_bits(b)?)) } }

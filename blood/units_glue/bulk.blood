@@ -1,0 +1,122 @@
+namespace ricemath_units_glue
+
+// Port of src/bulk.rs. The Rust functions that are generic over Float are NAME (f64) and NAME_f32 (f32).
+// Not ported: call_batch_stats: its statistics parts (BulkStatistics, Histogram, Groups, LimitCount) hold borrowed optional parts that the Blood package does not port.
+// Not ported: call_batch_stats_f32: see call_batch_stats.
+// Not ported: merge_statistics: it merges the statistics parts of num_core, which are not ported.
+// Not ported: function id 1 (convert_u) of call_batch: a form with uncertainty (Measured) needs src/uncertain.rs, which has no Blood file. The id fails with CallError.NotPorted.
+pub const STATUS_OK: i32 = 0
+pub const STATUS_INVALID_INPUT: i32 = 1
+pub const STATUS_DIMENSION_MISMATCH: i32 = 2
+pub const STATUS_NO_VALUE: i32 = 3
+pub const STATUS_UNKNOWN_UNIT: i32 = 4
+pub const STATUS_OTHER: i32 = 5
+
+pub enum CallError { UnknownFunction, InputCount, OutputCount, Length, NotPorted }
+
+pub fn status_code(error: Error) -> i32 {
+    match error {
+        .InvalidInput { name, reason } => 1
+        .DimensionMismatch { from, to } => 2
+        .NoValue { reason } => 3
+        _ => 5
+    }
+}
+
+// The unit at a table index given as a real number: a whole number below the table length.
+priv fn unit_of(index: f64) -> Option<Unit> {
+    let at = 0.0
+    for row in units() {
+        if index == at { return .Some(row.unit) }
+        at = at + 1.0
+    }
+    .None
+}
+
+struct RowOut { code: i32 = 0, value: f64 = 0.0 }
+struct RowOut_f32 { code: i32 = 0, value: f32 = 0.0f32 }
+
+priv fn bulk_row(id: u32, a: f64, b: f64, c: f64) -> RowOut {
+    let out = RowOut {}
+    if id == 0 {
+        if !f64_is_finite(a) { out.code = 1; return out }
+        let .Some(from) = unit_of(b) else { out.code = 4; return out }
+        let .Some(to) = unit_of(c) else { out.code = 4; return out }
+        try { let m = converter(from, to)?; out.value = m.apply(a)? } catch { e => { out.code = status_code(e) } }
+        return out
+    }
+    let .Some(unit) = unit_of(a) else { out.code = 4; return out }
+    try { out.value = factor_value(unit)? } catch { e => { out.code = status_code(e) } }
+    out
+}
+priv fn bulk_row_f32(id: u32, a: f32, b: f32, c: f32) -> RowOut_f32 {
+    let out = RowOut_f32 {}
+    if id == 0 {
+        if !f32_is_finite(a) { out.code = 1; return out }
+        let .Some(from) = unit_of(b.to_f64()) else { out.code = 4; return out }
+        let .Some(to) = unit_of(c.to_f64()) else { out.code = 4; return out }
+        try { let m = converter_f32(from, to)?; out.value = m.apply(a)? } catch { e => { out.code = status_code(e) } }
+        return out
+    }
+    let .Some(unit) = unit_of(a.to_f64()) else { out.code = 4; return out }
+    try { out.value = factor_value_f32(unit)? } catch { e => { out.code = status_code(e) } }
+    out
+}
+
+// The entry checks, in the order of the Rust function: id, input count, output count, lengths.
+priv fn bulk_check(function: u32, inputs: Vec<u64>, outputs: Vec<u64>, rows: u64) fails { CallError } {
+    if function == 1 { fail CallError.NotPorted }
+    if function != 0 && function != 2 { fail CallError.UnknownFunction }
+    let want_in: u64 = if function == 0 { 3 } else { 1 }
+    if inputs.len() != want_in { fail CallError.InputCount }
+    if outputs.len() != 1 { fail CallError.OutputCount }
+    for n in inputs { if n != rows && n != 1 { fail CallError.Length } }
+    for n in outputs { if n != rows { fail CallError.Length } }
+}
+priv fn lengths_f64(columns: Vec<Vec<f64>>) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for c in columns { out.push(c.len()) }
+    out
+}
+priv fn lengths_f32(columns: Vec<Vec<f32>>) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for c in columns { out.push(c.len()) }
+    out
+}
+priv fn cell(column: Vec<f64>, index: u64) -> f64 {
+    if column.len() == 1 { column[0] } else if index < column.len() { column[index] } else { 0.0 }
+}
+priv fn cell_f32(column: Vec<f32>, index: u64) -> f32 {
+    if column.len() == 1 { column[0] } else if index < column.len() { column[index] } else { 0.0f32 }
+}
+
+pub fn call_batch(function: u32, inputs: Vec<Vec<f64>>, mut outputs: Vec<Vec<f64>>, mut row_status: Vec<i32>) fails { CallError } {
+    bulk_check(function, lengths_f64(inputs.clone()), lengths_f64(outputs.clone()), row_status.len())?
+    let nan = std.f64.from_bits(0x7ff8000000000000)
+    for index in 0..row_status.len() {
+        let a = 0.0
+        let b = 0.0
+        let c = 0.0
+        if inputs.len() > 0 { a = cell(inputs[0].clone(), index) }
+        if inputs.len() > 1 { b = cell(inputs[1].clone(), index) }
+        if inputs.len() > 2 { c = cell(inputs[2].clone(), index) }
+        let r = bulk_row(function, a, b, c)
+        if r.code == 0 { outputs[0][index] = r.value } else { outputs[0][index] = nan }
+        row_status[index] = r.code
+    }
+}
+pub fn call_batch_f32(function: u32, inputs: Vec<Vec<f32>>, mut outputs: Vec<Vec<f32>>, mut row_status: Vec<i32>) fails { CallError } {
+    bulk_check(function, lengths_f32(inputs.clone()), lengths_f32(outputs.clone()), row_status.len())?
+    let nan = std.f32.from_bits(0x7fc00000)
+    for index in 0..row_status.len() {
+        let a = 0.0f32
+        let b = 0.0f32
+        let c = 0.0f32
+        if inputs.len() > 0 { a = cell_f32(inputs[0].clone(), index) }
+        if inputs.len() > 1 { b = cell_f32(inputs[1].clone(), index) }
+        if inputs.len() > 2 { c = cell_f32(inputs[2].clone(), index) }
+        let r = bulk_row_f32(function, a, b, c)
+        if r.code == 0 { outputs[0][index] = r.value } else { outputs[0][index] = nan }
+        row_status[index] = r.code
+    }
+}
