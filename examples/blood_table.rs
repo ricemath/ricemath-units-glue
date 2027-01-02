@@ -305,11 +305,12 @@ fn batch_slice<T: ricemath_units_glue::Float>(
         |()| values.iter().map(|v| hex(*v)).collect::<Vec<_>>().join(","),
     ))
 }
+type BulkRun<T> = fn(u32, &[&[T]], &mut [&mut [T]], &mut [i32]) -> Result<(), CallError>;
 fn bulk_call<T: ricemath_units_glue::Float>(
     args: &str,
     bits: fn(&str) -> Result<T, Failure>,
     hex: fn(T) -> String,
-    run: fn(u32, &[&[T]], &mut [&mut [T]], &mut [i32]) -> Result<(), CallError>,
+    run: BulkRun<T>,
 ) -> Result<String, Failure> {
     let parts: Vec<&str> = args.split(';').collect();
     let [id, columns, outs, rows, out_len] = parts[..] else {
@@ -347,14 +348,28 @@ fn bulk_call<T: ricemath_units_glue::Float>(
 }
 fn evaluate_bulk(name: &str, args: &str) -> Result<String, Failure> {
     Ok(match name {
-        "call_batch" => bulk_call::<f64>(args, bits64, |v| format!("{:016x}", v.to_bits()), call_batch)?,
-        "call_batch_f32" => {
-            bulk_call::<f32>(args, bits32, |v| format!("{:08x}", v.to_bits()), call_batch_f32)?
-        }
+        "call_batch" => bulk_call::<f64>(
+            args,
+            bits64,
+            |v| format!("{:016x}", v.to_bits()),
+            call_batch,
+        )?,
+        "call_batch_f32" => bulk_call::<f32>(
+            args,
+            bits32,
+            |v| format!("{:08x}", v.to_bits()),
+            call_batch_f32,
+        )?,
         "status_code" => {
             let error = match args {
-                "InvalidInput" => Error::InvalidInput { name: "x", reason: "y" },
-                "Syntax" => Error::Syntax { position: 0, reason: "y" },
+                "InvalidInput" => Error::InvalidInput {
+                    name: "x",
+                    reason: "y",
+                },
+                "Syntax" => Error::Syntax {
+                    position: 0,
+                    reason: "y",
+                },
                 "UnknownUnit" => Error::UnknownUnit { position: 0 },
                 "PrefixNotAllowed" => Error::PrefixNotAllowed { position: 0 },
                 "AffineInCompound" => Error::AffineInCompound { position: 0 },
