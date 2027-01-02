@@ -1,1 +1,0 @@
-- fixed fmt and clippy type_complexity in examples/blood_table.rs
