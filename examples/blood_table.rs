@@ -218,7 +218,7 @@ fn evaluate_glue(name: &str, args: &str) -> Result<String, Failure> {
                 |s| s,
             )
         }
-        "parse_unit" => result(parse_unit(args), |u| unit(u)),
+        "parse_unit" => result(parse_unit(args), unit),
         "convert_text" => result(convert_text::<f64>(bits64(a)?, b, c), |v| {
             format!("{:016x}", v.to_bits())
         }),
