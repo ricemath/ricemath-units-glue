@@ -1,10 +1,10 @@
 //! Rust-derived reference inputs and results for the native Blood replay.
+use ricemath_units_glue::parse::{convert_text, parse_unit};
 use ricemath_units_glue::signature::{arguments, find_argument};
 use ricemath_units_glue::{
     Dimension, Error, Fraction, Unit, conversion, factor_value, find_prefix, find_unit, power,
     product, quotient, rational, root,
 };
-use ricemath_units_glue::parse::{convert_text, parse_unit};
 use ricemath_units_glue::{Role, check_argument, convert, convert_exact, format_base, symbol_of};
 
 type Failure = Box<dyn core::error::Error>;
