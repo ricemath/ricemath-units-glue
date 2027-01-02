@@ -1,0 +1,50 @@
+namespace ricemath_units_glue
+
+test "parse_unit reads compounds and affine units" {
+    assert parse_unit("kg*m/s^2")?.dimension() == Dimension.new(1, 1, -2, 0, 0, 0, 0)
+    assert parse_unit(" degC ")?.is_affine()
+    assert parse_unit("degF")?.is_affine()
+    assert parse_unit("  kg*m/s^2  ")? == parse_unit("kg * m / s ^ 2")?
+    assert parse_unit("m/s/s")? == parse_unit("m/(s*s)")?
+    assert parse_unit("m^+2")? == parse_unit("m^2")?
+    assert parse_unit("m^007")? == parse_unit("m^7")?
+    assert parse_unit("µm")? == parse_unit("um")?
+    assert parse_unit("1")? == Unit {}
+    assert parse_unit("((((((((m))))))))")? == parse_unit("m")?
+}
+
+test "parse_unit syntax errors carry byte positions" {
+    assert replay_result("parse_unit", "(degC)") == "AffineInCompound:1"
+    assert replay_result("parse_unit", "m^(2)") == "Syntax:2:an integer exponent is expected"
+    assert replay_result("parse_unit", "m^- 2") == "Syntax:3:an integer exponent is expected"
+    assert replay_result("parse_unit", "m^100") == "Syntax:2:the exponent is larger than 99"
+    assert replay_result("parse_unit", "m^-100") == "Syntax:2:the exponent is larger than 99"
+    assert replay_result("parse_unit", "m^2^3") == "Syntax:3:unexpected byte after the expression"
+    assert replay_result("parse_unit", "m2") == "Syntax:1:unexpected byte after the expression"
+    assert replay_result("parse_unit", "") == "Syntax:0:a unit, '1' or '(' is expected"
+    assert replay_result("parse_unit", "   ") == "Syntax:3:a unit, '1' or '(' is expected"
+    assert replay_result("parse_unit", "(m") == "Syntax:2:missing ')'"
+    assert replay_result("parse_unit", "m)") == "Syntax:1:unexpected byte after the expression"
+    assert replay_result("parse_unit", "(((((((((m)))))))))") == "Syntax:8:more than 8 open parentheses"
+    assert replay_result("parse_unit", "m·s") == "Syntax:1:unexpected byte after the expression"
+}
+
+test "parse_unit unit errors and algebra errors" {
+    assert replay_result("parse_unit", "xyz*m") == "UnknownUnit:0"
+    assert replay_result("parse_unit", "m*xyz") == "UnknownUnit:2"
+    assert replay_result("parse_unit", "kft") == "PrefixNotAllowed:0"
+    assert replay_result("parse_unit", "m*degC") == "AffineInCompound:2"
+    assert replay_result("parse_unit", "degC^1") == "AffineInCompound:0"
+    assert replay_result("parse_unit", "deg^5") == "NoValue:the power of pi of the unit is larger than 4"
+}
+
+test "convert_text converts and refuses" {
+    assert convert_text(1000.0, "m", "km")? > 0.999999999999
+    assert convert_text(100.0, "degC", "degF")? == 212.0
+    assert convert_text_f32(32.0f32, "degF", "degC")?.to_bits() == 0
+    assert replay_result("convert_text", "7ff8000000000000;zzz;m") == "InvalidInput:value:must be finite"
+    assert replay_result("convert_text_f32", "7f800000;zzz;m") == "InvalidInput:value:must be finite"
+    assert replay_result("convert_text", "3ff0000000000000;xyz;m") == "UnknownUnit:0"
+    assert replay_result("convert_text", "3ff0000000000000;m;xyz") == "UnknownUnit:0"
+    assert replay_result("convert_text", "3ff0000000000000;m;s") == "DimensionMismatch"
+}
