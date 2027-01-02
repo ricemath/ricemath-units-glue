@@ -31,13 +31,13 @@ test "convert_slice checks finiteness first, then the units, then writes" {
     assert replay_result("convert_slice", ";m;s") == "DimensionMismatch"
     assert replay_result("convert_slice", ";m;ft") == ""
     assert replay_result("convert_slice", "3ff0000000000000,7fefffffffffffff;m;ft") == "NoValue:the result is not a finite normal value of the type"
-    assert replay_result("convert_slice_f32", "3f800000,c0200000,00000000;m;ft") == "4051f948,c10d9d0b,00000000"
+    assert replay_result("convert_slice_f32", "3f800000,c0200000,00000000;m;ft") == "4051f948,c1033bcd,00000000"
 }
 
 test "convert_slice leaves every value unchanged on an error" {
     let values = [1.0f64, 1.7976931348623157e308].to_vec()
     let failed = false
-    convert_slice(mut values, find_unit("m")?, find_unit("ft")?) catch { _ => { failed = true } }
+    convert_slice(mut values, find_unit("m")?, find_unit("ft")?) catch { Error.NoValue { reason } => { failed = reason.len() > 0 }, e => { fail e } }
     assert failed
     assert values[0].to_bits() == 0x3ff0000000000000
     let ok = [1.0f64].to_vec()
