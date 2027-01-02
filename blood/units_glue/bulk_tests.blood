@@ -1,0 +1,37 @@
+namespace ricemath_units_glue
+
+test "status_code maps each error to its code" {
+    assert status_code(Error.InvalidInput { name: "x", reason: "y" }) == STATUS_INVALID_INPUT
+    assert status_code(Error.DimensionMismatch { from: Dimension {}, to: Dimension {} }) == STATUS_DIMENSION_MISMATCH
+    assert status_code(Error.NoValue { reason: "y" }) == STATUS_NO_VALUE
+    assert status_code(Error.UnknownUnit { position: 0 }) == STATUS_OTHER
+    assert replay_result("status_code", "Syntax") == "5"
+}
+
+test "call_batch runs factor_value and convert rows and marks bad rows" {
+    let out = [0.0f64, 0.0].to_vec()
+    let status = [-1i32, -1i32].to_vec()
+    call_batch(2, [[0.0f64, 1.0].to_vec()].to_vec(), mut [out].to_vec(), mut status)?
+    assert status[0] == 0 && status[1] == 0
+    let bad = [0.0f64].to_vec()
+    let code = [-1i32].to_vec()
+    call_batch(0, [[1.0f64].to_vec(), [58.0f64].to_vec(), [0.0f64].to_vec()].to_vec(), mut [bad].to_vec(), mut code)?
+    assert code[0] == STATUS_UNKNOWN_UNIT
+    assert replay_result("call_batch", "0;7ff0000000000000,4059000000000000|0000000000000000|0000000000000000;1;2;2") == "1,0|7ff8000000000000,4059000000000000"
+    assert replay_result("call_batch", "0;7fefffffffffffff|3ff0000000000000|4000000000000000;1;1;1") == "3|7ff8000000000000"
+}
+
+test "call_batch finds call errors in the order of the Rust function" {
+    assert replay_result("call_batch", "9;-;1;1;1") == "CallError:UnknownFunction"
+    assert replay_result("call_batch", "2;-;1;1;1") == "CallError:InputCount"
+    assert replay_result("call_batch", "2;0000000000000000;2;1;1") == "CallError:OutputCount"
+    assert replay_result("call_batch", "2;0000000000000000,3ff0000000000000;1;3;3") == "CallError:Length"
+    assert replay_result("call_batch", "2;0000000000000000;1;2;1") == "CallError:Length"
+    assert replay_result("call_batch", "1;-;1;1;1") == "CallError:NotPorted"
+}
+
+test "call_batch_f32 computes in f32" {
+    assert replay_result("call_batch_f32", "2;00000000,3f800000;1;2;2") == "0,0|3f800000,3f800000"
+    assert replay_result("call_batch_f32", "0;7f7fffff|3f800000|40000000;1;1;1") == "3|7fc00000"
+    assert replay_result("call_batch_f32", "2;00000000;2;1;1") == "CallError:OutputCount"
+}
